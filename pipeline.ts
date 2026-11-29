@@ -383,8 +383,13 @@ async function stageStatus() {
       return grade(bad / edgeCount(), 0, 1);
     }],
     // TODO: Every skill id stays under the 80-character slug cap. Fact (28
-    // Nov): 11 ids carry a hex suffix; enrich rejected their summaries.
-    //   1. Rerun enrich: it asks the rejected summaries again.
+    // Nov): 8 ids carry a hex suffix, all Skills England statements
+    // (`apply-the-principles-of-ome-to-achieve-the-required-explosive-effect-
+    // for-b09639`). A rerun of enrich asked 12 summaries again and rejected 8.
+    //   1. Print the rejected replies of stage enrich's summarize step, and
+    //      find why isSummary (sources.ts) rejects them: past 15 words, or a
+    //      slug past 80.
+    //   2. Fix the prompt or the check, then rerun enrich and list.
     [
       "No skill has a hex-overflow id, a junk topic, or a hex-overflow occupation.",
       () => {
@@ -540,8 +545,8 @@ async function stageStatus() {
     // `chemistry`), 633 at domain-specificity (a 1–2 word skill loses each
     // long-slug prereq: `communication` ← `express-thoughts-feelings-and-
     // ideas-through-speaking`), 489 as band-inverted; the chain lift drops
-    // 163 more. With GLOBAL_CAP at 1,000, 89.2% reach band 2; 375 of the 467
-    // that fail end at a root above band 2.
+    // 163 more. With GLOBAL_CAP at 1,000, 89.2% reach band 2 (89.6% after the full
+    // build); 375 of the 467 that fail end at a root above band 2.
     //   1. Fix the domain-specificity filter (Filter 0b, stagePostproc): the
     //      band filters before it already drop a harder sub-concept. Trace
     //      its drops as on 28 Nov, and compare reach and the expert recall.
