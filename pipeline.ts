@@ -180,6 +180,13 @@ async function stageStatus() {
     ["Junyi crowd", () => expertOf("data/junyi", readJunyi)],
   ] as const;
 
+  // Every 45th skill with an occupation at band 11 or above, so that
+  // `above()` stays inside the 30 s limit.
+  let occCached: StatusSkill[] | undefined;
+  const occ = () =>
+    occCached ??= skills().filter((s) => s.occupations.length && s.band >= 11)
+      .filter((_, i) => i % 45 === 0);
+
   const conditions: [string, () => number | Promise<number>][] = [
     ["The prereq graph is a DAG, and every prereq names another skill.", () => {
       const ss = skills();
@@ -521,25 +528,29 @@ async function stageStatus() {
         ],
       ] as [string, () => Promise<number>][]
     ),
-    // The three TODO conditions below share one sample: `occ` is every 45th
-    // skill with an occupation at band 11 or above (about 2,000 of 90,000), so
-    // that `above()` stays inside the 30 s limit. Define it once, above this
-    // array, when the first condition goes live:
-    //   const occ = () => skills().filter((s) => s.occupations.length && s.band >= 11).filter((_, i) => i % 45 === 0);
-    //
+    // The three conditions below share one sample, `occ` (above).
     // TODO: An occupational skill's closure reaches a pre-K or kindergarten
-    // skill. Fact (25 Nov, sample of 2,000): 84% reach band 2 or below, and 3%
-    // have no prereq at all (`write-dialogues`).
-    //   1. Uncomment, run `deno task status`, and list 30 skills that fail.
-    //   2. Sort them by cause: no candidates in stage prereq, every pick
-    //      dropped in stage postproc, or a chain that ends at a root above
-    //      band 2. Print the counts.
-    //   3. Fix the largest cause. Do not add an edge by hand.
-    // ["At least 95% of occupational skills reach a skill in band 2 or below.", () => {
-    //   const m = byId();
-    //   const reach = occ().filter((s) => [...above()(s.id)].some((p) => m.get(p)!.band <= 2));
-    //   return grade(reach.length / occ().length, 0.95, 0);
-    // }],
+    // skill. Fact (28 Nov, sample of 4,278): 84.7% reach band 2 or below. Of
+    // 656 that fail, 505 end at a root above band 2 (`atoms` b7,
+    // `hand-hygiene` b10), 107 have a "none" pick, 41 lose every pick in
+    // postproc. Of the 2,195 picks and snapped names of those 625 roots,
+    // postproc drops 695 at the hub cap (GLOBAL_CAP 150: `medicines` ←
+    // `chemistry`), 633 at domain-specificity (a 1–2 word skill loses each
+    // long-slug prereq: `communication` ← `express-thoughts-feelings-and-
+    // ideas-through-speaking`), 489 as band-inverted; the chain lift drops
+    // 163 more.
+    //   1. Fix the hub cap, then the domain-specificity filter. Do not add an
+    //      edge by hand.
+    [
+      "At least 95% of occupational skills reach a skill in band 2 or below.",
+      () => {
+        const m = byId();
+        const reach = occ().filter((s) =>
+          [...above()(s.id)].some((p) => m.get(p)!.band <= 2)
+        );
+        return grade(reach.length / occ().length, 0.95, 0);
+      },
+    ],
     //
     // TODO: A goal closure lists each pre-K skill once. Fact (25 Nov): in the
     // median occupational closure, 68% of the skills sit in bands 1 and 2,

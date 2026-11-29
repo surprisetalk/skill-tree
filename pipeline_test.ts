@@ -307,7 +307,7 @@ const goodBuild = (): Fixture => {
     ["multiplication", 4, "addition", "", ""],
     ["calculus", 15, "multiplication", "", ""],
     ["biology", 8, "counting", "", "biology"],
-    ["javascript", 10, "counting", "software-developers", ""],
+    ["javascript", 11, "counting", "software-developers", ""],
   ];
   const emb = new Float32Array(skills.length * 768);
   skills.forEach((_, i) => emb[i * 768] = i + 1);
@@ -437,7 +437,16 @@ Deno.test(
     ).join("\n") + "\n";
     build["build/4_difficulty.tsv"] += defects.map(([id, band]) =>
       `${id}\t${band}\t${band}\t0\n`
-    ).join("");
+    ).join("") + "welding\t12\t12\t0\n";
+    // An occupational skill with no prereq heads the file, so the 1-in-45
+    // sample takes it.
+    const [head, ...body] = (build["skills.tsv"] as string).split("\n");
+    build["skills.tsv"] = [
+      head,
+      ["welding", "welding", "welding", "", 12, "", "welders", "", "", ""]
+        .join("\t"),
+      ...body,
+    ].join("\n");
     // The chain lift dropped calculus ← biology.
     build["build/6_edges.tsv"] += "calculus\tbiology\tpick\n";
     // Two of four list rows carry a defect: mojibake, then a scaffold lead.
@@ -476,6 +485,12 @@ Deno.test(
     assertEquals(
       score("Addition is a transitive prereq of multiplication."),
       1,
+    );
+    assertEquals(
+      score(
+        "At least 95% of occupational skills reach a skill in band 2 or below.",
+      ),
+      0,
     );
   }),
 );
