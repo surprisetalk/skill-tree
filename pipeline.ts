@@ -572,8 +572,8 @@ async function stageStatus() {
     // (band 12).
     //   1. Read 50 such edges. Label each: right, strand name, one shared
     //      word, or wrong band. Print the counts.
-    //   2. Find which step wrote each wrong edge. This needs the source
-    //      column (TODO at EDGES, lib.ts).
+    //   2. Find which step wrote each wrong edge: the `source` column of
+    //      build/6_edges.tsv.
     //   3. Fix that step. NOTE: Do not drop every long edge in postproc.
     //      Alternative: a span cap. It hides the step that writes the edge,
     //      and it drops true edges such as counting → cash handling.

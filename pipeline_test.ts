@@ -323,9 +323,9 @@ const goodBuild = (): Fixture => {
     "build/1e_seed_edges.tsv":
       "src_id\tdst_id\tsource\tconfidence\tholdout\tfallback\ncounting\taddition\tkhan\t1.00\t0\t0\n",
     "build/6_edges.tsv": [
-      "skill_id\tprereq_id",
+      "skill_id\tprereq_id\tsource",
       ...skills.filter(([, , pre]) => pre).map(([id, , pre]) =>
-        `${id}\t${pre}`
+        `${id}\t${pre}\tpick`
       ),
     ].join("\n") + "\n",
     "build/2_ids.tsv": skills.map(([id]) => id).join("\n") + "\n",
@@ -439,7 +439,7 @@ Deno.test(
       `${id}\t${band}\t${band}\t0\n`
     ).join("");
     // The chain lift dropped calculus ← biology.
-    build["build/6_edges.tsv"] += "calculus\tbiology\n";
+    build["build/6_edges.tsv"] += "calculus\tbiology\tpick\n";
     // Two of four list rows carry a defect: mojibake, then a scaffold lead.
     build["build/1_skills.tsv"] +=
       "resume\tPrepare a rÃ©sumÃ©\t\tcsp\tcsp\nsyllables\tWith modeling and support break words\t\tcsp\tcsp\n";
@@ -683,7 +683,7 @@ const finalBuild = (): Fixture => {
     ].join("\n") + "\n",
     "build/3b_aliases.tsv": "dropped_id\tcanonical_id\n",
     "build/6_edges.tsv":
-      "skill_id\tprereq_id\naddition\tcounting\nmultiplication\taddition\n",
+      "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\n",
     "build/1j_lcsh_tree.tsv": "counting\tarithmetic\n",
     "build/1k_dbpedia_tree.tsv": "addition\tarithmetic\n",
     "build/5b_expand.tsv": "counting\tnone\n",
@@ -786,7 +786,7 @@ Deno.test("postproc: keeps direct prereqs only, with every closure unchanged", a
   assertEquals(out.code, 0, out.stderr);
   assertEquals(
     out.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\naddition\tcounting\nmultiplication\taddition\n",
+    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\n",
   );
 });
 
@@ -828,7 +828,7 @@ Deno.test("postproc: an Oak prior statement is a named prereq; a higher Skills E
   assertEquals(out.code, 0, out.stderr);
   assertEquals(
     out.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\nmultiplication\tcounting\n",
+    "skill_id\tprereq_id\tsource\nmultiplication\tcounting\tsnap\n",
   );
 });
 
@@ -848,7 +848,7 @@ Deno.test("postproc: an inverted course seed drops; an inverted expert seed stay
   assertEquals(out.code, 0, out.stderr);
   assertEquals(
     out.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\ncounting\taddition\n",
+    "skill_id\tprereq_id\tsource\ncounting\taddition\tkhan\n",
   );
 });
 
@@ -878,26 +878,30 @@ Deno.test("postproc: a subject area is no prereq of a skill inside it, seed edge
   assertEquals(out.code, 0, out.stderr);
   assertEquals(
     out.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\naddition\tcounting\nmultiplication\taddition\n",
+    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\n",
   );
 });
 
 // Claude names Calculus (band 4) as a prereq of addition (band 2). Unanchored,
 // addition keeps the band-inverted edge, and stage finalize lifts it. Anchored,
-// it does not.
+// it does not. Counting-drills has no pick, so the orphan fix gives it counting.
 const namedP = [0, 1].map((anchored) =>
   early(() => {
     const b = finalBuild();
-    b["build/3b_tagged_deduped.tsv"] += ["calculus", "latin", "french-i"].map((
-      id,
-    ) =>
+    b["build/3b_tagged_deduped.tsv"] += [
+      "calculus",
+      "latin",
+      "french-i",
+      "counting-drills",
+    ].map((id) =>
       `${id}\t${id}\tThe skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics\n`
     ).join("");
     b["build/4_difficulty.tsv"] =
       (b["build/4_difficulty.tsv"] as string).replace(
         "addition\t2\t2\t0",
         `addition\t2\t2\t${anchored}`,
-      ) + "calculus\t4\t4\t0\nlatin\t1\t1\t0\nfrench-i\t3\t3\t0\n";
+      ) +
+      "calculus\t4\t4\t0\nlatin\t1\t1\t0\nfrench-i\t3\t3\t0\ncounting-drills\t5\t5\t0\n";
     return runIn("postproc", {
       ...b,
       "build/5_prereqs.tsv": "addition\tcounting\nmultiplication\taddition\n",
@@ -914,12 +918,12 @@ Deno.test("postproc: a named prereq of an unanchored skill skips the easier guar
   assertEquals(free.code, 0, free.stderr);
   assertEquals(
     free.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\naddition\tcalculus\naddition\tcounting\nmultiplication\taddition\n",
+    "skill_id\tprereq_id\tsource\naddition\tcalculus\tsnap\naddition\tcounting\tpick\ncounting-drills\tcounting\torphan\nmultiplication\taddition\tpick\n",
   );
   assertEquals(anchored.code, 0, anchored.stderr);
   assertEquals(
     anchored.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\naddition\tcounting\nmultiplication\taddition\n",
+    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\ncounting-drills\tcounting\torphan\nmultiplication\taddition\tpick\n",
   );
 });
 
@@ -938,7 +942,7 @@ Deno.test("postproc: an edge that an alias repeats survives once", async () => {
   assertEquals(out.code, 0, out.stderr);
   assertEquals(
     out.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\naddition\tcounting\nmultiplication\taddition\n",
+    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\n",
   );
 });
 
@@ -953,10 +957,14 @@ Deno.test(
       "counting",
     );
     const cases: [string, string, string][] = [
-      ["build/6_edges.tsv", "counting\tmultiplication\n", "expected a DAG"],
       [
         "build/6_edges.tsv",
-        "addition\tghost\n",
+        "counting\tmultiplication\tpick\n",
+        "expected a DAG",
+      ],
+      [
+        "build/6_edges.tsv",
+        "addition\tghost\tpick\n",
         'expected a skill id, received "ghost"',
       ],
       [
@@ -1114,9 +1122,10 @@ Deno.test(
         "finalize",
         "6_edges",
         withFiles(finalBuild(), {
-          "build/6_edges.tsv": "skill_id\tprereq_id\naddition\tcounting",
+          "build/6_edges.tsv":
+            "skill_id\tprereq_id\tsource\naddition\tcounting\tpick",
         }),
-        'build/6_edges.tsv:2: expected a newline after the last row, received "addition\tcounting". Run: deno run -A pipeline.ts postproc',
+        'build/6_edges.tsv:2: expected a newline after the last row, received "addition\tcounting\tpick". Run: deno run -A pipeline.ts postproc',
       ],
       [
         "status",

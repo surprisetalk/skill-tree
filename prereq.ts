@@ -681,9 +681,16 @@ export async function stagePrereq() {
   // agreed with Sonnet 5.5 on 65. Alternative: require an existing exam per
   // skill. It gives ground truth but covers a small share of the catalogue.
   // TODO: A skill of class "area" or "other" is a topic, not a node of the
-  // graph. No stage reads 5d_testable.tsv yet.
-  //   1. Print the class counts per source, and read 50 "area" and 50 "other"
-  //      skills. Stop and report if over 10% are wrong.
+  // graph. No stage reads 5d_testable.tsv yet. Fact (28 Nov): of 50 sampled
+  // "area" skills 3 are tasks ("Hardware Troubleshooting"); of 50 "other"
+  // skills 6 are wrong, 5 of them software products ("Google Calendar",
+  // "Oracle Agile", "Sketch (Design Software)"): Lightcast holds 3,230
+  // "other" rows. Oak gives 1,327 of 1,797 units "area", rightly: a unit is a
+  // bundle, so step 2 turns most Oak units into topics.
+  //   1. Name a software product, tool, or programming language as
+  //      "knowledge" in TESTABLE_PROMPT. Delete the "other" rows of
+  //      5d_testable.tsv and rerun stage prereq, which asks only those again.
+  //      Read 50 "other" skills again; go on below 10% wrong.
   //   2. Stage finalize drops each such skill from skills.tsv and adds its id
   //      as a topic of each dependent. An edge through it drops: do not
   //      reconnect its prereqs to its dependents.
@@ -916,9 +923,13 @@ export function stagePostproc() {
       }`,
     );
   }
-  const before = new Set(raw.map(([s, p]) => `${s}\t${p}`));
+  // Each edge's first origin; a seed overwrites it at seed ingestion.
+  const origin = new Map<string, string>();
+  for (const [s, p] of raw) origin.set(`${s}\t${p}`, "pick");
   for (const k of named) {
-    if (!before.has(k)) raw.push(k.split("\t") as [string, string]);
+    if (origin.has(k)) continue;
+    origin.set(k, "snap");
+    raw.push(k.split("\t") as [string, string]);
   }
   console.log(
     `[postproc] raw edges: ${raw.length} (${named.size} named, ${unsnapped} of ${names} names unsnapped)`,
@@ -1229,6 +1240,7 @@ export function stagePostproc() {
       const n = heurUseCount.get(candId) ?? 0;
       if (n >= HEUR_CAP) continue;
       final.push([orphanId, candId]);
+      origin.set(`${orphanId}\t${candId}`, "orphan");
       heurUseCount.set(candId, n + 1);
       orphanFixed++;
       break;
@@ -1285,7 +1297,9 @@ export function stagePostproc() {
   let seedAdded = 0, seedDup = 0, seedMissing = 0, courseInverted = 0;
   {
     const existing = new Set(final.map(([s, p]) => `${s}\t${p}`));
-    for (const { pre: src, dep: dst } of seeds) {
+    // The first seed of a pair names it, as the first one adds it.
+    const seeded = new Set<string>();
+    for (const { pre: src, dep: dst, source } of seeds) {
       if (!skill.has(src) || !skill.has(dst) || src === dst) {
         seedMissing++;
         continue;
@@ -1295,6 +1309,8 @@ export function stagePostproc() {
         courseInverted++;
         continue;
       }
+      if (!seeded.has(key)) origin.set(key, source);
+      seeded.add(key);
       if (existing.has(key)) {
         seedDup++;
         continue;
@@ -1496,7 +1512,24 @@ export function stagePostproc() {
       ? (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)
       : (a[0] < b[0] ? -1 : 1)
   );
-  writeTable(EDGES, final);
+  const perSource = new Map<string, number>();
+  const rows = final.map(([s, p]) => {
+    const o = origin.get(`${s}\t${p}`);
+    if (!o) {
+      throw new Error(
+        `postproc: expected an origin for edge ${s} ← ${p}, received none. A step adds edges without origin.set; give it one.`,
+      );
+    }
+    perSource.set(o, (perSource.get(o) ?? 0) + 1);
+    return [s, p, o];
+  });
+  console.log(
+    `[postproc] edges per source: ${
+      [...perSource].sort((a, b) => b[1] - a[1]).map(([o, n]) => `${o}=${n}`)
+        .join(", ")
+    }`,
+  );
+  writeTable(EDGES, rows);
 }
 
 // ---------- stage finalize ----------
@@ -1914,7 +1947,7 @@ const EXPAND_SCHEMA = {
 const TESTABLE_PROMPT =
   `Classify one item from a catalogue of skills. Judge the item as written, not what it could become.
 - task: the item says what a learner does, and an assessor can watch or read the result and grade it pass or fail. "Test wind turbine blades", "Add two fractions", "Describe American expansion between 1776 and 1900", "Addition".
-- knowledge: a concept, fact, rule, or method that a few exam questions can cover. "Ohm's law", "Redox reactions", "Noun phrase".
+- knowledge: a concept, fact, rule, or method that a few exam questions can cover, or a software product, tool, or programming language. "Ohm's law", "Redox reactions", "Noun phrase", "Google Calendar", "Haskell".
 - area: a field, industry, subject, course, unit, or a bundle of many skills, too broad for one section of an exam. "Mining engineering", "Hotel industry", "People management", "Computer systems".
 - other: an attitude, a disposition, a statement about a teacher or a programme, or no skill at all. "Appreciate cultural diversity".`;
 

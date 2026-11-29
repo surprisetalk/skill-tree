@@ -534,8 +534,10 @@ Caches for per-stage resumption. Key files:
   `5c_snap.tsv` — `name-slug<TAB>skill-id` or `name-slug<TAB>none`.
   `5d_testable.tsv` — `skill<TAB>class`: task, knowledge, area, or other. The
   first two are testable. No stage reads it yet (`TODO:` in `stagePrereq`).
-- `6_edges.tsv` — post-processed DAG edges (skill_id, prereq_id), transitively
-  reduced: no edge is implied by a path of other edges.
+- `6_edges.tsv` — post-processed DAG edges (skill_id, prereq_id, source),
+  transitively reduced: no edge is implied by a path of other edges. `source`
+  names the step that wrote the edge: a seed source, `pick`, `snap`, or
+  `orphan`.
 
 ## Architecture
 
@@ -599,6 +601,7 @@ Evidence for each note: `research.md`.
   1. Only single documents download
      (`asn.desire2learn.com/resources/{id}_full.json`). CSP first imported its
      states from ASN, so ASN adds mostly duplicates.
+  2. Asked 2026-11-28.
 - TODO: You give an expert skill, and Sonnet returns its prerequisite tree down
   to kindergarten, with the same skills on each run. Fact (25 Nov):
   `decompose/decompose.ts` ran 3 starts, 3 runs each, into `decompose/runs/`;
