@@ -1386,6 +1386,16 @@ Deno.test("list: an Oak unit carries its slug and its US grade; a Skills England
   const k = tags("Reconcile financial data", "skillsengland");
   assert(k?.includes("occupation:assistant-accountant"), `tags: ${k}`);
   assert(k?.includes("skillsengland:level:3"), `tags: ${k}`);
+  // "Domestic and sexual abuse support worker - Independent domestic violence
+  // advisor IDVA" passes the 80-character cap; its option alone fits.
+  const o = tags(
+    "Risk assessment and safety planning procedures",
+    "skillsengland",
+  );
+  assert(
+    o?.includes("occupation:independent-domestic-violence-advisor-idva"),
+    `tags: ${o}`,
+  );
 });
 
 Deno.test("list: Cert Atlas objectives carry the source and the exam; dropped vendors stay out", () => {

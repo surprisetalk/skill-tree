@@ -375,21 +375,21 @@ async function stageStatus() {
       }
       return grade(bad / edgeCount(), 0, 1);
     }],
-    // TODO: Every occupation id and skill id stays under the 80-character slug
-    // cap. On 20 Nov 1,889 skills carry a hex-overflow occupation, all Skills
-    // England standards with an option ("domestic-and-sexual-abuse-support-
-    // worker-independent-sexual-violence-dfa103"), and 63 skills keep a long
-    // title: enrich rejected 39 of their summaries.
-    //   1. Name an occupation with an option by the option alone, if no two
-    //      standards share it.
-    //   2. Rerun enrich: it asks the rejected summaries again.
+    // TODO: Every skill id stays under the 80-character slug cap. Fact (28
+    // Nov): 11 ids carry a hex suffix; enrich rejected their summaries.
+    //   1. Rerun enrich: it asks the rejected summaries again.
     [
       "No skill has a hex-overflow id, a junk topic, or a hex-overflow occupation.",
       () => {
         const hex = /-[a-f0-9]{6}$/;
+        // "stonemason-stone-facade" ends in six hex letters. A suffix with no
+        // digit counts only on a long slug: slugify cuts near 80, and the
+        // shortest hashed occupation of 28 Nov has 69 characters.
+        const hashed = (o: string) =>
+          hex.test(o) && (/\d/.test(o.slice(-6)) || o.length >= 69);
         const junk = skills().filter((s) =>
           (s.id.length >= 70 && hex.test(s.id)) || s.topics.some(isJunkTopic) ||
-          s.occupations.some((o) => hex.test(o))
+          s.occupations.some(hashed)
         );
         return grade(junk.length / skills().length, 0, 1);
       },

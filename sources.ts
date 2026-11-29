@@ -677,11 +677,50 @@ function readSkillsEngland(): { items: SeItem[]; empty: number } {
       .map((c) => str(c, `${dir}/index.json.gz`)),
     `${dir}/index.json.gz`,
   );
+  const paths = codes.map((c) => `${dir}/occupations/${c}.json.gz`);
+  const bodies = gunzipJson(paths);
+  const fullNames = bodies.map((b, i) =>
+    str(obj(b, paths[i]).name, `${paths[i]} name`)
+  );
+  // NOTE: A name whose slug passes the 80-character cap goes by its option
+  // alone: "Base - Option", code OCC0154G. That holds when no other standard
+  // has the option's name; else, or when the option still passes the cap,
+  // the name loses whole words from its end. So slugify adds no hex suffix.
+  // Alternative: name every option by the option alone. It renames 443
+  // standards that fit, and their names lose the base occupation.
+  const optionOf = (i: number) =>
+    /^OCC\d+[A-Z]$/.test(codes[i]) && fullNames[i].includes(" - ")
+      ? fullNames[i].slice(fullNames[i].indexOf(" - ") + 3)
+      : "";
+  const uses = new Map<string, number>();
+  for (const n of [...fullNames, ...codes.map((_, i) => optionOf(i))]) {
+    if (n) uses.set(slugBase(n), (uses.get(slugBase(n)) ?? 0) + 1);
+  }
+  const occupations = fullNames.map((full, i) => {
+    if (slugBase(full).length <= 80) return full;
+    const opt = optionOf(i);
+    let n = opt && uses.get(slugBase(opt)) === 1 ? opt : full;
+    // Each pass shortens n, so the loop ends.
+    while (slugBase(n).length > 80) n = n.slice(0, n.lastIndexOf(" "));
+    return n;
+  });
+  const codeOf = new Map<string, string>();
+  occupations.forEach((n, i) => {
+    const s = slugBase(n), prev = codeOf.get(s);
+    if (prev) {
+      throw new Error(
+        `${dir}: expected one standard per occupation slug, received "${s}" for ${prev} and ${
+          codes[i]
+        }. Their names differ only past 80 characters; name one apart in readSkillsEngland.`,
+      );
+    }
+    codeOf.set(s, codes[i]);
+  });
   const items: SeItem[] = [];
   let empty = 0;
-  gunzipJson(codes.map((c) => `${dir}/occupations/${c}.json.gz`)).forEach(
+  bodies.forEach(
     (body, i) => {
-      const w = `${dir}/occupations/${codes[i]}.json.gz`;
+      const w = paths[i];
       const o = obj(body, w);
       const keys = ["knowledges", "skills", "behaviours"] as const;
       // A renamed list would read as missing; any other array key stops.
@@ -690,7 +729,7 @@ function readSkillsEngland(): { items: SeItem[]; empty: number } {
           bodyFail(w, "list keys knowledges, skills, behaviours, duties", k);
         }
       }
-      const occupation = str(o.name, `${w} name`);
+      const occupation = occupations[i];
       const level = int(o.level, `${w} level`);
       if (level < 2 || level > 7) {
         bodyFail(`${w} level`, "a level of 2-7", level);
