@@ -6,8 +6,8 @@ import {
   skillIndex,
 } from "./lib.ts";
 
-// Stage list runs in seconds without Ollama. The other stages need Ollama or
-// minutes, so they answer to `deno task status`.
+// Stage list runs for real on a sample of the data, without Ollama. Every
+// other stage runs on a small fixture build.
 const PIPELINE = new URL("./pipeline.ts", import.meta.url).pathname;
 const CONFIG = new URL("./deno.json", import.meta.url).pathname;
 const run = (args: string[], cwd: string, boundMs: number) =>
@@ -28,11 +28,11 @@ const early = <T>(f: () => Promise<T>) => {
   return () => p;
 };
 const LIST_BOUND_MS = 30_000;
-// Stage list reads every CSP set: 25k files and 40 s of gunzip alone. So each
-// list run here sees all other sources and a fixed sample of CSP sets, in a
-// temp dir, so it cannot overwrite the real build/. Stage status grades the
-// full output. `own` names a data folder that the caller fills; such a run
-// sees one CSP set, enough for the zero-row guard.
+// Stage list reads every CSP set, and the gunzip alone takes most of a minute.
+// So each list run here sees a fixed sample of CSP sets, in a temp dir, so it
+// cannot overwrite the real build/. Stage status grades the full output. `own`
+// names a data folder that the caller fills; such a run sees one CSP set,
+// enough for the zero-row guard, and the SMALL copies below.
 const CSP_SAMPLE = 200;
 const HEAD_ROWS = 200;
 const HEAD_BYTES = 100_000;
@@ -1270,6 +1270,11 @@ Deno.test(
         "list",
         { "data/onet/Task Statements.txt": "" },
         "data/onet/Task Statements.txt: expected a header row",
+      ],
+      [
+        "list",
+        { "data/esco/skills_en.csv": "" },
+        "Error: data/esco/skills_en.csv: expected a header row",
       ],
       [
         "list",

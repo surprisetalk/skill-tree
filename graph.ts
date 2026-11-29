@@ -149,30 +149,28 @@ export async function stageEmbed() {
 
 // ---------- stage tag ----------
 
-function parseOccupationRefs(): { label: string; desc: string }[] {
-  const refs: { label: string; desc: string }[] = [];
+function parseOccupationRefs(): { label: string }[] {
+  const refs: { label: string }[] = [];
   const seen = new Set<string>();
-  const push = (label: string, desc: string) => {
+  const push = (label: string) => {
     label = label.trim();
     if (!label) return;
     const k = label.toLowerCase();
     if (seen.has(k)) return;
     seen.add(k);
-    refs.push({ label, desc: desc.trim() });
+    refs.push({ label });
   };
   const escoPath = "data/esco/occupations_en.csv";
   const esco = readCsv(escoPath);
-  const el = col(esco, "preferredLabel", escoPath),
-    ed = col(esco, "description", escoPath);
+  const el = col(esco, "preferredLabel", escoPath);
   for (let i = 1; i < esco.length; i++) {
-    push(esco[i][el] || "", esco[i][ed] || "");
+    push(esco[i][el] || "");
   }
   const onetPath = "data/onet/Occupation Data.txt";
   const onet = readTsv(onetPath);
-  const ot = col(onet, "Title", onetPath),
-    od = col(onet, "Description", onetPath);
+  const ot = col(onet, "Title", onetPath);
   for (let i = 1; i < onet.length; i++) {
-    push(onet[i][ot] || "", onet[i][od] || "");
+    push(onet[i][ot] || "");
   }
   console.log(`[tag] occupation refs: ${refs.length}`);
   return refs;
@@ -325,7 +323,7 @@ export async function stageTag() {
 
   const occRefs = parseOccupationRefs();
   const topicRefs = Deno.readTextFileSync(need(TOPIC_REFS)).split("\n")
-    .filter((l) => l.length).map((label) => ({ label, desc: "" }));
+    .filter((l) => l.length).map((label) => ({ label }));
   // Retroactively filter topic refs by geographic/temporal patterns. Their embeddings are
   // already in the cache, so we keep them in-place but mark them as "poisoned" so they
   // are never matched.

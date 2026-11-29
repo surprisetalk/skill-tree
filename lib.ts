@@ -149,8 +149,9 @@ export function readTsv(path: string): string[][] {
 
 export function readCsv(path: string): string[][] {
   const text = Deno.readTextFileSync(path);
+  let rows: string[][];
   try {
-    return headed(path, parseCsvText(text, { fieldsPerRecord: 0 }));
+    rows = parseCsvText(text, { fieldsPerRecord: 0 });
   } catch (e) {
     throw new Error(
       `${path}: expected RFC 4180 CSV with a constant field count, received ${
@@ -158,6 +159,7 @@ export function readCsv(path: string): string[][] {
       }. Re-download the file.`,
     );
   }
+  return headed(path, rows);
 }
 
 // The index of a header column, or a throw that names the file.
@@ -908,14 +910,14 @@ export async function readCoursePairs(): Promise<{
 }> {
   const read = async (name: string): Promise<string[][]> => {
     const path = `data/courses/${name}.csv.gz`;
+    let rows: string[][];
     try {
       const stream = new Blob([Deno.readFileSync(path)]).stream().pipeThrough(
         new DecompressionStream("gzip"),
       );
-      return headed(
-        path,
-        parseCsvText(await new Response(stream).text(), { fieldsPerRecord: 0 }),
-      );
+      rows = parseCsvText(await new Response(stream).text(), {
+        fieldsPerRecord: 0,
+      });
     } catch (e) {
       if (e instanceof Deno.errors.NotFound) {
         throw new Deno.errors.NotFound(
@@ -928,6 +930,7 @@ export async function readCoursePairs(): Promise<{
         }. Re-download it: rm ${path}; deno run -A data/download.ts`,
       );
     }
+    return headed(path, rows);
   };
   const clean = (t: string) => t.replace(/\s+/g, " ").trim();
   const courses = await read("courses");

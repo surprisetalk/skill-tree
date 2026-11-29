@@ -405,10 +405,10 @@ const steps: { label: string; fn: () => Promise<void> }[] = [
       let fetched = 0;
       const failed: string[] = [];
       for (const doc of docs) {
-        const dest = `${dir}/${doc.identifier}.json`;
+        const id = safeSlug(doc.identifier, indexFile);
+        const dest = `${dir}/${id}.json`;
         if (await exists(dest)) continue;
-        const url =
-          `https://opensalt.net/ims/case/v1p0/CFPackages/${doc.identifier}`;
+        const url = `https://opensalt.net/ims/case/v1p0/CFPackages/${id}`;
         console.log(`  [${++fetched}] ${doc.title}`);
         // The cap covers the body too; the largest package is 11.5 MB.
         const r = await fetch(url, { signal: AbortSignal.timeout(5 * 60_000) });

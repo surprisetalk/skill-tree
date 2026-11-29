@@ -406,8 +406,8 @@ smoothing), ranks prerequisites via Claude Haiku 5.5, breaks cycles, and emits
   skill IDs by exact match (case, plurals, and -ing/-ed folded, unless two
   skills share the fold), then by embedding (cosine ≥ 0.90 and a shared token).
   An exact scan, split across one worker per core, finds each label's nearest
-  skill. Unresolved pairs go to `build/1e_unresolved.tsv` with a reason per
-  label. A source that gives both A → B and B → A loses both, as does a course
+  skill. Unresolved pairs go to `build/1e_unresolved.tsv` with a reason for each
+  end. A source that gives both A → B and B → A loses both, as does a course
   pair inside a seed cycle (`contested-order`): expert sources outrank course
   catalogs. Each Khan exercise resolves through the `khan:<slug>` tag of its
   OpenSALT item.
@@ -520,8 +520,8 @@ Caches for per-stage resumption. Key files:
   `key<TAB>value`.
 - `1e_seed_edges.tsv` — resolved expert-labeled prereq pairs from
   Khan/AL-CPL/Metacademy/courses/Oak/OpenSALT/Learning Commons/DigComp.
-- `1e_unresolved.tsv` — seed pairs that failed to resolve, with a reason per
-  pair.
+- `1e_unresolved.tsv` — seed pairs that failed to resolve, with a reason for
+  each end (`src_reason`, `dst_reason`).
 - `1j_lcsh_tree.tsv`, `1k_dbpedia_tree.tsv` — SKOS broader-chain caches:
   `slug → ancestor_slugs`. `1l_topic_refs.tsv` — topic labels, one per line.
 - `2_embeddings.bin` (float32 × 768 × N), `2_ids.tsv`, `2_pathological.tsv` (ids

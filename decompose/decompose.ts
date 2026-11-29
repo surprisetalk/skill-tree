@@ -120,6 +120,11 @@ async function gen(start: number, run: number) {
     }));
     console.error(`grade ${g}: expanded ${todo.length}, nodes ${nodes.size}`);
   }
+  if (edges.length === 0) {
+    throw new Error(
+      `run ${start}-${run}: expected at least 1 edge, received 0 (badGrade=${badGrade}). The root got no valid prerequisite: check the prompt and the grades.`,
+    );
+  }
   Deno.mkdirSync(DIR, { recursive: true });
   Deno.writeTextFileSync(
     `${DIR}${start}-${run}.tsv`,
