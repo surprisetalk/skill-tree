@@ -775,15 +775,9 @@ async function csp() {
   const failed: string[] = [];
   const t0 = performance.now();
   await pool(setIds, CSP_WORKERS, async (id) => {
-    // A set id holds only [A-Za-z0-9_-]; anything else would escape the dir.
-    if (!/^[\w-]+$/.test(id)) {
-      throw new Error(
-        `CSP set id ${
-          JSON.stringify(id)
-        }: expected [A-Za-z0-9_-]. Update csp() in data/download.ts to map it to a safe file name.`,
-      );
-    }
-    const dest = `${CSP_DIR}${id}.json.gz`;
+    const dest = `${CSP_DIR}${
+      safeSlug(id, `${CSP_API}/jurisdictions standardSets`)
+    }.json.gz`;
     if (await exists(dest)) {
       skipped++;
       return;
@@ -868,7 +862,11 @@ async function keyedGet(
         throw new Error(
           `${url}: expected 200, received 429 after ${waits} waits (next wait ${
             Math.round(ms / 1000)
-          } s). Run the downloader again later; finished files skip.`,
+          } s, from x-ratelimit-reset=${
+            r.headers.get("x-ratelimit-reset")
+          } and retry-after=${
+            r.headers.get("retry-after")
+          }). Run the downloader again later; finished files skip.`,
         );
       }
       console.log(

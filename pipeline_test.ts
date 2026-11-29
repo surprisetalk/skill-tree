@@ -1271,6 +1271,8 @@ Deno.test(
         { "data/onet/Task Statements.txt": "" },
         "data/onet/Task Statements.txt: expected a header row",
       ],
+      // "Error: " pins the start of the message: a header error that readCsv
+      // wraps as a CSV parse error holds the rest of this text too.
       [
         "list",
         { "data/esco/skills_en.csv": "" },

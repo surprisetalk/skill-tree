@@ -8,8 +8,8 @@ import {
   EMBED_DIM,
   embedBatch,
   EXPAND,
-  FRAMEWORK_RE,
   inWorkers,
+  isJunkTopic,
   type Ivf,
   IVF_EXACT_MAX,
   ivfIndex,
@@ -41,9 +41,7 @@ import {
   TESTABLE,
   TESTABLE_CLASSES,
   topoOrder,
-  WIKI_CAT_RE,
   writeTable,
-  YEAR_RE,
 } from "./lib.ts";
 import type { Columns, Schema } from "./lib.ts";
 import { oakPriorNames } from "./sources.ts";
@@ -1642,7 +1640,6 @@ export function stageFinalize() {
   }
   console.log(`[finalize] chain lift dropped ${unfit} edges it cannot order`);
 
-  // Framework/wiki-category filters (module-scope FRAMEWORK_RE, WIKI_CAT_RE, YEAR_RE)
   const STOP = new Set([...STOPWORDS, "these", "those"]);
   const sigTokens = (id: string) =>
     new Set(id.split("-").filter((t) => t.length >= 4 && !STOP.has(t)));
@@ -1738,7 +1735,7 @@ export function stageFinalize() {
       }
     }
     const filtered = existing.filter((t) =>
-      !FRAMEWORK_RE.test(t) && !WIKI_CAT_RE.test(t) && !YEAR_RE.test(t) &&
+      !isJunkTopic(t) &&
       sigTokens(t).size > 0
     );
     // LCSH/DBpedia ancestor enrichment
@@ -1748,8 +1745,7 @@ export function stageFinalize() {
       if (!anc) continue;
       for (const a of anc) {
         if (
-          lcshTopics.includes(a) || YEAR_RE.test(a) || WIKI_CAT_RE.test(a) ||
-          FRAMEWORK_RE.test(a)
+          lcshTopics.includes(a) || isJunkTopic(a)
         ) continue;
         if (![...sigTokens(a)].some((tok) => skillTokens.has(tok))) continue;
         lcshTopics.push(a);

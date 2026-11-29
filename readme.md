@@ -233,9 +233,9 @@ omits `weight_percent` and Microsoft and AWS exams, whose site terms bar reuse.
 
 ### data/learningcommons/ — Learning Commons Knowledge Graph (gzipped JSON lines)
 
-US state standards and learning components, v1.16.0, CC BY 4.0 on every row.
-`data/download.ts` streams the 986 MB export and keeps **graph.jsonl.gz**, a
-filtered extract that git tracks. One JSON object per line, `k` names the kind:
+US state standards and learning components, CC BY 4.0 on every row.
+`data/download.ts` streams the export and keeps **graph.jsonl.gz**, a filtered
+extract that git tracks. One JSON object per line, `k` names the kind:
 
 - `attributions` — `statements[]`, each row cites one by index (`attribution`).
 - `component` — `id, text, grades[]`. `grades` is the union of the grades of the
@@ -477,8 +477,9 @@ Columns:
 - `id` — slugified title: NFKD-folded to ASCII, lowercase, single hyphens with
   none at the edges, ≤80 chars (hex-hashed suffix for overflow, `-N` for a
   collision).
-- `display_title` — title truncated to ≤80 chars (or `code:XXX` tag for OpenSALT
-  codes); for UIs that can't render long compliance statements.
+- `display_title` — the title when it has ≤80 chars; else the first `code:*` tag
+  value of ≤80 chars; else the title cut at a sentence end, or at a word with a
+  closing `…`. For UIs that can't render long compliance statements.
 - `difficulty` — integer band 1-20: when a typical learner can first learn the
   skill. Grade anchors (OpenSALT `educationLevel`, Learning Commons and BNCC
   grades) and Khan V-Position set it through kNN smoothing and isotonic PAV
@@ -503,8 +504,8 @@ Columns:
   resolve within the file.
 - `occupations` / `topics` — comma-separated slugs from embedding match +
   ESCO/O\*NET direct tags.
-- `grade_start` / `grade_end` — integer grade (PK=-1, K=0, 1-12), populated for
-  OpenSALT standards.
+- `grade_start` / `grade_end` — integer grade (PK=-1, K=0, 1-12): the lowest and
+  highest of the skill's `grade:*` tags, empty with no grade tag.
 
 ### build/ — Intermediate Stage Outputs
 

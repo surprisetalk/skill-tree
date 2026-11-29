@@ -149,8 +149,8 @@ export async function stageEmbed() {
 
 // ---------- stage tag ----------
 
-function parseOccupationRefs(): { label: string }[] {
-  const refs: { label: string }[] = [];
+function parseOccupationRefs(): string[] {
+  const refs: string[] = [];
   const seen = new Set<string>();
   const push = (label: string) => {
     label = label.trim();
@@ -158,7 +158,7 @@ function parseOccupationRefs(): { label: string }[] {
     const k = label.toLowerCase();
     if (seen.has(k)) return;
     seen.add(k);
-    refs.push({ label });
+    refs.push(label);
   };
   const escoPath = "data/esco/occupations_en.csv";
   const esco = readCsv(escoPath);
@@ -323,14 +323,14 @@ export async function stageTag() {
 
   const occRefs = parseOccupationRefs();
   const topicRefs = Deno.readTextFileSync(need(TOPIC_REFS)).split("\n")
-    .filter((l) => l.length).map((label) => ({ label }));
+    .filter((l) => l.length);
   // Retroactively filter topic refs by geographic/temporal patterns. Their embeddings are
   // already in the cache, so we keep them in-place but mark them as "poisoned" so they
   // are never matched.
   const topicPoisoned = new Uint8Array(topicRefs.length);
   let topicDropped = 0;
   for (let i = 0; i < topicRefs.length; i++) {
-    if (TOPIC_BADCAT2.test(topicRefs[i].label)) {
+    if (TOPIC_BADCAT2.test(topicRefs[i])) {
       topicPoisoned[i] = 1;
       topicDropped++;
     }
@@ -338,16 +338,16 @@ export async function stageTag() {
   console.log(
     `[tag] poisoned ${topicDropped}/${topicRefs.length} topic refs (geographic/temporal)`,
   );
-  const occVecs = await embedBatch(occRefs.map((r) => r.label), "tag:occ");
+  const occVecs = await embedBatch(occRefs, "tag:occ");
   const topicVecs = await embedBatch(
-    topicRefs.map((r) => r.label),
+    topicRefs,
     "tag:topic",
   );
 
-  const packNorm = (vecs: Float32Array[], refs: { label: string }[]) => {
+  const packNorm = (vecs: Float32Array[], refs: string[]) => {
     const buf = new Float32Array(vecs.length * EMBED_DIM);
     for (let i = 0; i < vecs.length; i++) {
-      buf.set(normalize(vecs[i], `ref "${refs[i].label}"`), i * EMBED_DIM);
+      buf.set(normalize(vecs[i], `ref "${refs[i]}"`), i * EMBED_DIM);
     }
     return buf;
   };
@@ -443,14 +443,14 @@ export async function stageTag() {
 
   const oversamplePass = (
     refMat: Float32Array,
-    refs: { label: string }[],
+    refs: string[],
     keep: number,
     th: number,
     poisoned?: Uint8Array,
   ) => {
     const out: { idx: number; score: number }[][] = new Array(skills.length);
     const refHits = new Int32Array(refs.length);
-    const refToks = refs.map((r) => tokenize(r.label));
+    const refToks = refs.map(tokenize);
     // REVIEW: An inverted index from token to refs finds the refs that share a
     // token with a skill, so the loop no longer tests every ref. Alternative:
     // the all-pairs Set lookups. They cost about 392k × 9k lookups at CSP scale.
@@ -510,7 +510,7 @@ export async function stageTag() {
 
   const pruneMask = (
     refHits: Int32Array,
-    refs: { label: string }[],
+    refs: string[],
     label: string,
   ): Uint8Array => {
     const maxHits = Math.floor(skills.length * IDF_MAX);
@@ -607,7 +607,7 @@ export async function stageTag() {
     //      The guess stays, and a threshold needs tuning per source.
     let occs: Picked[] = skipOccs ? [] : occPass.out[i]
       .filter((r) => occMask[r.idx])
-      .map((r) => ({ slug: slugify(occRefs[r.idx].label), score: r.score }))
+      .map((r) => ({ slug: slugify(occRefs[r.idx]), score: r.score }))
       .filter((p) => p.slug && !HEX_SUFFIX_RE.test(p.slug))
       .filter((p) => !MANAGER_RE.test(p.slug) || p.score >= 0.95);
     {
@@ -632,7 +632,7 @@ export async function stageTag() {
     //   3. Fix that cause, then print the topic size deciles before and after.
     let topics: Picked[] = topicPass.out[i]
       .filter((r) => topicMask[r.idx])
-      .map((r) => ({ slug: slugify(topicRefs[r.idx].label), score: r.score }))
+      .map((r) => ({ slug: slugify(topicRefs[r.idx]), score: r.score }))
       .filter((p) => !!p.slug);
 
     const wordCount = s.title.split(/\s+/).filter((w) => w.length > 1).length;
@@ -1331,6 +1331,7 @@ export function stageDifficulty() {
     tl = now;
   };
   const skills = readTable(TAGGED_DEDUPED);
+  const idToIdx = new Map(skills.map((s, i) => [s.id, i]));
   const vecs = normalizedEmbeddingsForSkills(skills.map((s) => s.id));
 
   const anchor = new Float32Array(skills.length);
@@ -1356,7 +1357,6 @@ export function stageDifficulty() {
       iD = col(rows, "Display Name", path),
       iV = col(rows, "V-Position", path);
     const kidx = skillIndex(skills);
-    const idToIdx = new Map(skills.map((s, i) => [s.id, i]));
     const labelsV: [string, number][] = [];
     let vMin = Infinity, vMax = -Infinity;
     for (const c of rows.slice(1)) {
@@ -1594,7 +1594,6 @@ export function stageDifficulty() {
   lap("pav");
   // Seed order: a seed prereq sits in a lower band than its dependent. An
   // anchored skill keeps its band; every other skill moves inside [lo, hi].
-  const idToIdx = new Map(skills.map((s, i) => [s.id, i]));
   const seedRows = readSeeds();
   const allSeeds = seedRows.map(({ pre, dep }, i) => {
     const si = idToIdx.get(pre), di = idToIdx.get(dep);

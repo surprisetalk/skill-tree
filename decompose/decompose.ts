@@ -88,7 +88,9 @@ async function gen(start: number, run: number) {
         tout += r.usage.output_tokens;
         const block = r.content.find((b) => b.type === "text");
         if (!block || block.type !== "text") {
-          throw new Error(`no text for "${n.title}": ${r.stop_reason}`);
+          throw new Error(
+            `expected a text block for "${n.title}", received none (stop_reason ${r.stop_reason}). The model refused or returned no content: check the prompt and output_config.`,
+          );
         }
         if (r.stop_reason !== "end_turn") {
           throw new Error(
@@ -125,15 +127,14 @@ async function gen(start: number, run: number) {
       `run ${start}-${run}: expected at least 1 edge, received 0 (badGrade=${badGrade}). The root got no valid prerequisite: check the prompt and the grades.`,
     );
   }
+  const uniq = [...new Set(edges)];
   Deno.mkdirSync(DIR, { recursive: true });
   Deno.writeTextFileSync(
     `${DIR}${start}-${run}.tsv`,
-    [...new Set(edges)].join("\n") + "\n",
+    uniq.join("\n") + "\n",
   );
   console.log(
-    `run ${start}-${run}: nodes=${nodes.size} edges=${
-      new Set(edges).size
-    } calls=${calls} in=${tin} out=${tout} badGrade=${badGrade}`,
+    `run ${start}-${run}: nodes=${nodes.size} edges=${uniq.length} calls=${calls} in=${tin} out=${tout} badGrade=${badGrade}`,
   );
 }
 

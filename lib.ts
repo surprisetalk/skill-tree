@@ -282,11 +282,11 @@ export function dot(
 }
 
 // Junk topics. Stage dedupe and stage finalize both filter them.
-export const FRAMEWORK_RE =
+const FRAMEWORK_RE =
   /-standards|-20\d\d|^sced-|^content-khan|^ccss$|^ngss$|next-generation-science|k-5-mathematics|adult-basic-education|cte-standards|curriculum|course-codes|^skills$|^content$|^learning-stage-|\d{4}-\d{4}|\d{2}-\d{2}-updates|scope-and-sequence|-sy\d{4}|-effective-starting|early-childhood-standards/;
-export const WIKI_CAT_RE =
+const WIKI_CAT_RE =
   /-officials-and-employees$|-by-country$|-by-region$|-by-type$|-by-year$|-by-nationality$|-introduced-in-|-established-in-|-disestablished-in-|-founded-in-|-born-in-|-died-in-|-set-in-|^people-in-|-people$|-in-history$|^wikiproject-|-templates$|^years-in-|^decades-in-|^centuries-in-|-matches$|-aircraft$|-records$|-(judges|officials|employees|members|persons)$/;
-export const YEAR_RE = /(^|-)(19|20)\d\d(-|$)|^\d+$/;
+const YEAR_RE = /(^|-)(19|20)\d\d(-|$)|^\d+$/;
 export const isJunkTopic = (t: string): boolean =>
   FRAMEWORK_RE.test(t) || WIKI_CAT_RE.test(t) || YEAR_RE.test(t);
 
@@ -1213,7 +1213,7 @@ export type Schema<C extends Columns> = {
   headerless?: true;
   empty?: true;
 };
-export type Row<C extends Columns> = {
+type Row<C extends Columns> = {
   [K in keyof C]: C[K] extends Cell<infer T> ? T : never;
 };
 const table = <C extends Columns>(s: Schema<C>) => s;
