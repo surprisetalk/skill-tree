@@ -173,9 +173,11 @@ export function col(rows: string[][], name: string, path: string): number {
   return i;
 }
 
-export function writeAtomic(path: string, text: string) {
-  Deno.writeTextFileSync(`${path}.tmp`, text);
-  Deno.renameSync(`${path}.tmp`, path);
+export function writeAtomic(path: string, data: string | Uint8Array) {
+  const tmp = `${path}.tmp`;
+  if (typeof data === "string") Deno.writeTextFileSync(tmp, data);
+  else Deno.writeFileSync(tmp, data);
+  Deno.renameSync(tmp, path);
 }
 
 export function writeStats(
@@ -1482,12 +1484,7 @@ export function writeTables(writes: Write[]) {
     parseTable(target, body);
     return [target.path, body];
   });
-  for (const [path, data] of out) {
-    const tmp = `${path}.tmp`;
-    if (typeof data === "string") Deno.writeTextFileSync(tmp, data);
-    else Deno.writeFileSync(tmp, data);
-    Deno.renameSync(tmp, path);
-  }
+  for (const [path, data] of out) writeAtomic(path, data);
 }
 
 export const writeTable = <C extends Columns>(s: Schema<C>, rows: string[][]) =>

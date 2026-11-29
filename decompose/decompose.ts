@@ -48,6 +48,13 @@ const key = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 async function gen(start: number, run: number) {
   const client = new Anthropic({ timeout: 120_000, maxRetries: 1 });
+  if (!STARTS[start] || !Number.isInteger(run)) {
+    throw new Error(
+      `expected "gen <start 0-${STARTS.length - 1}> <run integer>", received "${
+        Deno.args.join(" ")
+      }"`,
+    );
+  }
   const [rootTitle, rootGrade] = STARTS[start];
   const nodes = new Map<string, { title: string; grade: number }>();
   nodes.set(key(rootTitle), { title: rootTitle, grade: rootGrade });
@@ -82,6 +89,11 @@ async function gen(start: number, run: number) {
         const block = r.content.find((b) => b.type === "text");
         if (!block || block.type !== "text") {
           throw new Error(`no text for "${n.title}": ${r.stop_reason}`);
+        }
+        if (r.stop_reason !== "end_turn") {
+          throw new Error(
+            `expected stop_reason end_turn for "${n.title}", received ${r.stop_reason}. A cut answer is not JSON: raise max_tokens.`,
+          );
         }
         const { prereqs } = JSON.parse(block.text) as {
           prereqs: { title: string; grade: number }[];

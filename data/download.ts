@@ -614,17 +614,6 @@ async function certAtlas() {
     return;
   }
   await mkdir(DATA + "certatlas");
-  const index = await certAtlasGet(`${CA_BASE}/index.json`) as {
-    exams: { exam_id: string; vendor_slug: string }[];
-  };
-  const wanted = index.exams.filter((e) =>
-    !CA_DROPPED_VENDORS.has(e.vendor_slug)
-  );
-  console.log(
-    `  ${index.exams.length} exams in the index, ${wanted.length} after dropping ${[
-      ...CA_DROPPED_VENDORS,
-    ]}`,
-  );
   const str = (v: unknown, where: string): string => {
     if (typeof v !== "string" || !v.trim()) {
       throw new Error(
@@ -645,6 +634,21 @@ async function certAtlas() {
     }
     return v;
   };
+  const indexUrl = `${CA_BASE}/index.json`;
+  const index = await certAtlasGet(indexUrl) as Json;
+  const listed = arr(index?.exams, `${indexUrl} exams`).map((e, i) => {
+    const x = e as Json;
+    return {
+      exam_id: str(x?.exam_id, `${indexUrl} exams[${i}].exam_id`),
+      vendor_slug: str(x?.vendor_slug, `${indexUrl} exams[${i}].vendor_slug`),
+    };
+  });
+  const wanted = listed.filter((e) => !CA_DROPPED_VENDORS.has(e.vendor_slug));
+  console.log(
+    `  ${listed.length} exams in the index, ${wanted.length} after dropping ${[
+      ...CA_DROPPED_VENDORS,
+    ]}`,
+  );
   const exams: unknown[] = new Array(wanted.length);
   await pool(
     [...wanted.entries()],
@@ -1060,7 +1064,7 @@ for (const [i, step] of steps.entries()) {
   } catch (e) {
     // AbortSignal.timeout rejects with a bare "Signal timed out".
     const msg = e instanceof DOMException && e.name === "TimeoutError"
-      ? `expected "${step.label}" to download within its timeout, received a timeout. Check the network, then rerun; a partial .tmp file restarts.`
+      ? `expected "${step.label}" to download within its timeout, received a timeout. Check the network, then rerun; a partial download restarts.`
       : e instanceof Error
       ? e.message
       : e;

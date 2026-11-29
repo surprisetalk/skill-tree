@@ -445,20 +445,19 @@ export async function stageTag() {
 
   const oversamplePass = (
     refMat: Float32Array,
-    refCount: number,
     refs: { label: string }[],
     keep: number,
     th: number,
     poisoned?: Uint8Array,
   ) => {
     const out: { idx: number; score: number }[][] = new Array(skills.length);
-    const refHits = new Int32Array(refCount);
+    const refHits = new Int32Array(refs.length);
     const refToks = refs.map((r) => tokenize(r.label));
     // REVIEW: An inverted index from token to refs finds the refs that share a
     // token with a skill, so the loop no longer tests every ref. Alternative:
     // the all-pairs Set lookups. They cost about 392k × 9k lookups at CSP scale.
     const tokToRefs = new Map<string, number[]>();
-    for (let r = 0; r < refCount; r++) {
+    for (let r = 0; r < refs.length; r++) {
       if (poisoned && poisoned[r]) continue;
       for (const t of refToks[r]) {
         const rs = tokToRefs.get(t);
@@ -466,8 +465,8 @@ export async function stageTag() {
         else tokToRefs.set(t, [r]);
       }
     }
-    const hits = new Int32Array(refCount);
-    const rareHit = new Uint8Array(refCount);
+    const hits = new Int32Array(refs.length);
+    const rareHit = new Uint8Array(refs.length);
     for (let i = 0; i < skills.length; i++) {
       const sOff = i * EMBED_DIM;
       const touched: number[] = [];
@@ -535,7 +534,6 @@ export async function stageTag() {
   );
   const occPass = oversamplePass(
     occMat,
-    occRefs.length,
     occRefs,
     OCC_K * OVERSAMPLE,
     OCC_TH,
@@ -546,7 +544,6 @@ export async function stageTag() {
   );
   const topicPass = oversamplePass(
     topicMat,
-    topicRefs.length,
     topicRefs,
     TOPIC_K * OVERSAMPLE,
     TOPIC_TH,
@@ -815,22 +812,17 @@ export function stageDedupe() {
     g.forEach((w) => antonymGroupOf.set(w, gi))
   );
   const antonymClash = (titleA: string, titleB: string): boolean => {
-    const tA = titleA.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-    const tB = titleB.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-    const groupsA = new Map<number, Set<string>>();
-    const groupsB = new Map<number, Set<string>>();
-    for (const t of tA) {
-      const g = antonymGroupOf.get(t);
-      if (g === undefined) continue;
-      if (!groupsA.has(g)) groupsA.set(g, new Set());
-      groupsA.get(g)!.add(t);
-    }
-    for (const t of tB) {
-      const g = antonymGroupOf.get(t);
-      if (g === undefined) continue;
-      if (!groupsB.has(g)) groupsB.set(g, new Set());
-      groupsB.get(g)!.add(t);
-    }
+    const groupsOf = (title: string) => {
+      const groups = new Map<number, Set<string>>();
+      for (const t of title.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)) {
+        const g = antonymGroupOf.get(t);
+        if (g === undefined) continue;
+        if (!groups.has(g)) groups.set(g, new Set());
+        groups.get(g)!.add(t);
+      }
+      return groups;
+    };
+    const groupsA = groupsOf(titleA), groupsB = groupsOf(titleB);
     for (const [g, setA] of groupsA) {
       const setB = groupsB.get(g);
       if (!setB) continue;
@@ -1593,22 +1585,13 @@ export function stageDifficulty() {
   // so two seed pairs of one grade tie, not conflict. Alternative: the kNN band
   // for every skill, as before. It put a grade-K skill in band 8 and a grade-6
   // skill in band 3, and 293 of 1,117 Khan seeds landed out of order.
-  const toBand = (v: number, i: number) => {
-    if (!Number.isFinite(v)) {
-      throw new Error(
-        `[difficulty] ${
-          skills[i].id
-        }: expected a finite difficulty, received ${v}. Check its anchor tags in ${TAGGED_DEDUPED.path} and rerun: deno run -A pipeline.ts difficulty`,
-      );
-    }
-    return Math.max(1, Math.min(20, Math.round(v) + 1));
-  };
+  const toBand = (v: number) => Math.max(1, Math.min(20, Math.round(v) + 1));
   // The kNN band of every skill, anchored or not: the grade audit reads it.
   const knnBand = new Int32Array(skills.length);
   const band = new Int32Array(skills.length);
   for (let i = 0; i < skills.length; i++) {
-    knnBand[i] = toBand(calibrated[i], i);
-    band[i] = Number.isNaN(anchor[i]) ? knnBand[i] : toBand(anchor[i], i);
+    knnBand[i] = toBand(calibrated[i]);
+    band[i] = Number.isNaN(anchor[i]) ? knnBand[i] : toBand(anchor[i]);
   }
   lap("pav");
   // Seed order: a seed prereq sits in a lower band than its dependent. An

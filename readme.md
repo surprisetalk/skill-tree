@@ -16,7 +16,7 @@ deno run -A pipeline.ts seed-edges # one stage
 deno task check                    # fmt, lint, typecheck
 deno task test                     # runs stage list for real, in seconds
 deno task status                   # grades the last full build; exits 1 on a failing condition
-sh chain.sh prereq                 # one stage, then every later stage (load .env first for enrich and prereq)
+sh chain.sh prereq                 # that stage, then every later one except trees (load .env first for enrich and prereq)
 ```
 
 Stages, in order: `list` → `enrich` → `trees` → `embed` → `tag` → `dedupe` →
@@ -264,8 +264,7 @@ under `LB-Paper/`:
 ### data/junyi/ — Junyi Academy Crowd Prerequisite Ratings (gitignored)
 
 PSLC DataShop dataset 1198 (Chang et al., EDM 2015). The licence bars commercial
-use, so git does not track it, and no stage reads it: `deno task
-status` grades
+use, so git does not track it, and no stage reads it: `deno task status` grades
 the edges against it. A DataShop login downloads it by hand (tab Files).
 
 - **relationship_annotation_training.csv**,
@@ -522,7 +521,7 @@ Caches for per-stage resumption. Key files:
 - `1e_seed_edges.tsv` — resolved expert-labeled prereq pairs from
   Khan/AL-CPL/Metacademy/courses/Oak/OpenSALT/Learning Commons/DigComp.
 - `1e_unresolved.tsv` — seed pairs that failed to resolve, with a reason per
-  label (below-cos / no-token-overlap / no-match).
+  pair.
 - `1j_lcsh_tree.tsv`, `1k_dbpedia_tree.tsv` — SKOS broader-chain caches:
   `slug → ancestor_slugs`. `1l_topic_refs.tsv` — topic labels, one per line.
 - `2_embeddings.bin` (float32 × 768 × N), `2_ids.tsv`, `2_pathological.tsv` (ids

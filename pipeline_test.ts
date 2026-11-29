@@ -37,10 +37,12 @@ const CSP_SAMPLE = 200;
 const HEAD_ROWS = 200;
 const HEAD_BYTES = 100_000;
 // REVIEW: An error-case run reads small copies of Learning Commons, Cert Atlas,
-// and BNCC, made once per test process in a shared temp folder. It asserts on
-// one source only. Alternative: link the full files. They cost about 4 s of
-// CPU per run (72k standards through deno-dom). Lightcast stays whole: it
-// carries the 20,000-row floor of stage list at 0.1 s of CPU.
+// BNCC, ESCO, and O*NET, made once per test process in a shared temp folder. It
+// asserts on one source only. Alternative: link the full files. They cost about
+// 5.5 s of CPU per run (72k standards through deno-dom, and the big ESCO and
+// O*NET tables). Lightcast stays whole: it carries the 20,000-row floor of
+// stage list at 0.1 s of CPU.
+const SMALL = ["learningcommons", "certatlas", "bncc", "esco", "onet"];
 const SMALL_ROWS = 300;
 const small = (() => {
   let dir = "";
@@ -48,8 +50,25 @@ const small = (() => {
     if (dir) return dir;
     dir = Deno.makeTempDirSync({ prefix: "small-" });
     addEventListener("unload", () => Deno.removeSync(dir, { recursive: true }));
-    for (const d of ["learningcommons", "certatlas", "bncc"]) {
-      Deno.mkdirSync(`${dir}/${d}`);
+    for (const d of SMALL) Deno.mkdirSync(`${dir}/${d}`);
+    // ESCO and O*NET: the header plus HEAD_ROWS records of each big file.
+    for (const d of ["esco", "onet"]) {
+      for (const f of Deno.readDirSync(`data/${d}`)) {
+        const from = `${Deno.cwd()}/data/${d}/${f.name}`;
+        const to = `${dir}/${d}/${f.name}`;
+        if (Deno.statSync(from).size < HEAD_BYTES) Deno.symlinkSync(from, to);
+        else {
+          // A quoted field can span lines: a record ends at an even quote count.
+          const kept: string[] = [];
+          let records = 0, quotes = 0;
+          for (const line of Deno.readTextFileSync(from).split("\n")) {
+            kept.push(line);
+            quotes += line.split('"').length - 1;
+            if (quotes % 2 === 0 && ++records > HEAD_ROWS) break;
+          }
+          Deno.writeTextFileSync(to, kept.join("\n") + "\n");
+        }
+      }
     }
     // Items come first in the export and edges last, so no edge dangles.
     const sh = (cmd: string) => {
@@ -95,31 +114,7 @@ const listDir = (own = ""): string => {
   if (own) Deno.mkdirSync(`${dir}/data/${own}`, { recursive: true });
   for (const d of Deno.readDirSync("data")) {
     if (d.name === "csp" || d.name === own) continue;
-    if (own && (d.name === "esco" || d.name === "onet")) {
-      // REVIEW: An error-case run reads head-truncated copies of the big ESCO
-      // and O*NET files (header plus HEAD_ROWS lines), since it asserts on one
-      // source only. Alternative: link the full files. It costs about 1.5 s
-      // of CPU per run.
-      Deno.mkdirSync(`${dir}/data/${d.name}`);
-      for (const f of Deno.readDirSync(`data/${d.name}`)) {
-        const from = `${Deno.cwd()}/data/${d.name}/${f.name}`;
-        const to = `${dir}/data/${d.name}/${f.name}`;
-        if (Deno.statSync(from).size < HEAD_BYTES) Deno.symlinkSync(from, to);
-        else {
-          // A quoted field can span lines: a record ends at an even quote count.
-          const kept: string[] = [];
-          let records = 0, quotes = 0;
-          for (const line of Deno.readTextFileSync(from).split("\n")) {
-            kept.push(line);
-            quotes += line.split('"').length - 1;
-            if (quotes % 2 === 0 && ++records > HEAD_ROWS) break;
-          }
-          Deno.writeTextFileSync(to, kept.join("\n") + "\n");
-        }
-      }
-    } else if (
-      own && ["learningcommons", "certatlas", "bncc"].includes(d.name)
-    ) {
+    if (own && SMALL.includes(d.name)) {
       Deno.symlinkSync(`${small()}/${d.name}`, `${dir}/data/${d.name}`);
     } else {
       Deno.symlinkSync(`${Deno.cwd()}/data/${d.name}`, `${dir}/data/${d.name}`);
