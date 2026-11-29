@@ -538,9 +538,12 @@ async function stageStatus() {
     // `chemistry`), 633 at domain-specificity (a 1–2 word skill loses each
     // long-slug prereq: `communication` ← `express-thoughts-feelings-and-
     // ideas-through-speaking`), 489 as band-inverted; the chain lift drops
-    // 163 more.
-    //   1. Fix the hub cap, then the domain-specificity filter. Do not add an
-    //      edge by hand.
+    // 163 more. With GLOBAL_CAP at 1,000, 89.2% reach band 2; 375 of the 467
+    // that fail end at a root above band 2.
+    //   1. Fix the domain-specificity filter (Filter 0b, stagePostproc): the
+    //      band filters before it already drop a harder sub-concept. Trace
+    //      its drops as on 28 Nov, and compare reach and the expert recall.
+    //      Do not add an edge by hand.
     [
       "At least 95% of occupational skills reach a skill in band 2 or below.",
       () => {

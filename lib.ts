@@ -1336,9 +1336,19 @@ export const PATHOLOGICAL = table({
   columns: { id: SLUG },
 });
 // TODO: A push of the paid caches never hits GitHub's 100 MB file limit. On
-// 20 Nov build/5b_expand.tsv is 78 MB and build/5_prereqs.tsv 62 MB, and
-// GitHub warns above 50 MB.
+// 28 Nov build/5b_expand.tsv is 82 MB and build/5_prereqs.tsv 62 MB, and
+// GitHub warns above 50 MB. Gzip takes the four 5_* caches to 6–23 MB.
 //   1. Track each cache as a gzip, as data/ does, and read it through gunzip.
+//   2. readTable, writeTables, and loadTsvCache gunzip and gzip a path that
+//      ends in .gz. Rename the four 5_* caches to .tsv.gz; .gitignore,
+//      claude.md, the readme, and the SKIP_LLM memory follow. A new file over
+//      1 MiB needs `jj --config snapshot.max-new-file-size=64MiB file track`.
+//   3. NOTE: resumableClaude buffers each batch's answers and rewrites the
+//      gzip once per batch (write tmp, rename). Alternative: append one gzip
+//      member per batch. It keeps git deltas small, but a crash mid-append
+//      leaves a torn member that gunzip rejects.
+//   4. runIn (pipeline_test.ts) gzips a string fixture whose path ends in .gz.
+//   5. Start when no stage runs: stage prereq appends to these caches.
 export const PREREQS = table({
   path: PREREQ_CACHE,
   key: "skill",

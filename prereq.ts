@@ -1136,7 +1136,14 @@ export function stagePostproc() {
 
   // Filter 2: per-topic + global hub cap
   const PER_TOPIC_CAP = 30;
-  const GLOBAL_CAP = 150;
+  // NOTE: A prereq keeps its 1,000 dependents nearest in difficulty. At 150
+  // the cap cut 343k edges, often a skill's only bridge to its foundations
+  // (medicines ← chemistry). At 1,000 (28 Nov), occupational closures that
+  // reach band 2 rose from 84.7% to 89.2%, LectureBank recall from 54 to 64,
+  // and Junyi recall fell from 33 to 30: the cycle breaker dropped 1,443
+  // edges, not 718. Alternative: no global cap, the per-topic cap alone. Not
+  // measured; it lets a hub keep thousands of dependents.
+  const GLOBAL_CAP = 1000;
   const TECH_HUB_CAP = 15;
   const downstream = new Map<string, [string, string][]>();
   for (const e of raw) {
