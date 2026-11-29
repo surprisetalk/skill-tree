@@ -391,7 +391,8 @@ async function stageStatus() {
         const hex = /-[a-f0-9]{6}$/;
         // "stonemason-stone-facade" ends in six hex letters. A suffix with no
         // digit counts only on a long slug: slugify cuts near 80, and the
-        // shortest hashed occupation of 28 Nov has 69 characters.
+        // shortest hashed occupation of 28 Nov has 69 characters. A shorter
+        // slug with a hash of six letters passes unseen.
         const hashed = (o: string) =>
           hex.test(o) && (/\d/.test(o.slice(-6)) || o.length >= 69);
         const junk = skills().filter((s) =>
@@ -528,7 +529,8 @@ async function stageStatus() {
         ],
       ] as [string, () => Promise<number>][]
     ),
-    // The three conditions below share one sample, `occ` (above).
+    // The live condition and the two `TODO:` conditions below share one
+    // sample, `occ` (above).
     // TODO: An occupational skill's closure reaches a pre-K or kindergarten
     // skill. Fact (28 Nov, sample of 4,278): 84.7% reach band 2 or below. Of
     // 656 that fail, 505 end at a root above band 2 (`atoms` b7,

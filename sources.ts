@@ -697,27 +697,38 @@ function readSkillsEngland(): { items: SeItem[]; empty: number } {
     if (n) uses.set(slugBase(n), (uses.get(slugBase(n)) ?? 0) + 1);
   }
   const occupations = fullNames.map((full, i) => {
-    if (slugBase(full).length <= 80) return full;
     const opt = optionOf(i);
-    let n = opt && uses.get(slugBase(opt)) === 1 ? opt : full;
-    // Each pass shortens n, so the loop ends.
-    while (slugBase(n).length > 80) n = n.slice(0, n.lastIndexOf(" "));
-    if (!slugBase(n)) {
-      bodyFail(`${paths[i]} name`, "a name with a word that fits a slug", full);
+    let n = slugBase(full).length <= 80
+      ? full
+      : opt && uses.get(slugBase(opt)) === 1
+      ? opt
+      : full;
+    // Each pass drops the last word, so the loop ends.
+    while (slugBase(n).length > 80 && n.includes(" ")) {
+      n = n.slice(0, n.lastIndexOf(" "));
+    }
+    if (!slugBase(n) || slugBase(n).length > 80) {
+      bodyFail(
+        `${paths[i]} name`,
+        "a name whose first words fit an 80-character slug",
+        full,
+      );
     }
     return n;
   });
-  const codeOf = new Map<string, string>();
+  const indexOf = new Map<string, number>();
   occupations.forEach((n, i) => {
-    const s = slugBase(n), prev = codeOf.get(s);
-    if (prev) {
+    const s = slugBase(n), prev = indexOf.get(s);
+    if (prev !== undefined) {
       throw new Error(
-        `${dir}: expected one standard per occupation slug, received "${s}" for ${prev} and ${
-          codes[i]
-        }. Their names differ only past 80 characters; name one apart in readSkillsEngland.`,
+        `${dir}: expected one standard per occupation slug, received "${s}" for ${
+          codes[prev]
+        } ("${fullNames[prev]}") and ${codes[i]} ("${
+          fullNames[i]
+        }"). The names match, or match in their first 80 slug characters; name one apart in readSkillsEngland.`,
       );
     }
-    codeOf.set(s, codes[i]);
+    indexOf.set(s, i);
   });
   const items: SeItem[] = [];
   let empty = 0;

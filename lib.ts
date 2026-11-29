@@ -672,7 +672,7 @@ function loadEmbCache(want: Set<string>): Map<string, Float32Array> {
     if (size % CACHE_RECORD_BYTES !== 0) {
       const whole = size - size % CACHE_RECORD_BYTES;
       throw new Error(
-        `${CACHE_PATH}: expected a multiple of ${CACHE_RECORD_BYTES} bytes, received ${size}. A run stopped mid-write; keep the whole records: truncate -s ${whole} ${CACHE_PATH}`,
+        `${CACHE_PATH}: expected a multiple of ${CACHE_RECORD_BYTES} bytes, received ${size}. A stage that embeds may be appending now: wait for it. Else a run stopped mid-write; keep the whole records: truncate -s ${whole} ${CACHE_PATH}`,
       );
     }
     // A hash's first 4 bytes, big-endian, as its hex spelling starts: one Set
