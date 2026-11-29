@@ -300,6 +300,19 @@ async function stageStatus() {
     // conflict. Alternative: count ties too. Then a grade-3 standard that
     // builds towards another grade-3 standard fails the condition, and only
     // half-grade bands could pass it.
+    // TODO: Seed pairs fit the grade anchors: under 1% conflict. Fact (28
+    // Nov): 258 of 7,135 (3.6%) conflict; courses 97, learningcommons 41,
+    // khan 33, foundation 26. Of the 75 skills in the conflict samples of
+    // build/4_stats.json, 22 are class "area" in 5d_testable.tsv (7% of all
+    // skills are): `physics` (13) before `energy` (3), `fractions` (5)
+    // before `fraction-part-of-a-whole` (4).
+    //   1. Start after the testable `TODO:` in stagePrereq: it turns an area
+    //      skill into a topic, and its seed pairs leave the count.
+    //   2. Print every conflict with both bands and each skill's class. Sort
+    //      the rest by cause: a broad skill, a wrong anchor, or a reversed
+    //      source pair.
+    //   3. The course share belongs to the course-seed `TODO:` in
+    //      sources.ts (stageSeedEdges). Fix the largest other cause.
     [
       "Under 1% of seed pairs fail to fit bands 1–20 around the anchors.",
       () => grade(stat("seed_anchor_conflicts") / stat("seed_pairs"), 0.01, 1),
@@ -576,6 +589,7 @@ async function stageStatus() {
   await withRawEmbeddingsMemo(async () => {
     for (const [name, fn] of conditions) {
       let score: number;
+      const t0 = performance.now();
       try {
         score = await fn();
       } catch (e) {
@@ -587,6 +601,9 @@ async function stageStatus() {
         console.error(`${name}\n  ${e.message}`);
         score = 0;
       }
+      console.error(
+        `[status] ${((performance.now() - t0) / 1000).toFixed(1)} s: ${name}`,
+      );
       report[name] = { "0": score };
     }
   });

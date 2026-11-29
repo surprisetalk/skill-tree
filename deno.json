@@ -11,7 +11,11 @@
   "tasks": {
     "check": "deno fmt --check && deno lint && deno check *.ts data/*.ts",
     "test": "deno test -A pipeline_test.ts",
-    "status": "deno run -A pipeline.ts status"
+    // NOTE: A 16 GB heap cap: at the default cap, garbage collection makes
+    // status four times slower. Only the Mac (48 GB) has this project, so
+    // snitch runs it there. Alternative: shrink the embedding reads. It costs
+    // a rewrite of the expert and fallback conditions.
+    "status": "deno run -A --v8-flags=--max-old-space-size=16384 pipeline.ts status"
   },
   "fmt": { "include": ["*.ts", "*.md", "data/*.ts"] },
   "lint": { "include": ["*.ts", "data/*.ts"] }

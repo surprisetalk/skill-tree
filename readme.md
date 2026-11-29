@@ -299,13 +299,6 @@ each standard set's raw API body to **{setId}.json.gz**. A set has `subject`,
 `parentId`). Each set states its own licence (CC BY 4.0 US or CC BY 3.0 US);
 1,508 state none. Stage `list` reads every set.
 
-- TODO: You: ASN standards that CSP lacks appear in `skills.tsv`. Blocker: ASN's
-  reply. You sent the bulk-access request through
-  `asn.desire2learn.com/content/contact-us` (12 Nov).
-  1. Only single documents download
-     (`asn.desire2learn.com/resources/{id}_full.json`). CSP first imported its
-     states from ASN, so ASN adds mostly duplicates.
-
 ### data/oak/ — Oak National Academy (gzipped JSON, tracked in git)
 
 England's school curriculum, KS1–KS4, OGL v3. The API at
@@ -544,41 +537,27 @@ Caches for per-stage resumption. Key files:
 - `6_edges.tsv` — post-processed DAG edges (skill_id, prereq_id), transitively
   reduced: no edge is implied by a path of other edges.
 
-## Pending design
+## Architecture
 
 Evidence for each note: `research.md`.
 
-- The prereq DAG stays the source of truth. Embeddings serve only candidate
-  retrieval, dedupe, and interest ranking. Alternative: learned box or order
-  embeddings that encode the partial order. They need training labels, lose hand
-  edits, and cannot explain a path to a goal.
-- `skills.tsv` keeps one edge type, prereq, and topics keep the hierarchy.
+- NOTE: The prereq DAG stays the source of truth. Embeddings serve only
+  candidate retrieval, dedupe, and interest ranking. Alternative: learned box or
+  order embeddings that encode the partial order. They need training labels,
+  lose hand edits, and cannot explain a path to a goal.
+- NOTE: `skills.tsv` keeps one edge type, prereq, and topics keep the hierarchy.
   Sponge derives implicit-review credit from prereq edges with one fixed weight.
   Alternative: an LLM-scored "encompasses" weight (0–1) per edge, as Math
   Academy sets by hand. It costs one more LLM pass and one more column before
   learner data shows that the fixed weight fails.
-- `skills.tsv` gets a `sources` column, and `lib.ts` maps each source to its
-  licence and attribution string. The readme lists the attributions.
-  Alternative: drop every non-commercial or copyleft source. Junyi is eval only,
-  and MOOCCubeX (GPL-3.0) is gone.
-- Git tracks a filtered extract of Learning Commons
-  (`data/learningcommons/graph.jsonl.gz`, CC BY 4.0), and `data/download.ts`
-  streams the 986 MB export to build it. The extract keeps the rows of current
-  frameworks, every `attributionStatement` once, and the edges that stages
-  `dedupe` and `seed-edges` read. Alternative: keep the raw jsonl, gitignored.
-  Then `deno task test` fails on a fresh clone until a 986 MB download ends.
-- Stage `list` writes `build/1m_lc_ids.tsv` (node id to skill id), so that
-  `buildsTowards` and `hasStandardAlignment` edges resolve exactly. Alternative:
-  an `lc:<id>` tag per node. It needs no file, but the tag cap of 20 loses most
-  nodes of a statement that fifty states repeat.
-- Stages `prereq` and `difficulty` stay. A top-down LLM tree does not replace
-  them. A pilot grew the tree from 20 roots: Electricians → National Electrical
-  Codes → … → Professional Communication → Instructional Design → … → Applied
-  Behavior Analysis. It reached 5,953 nodes; 47% matched no skill, 3,019 edges
-  closed a cycle, chains ran 100 to 380 steps, and 22% of edges between banded
-  skills climbed a band. The tree drifts sideways through lateral prereqs and
-  wrong snaps ("checking responsiveness" in CPR became `viewport-meta-tag`). A
-  closure audit of 20 occupational skills then found the direct edges of
+- NOTE: Stages `prereq` and `difficulty` stay. A top-down LLM tree does not
+  replace them. A pilot grew the tree from 20 roots: Electricians → National
+  Electrical Codes → … → Professional Communication → Instructional Design → … →
+  Applied Behavior Analysis. It reached 5,953 nodes; 47% matched no skill, 3,019
+  edges closed a cycle, chains ran 100 to 380 steps, and 22% of edges between
+  banded skills climbed a band. The tree drifts sideways through lateral prereqs
+  and wrong snaps ("checking responsiveness" in CPR became `viewport-meta-tag`).
+  A closure audit of 20 occupational skills then found the direct edges of
   `skills.tsv` mostly right, and the wrong closures came from duplicate pre-K
   skills and seed chains, which a tree does not fix. Alternative: the tree, with
   a guard that each prereq is easier than its skill and a stricter snap. It
@@ -587,10 +566,6 @@ Evidence for each note: `research.md`.
 
 ## TODO
 
-- TODO: `deno task test` finishes in under 10 s. Fact: on 6 Nov, it took 21 s.
-  1. Find the bottleneck before you change the suite.
-  2. Fix the suite. Do not split it or park it. When the cheap cuts are spent,
-     record the floor and its bottleneck in claude.md once.
 - TODO: Work the audit items in this order, because each one changes the input
   of the next. Each code item holds its own steps.
   1. Edge sources: `TODO:` at `EDGES`, `lib.ts`.
@@ -600,11 +575,6 @@ Evidence for each note: `research.md`.
      `graph.ts`.
   4. Testable classes: `TODO:` in `stagePrereq`, `prereq.ts`.
   5. The readme items below.
-- TODO: `deno task status` finishes in under 30 s. Fact (25 Nov): it takes 74 to
-  87 s with the default V8 heap and 32 s with
-  `--v8-flags=--max-old-space-size=16384`, as `build/chain/chain.sh` runs it.
-  1. Add the flag to the `status` task in `deno.json`, if host `pc` has the RAM.
-  2. Find the last 2 s: time each condition, and fix the slowest.
 - TODO: You see the badge that each skill counts toward, and the skills a badge
   still needs.
   1. NOTE: A badge is a topic that holds 10 to 100 skills. Alternative: cluster
@@ -613,11 +583,22 @@ Evidence for each note: `research.md`.
   2. Start after the topic `TODO:` in `stageTag` and the testable `TODO:` in
      `stagePrereq`: both change which skills a topic holds.
   3. Add a status condition for the share of skills in at least one badge.
-- TODO: The readme has no `## Pending design` section.
-  1. Move each note to its place as a `NOTE:` mark: a note about one function
-     goes next to that function, and a note that spans files goes in an
-     architecture paragraph of this readme.
-  2. Change no decision and no wording beyond the `NOTE:` prefix.
+- TODO: You read each skill's sources in `skills.tsv`, and the readme gives the
+  licence and attribution of each source.
+  1. NOTE: `skills.tsv` gets a `sources` column, and `lib.ts` maps each source
+     to its licence and attribution string. The readme lists the attributions.
+     Alternative: drop every non-commercial or copyleft source. Junyi is eval
+     only, and MOOCCubeX (GPL-3.0) is gone.
+  2. Stage finalize copies `sources` from `3b_tagged_deduped.tsv` into a new
+     `SKILLS_COLUMNS` column, and the readme column list names it.
+  3. A fixture test in `pipeline_test.ts` asserts that each `skills.tsv` source
+     has a map entry, so a new source without a licence fails the suite.
+- TODO: You: ASN standards that CSP lacks appear in `skills.tsv`. Blocker: ASN's
+  reply. You sent the bulk-access request through
+  `asn.desire2learn.com/content/contact-us` (12 Nov).
+  1. Only single documents download
+     (`asn.desire2learn.com/resources/{id}_full.json`). CSP first imported its
+     states from ASN, so ASN adds mostly duplicates.
 - TODO: You give an expert skill, and Sonnet returns its prerequisite tree down
   to kindergarten, with the same skills on each run. Fact (25 Nov):
   `decompose/decompose.ts` ran 3 starts, 3 runs each, into `decompose/runs/`;

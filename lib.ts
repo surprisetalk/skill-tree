@@ -18,7 +18,9 @@ export type Skill = {
 
 // ---------- util ----------
 
-export const decodeEntities = (s: string) => unescape(s, { entityList });
+// unescape scans with one regex of every entity name; each entity starts with &.
+export const decodeEntities = (s: string) =>
+  s.includes("&") ? unescape(s, { entityList }) : s;
 
 export function h32(s: string): number {
   let h = 2166136261 >>> 0;
@@ -45,15 +47,12 @@ const FOLD: Record<string, string> = {
 const FOLD_RE = new RegExp(`[${Object.keys(FOLD).join("")}]`, "g");
 
 // The slug before the 80-character cap. Longer, and slugify adds a hex hash.
+// Each run of other characters becomes one hyphen, and none sits at an edge.
 export const slugBase = (s: string) =>
-  decodeEntities(s).normalize("NFKD")
+  (decodeEntities(s).normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "").toLowerCase()
     .replace(FOLD_RE, (c) => FOLD[c])
-    .replace(/[^a-z0-9\s-]/g, " ")
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
+    .match(/[a-z0-9]+/g) ?? []).join("-");
 
 export const slugify = (s: string) => {
   const base = slugBase(s);
@@ -656,32 +655,59 @@ export function loadAliasesCollapsed(): Map<string, string> {
 const hex = (bytes: Uint8Array) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 
-function loadEmbCache(): Map<string, Float32Array> {
+// The vectors of the hashes in `want`. The cache holds every text ever
+// embedded, gigabytes, so it streams in chunks and keeps only those records.
+// A later record of one hash wins, as appends go.
+function loadEmbCache(want: Set<string>): Map<string, Float32Array> {
   const cache = new Map<string, Float32Array>();
-  let data: Uint8Array;
+  let fh: Deno.FsFile;
   try {
-    data = Deno.readFileSync(CACHE_PATH);
+    fh = Deno.openSync(CACHE_PATH);
   } catch (e) {
     if (e instanceof Deno.errors.NotFound) return cache;
     throw e;
   }
-  if (data.byteLength % CACHE_RECORD_BYTES !== 0) {
-    const whole = data.byteLength - data.byteLength % CACHE_RECORD_BYTES;
-    throw new Error(
-      `${CACHE_PATH}: expected a multiple of ${CACHE_RECORD_BYTES} bytes, received ${data.byteLength}. A run stopped mid-write; keep the whole records: truncate -s ${whole} ${CACHE_PATH}`,
-    );
-  }
-  const n = data.byteLength / CACHE_RECORD_BYTES;
-  for (let i = 0; i < n; i++) {
-    const off = i * CACHE_RECORD_BYTES;
-    const hash = hex(data.subarray(off, off + 32));
-    const vec = new Float32Array(
-      data.buffer.slice(
-        data.byteOffset + off + 32,
-        data.byteOffset + off + CACHE_RECORD_BYTES,
-      ),
-    );
-    cache.set(hash, vec);
+  try {
+    const size = fh.statSync().size;
+    if (size % CACHE_RECORD_BYTES !== 0) {
+      const whole = size - size % CACHE_RECORD_BYTES;
+      throw new Error(
+        `${CACHE_PATH}: expected a multiple of ${CACHE_RECORD_BYTES} bytes, received ${size}. A run stopped mid-write; keep the whole records: truncate -s ${whole} ${CACHE_PATH}`,
+      );
+    }
+    // A hash's first 4 bytes, big-endian, as its hex spelling starts: one Set
+    // lookup per record, and hex only on a hit.
+    const heads = new Set([...want].map((h) => parseInt(h.slice(0, 8), 16)));
+    const buf = new Uint8Array(CACHE_RECORD_BYTES * 16_384);
+    const view = new DataView(buf.buffer);
+    for (let pos = 0; pos < size;) {
+      const len = Math.min(buf.length, size - pos);
+      for (let got = 0; got < len;) {
+        const r = fh.readSync(buf.subarray(got, len));
+        if (r === null) {
+          throw new Error(
+            `${CACHE_PATH}: expected ${size} bytes, received ${
+              pos + got
+            }: the file shrank during the read. Rerun the stage.`,
+          );
+        }
+        got += r;
+      }
+      for (let off = 0; off < len; off += CACHE_RECORD_BYTES) {
+        if (!heads.has(view.getUint32(off))) continue;
+        const hash = hex(buf.subarray(off, off + 32));
+        if (!want.has(hash)) continue;
+        cache.set(
+          hash,
+          new Float32Array(
+            buf.buffer.slice(off + 32, off + CACHE_RECORD_BYTES),
+          ),
+        );
+      }
+      pos += len;
+    }
+  } finally {
+    fh.close();
   }
   return cache;
 }
@@ -690,14 +716,14 @@ export async function embedBatch(
   contents: string[],
   label: string,
 ): Promise<Float32Array[]> {
-  const cache = loadEmbCache();
-  const fh = Deno.openSync(CACHE_PATH, { create: true, append: true });
   const hashes = await Promise.all(contents.map(async (c) =>
     new Uint8Array(
       await crypto.subtle.digest("SHA-256", new TextEncoder().encode(c)),
     )
   ));
   const hashHex = hashes.map(hex);
+  const cache = loadEmbCache(new Set(hashHex));
+  const fh = Deno.openSync(CACHE_PATH, { create: true, append: true });
   const missing: number[] = [];
   for (let i = 0; i < contents.length; i++) {
     if (!cache.has(hashHex[i])) missing.push(i);
@@ -1250,6 +1276,10 @@ export const TAGGED_DEDUPED = table({
   columns: TAGGED_COLUMNS,
 });
 // Learning Commons node id to the skill id that holds it after stage list.
+// NOTE: Stage list writes build/1m_lc_ids.tsv (node id to skill id), so that
+// buildsTowards and hasStandardAlignment edges resolve exactly. Alternative:
+// an lc:<id> tag per node. It needs no file, but the tag cap of 20 loses most
+// nodes of a statement that fifty states repeat.
 export const LC_IDS = table({
   path: `${BUILD}/1m_lc_ids.tsv`,
   key: "node_id",
@@ -1846,14 +1876,22 @@ export function nearestShare(
   { mat, labels, floor, nearest, w, of }: NearestShare,
 ): null {
   const n = mat.length / EMBED_DIM;
-  for (let li = w; li < labels.length / EMBED_DIM; li += of) {
-    let best = -1, bestScore = floor;
-    for (let si = 0; si < n; si++) {
-      const sc = dot(labels, li * EMBED_DIM, mat, si * EMBED_DIM);
-      if (sc > bestScore) [best, bestScore] = [si, sc];
+  // Skills outside, labels inside: each skill row leaves memory once for all
+  // of this worker's labels, not once per label.
+  const mine: number[] = [];
+  for (let li = w; li < labels.length / EMBED_DIM; li += of) mine.push(li);
+  const best = new Int32Array(mine.length).fill(-1);
+  const bestScore = new Float64Array(mine.length).fill(floor);
+  for (let si = 0; si < n; si++) {
+    for (let k = 0; k < mine.length; k++) {
+      const sc = dot(labels, mine[k] * EMBED_DIM, mat, si * EMBED_DIM);
+      if (sc > bestScore[k]) {
+        best[k] = si;
+        bestScore[k] = sc;
+      }
     }
-    nearest[li] = best;
   }
+  mine.forEach((li, k) => nearest[li] = best[k]);
   return null;
 }
 
