@@ -536,13 +536,12 @@ export async function resumableClaude<T extends { id: string }>(
       fh.close();
     }
     // Write, then rename: a crash mid-write must not lose the other ids.
-    Deno.writeTextFileSync(
-      `${statePath}.tmp`,
+    writeAtomic(
+      statePath,
       readState().filter((id) => id !== batchId).map((id) => `${id}\n`).join(
         "",
       ),
     );
-    Deno.renameSync(`${statePath}.tmp`, statePath);
     console.log(
       `  batch ${batchId} done: ${done} answers, rejected=${rejected}, ${inTok} in / ${outTok} out tokens, ${
         ((performance.now() - t0) / 60_000).toFixed(1)
@@ -724,10 +723,9 @@ export async function embedBatch(
   const hashHex = hashes.map(hex);
   const cache = loadEmbCache(new Set(hashHex));
   const fh = Deno.openSync(CACHE_PATH, { create: true, append: true });
-  const missing: number[] = [];
-  for (let i = 0; i < contents.length; i++) {
-    if (!cache.has(hashHex[i])) missing.push(i);
-  }
+  // One index per distinct text: a duplicate text shares the answer.
+  const missing = [...new Map(hashHex.map((h, i) => [h, i])).values()]
+    .filter((i) => !cache.has(hashHex[i]));
   console.error(
     `[${label}] embedding ${contents.length} (${missing.length} new)`,
   );
@@ -1548,7 +1546,7 @@ export function readTree(path: string): Map<string, string[]> {
 
 // ---------- Learning Commons ----------
 
-export type LearningCommons = {
+type LearningCommons = {
   components: { id: string; text: string; grades: string[] }[];
   items: {
     id: string;
@@ -1765,7 +1763,7 @@ export function tagGrades(tags: string): number[] {
   return out;
 }
 
-export function gradeToDifficulty(token: string): number | null {
+function gradeToDifficulty(token: string): number | null {
   const t = token.toUpperCase().trim();
   if (t === "PK" || t === "PR" || t === "PRE-K" || t === "EC") return 0;
   if (t === "KG" || t === "K") return 1;

@@ -4,14 +4,13 @@ A survey of open sources and prior work for skill-tree and sponge. Two workflows
 made it. The first swept 9 lanes and found 247 leads. The second checked the
 best leads at the primary source: it downloaded files, counted rows, and quoted
 licences. Counts below are from that check unless marked "stated", which means
-the publisher's count. `todo.md` holds the work.
+the publisher's count. The readme `TODO:` items hold the work.
 
 ## Verdict
 
 - The largest new source is the Learning Commons Knowledge Graph. It holds
   standards for all 50 US states and DC in 4 subjects, plus 10,731 learning
-  components. It is CC BY 4.0, and it downloads without an account. It can make
-  most of the planned CSP crawl unnecessary.
+  components. It is CC BY 4.0, and it downloads without an account.
 - Open expert prerequisite edges are rare. Every open set holds a few hundred to
   a few thousand positive pairs. The LLM prereq stage stays the main edge
   source. The expert sets become seeds and a held-out test.
@@ -53,14 +52,12 @@ provenance keep their rows out of a build.
 
 ## Blocked on a key or request
 
-| Source                                                                                                     | Why it matters                                                                                                                                                             | Blocker                                                                                                                                |
-| ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| [Oak National Academy](https://open-api.thenational.academy/)                                              | England KS1–KS4, 17 subjects. Units in `sequence` order, ordered `threads`, free-text `priorKnowledgeRequirements`, `misconceptionsAndCommonMistakes`, `keyLearningPoints` | Free API key through a HubSpot form. OGL v3, except where a lesson says otherwise (`restricted` flag)                                  |
-| [Skills England occupational maps](https://occupational-maps.skillsengland.education.gov.uk/public-api/)   | Apprenticeship standards with knowledge/skill/behaviour lists per duty, `level` 2–7, progression edges `stdCodeFrom → stdCodeTo`                                           | Free key at Skills England's discretion. OGL, and every derived product must carry the Skills England logo and attribution             |
-| Junyi Academy                                                                                              | See [Eval only](#eval-only)                                                                                                                                                | DataShop login                                                                                                                         |
-| [Australian Curriculum v9](https://www.australiancurriculum.edu.au/machine-readable-australian-curriculum) | F–10 in JSON-LD and RDF, CC BY 4.0                                                                                                                                         | Scootle hosts return 403 to scripts, so a browser download is the only route. The National Literacy Learning Progressions are CC BY-NC |
-| [UT Austin Open Ed Graph](https://mapping.oden.utexas.edu/projects/open-ed-graph)                          | Expert `has-prerequisite-of` edges between high-school math micro-outcomes. Also College Algebra, Accounting, STEM                                                         | Email request. CC BY                                                                                                                   |
-| [Credential Engine Registry](https://credentialengineregistry.org/)                                        | 396,681 envelopes. CTDL-ASN frameworks                                                                                                                                     | Reads by CTID work without a key. The licence for bulk use is a Developer Agreement, and paid tiers start at $15k/yr (stated)          |
+| Source                                                                                                     | Why it matters                                                                                                     | Blocker                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Junyi Academy                                                                                              | See [Eval only](#eval-only)                                                                                        | DataShop login                                                                                                                         |
+| [Australian Curriculum v9](https://www.australiancurriculum.edu.au/machine-readable-australian-curriculum) | F–10 in JSON-LD and RDF, CC BY 4.0                                                                                 | Scootle hosts return 403 to scripts, so a browser download is the only route. The National Literacy Learning Progressions are CC BY-NC |
+| [UT Austin Open Ed Graph](https://mapping.oden.utexas.edu/projects/open-ed-graph)                          | Expert `has-prerequisite-of` edges between high-school math micro-outcomes. Also College Algebra, Accounting, STEM | Email request. CC BY                                                                                                                   |
+| [Credential Engine Registry](https://credentialengineregistry.org/)                                        | 396,681 envelopes. CTDL-ASN frameworks                                                                             | Reads by CTID work without a key. The licence for bulk use is a Developer Agreement, and paid tiers start at $15k/yr (stated)          |
 
 ## Rejected
 
@@ -174,8 +171,7 @@ Sources differ per row. The Learning Commons docs say that a combined build must
 keep each source's attribution and must not apply one licence to all of it.
 Blockers for commercial use: Junyi (NC), EdNet (CC BY-NC), Australian literacy
 progressions (CC BY-NC), OpenStax calculus (BY-NC-SA), MOOCCubeX (GPL-3.0,
-already ingested), SFIA. Skills England requires its logo on any derived
-product.
+removed), SFIA. Skills England requires its logo on any derived product.
 
 ## Sponge
 

@@ -52,13 +52,10 @@ async function gen(start: number, run: number) {
   const nodes = new Map<string, { title: string; grade: number }>();
   nodes.set(key(rootTitle), { title: rootTitle, grade: rootGrade });
   const edges: string[] = [];
-  const expanded = new Set<string>();
   let tin = 0, tout = 0, calls = 0, badGrade = 0;
   for (let g = rootGrade; g > 0; g--) {
     // Nodes of grade g are final here: each child has a lower grade.
-    const todo = [...nodes].filter(([k, n]) =>
-      n.grade === g && !expanded.has(k)
-    );
+    const todo = [...nodes.values()].filter((n) => n.grade === g);
     const known = [...nodes.values()].filter((n) => n.grade < g)
       .sort((a, b) => b.grade - a.grade).map((n) =>
         `${n.title} (grade ${n.grade})`
@@ -66,8 +63,7 @@ async function gen(start: number, run: number) {
     let next = 0;
     await Promise.all(Array.from({ length: 6 }, async () => {
       while (next < todo.length) {
-        const [k, n] = todo[next++];
-        expanded.add(k);
+        const n = todo[next++];
         const r = await client.messages.create({
           model: MODEL,
           max_tokens: 500,

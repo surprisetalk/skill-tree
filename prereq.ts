@@ -61,11 +61,9 @@ const seLevels = (tags: string): number[] =>
 // to a level-2 one. Stage prereq leaves it out of the candidate pool, and
 // stage postproc drops such a named edge. Alternative: a status condition
 // that counts them. It reports such edges but ships them.
-const seMin = (tags: string) => Math.min(...seLevels(tags), 99);
-const seMax = (tags: string) => Math.max(...seLevels(tags), 0);
 const seInverted = (depTags: string, preTags: string) => {
   const d = seLevels(depTags), p = seLevels(preTags);
-  return d.length > 0 && p.length > 0 && seMin(preTags) > seMax(depTags);
+  return d.length > 0 && p.length > 0 && Math.min(...p) > Math.max(...d);
 };
 
 type SkillWithDiff = {
@@ -144,8 +142,8 @@ export function langTokenOf(id: string): string | null {
 const STUDY_SKILL_RE =
   /^(take[- ]notes?|mental[- ]concentration|find[- ]a[- ]dedicated|test[- ]anxiety|time[- ]management|study[- ]space|ask[- ]for[- ]help)/i;
 
-// Cross-domain foundation whitelist — these are cross-domain prereqs we want to
-// preserve in within-topic shared-token guards (R3). Mirrors the postproc FOUNDATION set.
+// Skills that pass the within-topic shared-token guard (R3) from any topic.
+// The postproc cross-domain filter has its own list, FOUNDATION.
 const FOUNDATION_IDS = new Set([
   "mathematics",
   "math",
@@ -362,7 +360,7 @@ export function candidateShare(
       /specialized-skill|-package$|-framework$|-library$|-middleware$|-software$/
         .test(skills[i].id + "|" + skills[i].tags);
     const ancestorMin = (raw[i] >= topQuintileRaw || isSpecialized) ? 0.1 : 2;
-    if (topics.length > 0 && ANCESTOR_K > 0) {
+    if (topics.length > 0) {
       const aMax = raw[i] - ancestorMin;
       for (const t of topics) {
         const sorted = byRaw.get(t);
@@ -417,7 +415,7 @@ export function candidateShare(
       ...top.map((t) => t.idx),
       i,
     ]);
-    if (GLOBAL_K > 0 && (topics.length > 0 || skills[i].occupations)) {
+    if (topics.length > 0 || skills[i].occupations) {
       const crossTopics = new Set<number>();
       for (const tok of myToks) {
         for (const ti of topicsOfTok.get(tok) ?? []) crossTopics.add(ti);
@@ -831,8 +829,9 @@ export function subjectAreaEdge(
 }
 
 export function stagePostproc() {
+  const tagged = readTable(TAGGED_DEDUPED);
   const skill = new Map(
-    readTable(TAGGED_DEDUPED).map((s) => [s.id, {
+    tagged.map((s) => [s.id, {
       title: s.title,
       tags: s.tags,
       topics: new Set(s.topics.split(",").filter(Boolean)),
@@ -909,7 +908,7 @@ export function stagePostproc() {
     inSkills(s0, EXPAND.path, i + 1);
     for (const name of ns.split("; ")) addNamed(alias.get(s0) ?? s0, name);
   });
-  for (const { dep, name } of oakPriorNames(readTable(TAGGED_DEDUPED))) {
+  for (const { dep, name } of oakPriorNames(tagged)) {
     addNamed(dep, name);
   }
   // A rejected snap reply stays unanswered, as a rejected prereq reply does.
@@ -1274,7 +1273,6 @@ export function stagePostproc() {
     "active-learning",
     "learning-strategies",
   ]);
-  const MIN_OVERLAP = 0.0001;
   const outPerSkill = new Map<string, number>();
   for (const [s] of final) outPerSkill.set(s, (outPerSkill.get(s) ?? 0) + 1);
   let droppedCross = 0;
@@ -1284,9 +1282,7 @@ export function stagePostproc() {
     if (FOUNDATION.has(p)) continue;
     const srcT = skill.get(p)?.topics, dstT = skill.get(s)?.topics;
     if (!srcT || !dstT || srcT.size < 2 || dstT.size < 2) continue;
-    let overlap = 0;
-    for (const t of srcT) if (dstT.has(t)) overlap++;
-    if (overlap / Math.min(srcT.size, dstT.size) >= MIN_OVERLAP) continue;
+    if ([...srcT].some((t) => dstT.has(t))) continue;
     const st = orphanTitleTok(p), dt = orphanTitleTok(s);
     let tOverlap = 0;
     for (const t of st) if (dt.has(t)) tOverlap++;
@@ -1363,16 +1359,10 @@ export function stagePostproc() {
     const toDrop = new Set<string>();
     for (const scc of sccs) {
       const sccSet = new Set(scc);
-      const internal: { s: string; p: string; gap: number; seed: boolean }[] =
-        [];
+      const internal: { s: string; p: string; seed: boolean }[] = [];
       for (const [s, p] of final) {
         if (!sccSet.has(s) || !sccSet.has(p)) continue;
-        internal.push({
-          s,
-          p,
-          gap: diffOf(s).raw - diffOf(p).raw,
-          seed: isSeed(s, p),
-        });
+        internal.push({ s, p, seed: isSeed(s, p) });
       }
       const seedInDeg = new Map<string, number>(),
         seedAdj = new Map<string, string[]>();
@@ -1412,22 +1402,13 @@ export function stagePostproc() {
         diffOf(a).raw - diffOf(b).raw
       );
       for (const n of leftover) rankFor.set(n, rank++);
-      let droppedThis = 0;
+      // Ranks are distinct, so each cycle holds an edge that does not rise in
+      // rank, and each round drops at least one edge per cycle.
       for (const e of internal) {
         if ((rankFor.get(e.p)!) >= (rankFor.get(e.s)!)) {
           toDrop.add(`${e.s}\t${e.p}`);
           if (e.seed) cyclesSeedDropped++;
-          droppedThis++;
         }
-      }
-      if (droppedThis === 0 && internal.length) {
-        internal.sort((
-          a,
-          b,
-        ) => (a.seed === b.seed ? a.gap - b.gap : a.seed ? 1 : -1));
-        const e = internal[0];
-        toDrop.add(`${e.s}\t${e.p}`);
-        if (e.seed) cyclesSeedDropped++;
       }
     }
     const before = final.length;
@@ -1770,16 +1751,7 @@ export function stageFinalize() {
           lcshTopics.includes(a) || YEAR_RE.test(a) || WIKI_CAT_RE.test(a) ||
           FRAMEWORK_RE.test(a)
         ) continue;
-        if (sigTokens(a).size === 0) continue;
-        const aToks = sigTokens(a);
-        let ovl = 0;
-        for (const tok of aToks) {
-          if (skillTokens.has(tok)) {
-            ovl++;
-            break;
-          }
-        }
-        if (!ovl) continue;
+        if (![...sigTokens(a)].some((tok) => skillTokens.has(tok))) continue;
         lcshTopics.push(a);
         if (lcshTopics.length >= 3) break;
       }

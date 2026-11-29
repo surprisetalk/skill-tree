@@ -160,15 +160,17 @@ function parseOccupationRefs(): { label: string; desc: string }[] {
     seen.add(k);
     refs.push({ label, desc: desc.trim() });
   };
-  const esco = readCsv("data/esco/occupations_en.csv");
-  const el = col(esco, "preferredLabel", "data/esco/occupations_en.csv"),
-    ed = col(esco, "description", "data/esco/occupations_en.csv");
+  const escoPath = "data/esco/occupations_en.csv";
+  const esco = readCsv(escoPath);
+  const el = col(esco, "preferredLabel", escoPath),
+    ed = col(esco, "description", escoPath);
   for (let i = 1; i < esco.length; i++) {
     push(esco[i][el] || "", esco[i][ed] || "");
   }
-  const onet = readTsv("data/onet/Occupation Data.txt");
-  const ot = col(onet, "Title", "data/onet/Occupation Data.txt"),
-    od = col(onet, "Description", "data/onet/Occupation Data.txt");
+  const onetPath = "data/onet/Occupation Data.txt";
+  const onet = readTsv(onetPath);
+  const ot = col(onet, "Title", onetPath),
+    od = col(onet, "Description", onetPath);
   for (let i = 1; i < onet.length; i++) {
     push(onet[i][ot] || "", onet[i][od] || "");
   }
@@ -182,27 +184,12 @@ const TOPIC_BADCAT2 =
   /(\b(in|of|from|by|for)\b\s+(Europe|Asia|Africa|America|Oceania|Antarctica|England|France|Germany|China|Japan|India|Russia|USSR|USA|Britain|Scotland|Ireland|Italy|Spain|Canada|Australia|Mexico|Brazil|Argentina|Iran|Iraq|Egypt|Turkey|Greece))|(\bcentury|centuries|\bdecade|\b\d{4}s\b|\b\d{3,4}\s*(BC|AD|BCE|CE)\b)|(\bpeople\b|\bbiography|\bbiographies|\bdeaths\b|\bbirths\b|\bmarriage|\bfamily\b)|(\bdisasters|\bincidents|\baccidents|\bwars\b|\bbattles|\belections)|^(19|20)\d{2}s?\b|^\d{1,2}(st|nd|rd|th)\s*(century|millennium)/i;
 
 function parseEscoSkillTopics(): Map<string, string[]> {
-  const rows = readCsv("data/esco/broaderRelationsSkillPillar_en.csv");
-  const iC = col(
-      rows,
-      "conceptLabel",
-      "data/esco/broaderRelationsSkillPillar_en.csv",
-    ),
-    iCu = col(
-      rows,
-      "conceptUri",
-      "data/esco/broaderRelationsSkillPillar_en.csv",
-    ),
-    iB = col(
-      rows,
-      "broaderLabel",
-      "data/esco/broaderRelationsSkillPillar_en.csv",
-    ),
-    iBu = col(
-      rows,
-      "broaderUri",
-      "data/esco/broaderRelationsSkillPillar_en.csv",
-    );
+  const path = "data/esco/broaderRelationsSkillPillar_en.csv";
+  const rows = readCsv(path);
+  const iC = col(rows, "conceptLabel", path),
+    iCu = col(rows, "conceptUri", path),
+    iB = col(rows, "broaderLabel", path),
+    iBu = col(rows, "broaderUri", path);
   const label = new Map<string, string>(),
     parents = new Map<string, string[]>();
   for (let i = 1; i < rows.length; i++) {
@@ -267,18 +254,28 @@ function parseOnetSkillOccupations(): Map<string, string[]> {
   const cmr = onetElementNames();
   const bySkill = new Map<string, Map<string, number>>();
   for (const fname of ["Skills.txt", "Knowledge.txt", "Abilities.txt"]) {
-    const rows = readTsv(`data/onet/${fname}`);
-    const iS = col(rows, "O*NET-SOC Code", `data/onet/${fname}`),
-      iE = col(rows, "Element ID", `data/onet/${fname}`),
-      iSc = col(rows, "Scale ID", `data/onet/${fname}`),
-      iV = col(rows, "Data Value", `data/onet/${fname}`);
+    const path = `data/onet/${fname}`;
+    const rows = readTsv(path);
+    const iS = col(rows, "O*NET-SOC Code", path),
+      iE = col(rows, "Element ID", path),
+      iSc = col(rows, "Scale ID", path),
+      iV = col(rows, "Data Value", path);
     for (let i = 1; i < rows.length; i++) {
       if (rows[i][iSc] !== "IM") continue;
       const name = cmr.get(rows[i][iE]);
       const occ = occTitles.get(rows[i][iS]);
-      if (!name || !occ) continue;
       const v = Number(rows[i][iV]);
-      if (!Number.isFinite(v)) continue;
+      if (!name || !occ || !Number.isFinite(v)) {
+        throw new Error(
+          `${path}:${
+            i + 1
+          }: expected an Element ID of Content Model Reference.txt, a code of Occupation Data.txt, and a numeric Data Value, received "${
+            rows[i][iE]
+          }", "${rows[i][iS]}", "${
+            rows[i][iV]
+          }". The O*NET files come from two releases: download one release again.`,
+        );
+      }
       const key = slugify(name);
       let m = bySkill.get(key);
       if (!m) {
@@ -299,14 +296,11 @@ function parseOnetSkillOccupations(): Map<string, string[]> {
 }
 
 function parseEscoSkillOccupations(): Map<string, string[]> {
-  const rows = readCsv("data/esco/occupationSkillRelations_en.csv");
-  const iO = col(
-      rows,
-      "occupationLabel",
-      "data/esco/occupationSkillRelations_en.csv",
-    ),
-    iS = col(rows, "skillLabel", "data/esco/occupationSkillRelations_en.csv"),
-    iT = col(rows, "relationType", "data/esco/occupationSkillRelations_en.csv");
+  const path = "data/esco/occupationSkillRelations_en.csv";
+  const rows = readCsv(path);
+  const iO = col(rows, "occupationLabel", path),
+    iS = col(rows, "skillLabel", path),
+    iT = col(rows, "relationType", path);
   const m = new Map<string, Set<string>>();
   for (let i = 1; i < rows.length; i++) {
     if (rows[i][iT] !== "essential") continue;
@@ -1565,7 +1559,6 @@ export function stageDifficulty() {
   const tailDY = pavY[pavY.length - 1] - pavY[tailStart];
   const tailSlope = tailDX > 0 ? tailDY / tailDX : 0.5;
   const calibrate = (raw: number): number => {
-    if (pavX.length === 0) return raw;
     if (raw <= pavX[0]) return pavY[0];
     if (raw >= pavX[pavX.length - 1]) {
       return pavY[pavY.length - 1] + tailSlope * (raw - pavX[pavX.length - 1]);
@@ -1585,9 +1578,11 @@ export function stageDifficulty() {
     const c = calibrate(jittered[i]);
     if (!Number.isFinite(c)) {
       throw new Error(
-        `[difficulty] non-finite calibrated value for ${skills[i].id} (raw=${
-          out[i]
-        }, smoothed=${smoothed[i]}, jittered=${jittered[i]})`,
+        `difficulty: expected a finite calibrated difficulty for ${
+          skills[i].id
+        }, received ${c} (raw=${out[i]}, smoothed=${smoothed[i]}, jittered=${
+          jittered[i]
+        }). Check the embedding of this skill and the anchors of its neighbours.`,
       );
     }
     calibrated[i] = c;

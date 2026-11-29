@@ -207,7 +207,7 @@ Deno.test("list: OpenSALT grades come from the item or an ancestor", () => {
   );
 });
 
-Deno.test("list stats: all four sources contribute, and dedupe merged rows", () => {
+Deno.test("list stats: every source contributes, and dedupe merged rows", () => {
   const s = JSON.parse(Deno.readTextFileSync(`${LIST}/build/1_stats.json`));
   for (
     const src of [
@@ -1526,13 +1526,6 @@ Deno.test("lcSeedEdges: buildsTowards runs prereq to dependent through aliases; 
   }
 });
 
-const gz = async (text: string) =>
-  new Uint8Array(
-    await new Response(
-      new Blob([text]).stream().pipeThrough(new CompressionStream("gzip")),
-    ).arrayBuffer(),
-  );
-
 // Header columns are the ones the reader uses plus noise the real files carry.
 const COURSE_HEAD = "dataset,code,title,description\n";
 const EDGE_HEAD =
@@ -1554,10 +1547,10 @@ async function inCourseDir<T>(
   const m = await import("./lib.ts");
   const dir = Deno.makeTempDirSync();
   Deno.mkdirSync(`${dir}/data/courses`, { recursive: true });
-  Deno.writeFileSync(`${dir}/data/courses/courses.csv.gz`, await gz(courses));
+  Deno.writeFileSync(`${dir}/data/courses/courses.csv.gz`, await gzip(courses));
   Deno.writeFileSync(
     `${dir}/data/courses/prereq_edges.csv.gz`,
-    await gz(edges),
+    await gzip(edges),
   );
   const cwd = Deno.cwd();
   Deno.chdir(dir);
@@ -2269,7 +2262,7 @@ Deno.test(
 Deno.test(
   "list: a CSP set that is not English takes its translations, and a missing one stops the stage",
   early(async () => {
-    const set = await gz(JSON.stringify({
+    const set = await gzip(JSON.stringify({
       id: "SETFR",
       educationLevels: ["09"],
       standards: {
@@ -2336,25 +2329,25 @@ Deno.test(
   "list: a bad Cert Atlas file stops the stage and names the exam",
   early(async () => {
     const cases: [string, Uint8Array | Promise<Uint8Array>, string[]][] = [
-      ["not json", gz("{"), ["certatlas/exams.json.gz", "expected JSON"]],
+      ["not json", gzip("{"), ["certatlas/exams.json.gz", "expected JSON"]],
       [
         "domains not an array",
-        gz(JSON.stringify([exam({ domains: "none" })])),
+        gzip(JSON.stringify([exam({ domains: "none" })])),
         ["exam x1 domains", "expected an array", '"none"'],
       ],
       [
         "objective title not a string",
-        gz(JSON.stringify([exam({}, { title: 7, sub: [] })])),
+        gzip(JSON.stringify([exam({}, { title: 7, sub: [] })])),
         ["exam x1 domains[0] objectives[0] title", "non-empty string"],
       ],
       [
         "sub not strings",
-        gz(JSON.stringify([exam({}, { title: "T one", sub: [3] })])),
+        gzip(JSON.stringify([exam({}, { title: "T one", sub: [3] })])),
         ["objectives[0] sub[0]", "non-empty string"],
       ],
       [
         "question prefix only",
-        gz(JSON.stringify([exam({}, { title: "What is ?", sub: [] })])),
+        gzip(JSON.stringify([exam({}, { title: "What is ?", sub: [] })])),
         ["X1 / D", "words after the question prefix", '"What is ?"'],
       ],
     ];
@@ -2376,7 +2369,7 @@ Deno.test(
   early(async () => {
     const [nul, comma] = await Promise.all([
       listWithData("learningcommons", {
-        "graph.jsonl.gz": await gz(
+        "graph.jsonl.gz": await gzip(
           '{"k":"attributions","statements":["x"]}\nnull\n',
         ),
       }),

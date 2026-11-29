@@ -12,13 +12,10 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-async function run(cmd: string[], cwd?: string, timeoutMs?: number) {
+async function run(cmd: string[], timeoutMs: number) {
   const p = new Deno.Command(cmd[0], {
     args: cmd.slice(1),
-    cwd,
-    signal: timeoutMs === undefined
-      ? undefined
-      : AbortSignal.timeout(timeoutMs),
+    signal: AbortSignal.timeout(timeoutMs),
     stdout: "inherit",
     stderr: "inherit",
   });
@@ -26,29 +23,6 @@ async function run(cmd: string[], cwd?: string, timeoutMs?: number) {
   if (code !== 0) {
     throw new Error(`command failed (exit ${code}): ${cmd.join(" ")}`);
   }
-}
-
-async function get(url: string, dest: string) {
-  if (await exists(dest)) {
-    console.log(`  skip: ${dest} exists`);
-    return;
-  }
-  console.log(`  GET ${url}`);
-  // REVIEW: One 10 min cap per file. Alternative: an idle timeout, which lets a
-  // slow big file finish but needs a stream wrapper.
-  const r = await fetch(url, { signal: AbortSignal.timeout(10 * 60_000) });
-  if (!r.ok) {
-    throw new Error(
-      `expected 2xx, received ${r.status} ${r.statusText} from ${url} (writing ${dest}). Check the URL in a browser; if it moved, update data/download.ts.`,
-    );
-  }
-  const f = await Deno.open(dest + ".tmp", {
-    write: true,
-    create: true,
-    truncate: true,
-  });
-  await r.body!.pipeTo(f.writable);
-  await Deno.rename(dest + ".tmp", dest);
 }
 
 async function mkdir(path: string) {
@@ -213,8 +187,17 @@ async function learningCommons() {
     const from = lcStr(o, "source_identifier", `relationships.jsonl ${rel}`);
     const to = lcStr(o, "target_identifier", `relationships.jsonl ${rel}`);
     if (rel === "hasChild") {
-      const sourceLabels = o.source_labels as string[];
-      if (sourceLabels[0].startsWith("Standards")) parent.set(to, from);
+      const first = Array.isArray(o.source_labels)
+        ? o.source_labels[0]
+        : undefined;
+      if (typeof first !== "string") {
+        throw new Error(
+          `relationships.jsonl hasChild ${from}: expected source_labels as an array of strings, received ${
+            JSON.stringify(o.source_labels)
+          }. The export schema changed: check LC_VERSION.`,
+        );
+      }
+      if (first.startsWith("Standards")) parent.set(to, from);
     } else if (rel === "supports") {
       const grades = itemGrades.get(to);
       if (!grades) {
@@ -303,7 +286,11 @@ async function digcomp() {
   await mkdir(DATA + "digcomp");
   console.log(`  GET ${DIGCOMP_URL}`);
   const r = await fetch(DIGCOMP_URL, { signal: AbortSignal.timeout(60_000) });
-  if (!r.ok) throw new Error(`${r.status} ${r.statusText}: ${DIGCOMP_URL}`);
+  if (!r.ok) {
+    throw new Error(
+      `expected 2xx, received ${r.status} ${r.statusText} from ${DIGCOMP_URL}. Check the URL in a browser; if it moved, update DIGCOMP_URL.`,
+    );
+  }
   await Deno.writeTextFile(dest + ".tmp", await r.text());
   await Deno.rename(dest + ".tmp", dest);
 }
@@ -324,7 +311,7 @@ const steps: { label: string; fn: () => Promise<void> }[] = [
         "--depth=1",
         "https://github.com/harrylclc/AL-CPL-dataset.git",
         dir,
-      ]);
+      ], 5 * 60_000);
     },
   },
   {
@@ -341,11 +328,19 @@ const steps: { label: string; fn: () => Promise<void> }[] = [
         console.log("  skip: already extracted");
         return;
       }
-      await get(
-        "https://figshare.com/ndownloader/articles/7799774/versions/1",
-        zip,
-      );
-      await run(["unzip", "-o", zip, "-d", dir]);
+      const url =
+        "https://figshare.com/ndownloader/articles/7799774/versions/1";
+      console.log(`  GET ${url}`);
+      // REVIEW: One 10 min cap for the file. Alternative: an idle timeout,
+      // which lets a slow big file finish but needs a stream wrapper.
+      const r = await fetch(url, { signal: AbortSignal.timeout(10 * 60_000) });
+      if (!r.ok) {
+        throw new Error(
+          `expected 2xx, received ${r.status} ${r.statusText} from ${url}. Check the URL in a browser; if it moved, update data/download.ts.`,
+        );
+      }
+      await Deno.writeFile(zip, r.body!);
+      await run(["unzip", "-o", zip, "-d", dir], 60_000);
       await Deno.remove(zip);
     },
   },
@@ -381,7 +376,14 @@ const steps: { label: string; fn: () => Promise<void> }[] = [
             );
           }
           const body = await r.json();
-          const page = body.CFDocuments ?? [];
+          const page = body.CFDocuments;
+          if (!Array.isArray(page)) {
+            throw new Error(
+              `expected a CFDocuments array, received ${
+                JSON.stringify(body).slice(0, 80)
+              } from ${url}. The OpenSALT API changed: update data/download.ts.`,
+            );
+          }
           docs.push(
             ...page.map((d: { identifier: string; title: string }) => ({
               identifier: d.identifier,
@@ -465,7 +467,6 @@ const steps: { label: string; fn: () => Promise<void> }[] = [
           "https://github.com/Yale-LILY/LectureBank.git",
           dir,
         ],
-        undefined,
         5 * 60_000,
       );
     },
@@ -548,7 +549,11 @@ async function courses() {
     const r = await fetch(url, {
       signal: AbortSignal.timeout(COURSES_TIMEOUT_MS),
     });
-    if (!r.ok) throw new Error(`${r.status} ${r.statusText}: ${url}`);
+    if (!r.ok) {
+      throw new Error(
+        `expected 2xx, received ${r.status} ${r.statusText} from ${url}. Check data.mendeley.com/datasets/fs2hvkps7z; if a file moved, update COURSES_FILES.`,
+      );
+    }
     const raw = new Uint8Array(await r.arrayBuffer());
     const hex = Array.from(
       new Uint8Array(await crypto.subtle.digest("SHA-256", raw)),
@@ -641,48 +646,45 @@ async function certAtlas() {
     return v;
   };
   const exams: unknown[] = new Array(wanted.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: CA_WORKERS }, async () => {
-      while (next < wanted.length) {
-        const i = next++;
-        const { exam_id, vendor_slug } = wanted[i];
-        const url = `${CA_BASE}/${vendor_slug}/${exam_id}.json`;
-        const e = await certAtlasGet(url) as Record<string, unknown>;
-        // weight_percent is a property of the exam, not of a skill: leave it.
-        exams[i] = {
-          id: str(e.exam_id, url),
-          name: str(e.exam_name, url),
-          body: str(e.certifying_body, url),
-          domains: arr(e.domains, `${url} domains`).map((d, j) => {
-            const dom = d as Record<string, unknown>;
-            return {
-              name: str(dom.name, `${url} domains[${j}].name`),
-              // An objective is an object, or a bare title string.
-              // The source omits the key for a domain with no objectives.
-              objectives: ("objectives" in dom
-                ? arr(dom.objectives, `${url} domains[${j}].objectives`)
-                : []).map((o, k) => {
-                  const w = `${url} domains[${j}].objectives[${k}]`;
-                  if (typeof o === "string") {
-                    return { title: str(o, w), sub: [] };
-                  }
-                  const ob = o as Record<string, unknown>;
-                  return {
-                    title: str(ob.title, w),
-                    // A sub-objective is a string, or an object with a title.
-                    sub: arr(ob.sub_objectives, `${w} sub_objectives`).map((
-                      x,
-                    ) =>
-                      str(typeof x === "object" && x ? (x as Json).title : x, w)
-                    ),
-                  };
-                }),
-            };
-          }),
-        };
-      }
-    }),
+  await pool(
+    [...wanted.entries()],
+    CA_WORKERS,
+    async ([i, { exam_id, vendor_slug }]) => {
+      const url = `${CA_BASE}/${vendor_slug}/${exam_id}.json`;
+      const e = await certAtlasGet(url) as Record<string, unknown>;
+      // weight_percent is a property of the exam, not of a skill: leave it.
+      exams[i] = {
+        id: str(e.exam_id, url),
+        name: str(e.exam_name, url),
+        body: str(e.certifying_body, url),
+        domains: arr(e.domains, `${url} domains`).map((d, j) => {
+          const dom = d as Record<string, unknown>;
+          return {
+            name: str(dom.name, `${url} domains[${j}].name`),
+            // An objective is an object, or a bare title string.
+            // The source omits the key for a domain with no objectives.
+            objectives: ("objectives" in dom
+              ? arr(dom.objectives, `${url} domains[${j}].objectives`)
+              : []).map((o, k) => {
+                const w = `${url} domains[${j}].objectives[${k}]`;
+                if (typeof o === "string") {
+                  return { title: str(o, w), sub: [] };
+                }
+                const ob = o as Record<string, unknown>;
+                return {
+                  title: str(ob.title, w),
+                  // A sub-objective is a string, or an object with a title.
+                  sub: arr(ob.sub_objectives, `${w} sub_objectives`).map((
+                    x,
+                  ) =>
+                    str(typeof x === "object" && x ? (x as Json).title : x, w)
+                  ),
+                };
+              }),
+          };
+        }),
+      };
+    },
   );
   await writeGzip(dest, JSON.stringify(exams));
   console.log(`  ${exams.length} exams written to ${dest}`);
@@ -729,10 +731,14 @@ async function cspGet(path: string): Promise<Json> {
   return body.data as Json;
 }
 
-async function pool<T>(items: T[], fn: (t: T) => Promise<void>) {
+async function pool<T>(
+  items: T[],
+  workers: number,
+  fn: (t: T) => Promise<void>,
+) {
   let next = 0;
   await Promise.all(
-    Array.from({ length: CSP_WORKERS }, async () => {
+    Array.from({ length: workers }, async () => {
       while (next < items.length) await fn(items[next++]);
     }),
   );
@@ -749,7 +755,7 @@ async function csp() {
     );
   }
   const setIds: string[] = [];
-  await pool(list, async ({ id }) => {
+  await pool(list, CSP_WORKERS, async ({ id }) => {
     const j = await cspGet(`/jurisdictions/${id}`);
     if (!Array.isArray(j.standardSets)) {
       throw new Error(
@@ -764,7 +770,7 @@ async function csp() {
   let fetched = 0, skipped = 0;
   const failed: string[] = [];
   const t0 = performance.now();
-  await pool(setIds, async (id) => {
+  await pool(setIds, CSP_WORKERS, async (id) => {
     // A set id holds only [A-Za-z0-9_-]; anything else would escape the dir.
     if (!/^[\w-]+$/.test(id)) {
       throw new Error(
@@ -804,15 +810,6 @@ async function csp() {
     );
   }
 }
-
-const readGzipJson = async (path: string): Promise<unknown> =>
-  JSON.parse(
-    await new Response(
-      (await Deno.open(path)).readable.pipeThrough(
-        new DecompressionStream("gzip"),
-      ),
-    ).text(),
-  );
 
 const API_TIMEOUT_MS = 60_000;
 // A 429 waits for the window the server names. Oak's window is one hour.
@@ -988,7 +985,13 @@ async function oak() {
     }
   };
   for (const q of seqSlugs) {
-    walk(await readGzipJson(`${seqDir}${q}.json.gz`), `${seqDir}${q}.json.gz`);
+    const path = `${seqDir}${q}.json.gz`;
+    const text = await new Response(
+      (await Deno.open(path)).readable.pipeThrough(
+        new DecompressionStream("gzip"),
+      ),
+    ).text();
+    walk(JSON.parse(text), path);
   }
   console.log(`  ${seqSlugs.length} sequences, ${units.size} units`);
   await crawl(

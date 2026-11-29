@@ -2134,7 +2134,7 @@ export function stageList() {
   );
   if (emptyKey + emptySlug > raw.length * 0.01) {
     throw new Error(
-      `list: too many drops (empty_key=${emptyKey}, empty_slug=${emptySlug})`,
+      `list: expected at most 1% of ${raw.length} titles to drop, received ${emptyKey} with an empty key and ${emptySlug} with an empty slug: titles with no Latin letter or digit. A source's titles are not English, or its reader takes the wrong field. Fix that reader in sources.ts.`,
     );
   }
 
@@ -2255,7 +2255,7 @@ export function stageList() {
   });
 }
 
-// ---------- stage enrich: Ollama infill + summarize + onet-desc ----------
+// ---------- stage enrich: Claude translate, judge, summarize, infill, describe ----------
 
 export async function stageEnrich() {
   // First, because stage list throws without these and the rest reads its output.
@@ -2969,11 +2969,8 @@ export async function stageSeedEdges() {
         if (ta.size < 3) continue;
         for (let j = i + 1; j < nodes.length; j++) {
           const aj = nodes[j];
-          if (aj.grade <= ai.grade || aj.grade > ai.grade + 3) {
-            if (aj.grade > ai.grade + 3) {
-              break;
-            } else continue;
-          }
+          if (aj.grade > ai.grade + 3) break;
+          if (aj.grade === ai.grade) continue;
           // The cap check sits before the overlap count: a pair counts only
           // after it passes the overlap and Jaccard gates, so a capped grade
           // pair skips the count and nothing else changes.
