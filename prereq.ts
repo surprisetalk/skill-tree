@@ -682,15 +682,13 @@ export async function stagePrereq() {
   // skill. It gives ground truth but covers a small share of the catalogue.
   // TODO: A skill of class "area" or "other" is a topic, not a node of the
   // graph. No stage reads 5d_testable.tsv yet. Fact (28 Nov): of 50 sampled
-  // "area" skills 3 are tasks ("Hardware Troubleshooting"); of 50 "other"
-  // skills 6 are wrong, 5 of them software products ("Google Calendar",
-  // "Oracle Agile", "Sketch (Design Software)"): Lightcast holds 3,230
-  // "other" rows. Oak gives 1,327 of 1,797 units "area", rightly: a unit is a
-  // bundle, so step 2 turns most Oak units into topics.
-  //   1. Name a software product, tool, or programming language as
-  //      "knowledge" in TESTABLE_PROMPT. Delete the "other" rows of
-  //      5d_testable.tsv and rerun stage prereq, which asks only those again.
-  //      Read 50 "other" skills again; go on below 10% wrong.
+  // "area" skills 3 are tasks ("Hardware Troubleshooting"). After the prompt
+  // named software as knowledge and the "other" rows were asked again, 3 of
+  // 50 "other" skills are wrong ("Analyze the different vocal timbres").
+  // Oak gives 1,327 of 1,797 units "area", rightly: a unit is a bundle, so
+  // step 2 turns most Oak units into topics. Step 2 also cuts each closure
+  // that runs through an area skill: start after the closure-reach `TODO:`
+  // in stageStatus, and grade reach before and after.
   //   2. Stage finalize drops each such skill from skills.tsv and adds its id
   //      as a topic of each dependent. An edge through it drops: do not
   //      reconnect its prereqs to its dependents.
