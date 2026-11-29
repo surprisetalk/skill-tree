@@ -702,6 +702,9 @@ function readSkillsEngland(): { items: SeItem[]; empty: number } {
     let n = opt && uses.get(slugBase(opt)) === 1 ? opt : full;
     // Each pass shortens n, so the loop ends.
     while (slugBase(n).length > 80) n = n.slice(0, n.lastIndexOf(" "));
+    if (!slugBase(n)) {
+      bodyFail(`${paths[i]} name`, "a name with a word that fits a slug", full);
+    }
     return n;
   });
   const codeOf = new Map<string, string>();
