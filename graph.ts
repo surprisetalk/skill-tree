@@ -508,20 +508,16 @@ export async function stageTag() {
     return { out, refHits };
   };
 
-  const pruneMask = (
-    refHits: Int32Array,
-    refs: string[],
-    label: string,
-  ): Uint8Array => {
+  const pruneMask = (refHits: Int32Array, label: string): Uint8Array => {
     const maxHits = Math.floor(skills.length * IDF_MAX);
-    const mask = new Uint8Array(refs.length);
+    const mask = new Uint8Array(refHits.length);
     let dropped = 0;
-    for (let r = 0; r < refs.length; r++) {
+    for (let r = 0; r < refHits.length; r++) {
       if (refHits[r] > maxHits) dropped++;
       else mask[r] = 1;
     }
     console.log(
-      `[tag] ${label}: pruned ${dropped}/${refs.length} refs (>${maxHits} hits)`,
+      `[tag] ${label}: pruned ${dropped}/${refHits.length} refs (>${maxHits} hits)`,
     );
     return mask;
   };
@@ -536,7 +532,7 @@ export async function stageTag() {
     OCC_K * OVERSAMPLE,
     OCC_TH,
   );
-  const occMask = pruneMask(occPass.refHits, occRefs, "occ");
+  const occMask = pruneMask(occPass.refHits, "occ");
   console.log(
     `[tag] matching ${skills.length}×${topicRefs.length} topics`,
   );
@@ -547,7 +543,7 @@ export async function stageTag() {
     TOPIC_TH,
     topicPoisoned,
   );
-  const topicMask = pruneMask(topicPass.refHits, topicRefs, "topic");
+  const topicMask = pruneMask(topicPass.refHits, "topic");
 
   const directEsco = parseEscoSkillOccupations();
   const directOnet = parseOnetSkillOccupations();
