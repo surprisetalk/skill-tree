@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { parse as parseCsvText } from "@std/csv/parse";
 import { unescape } from "@std/html/entities";
 import entityList from "@std/html/named-entity-list.json" with {
@@ -81,10 +81,10 @@ const STAGE_OF: Record<string, string> = {
   [`${BUILD}/3b_aliases.tsv`]: "dedupe",
   [`${BUILD}/4_difficulty.tsv`]: "difficulty",
   [`${BUILD}/4_stats.json`]: "difficulty",
-  [`${BUILD}/5_prereqs.tsv`]: "prereq",
-  [`${BUILD}/5b_expand.tsv`]: "prereq",
-  [`${BUILD}/5d_testable.tsv`]: "prereq",
-  [`${BUILD}/5c_snap.tsv`]: "prereq",
+  [`${BUILD}/5_prereqs.tsv.gz`]: "prereq",
+  [`${BUILD}/5b_expand.tsv.gz`]: "prereq",
+  [`${BUILD}/5d_testable.tsv.gz`]: "prereq",
+  [`${BUILD}/5c_snap.tsv.gz`]: "prereq",
   [`${BUILD}/6_edges.tsv`]: "postproc",
   "skills.tsv": "finalize",
 };
@@ -175,11 +175,38 @@ export function col(rows: string[][], name: string, path: string): number {
   return i;
 }
 
+// A path that ends in .gz holds gzip: readText gunzips it, and writeAtomic
+// gzips a string for it. GitHub refuses a file over 100 MB, and the four 5_*
+// caches of stage prereq approach it as plain text.
+export const readText = (path: string): string =>
+  path.endsWith(".gz")
+    ? new TextDecoder().decode(gunzipSync(Deno.readFileSync(path)))
+    : Deno.readTextFileSync(path);
+
 export function writeAtomic(path: string, data: string | Uint8Array) {
   const tmp = `${path}.tmp`;
-  if (typeof data === "string") Deno.writeTextFileSync(tmp, data);
-  else Deno.writeFileSync(tmp, data);
+  if (typeof data !== "string") Deno.writeFileSync(tmp, data);
+  else if (path.endsWith(".gz")) Deno.writeFileSync(tmp, gzipSync(data));
+  else Deno.writeTextFileSync(tmp, data);
   Deno.renameSync(tmp, path);
+}
+
+// NOTE: An append to a gzip cache rewrites the whole file (write tmp, then
+// rename), so resumableClaude appends once per batch. Alternative: append one
+// gzip member per batch. It keeps git deltas small, but a crash mid-append
+// leaves a torn member that gunzip rejects.
+export function appendRows(path: string, rows: string) {
+  if (!path.endsWith(".gz")) {
+    Deno.writeTextFileSync(path, rows, { append: true });
+    return;
+  }
+  let old = "";
+  try {
+    old = readText(path);
+  } catch (e) {
+    if (!(e instanceof Deno.errors.NotFound)) throw e;
+  }
+  writeAtomic(path, old + rows);
 }
 
 export function writeStats(
@@ -195,7 +222,7 @@ export function writeStats(
 export function loadTsvCache(path: string): Map<string, string> {
   let text = "";
   try {
-    text = Deno.readTextFileSync(path);
+    text = readText(path);
   } catch (e) {
     if (!(e instanceof Deno.errors.NotFound)) throw e;
   }
@@ -473,8 +500,7 @@ export async function resumableClaude<T extends { id: string }>(
     // A rerun reads a batch that a crashed run read in part; readTable throws
     // on a second row for one key.
     const cached = loadTsvCache(cachePath);
-    const fh = Deno.openSync(cachePath, { create: true, append: true });
-    const enc = new TextEncoder();
+    const rows: string[] = [];
     // The SDK timeout ends when the headers arrive, so a stalled body hangs
     // forever. Abort a results stream that sends nothing for RESULT_IDLE_MS.
     const idle = new AbortController();
@@ -521,7 +547,7 @@ export async function resumableClaude<T extends { id: string }>(
           if (cached.has(item.id)) continue;
           done++;
           const cleaned = raw && cleanFn(raw, item);
-          if (cleaned) fh.writeSync(enc.encode(`${item.id}\t${cleaned}\n`));
+          if (cleaned) rows.push(`${item.id}\t${cleaned}\n`);
           else {
             rejected++;
             firstRejected ||= `${m.stop_reason}: ${raw}`;
@@ -537,7 +563,7 @@ export async function resumableClaude<T extends { id: string }>(
       );
     } finally {
       clearTimeout(timer);
-      fh.close();
+      if (rows.length) appendRows(cachePath, rows.join(""));
     }
     // Write, then rename: a crash mid-write must not lose the other ids.
     writeAtomic(
@@ -1238,7 +1264,7 @@ const SKILLS_COLUMNS = {
   grade_start: grade,
   grade_end: grade,
 };
-export const PREREQ_CACHE = `${BUILD}/5_prereqs.tsv`;
+export const PREREQ_CACHE = `${BUILD}/5_prereqs.tsv.gz`;
 
 export const SKILL_LIST = table({
   path: `${BUILD}/1_skills.tsv`,
@@ -1305,8 +1331,8 @@ export const DIFFICULTY = table({
   },
 });
 // `source` names the step that wrote the edge: the seed's source (khan,
-// courses, …), `pick` (5_prereqs.tsv), `snap` (a named prereq through
-// 5c_snap.tsv), or `orphan` (postproc's orphan fix). A seed outranks the
+// courses, …), `pick` (5_prereqs.tsv.gz), `snap` (a named prereq through
+// 5c_snap.tsv.gz), or `orphan` (postproc's orphan fix). A seed outranks the
 // other origins of its edge. Stage finalize ignores the column.
 export const EDGES = table({
   path: `${BUILD}/6_edges.tsv`,
@@ -1338,20 +1364,6 @@ export const PATHOLOGICAL = table({
   empty: true,
   columns: { id: SLUG },
 });
-// TODO: A push of the paid caches never hits GitHub's 100 MB file limit. On
-// 28 Nov build/5b_expand.tsv is 82 MB and build/5_prereqs.tsv 62 MB, and
-// GitHub warns above 50 MB. Gzip takes the four 5_* caches to 6–23 MB.
-//   1. Track each cache as a gzip, as data/ does, and read it through gunzip.
-//   2. readTable, writeTables, and loadTsvCache gunzip and gzip a path that
-//      ends in .gz. Rename the four 5_* caches to .tsv.gz; .gitignore,
-//      claude.md, the readme, and the SKIP_LLM memory follow. A new file over
-//      1 MiB needs `jj --config snapshot.max-new-file-size=64MiB file track`.
-//   3. NOTE: resumableClaude buffers each batch's answers and rewrites the
-//      gzip once per batch (write tmp, rename). Alternative: append one gzip
-//      member per batch. It keeps git deltas small, but a crash mid-append
-//      leaves a torn member that gunzip rejects.
-//   4. runIn (pipeline_test.ts) gzips a string fixture whose path ends in .gz.
-//   5. Start when no stage runs: stage prereq appends to these caches.
 export const PREREQS = table({
   path: PREREQ_CACHE,
   key: "skill",
@@ -1361,13 +1373,13 @@ export const PREREQS = table({
 // Stage prereq's expand step: Claude names the prereqs of a skill, "; "
 // joined, or "none". Its snap step maps each name's slug to a skill or "none".
 export const EXPAND = table({
-  path: `${BUILD}/5b_expand.tsv`,
+  path: `${BUILD}/5b_expand.tsv.gz`,
   key: "skill",
   headerless: true,
   columns: { skill: SLUG, names: filled },
 });
 export const SNAP = table({
-  path: `${BUILD}/5c_snap.tsv`,
+  path: `${BUILD}/5c_snap.tsv.gz`,
   key: "name",
   headerless: true,
   columns: {
@@ -1381,7 +1393,7 @@ export const SNAP = table({
 // Stage prereq's testable step: Claude's class of each skill.
 export const TESTABLE_CLASSES = ["task", "knowledge", "area", "other"];
 export const TESTABLE = table({
-  path: `${BUILD}/5d_testable.tsv`,
+  path: `${BUILD}/5d_testable.tsv.gz`,
   key: "skill",
   headerless: true,
   columns: {
@@ -1402,7 +1414,7 @@ export type Tagged = Row<typeof TAGGED_COLUMNS>;
 
 // Typed rows of a build table. Throws on the first row its writer would reject.
 export function readTable<C extends Columns>(s: Schema<C>): Row<C>[] {
-  return parseTable(s, Deno.readTextFileSync(need(s.path)));
+  return parseTable(s, readText(need(s.path)));
 }
 
 function parseTable<C extends Columns>(s: Schema<C>, body: string): Row<C>[] {

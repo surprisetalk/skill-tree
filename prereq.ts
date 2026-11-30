@@ -1,5 +1,6 @@
 import {
   ALIASES,
+  appendRows,
   BUILD,
   DIFFICULTY,
   dot,
@@ -24,6 +25,7 @@ import {
   readDifficulty,
   readSeeds,
   readTable,
+  readText,
   readTree,
   rerun,
   resolveConcept,
@@ -569,7 +571,7 @@ function prune<C extends Columns>(
 ): void {
   const cache = loadTsvCache(t.path);
   if (!cache.size) return;
-  const lines = Deno.readTextFileSync(t.path).split("\n").length - 1;
+  const lines = readText(t.path).split("\n").length - 1;
   const fresh = [...cache].filter(([k, v]) => keep(k, v));
   if (fresh.length === lines) return;
   // An empty table does not write; a missing cache reads as empty.
@@ -677,7 +679,7 @@ export async function stagePrereq() {
   // agreed with Sonnet 5.5 on 65. Alternative: require an existing exam per
   // skill. It gives ground truth but covers a small share of the catalogue.
   // TODO: A skill of class "area" or "other" is a topic, not a node of the
-  // graph. No stage reads 5d_testable.tsv yet. Fact (28 Nov): of 50 sampled
+  // graph. No stage reads 5d_testable.tsv.gz yet. Fact (28 Nov): of 50 sampled
   // "area" skills 3 are tasks ("Hardware Troubleshooting"). After the prompt
   // named software as knowledge and the "other" rows were asked again, 3 of
   // 50 "other" skills are wrong ("Analyze the different vocal timbres").
@@ -753,11 +755,7 @@ export async function stageSnap() {
   }
   // An exact match needs no prompt; it joins the cache as an answer.
   if (exact.length) {
-    Deno.writeTextFileSync(
-      SNAP.path,
-      exact.map((r) => r.join("\t") + "\n").join(""),
-      { append: true },
-    );
+    appendRows(SNAP.path, exact.map((r) => r.join("\t") + "\n").join(""));
   }
   const byId = new Map(skills.map((s) => [s.id, s]));
   const ask = [...toSnap.values()];
@@ -1044,6 +1042,13 @@ export function stagePostproc() {
     `[postproc] filters 0 and 0a kept ${namedExempt} named prereqs of unanchored skills`,
   );
 
+  // NOTE: A short skill (1-2 words) keeps a long prereq. Alternative: drop
+  // each such edge as a sub-concept picked as a prereq. That filter cut
+  // 35,125 final edges of 20,286 skills. In a hand-read sample of 60, about
+  // 50 are right (`calipers` ← measure length with standard tools,
+  // `travel-insurance` ← how insurance protects a person) and 2 are the
+  // sub-concept it aimed at (`define-bacteria` ← compare prokaryotic and
+  // eukaryotic cells). Filters 0 and 0a already drop a harder prereq.
   // Filter 0b: hypernym
   const sigSlugToks = (id: string): Set<string> => {
     const out = new Set<string>();

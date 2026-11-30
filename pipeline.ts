@@ -310,7 +310,7 @@ async function stageStatus() {
     // TODO: Seed pairs fit the grade anchors: under 1% conflict. Fact (28
     // Nov): 258 of 7,135 (3.6%) conflict; courses 97, learningcommons 41,
     // khan 33, foundation 26. Of the 75 skills in the conflict samples of
-    // build/4_stats.json, 22 are class "area" in 5d_testable.tsv (7% of all
+    // build/4_stats.json, 22 are class "area" in 5d_testable.tsv.gz (7% of all
     // skills are): `physics` (13) before `energy` (3), `fractions` (5)
     // before `fraction-part-of-a-whole` (4).
     //   1. Start after the testable `TODO:` in stagePrereq: it turns an area
@@ -543,7 +543,7 @@ async function stageStatus() {
     // (`clinical-reasoning`, `medical-terminology`), and 25 at band 3
     // (`chemistry`, `molecular-biology`). No root has more than 5 of them.
     //   1. Sort the 73 with no prereq by cause: a "none" pick in
-    //      build/5_prereqs.tsv and build/5b_expand.tsv, or a postproc filter
+    //      build/5_prereqs.tsv.gz and build/5b_expand.tsv.gz, or a postproc filter
     //      that drops every pick (trace as on 28 Nov).
     //   2. Fix the largest cause, and compare reach and the expert recall.
     //      Do not add an edge by hand.
@@ -587,13 +587,17 @@ async function stageStatus() {
     // with the skill: `initiates-explorations-investigations-and-interactions`
     // (band 1) → `conduct-or-oversee-the-conduct-of-investigations-on-matters`
     // (band 12).
-    //   1. Read 50 such edges. Label each: right, strand name, one shared
-    //      word, or wrong band. Print the counts.
-    //   2. Find which step wrote each wrong edge: the `source` column of
-    //      build/6_edges.tsv.
-    //   3. Fix that step. NOTE: Do not drop every long edge in postproc.
-    //      Alternative: a span cap. It hides the step that writes the edge,
-    //      and it drops true edges such as counting → cash handling.
+    // Fact (29 Nov): 41,063 of 1,105,096 edges (3.7%); `pick` wrote 24,326
+    // and `snap` 16,651, so no one step writes them. In a sample of 50, about
+    // 18 are right, 17 have a school standard as the dependent that sits
+    // unanchored in band 11 to 13 (`use-the-colon-and-semicolon-accurately`
+    // b11, `conjugate-perfect-tense-verbs` b13), 8 share one word, and 7 have
+    // a strand name as the prereq.
+    //   1. Start after the band `TODO:` above (sanity skills): the largest
+    //      cause is the dependent's band, not the edge.
+    //   2. Then read 50 edges again. NOTE: Do not drop every long edge in
+    //      postproc. Alternative: a span cap. It hides the step that writes
+    //      the edge, and it drops true edges such as counting → cash handling.
     // ["Under 1% of prereq edges span 9 or more bands.", () => {
     //   const m = byId();
     //   const long = skills().flatMap((s) => s.prereqs.filter((p) => s.band - m.get(p)!.band >= 9));

@@ -2,8 +2,10 @@ import { assert, assertEquals, assertGreater } from "@std/assert";
 import {
   expertScores,
   listDefects,
+  readText,
   resolveConcept,
   skillIndex,
+  writeAtomic,
 } from "./lib.ts";
 
 // Stage list runs for real on a sample of the data, without Ollama. Every
@@ -349,7 +351,7 @@ const goodBuild = (): Fixture => {
       empty_key_drops: 0,
       empty_slug_drops: 0,
     }),
-    "build/5_prereqs.tsv":
+    "build/5_prereqs.tsv.gz":
       "addition\tcounting\nmultiplication\taddition\nbiology\tnone\n",
     // Fixture bands: addition 2 (K-1 is bands 2-3), calculus 15 (11-13 is 13-15).
     "data/_sanity.tsv":
@@ -368,15 +370,14 @@ const runIn = async (
   for (const [path, body] of Object.entries(fixture)) {
     const parent = path.slice(0, path.lastIndexOf("/") + 1);
     Deno.mkdirSync(`${dir}/${parent}`, { recursive: true });
-    if (typeof body === "string") {
-      Deno.writeTextFileSync(`${dir}/${path}`, body);
-    } else Deno.writeFileSync(`${dir}/${path}`, body);
+    // A string for a .gz path is the file's text: writeAtomic gzips it.
+    writeAtomic(`${dir}/${path}`, body);
   }
   const out = await run([stage], dir, 10_000);
   const files = Object.fromEntries(
     outFiles.map((f) => {
       try {
-        return [f, Deno.readTextFileSync(`${dir}/${f}`)];
+        return [f, readText(`${dir}/${f}`)];
       } catch (e) {
         // A failed stage can write nothing; the caller asserts on its stderr.
         if (e instanceof Deno.errors.NotFound && !out.success) return [f, ""];
@@ -509,7 +510,7 @@ Deno.test(
   "status: a prereq pick no easier than its skill scores below 1",
   early(async () => {
     const build = goodBuild();
-    build["build/5_prereqs.tsv"] += "counting\taddition\n";
+    build["build/5_prereqs.tsv.gz"] += "counting\taddition\n";
     const { code, score } = await runIn("status", build);
     assertEquals(code, 1);
     // 4 rows, 1 stale.
@@ -611,9 +612,9 @@ Deno.test(
         'build/4_difficulty.tsv:2: expected difficulty_raw as a finite number, received "0x10"',
       ],
       [
-        "build/5_prereqs.tsv",
+        "build/5_prereqs.tsv.gz",
         "addition\n",
-        "build/5_prereqs.tsv:1: expected 2 tab-separated fields, received 1",
+        "build/5_prereqs.tsv.gz:1: expected 2 tab-separated fields, received 1",
       ],
     ] as const;
     await Promise.all(cases.map(async ([path, body, expected]) => {
@@ -696,8 +697,8 @@ const finalBuild = (): Fixture => {
       "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\n",
     "build/1j_lcsh_tree.tsv": "counting\tarithmetic\n",
     "build/1k_dbpedia_tree.tsv": "addition\tarithmetic\n",
-    "build/5b_expand.tsv": "counting\tnone\n",
-    "build/5c_snap.tsv": "number-sense\tnone\n",
+    "build/5b_expand.tsv.gz": "counting\tnone\n",
+    "build/5c_snap.tsv.gz": "number-sense\tnone\n",
     "build/1e_seed_edges.tsv": seedHeader,
     "data/oak/index.json.gz": OAK_EMPTY,
   };
@@ -713,11 +714,15 @@ const staleP = early(() =>
       3 * 768 * 4,
     ),
     "build/2_pathological.tsv": "",
-    "build/5_prereqs.tsv": "addition\tcounting\nmultiplication\tghost\n",
-    "build/5b_expand.tsv": "ghost\tCounting\naddition\tCounting\n",
-    "build/5c_snap.tsv": "number-sense\tghost\ncounting\tcounting\n",
-    "build/5d_testable.tsv": "ghost\tarea\naddition\ttask\n",
-  }, ["build/5_prereqs.tsv", "build/5b_expand.tsv", "build/5d_testable.tsv"])
+    "build/5_prereqs.tsv.gz": "addition\tcounting\nmultiplication\tghost\n",
+    "build/5b_expand.tsv.gz": "ghost\tCounting\naddition\tCounting\n",
+    "build/5c_snap.tsv.gz": "number-sense\tghost\ncounting\tcounting\n",
+    "build/5d_testable.tsv.gz": "ghost\tarea\naddition\ttask\n",
+  }, [
+    "build/5_prereqs.tsv.gz",
+    "build/5b_expand.tsv.gz",
+    "build/5d_testable.tsv.gz",
+  ])
 );
 // Stage snap drops a match to a gone id, and keeps one that an alias renames.
 const staleSnapP = early(() =>
@@ -729,10 +734,10 @@ const staleSnapP = early(() =>
       3 * 768 * 4,
     ),
     "build/3b_aliases.tsv": "dropped_id\tcanonical_id\noldadd\taddition\n",
-    "build/5b_expand.tsv": "addition\tCounting\n",
-    "build/5c_snap.tsv":
+    "build/5b_expand.tsv.gz": "addition\tCounting\n",
+    "build/5c_snap.tsv.gz":
       "number-sense\tghost\ncounting\tcounting\nsums\toldadd\n",
-  }, ["build/5c_snap.tsv"])
+  }, ["build/5c_snap.tsv.gz"])
 );
 // A repeated key keeps one row; a cache with no fresh row goes away.
 // Raw difficulty: counting 1, addition 2, multiplication 3. A row whose pick
@@ -753,18 +758,18 @@ const staleCases = [
       ),
       "build/2_pathological.tsv": "",
       "build/3b_aliases.tsv": "dropped_id\tcanonical_id\noldadd\taddition\n",
-      "build/5_prereqs.tsv": cache,
-    }, ["build/5_prereqs.tsv"])
+      "build/5_prereqs.tsv.gz": cache,
+    }, ["build/5_prereqs.tsv.gz"])
   )
 );
 Deno.test("prereq: a cache row that names a gone id drops and asks again", async () => {
   const { files, stderr } = await staleP();
-  assertEquals(files["build/5_prereqs.tsv"], "addition\tcounting\n", stderr);
-  assertEquals(files["build/5b_expand.tsv"], "addition\tCounting\n");
-  assertEquals(files["build/5d_testable.tsv"], "addition\ttask\n");
+  assertEquals(files["build/5_prereqs.tsv.gz"], "addition\tcounting\n", stderr);
+  assertEquals(files["build/5b_expand.tsv.gz"], "addition\tCounting\n");
+  assertEquals(files["build/5d_testable.tsv.gz"], "addition\ttask\n");
   const snap = await staleSnapP();
   assertEquals(
-    snap.files["build/5c_snap.tsv"],
+    snap.files["build/5c_snap.tsv.gz"],
     "counting\tcounting\nsums\toldadd\n",
     snap.stderr,
   );
@@ -772,10 +777,10 @@ Deno.test("prereq: a cache row that names a gone id drops and asks again", async
   const [dup, none, drifted, merged] = await Promise.all(
     staleCases.map((c) => c()),
   );
-  assertEquals(drifted.files["build/5_prereqs.tsv"], "addition\tcounting\n");
-  assertEquals(merged.files["build/5_prereqs.tsv"], "addition\tcounting\n");
+  assertEquals(drifted.files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
+  assertEquals(merged.files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
   assertEquals(
-    dup.files["build/5_prereqs.tsv"],
+    dup.files["build/5_prereqs.tsv.gz"],
     "addition\tcounting\n",
     dup.stderr,
   );
@@ -786,7 +791,7 @@ Deno.test("prereq: a cache row that names a gone id drops and asks again", async
 const reduceP = early(() =>
   runIn("postproc", {
     ...finalBuild(),
-    "build/5_prereqs.tsv":
+    "build/5_prereqs.tsv.gz":
       "addition\tcounting\nmultiplication\taddition,counting\n",
     "build/1e_seed_edges.tsv": seedHeader,
   }, ["build/6_edges.tsv"])
@@ -821,8 +826,8 @@ const oakSeP = early(async () => {
       );
   return runIn("postproc", {
     ...b,
-    "build/5_prereqs.tsv": "addition\tcounting\n",
-    "build/5c_snap.tsv": "counting\tcounting\n",
+    "build/5_prereqs.tsv.gz": "addition\tcounting\n",
+    "build/5c_snap.tsv.gz": "counting\tcounting\n",
     "data/oak/index.json.gz": await gzip('{"sequences":{},"units":["u"]}'),
     "data/oak/units/u.json.gz": await gzip(JSON.stringify({
       unitSlug: "u",
@@ -847,7 +852,7 @@ Deno.test("postproc: an Oak prior statement is a named prereq; a higher Skills E
 const courseP = early(() =>
   runIn("postproc", {
     ...finalBuild(),
-    "build/5_prereqs.tsv": "addition\tnone\n",
+    "build/5_prereqs.tsv.gz": "addition\tnone\n",
     "build/1e_seed_edges.tsv": seedHeader +
       "addition\tcounting\tkhan\t1.00\t0\t0\n" +
       "multiplication\tcounting\tcourses\t1.00\t0\t0\n",
@@ -877,7 +882,7 @@ const subjectP = early(() => {
   ).join("");
   return runIn("postproc", {
     ...b,
-    "build/5_prereqs.tsv":
+    "build/5_prereqs.tsv.gz":
       "addition\tcounting,mathematics\nmultiplication\taddition\n",
     "build/1e_seed_edges.tsv": seedHeader +
       "mathematics\tmultiplication\tcourses\t1.00\t0\t0\n",
@@ -914,10 +919,11 @@ const namedP = [0, 1].map((anchored) =>
       "calculus\t4\t4\t0\nlatin\t1\t1\t0\nfrench-i\t3\t3\t0\ncounting-drills\t5\t5\t0\n";
     return runIn("postproc", {
       ...b,
-      "build/5_prereqs.tsv": "addition\tcounting\nmultiplication\taddition\n",
-      "build/5b_expand.tsv":
+      "build/5_prereqs.tsv.gz":
+        "addition\tcounting\nmultiplication\taddition\n",
+      "build/5b_expand.tsv.gz":
         "addition\tCalculus; Ghost Skill\nfrench-i\tLatin\n",
-      "build/5c_snap.tsv":
+      "build/5c_snap.tsv.gz":
         "calculus\tcalculus\nghost-skill\tnone\nlatin\tlatin\n",
       "build/1e_seed_edges.tsv": seedHeader,
     }, ["build/6_edges.tsv"]);
@@ -942,7 +948,7 @@ const reduceDupP = early(() =>
   runIn("postproc", {
     ...finalBuild(),
     "build/3b_aliases.tsv": "dropped_id\tcanonical_id\nplus\taddition\n",
-    "build/5_prereqs.tsv":
+    "build/5_prereqs.tsv.gz":
       "addition\tcounting\nmultiplication\taddition,plus\n",
     "build/1e_seed_edges.tsv": seedHeader,
   }, ["build/6_edges.tsv"])
@@ -1158,9 +1164,9 @@ Deno.test(
         "status",
         "5_prereqs",
         withFiles(goodBuild(), {
-          "build/5_prereqs.tsv": "addition\tCounting\n",
+          "build/5_prereqs.tsv.gz": "addition\tCounting\n",
         }),
-        `build/5_prereqs.tsv:1: expected picks as "none" or slugs joined by commas, received "Counting". Run: deno run -A pipeline.ts prereq`,
+        `build/5_prereqs.tsv.gz:1: expected picks as "none" or slugs joined by commas, received "Counting". Run: deno run -A pipeline.ts prereq`,
       ],
       [
         "prereq",
@@ -1185,16 +1191,17 @@ Deno.test(
         "postproc",
         "5_prereqs ids",
         withFiles(finalBuild(), {
-          "build/5_prereqs.tsv": "addition\tcounting\nmultiplication\tghost\n",
+          "build/5_prereqs.tsv.gz":
+            "addition\tcounting\nmultiplication\tghost\n",
           "build/1e_seed_edges.tsv": seedHeader,
         }),
-        'build/5_prereqs.tsv:2: expected a skill id from build/3b_tagged_deduped.tsv, received "ghost". Run: deno run -A pipeline.ts prereq. It drops the rows that name a gone id and asks again.',
+        'build/5_prereqs.tsv.gz:2: expected a skill id from build/3b_tagged_deduped.tsv, received "ghost". Run: deno run -A pipeline.ts prereq. It drops the rows that name a gone id and asks again.',
       ],
       [
         "postproc",
         "1e_seed_edges ids",
         withFiles(finalBuild(), {
-          "build/5_prereqs.tsv": "addition\tcounting\n",
+          "build/5_prereqs.tsv.gz": "addition\tcounting\n",
           "build/1e_seed_edges.tsv": seedHeader +
             "counting\taddition\tkhan\t1.00\t0\t0\nghost\taddition\tkhan\t1.00\t1\t0\n",
         }),
@@ -2700,6 +2707,15 @@ Deno.test("resumableClaude: a cached target sends nothing; an uncached one needs
   try {
     await resumableClaude("t", cache, [{ id: "a" }], (t) => t.id);
     assertEquals(Deno.readTextFileSync(cache), "a\tanswer\n");
+    // A gzip cache keeps its rows across two appends.
+    const { appendRows, loadTsvCache } = await import("./lib.ts");
+    appendRows(`${cache}.gz`, "a\tanswer\n");
+    appendRows(`${cache}.gz`, "b\tother\n");
+    assertEquals([...loadTsvCache(`${cache}.gz`)], [["a", "answer"], [
+      "b",
+      "other",
+    ]]);
+    await resumableClaude("t", `${cache}.gz`, [{ id: "b" }], (t) => t.id);
     const err = await resumableClaude("t", cache, [{ id: "a" }, { id: "b" }], (
       t,
     ) => t.id).then(() => undefined, (e: Error) => e.message);

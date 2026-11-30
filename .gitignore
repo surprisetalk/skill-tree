@@ -23,10 +23,10 @@ build/*
 !build/1h_csp_english.tsv
 !build/1i_csp_translate.tsv
 !build/3b_aliases.tsv
-!build/5_prereqs.tsv
-!build/5b_expand.tsv
-!build/5c_snap.tsv
-!build/5d_testable.tsv
+!build/5_prereqs.tsv.gz
+!build/5b_expand.tsv.gz
+!build/5c_snap.tsv.gz
+!build/5d_testable.tsv.gz
 skills.tsv
 skills.tsv.gz
 skills.tsv.tmp

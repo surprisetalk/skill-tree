@@ -37,7 +37,7 @@ build files.
 - `SKIP_LLM=1` reuses the caches, less the stale rows, for a regression build
   without the generator. It rewrites the four caches without the stale rows;
   before a commit, restore the paid rows with
-  `jj restore build/5_prereqs.tsv build/5b_expand.tsv build/5c_snap.tsv build/5d_testable.tsv`.
+  `jj restore build/5_prereqs.tsv.gz build/5b_expand.tsv.gz build/5c_snap.tsv.gz build/5d_testable.tsv.gz`.
 - The version sits in one constant, `LC_VERSION`, in `data/download.ts`.
 - Git tracks the gzips, because jj refuses a new file over 1 MiB. (BNCC.)
 - Uncompressed .csv files are gitignored. (`data/courses/`.)

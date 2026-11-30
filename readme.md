@@ -424,15 +424,15 @@ caches. Stage `list` applies them on its next run.
 **Prereq inference** (stage `prereq`): per-skill top-K candidates by cosine
 similarity (within-topic + ancestor + cross-topic pools; an IVF index serves the
 big pools), then the LLM picks true prerequisites. Then Claude names each
-skill's prereqs (`5b_expand.tsv`). Stage `snap` matches each name, and each Oak
-`priorKnowledgeRequirements` statement, to a skill: an exact match, else Claude
-picks from the name's 10 nearest skills (`5c_snap.tsv`, keyed by name slug).
-Stage `postproc` adds these named edges, less one whose prereq has a higher
-Skills England level than its dependent (stage `prereq` keeps such a pair out of
-the candidate pool too); one whose dependent has no anchor skips the easier-than
-check, and the chain lift orders its bands. One across two languages drops.
-Resumable via the three caches; a row that names an id outside the build, or a
-pick no easier than its skill, drops, and its prompt goes out again.
+skill's prereqs (`5b_expand.tsv.gz`). Stage `snap` matches each name, and each
+Oak `priorKnowledgeRequirements` statement, to a skill: an exact match, else
+Claude picks from the name's 10 nearest skills (`5c_snap.tsv.gz`, keyed by name
+slug). Stage `postproc` adds these named edges, less one whose prereq has a
+higher Skills England level than its dependent (stage `prereq` keeps such a pair
+out of the candidate pool too); one whose dependent has no anchor skips the
+easier-than check, and the chain lift orders its bands. One across two languages
+drops. Resumable via the three caches; a row that names an id outside the build,
+or a pick no easier than its skill, drops, and its prompt goes out again.
 
 **Merge step** (stage `dedupe`): token-sort signature merge + per-topic
 Jaccard+cosine merge + code candidates (a Learning Commons or CSP row and an
@@ -531,11 +531,12 @@ Caches for per-stage resumption. Key files:
 - `4_difficulty.tsv` (id, band, raw, anchored), `4_stats.json` (anchor agreement
   and seed counts, read by stage `status`). `raw` ignores seeds; only `band`
   holds the seed order, and `skills.tsv` adds the chain lift.
-- `5_prereqs.tsv` — LLM picks: `skill<TAB>p1,p2` or `skill<TAB>none`.
-- `5b_expand.tsv` — named prereqs: `skill<TAB>name; name` or `skill<TAB>none`.
-  `5c_snap.tsv` — `name-slug<TAB>skill-id` or `name-slug<TAB>none`.
-  `5d_testable.tsv` — `skill<TAB>class`: task, knowledge, area, or other. The
-  first two are testable. No stage reads it yet (`TODO:` in `stagePrereq`).
+- `5_prereqs.tsv.gz` — LLM picks: `skill<TAB>p1,p2` or `skill<TAB>none`.
+- `5b_expand.tsv.gz` — named prereqs: `skill<TAB>name; name` or
+  `skill<TAB>none`. `5c_snap.tsv.gz` — `name-slug<TAB>skill-id` or
+  `name-slug<TAB>none`. `5d_testable.tsv.gz` — `skill<TAB>class`: task,
+  knowledge, area, or other. The first two are testable. No stage reads it yet
+  (`TODO:` in `stagePrereq`).
 - `6_edges.tsv` — post-processed DAG edges (skill_id, prereq_id, source),
   transitively reduced: no edge is implied by a path of other edges. `source`
   names the step that wrote the edge: a seed source, `pick`, `snap`, or
