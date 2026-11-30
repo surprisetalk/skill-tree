@@ -544,7 +544,8 @@ async function stageStatus() {
     // (`chemistry`, `molecular-biology`). No root has more than 5 of them.
     //   1. Sort the 73 with no prereq by cause: a "none" pick in
     //      build/5_prereqs.tsv.gz and build/5b_expand.tsv.gz, or a postproc filter
-    //      that drops every pick (trace as on 28 Nov).
+    //      that drops every pick. Trace with a scratch copy of prereq.ts
+    //      that records the first filter where each watched edge vanishes.
     //   2. Fix the largest cause, and compare reach and the expert recall.
     //      Do not add an edge by hand.
     [

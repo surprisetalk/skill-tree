@@ -178,10 +178,20 @@ export function col(rows: string[][], name: string, path: string): number {
 // A path that ends in .gz holds gzip: readText gunzips it, and writeAtomic
 // gzips a string for it. GitHub refuses a file over 100 MB, and the four 5_*
 // caches of stage prereq approach it as plain text.
-export const readText = (path: string): string =>
-  path.endsWith(".gz")
-    ? new TextDecoder().decode(gunzipSync(Deno.readFileSync(path)))
-    : Deno.readTextFileSync(path);
+export function readText(path: string): string {
+  if (!path.endsWith(".gz")) return Deno.readTextFileSync(path);
+  // A missing file stays a NotFound: a missing cache reads as empty.
+  const bytes = Deno.readFileSync(path);
+  try {
+    return new TextDecoder().decode(gunzipSync(bytes));
+  } catch (e) {
+    throw new Error(
+      `${path}: expected a gzip file, received ${bytes.length} bytes that gunzip rejects (${
+        (e as Error).message
+      }). Restore it: jj restore ${path}`,
+    );
+  }
+}
 
 export function writeAtomic(path: string, data: string | Uint8Array) {
   const tmp = `${path}.tmp`;
@@ -501,6 +511,9 @@ export async function resumableClaude<T extends { id: string }>(
     // on a second row for one key.
     const cached = loadTsvCache(cachePath);
     const rows: string[] = [];
+    const flush = () => {
+      if (rows.length) appendRows(cachePath, rows.splice(0).join(""));
+    };
     // The SDK timeout ends when the headers arrive, so a stalled body hangs
     // forever. Abort a results stream that sends nothing for RESULT_IDLE_MS.
     const idle = new AbortController();
@@ -555,6 +568,17 @@ export async function resumableClaude<T extends { id: string }>(
         }
       }
     } catch (e) {
+      // Keep the answers so far. A failed write must not hide the first
+      // error; the rerun reads the batch again.
+      try {
+        flush();
+      } catch (w) {
+        console.error(
+          `[${label}] ${cachePath}: expected to save the answers of batch ${batchId} read so far, received ${
+            (w as Error).message
+          }. Rerun: ${statePath} keeps its id.`,
+        );
+      }
       if (!idle.signal.aborted) throw e;
       throw new Error(
         `[${label}] expected the results of batch ${batchId} to keep arriving, received nothing for ${
@@ -563,8 +587,8 @@ export async function resumableClaude<T extends { id: string }>(
       );
     } finally {
       clearTimeout(timer);
-      if (rows.length) appendRows(cachePath, rows.join(""));
     }
+    flush();
     // Write, then rename: a crash mid-write must not lose the other ids.
     writeAtomic(
       statePath,
@@ -1281,12 +1305,15 @@ export const SOURCE_LICENCE: Record<string, string> = {
     "Open Government Licence v3.0. Show the Skills England logo and its statement (readme).",
 };
 const sourceList: Cell<string[]> = {
-  as: `sources joined by commas, each one of ${
+  as: `distinct sources joined by commas, each one of ${
     Object.keys(SOURCE_LICENCE).join(", ")
-  } (SOURCE_LICENCE, lib.ts)`,
+  } (a new source first needs its licence in SOURCE_LICENCE, lib.ts)`,
   parse: (s) => {
     const xs = s.split(",");
-    return xs.every((x) => Object.hasOwn(SOURCE_LICENCE, x)) ? xs : undefined;
+    return new Set(xs).size === xs.length &&
+        xs.every((x) => Object.hasOwn(SOURCE_LICENCE, x))
+      ? xs
+      : undefined;
   },
 };
 const SKILLS_COLUMNS = {

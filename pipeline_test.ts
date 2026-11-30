@@ -1246,7 +1246,7 @@ Deno.test(
               "\tfoundation,mystery\t",
             ),
         }),
-        "skills.tsv:2: expected sources as sources joined by commas, each one of bncc,",
+        "skills.tsv:2: expected sources as distinct sources joined by commas, each one of bncc,",
       ],
     ];
     await Promise.all(cases.map(async ([stage, name, fixture, expected]) => {
@@ -2748,6 +2748,15 @@ Deno.test("resumableClaude: a cached target sends nothing; an uncached one needs
       "other",
     ]]);
     await resumableClaude("t", `${cache}.gz`, [{ id: "b" }], (t) => t.id);
+    // A torn gzip names its path and the fix.
+    Deno.writeTextFileSync(`${cache}.gz`, "a\tanswer\n");
+    const torn = await resumableClaude("t", `${cache}.gz`, [{ id: "b" }], (
+      t,
+    ) => t.id).then(() => undefined, (e: Error) => e.message);
+    assert(
+      torn?.includes("c.tsv.gz: expected a gzip file, received 9 bytes"),
+      torn,
+    );
     const err = await resumableClaude("t", cache, [{ id: "a" }, { id: "b" }], (
       t,
     ) => t.id).then(() => undefined, (e: Error) => e.message);

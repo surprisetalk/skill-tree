@@ -84,6 +84,12 @@ with the publisher of each framework.
 Lightcast Open Skills (`data/lightcast/`): the licence is not published.
 `lightcast.io/open-skills-license-agreement` returns 404 (29 Nov 2026).
 
+AL-CPL (`data/al-cpl/`): CC BY-NC-SA 4.0
+(http://creativecommons.org/licenses/by-nc-sa/4.0/). Its pairs are prereq edges
+of `skills.tsv`, so `skills.tsv` is non-commercial and share-alike. Cite Liang
+et al. 2018, "Investigating Active Learning for Concept Prerequisite Learning",
+Proc. EAAI.
+
 The `sources` column of `skills.tsv` names the sources of each skill.
 `SOURCE_LICENCE` (`lib.ts`) gives one line per source, and BNCC, DigComp,
 CertAtlas, and Learning Commons state their licences under Datasets.
@@ -186,7 +192,8 @@ categories via `dcterms:subject`. URI pattern:
 ### data/al-cpl/ — Expert Prerequisite Pairs
 
 From github.com/harrylclc/AL-CPL-dataset. Expert-labeled concept prerequisite
-pairs across 4 domains: Data Mining, Geometry, Physics, Precalculus. CC BY 4.0.
+pairs across 4 domains: Data Mining, Geometry, Physics, Precalculus. CC BY-NC-SA
+4.0 (its README): non-commercial and share-alike.
 
 - **data/*.pairs** — all concept pairs considered: `ConceptA,ConceptB`
   (Wikipedia article titles)
@@ -621,6 +628,17 @@ Evidence for each note: `research.md`.
      it bars reuse, stage `list` stops reading `data/lightcast/`.
   3. Asked 2026-11-29. You chose to ship the column with "licence not
      published".
+- TODO: You: `skills.tsv` credits each source of its prereq edges and topics,
+  and holds no edge that a licence bars.
+  1. Asked 2026-11-29. You chose to keep the AL-CPL edges and to mark
+     `skills.tsv` non-commercial share-alike (Attributions).
+  2. Decide the share-alike sources, whose licence CC BY-NC-SA 4.0 may not
+     satisfy: Metacademy content is CC BY-SA 3.0 (repo README; 73 edges), and
+     DBpedia is CC BY-SA 3.0 and GFDL (`dbpedia.org/about`; topic labels).
+  3. Read the licences that a script cannot fetch: LCSH (`id.loc.gov/about`
+     answers 403), the Khan Academy data map (a Google Sheet), and the DBpedia
+     2016-10 folder.
+  4. Then add each to the readme's Attributions. Courses is CC BY 4.0.
 - TODO: You: ASN standards that CSP lacks appear in `skills.tsv`. Blocker: ASN's
   reply. You sent the bulk-access request through
   `asn.desire2learn.com/content/contact-us` (12 Nov).

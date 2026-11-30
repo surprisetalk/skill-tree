@@ -1302,6 +1302,14 @@ export function stageDedupe() {
           r.id,
           r.title,
           r.description,
+          // TODO: A merged skill lists the sources of every row in its group.
+          // Fact (29 Nov): this keeps the canonical row's sources only, so
+          // skills.tsv credits one source for a skill that ESCO and O*NET
+          // both give. Tags, occupations, and topics already merge above.
+          //   1. Union the group's sources, sorted, as allTags does.
+          //   2. Stage prereq reads the source count (candidateShare), so
+          //      prompts change: print the stale prompt count before a paid
+          //      run.
           r.sources,
           c.allTags.join(","),
           c.occs.join(","),
