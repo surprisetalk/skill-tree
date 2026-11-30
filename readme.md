@@ -596,6 +596,19 @@ Evidence for each note: `research.md`.
      `SKILLS_COLUMNS` column, and the readme column list names it.
   3. A fixture test in `pipeline_test.ts` asserts that each `skills.tsv` source
      has a map entry, so a new source without a licence fails the suite.
+  4. Licence facts read on 29 Nov. The docs above give csp, oak, skillsengland,
+     bncc, digcomp, certatlas, and learningcommons.
+     - onet: CC BY 4.0 (`onetcenter.org/license_db.html`). The credit names the
+       database version and says that we modified the data.
+     - esco: Commission Decision 2011/833/EU
+       (`esco.ec.europa.eu/en/about-esco/faq`). Credit: "This service uses the
+       ESCO classification of the European Commission." A modified version must
+       say so.
+     - opensalt: 95 of 96 frameworks state no licence (`CFDocument.licenseURI`).
+  5. You: find the Lightcast Open Skills licence.
+     `lightcast.io/open-skills/access` is now an API sales form, and
+     `lightcast.io/open-skills-license-agreement` returns 404. Until it is
+     known, the map has no lightcast entry.
 - TODO: You: ASN standards that CSP lacks appear in `skills.tsv`. Blocker: ASN's
   reply. You sent the bulk-access request through
   `asn.desire2learn.com/content/contact-us` (12 Nov).

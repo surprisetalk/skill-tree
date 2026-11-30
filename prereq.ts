@@ -1044,35 +1044,6 @@ export function stagePostproc() {
     `[postproc] filters 0 and 0a kept ${namedExempt} named prereqs of unanchored skills`,
   );
 
-  // Filter 0b: domain-skill specificity guard.
-  // A broad domain skill (≤2 tokens in its slug, e.g. "arithmetic", "algebra", "geometry")
-  // should not have highly-specific prereqs (e.g. "partial-fraction-decomposition") chosen
-  // by the LLM. Those are usually sub-concepts mis-picked as prereqs. Only allow seed edges
-  // or prereqs that are themselves broad (≤ skill.tokens + 1).
-  const tokenCount = (id: string): number => {
-    let n = 0;
-    for (const w of id.split("-")) if (w.length >= 2) n++;
-    return n;
-  };
-  const beforeDomain = raw.length;
-  let domainExempt = 0;
-  raw = raw.filter(([s, p]) => {
-    const sTok = tokenCount(s);
-    if (sTok > 2) return true;
-    const pTok = tokenCount(p);
-    if (pTok <= sTok + 1) return true;
-    if (isSeed(s, p)) {
-      domainExempt++;
-      return true;
-    }
-    return false;
-  });
-  console.log(
-    `[postproc] dropped ${
-      beforeDomain - raw.length
-    } domain-specificity (${domainExempt} seed exempt)`,
-  );
-
   // Filter 0b: hypernym
   const sigSlugToks = (id: string): Set<string> => {
     const out = new Set<string>();

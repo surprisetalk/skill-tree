@@ -537,19 +537,15 @@ async function stageStatus() {
     // The live condition and the two `TODO:` conditions below share one
     // sample, `occ` (above).
     // TODO: An occupational skill's closure reaches a pre-K or kindergarten
-    // skill. Fact (28 Nov, sample of 4,278): 84.7% reach band 2 or below. Of
-    // 656 that fail, 505 end at a root above band 2 (`atoms` b7,
-    // `hand-hygiene` b10), 107 have a "none" pick, 41 lose every pick in
-    // postproc. Of the 2,195 picks and snapped names of those 625 roots,
-    // postproc drops 695 at the hub cap (GLOBAL_CAP 150: `medicines` ←
-    // `chemistry`), 633 at domain-specificity (a 1–2 word skill loses each
-    // long-slug prereq: `communication` ← `express-thoughts-feelings-and-
-    // ideas-through-speaking`), 489 as band-inverted; the chain lift drops
-    // 163 more. With GLOBAL_CAP at 1,000, 89.2% reach band 2 (89.6% after the full
-    // build); 375 of the 467 that fail end at a root above band 2.
-    //   1. Fix the domain-specificity filter (Filter 0b, stagePostproc): the
-    //      band filters before it already drop a harder sub-concept. Trace
-    //      its drops as on 28 Nov, and compare reach and the expert recall.
+    // skill. Fact (29 Nov, sample of 4,330): 94.8% reach band 2 or below. Of
+    // the 227 that fail, 73 have no prereq, 54 end at a root in band 11
+    // (`command-line-interface`, `laboratory-safety`), 35 at band 9 or 10
+    // (`clinical-reasoning`, `medical-terminology`), and 25 at band 3
+    // (`chemistry`, `molecular-biology`). No root has more than 5 of them.
+    //   1. Sort the 73 with no prereq by cause: a "none" pick in
+    //      build/5_prereqs.tsv and build/5b_expand.tsv, or a postproc filter
+    //      that drops every pick (trace as on 28 Nov).
+    //   2. Fix the largest cause, and compare reach and the expert recall.
     //      Do not add an edge by hand.
     [
       "At least 95% of occupational skills reach a skill in band 2 or below.",
