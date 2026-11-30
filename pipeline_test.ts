@@ -974,6 +974,40 @@ Deno.test("postproc: an edge that an alias repeats survives once", async () => {
   );
 });
 
+// 33 skills share one topic and one prereq, past PER_TOPIC_CAP (30). "far" is
+// the last in line at the cap and has a second prereq.
+const cappedP = early(() => {
+  const ids = Array.from({ length: 33 }, (_, i) => `s${i}`);
+  const row = (id: string) =>
+    `${id}\t${id}\tThe skill ${id}.\tfoundation\t\t\tarithmetic`;
+  return runIn("postproc", {
+    ...finalBuild(),
+    "build/3b_tagged_deduped.tsv": [
+      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics",
+      ...["counting", "addition", "far", ...ids].map(row),
+    ].join("\n") + "\n",
+    "build/4_difficulty.tsv": [
+      "id\tdifficulty\tdifficulty_raw\tanchored",
+      "counting\t1\t1\t0",
+      "addition\t2\t2\t0",
+      "far\t9\t9\t0",
+      ...ids.map((id) => `${id}\t3\t3\t0`),
+    ].join("\n") + "\n",
+    "build/5_prereqs.tsv.gz": "far\tcounting,addition\n" +
+      ids.map((id) => `${id}\tcounting\n`).join(""),
+    "build/1e_seed_edges.tsv": seedHeader,
+  }, ["build/6_edges.tsv"]);
+});
+Deno.test("postproc: a hub cap never takes the last prereq of a skill", async () => {
+  const out = await cappedP();
+  assertEquals(out.code, 0, out.stderr);
+  const edges = out.files["build/6_edges.tsv"].split("\n");
+  assertEquals(edges.filter((e) => /^s\d+\tcounting\t/.test(e)).length, 33);
+  assertEquals(edges.filter((e) => e.startsWith("far\t")), [
+    "far\taddition\tpick",
+  ]);
+});
+
 // Each of these wrote a skills.tsv that breaks its own invariants, exit 0.
 Deno.test(
   "finalize: writes a DAG of unique skills, or stops",

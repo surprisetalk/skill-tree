@@ -606,8 +606,8 @@ Evidence for each note: `research.md`.
 
 - TODO: Work the audit items in this order, because each one changes the input
   of the next. Each code item holds its own steps.
-  1. Low-band duplicates, closure reach, and long edges: three `TODO:`
-     conditions at the end of `stageStatus`, `pipeline.ts`.
+  1. Low-band duplicates and long edges: two `TODO:` conditions at the end of
+     `stageStatus`, `pipeline.ts`.
   2. Guessed occupations and oversized topics: two `TODO:` items in `stageTag`,
      `graph.ts`.
   3. Testable classes: `TODO:` in `stagePrereq`, `prereq.ts`.

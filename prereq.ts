@@ -685,8 +685,8 @@ export async function stagePrereq() {
   // 50 "other" skills are wrong ("Analyze the different vocal timbres").
   // Oak gives 1,327 of 1,797 units "area", rightly: a unit is a bundle, so
   // step 2 turns most Oak units into topics. Step 2 also cuts each closure
-  // that runs through an area skill: start after the closure-reach `TODO:`
-  // in stageStatus, and grade reach before and after.
+  // that runs through an area skill: grade the closure-reach condition
+  // in stageStatus before and after.
   //   2. Stage finalize drops each such skill from skills.tsv and adds its id
   //      as a topic of each dependent. An edge through it drops: do not
   //      reconnect its prereqs to its dependents.
@@ -1169,11 +1169,28 @@ export function stagePostproc() {
       kept++;
     }
   }
+  // NOTE: The caps never take the last prereq of a skill: it keeps the capped
+  // prereq nearest in difficulty. A cap keeps the dependents nearest the hub,
+  // so a hard skill lost its one link to a foundation (accounting-techniques
+  // ← arithmetic). It keeps 4,983 such edges (29 Nov), 1,230 of them to
+  // reading-comprehension; about 38 of a sample of 45 are right, and
+  // occupational closures that reach band 2 rose from 94.8% to 95.9%.
+  // Alternative: raise the caps. A hub then keeps thousands of
+  // dependents that reach it through another prereq anyway.
+  const hasPrereq = new Set([...keep].map((k) => k.split("\t")[0]));
+  const lastOf = new Map<string, string>();
+  for (const [s, p] of raw) {
+    if (hasPrereq.has(s) || skill.get(p)?.tags.includes("onet:tech")) continue;
+    const q = lastOf.get(s);
+    const gap = (x: string) => Math.abs(diffOf(s).raw - diffOf(x).raw);
+    if (q === undefined || gap(p) < gap(q)) lastOf.set(s, p);
+  }
+  for (const [s, p] of lastOf) keep.add(`${s}\t${p}`);
   let final: [string, string][] = raw.filter((e) =>
     keep.has(`${e[0]}\t${e[1]}`)
   );
   console.log(
-    `[postproc] hub caps: dropped ${droppedPerTopic} per-topic, ${droppedHub} global/tech`,
+    `[postproc] hub caps: dropped ${droppedPerTopic} per-topic, ${droppedHub} global/tech; kept the last prereq of ${lastOf.size} skills`,
   );
 
   // Heuristic orphan fix

@@ -536,18 +536,6 @@ async function stageStatus() {
     ),
     // The live condition and the two `TODO:` conditions below share one
     // sample, `occ` (above).
-    // TODO: An occupational skill's closure reaches a pre-K or kindergarten
-    // skill. Fact (29 Nov, sample of 4,330): 94.8% reach band 2 or below. Of
-    // the 227 that fail, 73 have no prereq, 54 end at a root in band 11
-    // (`command-line-interface`, `laboratory-safety`), 35 at band 9 or 10
-    // (`clinical-reasoning`, `medical-terminology`), and 25 at band 3
-    // (`chemistry`, `molecular-biology`). No root has more than 5 of them.
-    //   1. Sort the 73 with no prereq by cause: a "none" pick in
-    //      build/5_prereqs.tsv.gz and build/5b_expand.tsv.gz, or a postproc filter
-    //      that drops every pick. Trace with a scratch copy of prereq.ts
-    //      that records the first filter where each watched edge vanishes.
-    //   2. Fix the largest cause, and compare reach and the expert recall.
-    //      Do not add an edge by hand.
     [
       "At least 95% of occupational skills reach a skill in band 2 or below.",
       () => {
