@@ -1687,6 +1687,7 @@ export function stageFinalize() {
     topics: string[];
     gStart: string;
     gEnd: string;
+    sources: string;
   };
   const pending: Row[] = [];
   const TOPIC_CAP = 5;
@@ -1752,6 +1753,7 @@ export function stageFinalize() {
       topics,
       gStart: grades.length ? Math.min(...grades).toString() : "",
       gEnd: grades.length ? Math.max(...grades).toString() : "",
+      sources: s.sources,
     });
   }
 
@@ -1854,6 +1856,7 @@ export function stageFinalize() {
       r.topics.join(","),
       r.gStart,
       r.gEnd,
+      r.sources,
     ]);
   }
   if (!pending.length) {

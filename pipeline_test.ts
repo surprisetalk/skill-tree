@@ -310,9 +310,9 @@ const goodBuild = (): Fixture => {
   skills.forEach((_, i) => emb[i * 768] = i + 1);
   return {
     "skills.tsv": [
-      "id\ttitle\tdisplay_title\tdescription\tdifficulty\tprereqs\toccupations\ttopics\tgrade_start\tgrade_end",
+      "id\ttitle\tdisplay_title\tdescription\tdifficulty\tprereqs\toccupations\ttopics\tgrade_start\tgrade_end\tsources",
       ...skills.map(([id, band, pre, occ, top]) =>
-        [id, id, id, "", band, pre, occ, top, "", ""].join("\t")
+        [id, id, id, "", band, pre, occ, top, "", "", "foundation"].join("\t")
       ),
     ].join("\n") + "\n",
     "build/1_skills.tsv":
@@ -429,7 +429,7 @@ Deno.test(
       ["self", 6, "self,ghost"],
     ];
     build["skills.tsv"] += defects.map(([id, band, pre]) =>
-      [id, id, id, "", band, pre, "", "", "", ""].join("\t")
+      [id, id, id, "", band, pre, "", "", "", "", "foundation"].join("\t")
     ).join("\n") + "\n";
     build["build/4_difficulty.tsv"] += defects.map(([id, band]) =>
       `${id}\t${band}\t${band}\t0\n`
@@ -439,7 +439,19 @@ Deno.test(
     const [head, ...body] = (build["skills.tsv"] as string).split("\n");
     build["skills.tsv"] = [
       head,
-      ["welding", "welding", "welding", "", 12, "", "welders", "", "", ""]
+      [
+        "welding",
+        "welding",
+        "welding",
+        "",
+        12,
+        "",
+        "welders",
+        "",
+        "",
+        "",
+        "onet",
+      ]
         .join("\t"),
       ...body,
     ].join("\n");
@@ -1021,6 +1033,13 @@ Deno.test(
       build["build/1e_seed_edges.tsv"] += seeds;
       const { code, stderr, files } = await runIn("finalize", build);
       assertEquals(code, 0, stderr);
+      // Each row ends with its sources.
+      assert(
+        files["skills.tsv"].split("\n").slice(1).every((l) =>
+          !l || l.endsWith("\tfoundation")
+        ),
+        files["skills.tsv"],
+      );
       return files["skills.tsv"].split("\n").slice(1).filter((l) => l)
         .map((l) => l.split("\t")).map((c) => `${c[0]} ${c[4]} ${c[5]}`)
         .sort();
@@ -1183,7 +1202,7 @@ Deno.test(
         "skills.tsv",
         withFiles(goodBuild(), {
           "skills.tsv": goodBuild()["skills.tsv"] +
-            "late\tlate\tlate\t\t0\t\t\t\t\t\n",
+            "late\tlate\tlate\t\t0\t\t\t\t\t\tfoundation\n",
         }),
         'skills.tsv:8: expected difficulty as an integer 1–20, received "0". Run: deno run -A pipeline.ts finalize',
       ],
@@ -1215,6 +1234,19 @@ Deno.test(
             "ghost\t4\t4\t0\n",
         }),
         'build/4_difficulty.tsv:5: expected a skill id, received "ghost". Run: deno run -A pipeline.ts difficulty',
+      ],
+      // A source with no licence in SOURCE_LICENCE never reaches skills.tsv.
+      [
+        "finalize",
+        "unlicensed source",
+        withFiles(finalBuild(), {
+          "build/3b_tagged_deduped.tsv":
+            (finalBuild()["build/3b_tagged_deduped.tsv"] as string).replace(
+              "\tfoundation\t",
+              "\tfoundation,mystery\t",
+            ),
+        }),
+        "skills.tsv:2: expected sources as sources joined by commas, each one of bncc,",
       ],
     ];
     await Promise.all(cases.map(async ([stage, name, fixture, expected]) => {

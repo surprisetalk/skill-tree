@@ -1252,6 +1252,43 @@ const LIST_COLUMNS = {
   tags: text,
 };
 const TAGGED_COLUMNS = { ...LIST_COLUMNS, occupations: text, topics: text };
+// NOTE: skills.tsv names the sources of each skill, and this map gives the
+// licence and the credit of each source. A source outside the map fails
+// writeTable, so a new source needs an entry first. Alternative: drop every
+// non-commercial or copyleft source. Junyi is eval only, and MOOCCubeX
+// (GPL-3.0) is gone. The readme's Attributions give the full wording.
+export const SOURCE_LICENCE: Record<string, string> = {
+  bncc: 'CC BY 4.0. Credit "bncc.dev (maintained by Profy)".',
+  certatlas: "MIT.",
+  csp:
+    "Each set states its licence: CC BY 4.0 US, CC BY 3.0 US, or none. Credit the rights holder of the set.",
+  digcomp: "CC BY 4.0. Credit the European Commission, DigComp 3.0.",
+  esco:
+    'Commission Decision 2011/833/EU. Credit "This service uses the ESCO classification of the European Commission." This version is modified.',
+  foundation: "Written for this project (data/_foundations.json).",
+  learningcommons:
+    "CC BY 4.0. Credit the attribution statement of each row, Learning Commons Knowledge Graph.",
+  // You chose (29 Nov) to ship the column before the licence is known.
+  lightcast:
+    "Licence not published: lightcast.io no longer shows the Open Skills licence.",
+  oak:
+    'Open Government Licence v3.0. Credit "Contains Oak National Academy curriculum data, licensed under the Open Government Licence v3.0."',
+  onet:
+    "CC BY 4.0. Credit the O*NET 30.1 Database, U.S. Department of Labor, Employment and Training Administration. This version is modified; USDOL/ETA has not approved it.",
+  opensalt:
+    "Most frameworks state no licence. Rights stay with the publisher of each framework.",
+  skillsengland:
+    "Open Government Licence v3.0. Show the Skills England logo and its statement (readme).",
+};
+const sourceList: Cell<string[]> = {
+  as: `sources joined by commas, each one of ${
+    Object.keys(SOURCE_LICENCE).join(", ")
+  } (SOURCE_LICENCE, lib.ts)`,
+  parse: (s) => {
+    const xs = s.split(",");
+    return xs.every((x) => Object.hasOwn(SOURCE_LICENCE, x)) ? xs : undefined;
+  },
+};
 const SKILLS_COLUMNS = {
   id: SLUG,
   title: filled,
@@ -1263,6 +1300,7 @@ const SKILLS_COLUMNS = {
   topics: slugList,
   grade_start: grade,
   grade_end: grade,
+  sources: sourceList,
 };
 export const PREREQ_CACHE = `${BUILD}/5_prereqs.tsv.gz`;
 

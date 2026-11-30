@@ -25,7 +25,7 @@ Stages, in order: `list` → `enrich` → `trees` → `embed` → `tag` → `ded
 `prereq.ts` hold them; `lib.ts` holds what they share.
 
 Final output: `skills.tsv`
-(`id title display_title description difficulty prereqs occupations topics grade_start grade_end`).
+(`id title display_title description difficulty prereqs occupations topics grade_start grade_end sources`).
 Per-stage caches live in `build/`.
 
 Requires a local Ollama at `localhost:11434` with `nomic-embed-text`
@@ -63,6 +63,30 @@ show the Skills England logo and this statement:
 > © Skills England 2025 This information is licensed under the Open Government
 > Licence
 > https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3
+
+O*NET (`data/onet/`): CC BY 4.0 (https://www.onetcenter.org/license_db.html).
+
+> This page includes information from the O*NET 30.1 Database by the U.S.
+> Department of Labor, Employment and Training Administration (USDOL/ETA). Used
+> under the CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. skill-tree
+> has modified all or some of this information. USDOL/ETA has not approved,
+> endorsed, or tested these modifications.
+
+ESCO (`data/esco/`): Commission Decision 2011/833/EU
+(https://esco.ec.europa.eu/en/about-esco/faq). This service uses the
+[ESCO classification](http://ec.europa.eu/esco) of the European Commission.
+skill-tree modifies it: it merges, renames, and summarizes skills.
+
+OpenSALT (`data/opensalt/`): most frameworks state no licence. Run
+`jq .CFDocument.licenseURI data/opensalt/<id>.json` to read one. Rights stay
+with the publisher of each framework.
+
+Lightcast Open Skills (`data/lightcast/`): the licence is not published.
+`lightcast.io/open-skills-license-agreement` returns 404 (29 Nov 2026).
+
+The `sources` column of `skills.tsv` names the sources of each skill.
+`SOURCE_LICENCE` (`lib.ts`) gives one line per source, and BNCC, DigComp,
+CertAtlas, and Learning Commons state their licences under Datasets.
 
 Both crawls need a key in `.env`: `OAK_API_KEY` and `DWP_OCC_API_KEY`. Git
 tracks the raw API bodies, so stage `list` needs no key.
@@ -472,7 +496,7 @@ Claude caches in `build/` that `.gitignore` lists.
 ### skills.tsv / skills.tsv.gz — Unified Skill Table
 
 Columns:
-`id, title, display_title, description, difficulty, prereqs, occupations, topics, grade_start, grade_end`
+`id, title, display_title, description, difficulty, prereqs, occupations, topics, grade_start, grade_end, sources`
 
 - `id` — slugified title: NFKD-folded to ASCII, lowercase, single hyphens with
   none at the edges, ≤80 chars (hex-hashed suffix for overflow, `-N` for a
@@ -506,6 +530,8 @@ Columns:
   ESCO/O\*NET direct tags.
 - `grade_start` / `grade_end` — integer grade (PK=-1, K=0, 1-12): the lowest and
   highest of the skill's `grade:*` tags, empty with no grade tag.
+- `sources` — comma-joined source names, each a key of `SOURCE_LICENCE`
+  (`lib.ts`): its licence and credit. See Attributions.
 
 ### build/ — Intermediate Stage Outputs
 
@@ -587,29 +613,14 @@ Evidence for each note: `research.md`.
   2. Start after the topic `TODO:` in `stageTag` and the testable `TODO:` in
      `stagePrereq`: both change which skills a topic holds.
   3. Add a status condition for the share of skills in at least one badge.
-- TODO: You read each skill's sources in `skills.tsv`, and the readme gives the
-  licence and attribution of each source.
-  1. NOTE: `skills.tsv` gets a `sources` column, and `lib.ts` maps each source
-     to its licence and attribution string. The readme lists the attributions.
-     Alternative: drop every non-commercial or copyleft source. Junyi is eval
-     only, and MOOCCubeX (GPL-3.0) is gone.
-  2. Stage finalize copies `sources` from `3b_tagged_deduped.tsv` into a new
-     `SKILLS_COLUMNS` column, and the readme column list names it.
-  3. A fixture test in `pipeline_test.ts` asserts that each `skills.tsv` source
-     has a map entry, so a new source without a licence fails the suite.
-  4. Licence facts read on 29 Nov. The docs above give csp, oak, skillsengland,
-     bncc, digcomp, certatlas, and learningcommons.
-     - onet: CC BY 4.0 (`onetcenter.org/license_db.html`). The credit names the
-       database version and says that we modified the data.
-     - esco: Commission Decision 2011/833/EU
-       (`esco.ec.europa.eu/en/about-esco/faq`). Credit: "This service uses the
-       ESCO classification of the European Commission." A modified version must
-       say so.
-     - opensalt: 95 of 96 frameworks state no licence (`CFDocument.licenseURI`).
-  5. You: find the Lightcast Open Skills licence.
-     `lightcast.io/open-skills/access` is now an API sales form, and
-     `lightcast.io/open-skills-license-agreement` returns 404. Until it is
-     known, the map has no lightcast entry.
+- TODO: You: `skills.tsv` credits Lightcast under its real licence.
+  1. Find the Lightcast Open Skills licence. `lightcast.io/open-skills/access`
+     is now an API sales form, and `lightcast.io/open-skills-license-agreement`
+     returns 404.
+  2. Write it into `SOURCE_LICENCE` (`lib.ts`) and the readme's Attributions. If
+     it bars reuse, stage `list` stops reading `data/lightcast/`.
+  3. Asked 2026-11-29. You chose to ship the column with "licence not
+     published".
 - TODO: You: ASN standards that CSP lacks appear in `skills.tsv`. Blocker: ASN's
   reply. You sent the bulk-access request through
   `asn.desire2learn.com/content/contact-us` (12 Nov).
