@@ -39,7 +39,9 @@ build files.
   before a commit, restore the paid rows with
   `jj restore build/5_prereqs.tsv.gz build/5b_expand.tsv.gz build/5c_snap.tsv.gz build/5d_testable.tsv.gz`.
 - The version sits in one constant, `LC_VERSION`, in `data/download.ts`.
-- Git tracks the gzips, because jj refuses a new file over 1 MiB. (BNCC.)
+- Git tracks the gzips, because jj refuses a new file over 1 MiB. (BNCC.) A new
+  gzip over 1 MiB needs
+  `jj --config snapshot.max-new-file-size=64MiB file track <path>`.
 - Uncompressed .csv files are gitignored. (`data/courses/`.)
 - Oak: The API at open-api.thenational.academy needs `OAK_API_KEY` and allows
   1000 calls an hour, so `data/download.ts` crawls one file at a time and

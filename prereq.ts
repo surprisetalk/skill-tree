@@ -1175,6 +1175,11 @@ export function stagePostproc() {
   // ← arithmetic). It keeps 4,983 such edges (29 Nov), 1,230 of them to
   // reading-comprehension; about 38 of a sample of 45 are right, and
   // occupational closures that reach band 2 rose from 94.8% to 95.9%.
+  // The gain rests on generic hubs: without each edge from a skill to its
+  // one prereq among reading-comprehension, basic-reading, arithmetic,
+  // active-listening, computer-literacy, understand-basic-communication-skills,
+  // and critical-thinking, reach is 94.9%; without reading-comprehension
+  // alone it is 95.7%.
   // Alternative: raise the caps. A hub then keeps thousands of
   // dependents that reach it through another prereq anyway.
   const hasPrereq = new Set([...keep].map((k) => k.split("\t")[0]));
