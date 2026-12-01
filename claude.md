@@ -13,8 +13,12 @@ build files.
   every source but a fixed sample of 200 CSP sets, and asserts on its output,
   plus fixture runs of the other stages. Keep it under 10 s: start each fixture
   run at module load so the runs overlap.
-- `deno task status` — grades the last full build; exits 1 when any condition
-  scores below 1.0. snitch runs it hourly.
+- `deno task status` — prints the grades that stage `status` stored in
+  `build/status.json` at the end of the last build; exits 1 when any condition
+  scores below 1.0, or when a graded file or the grading code changed since.
+  snitch runs it hourly. Regrade with `sh chain.sh status`.
+- `.githooks/pre-commit` makes no network call and reads only committed files.
+  `.githooks/pre-push` runs `deno audit`.
 - `data/download.ts` downloads all datasets and skips existing files:
   `deno run --allow-read --allow-write --allow-net --allow-run data/download.ts`
 - Run `gzip -dc data/certatlas/exams.json.gz | jq length` for the exam count.
@@ -53,12 +57,12 @@ build files.
   - Data CC BY 4.0: credit "bncc.dev (maintained by Profy)" with a link to the
     repo.
   - The licence bars commercial use, so git does not track it, and no stage
-    reads it: `deno task status` grades the edges against it.
+    reads it but stage `status`, which grades the edges against it.
   - A DataShop login downloads it by hand (tab Files).
   - The repo states no licence, so git does not track the clone;
     `data/download.ts` clones it (depth 1).
-  - Stage `seed-edges` does not read it: the pairs are held out for
-    `deno task status`.
+  - Stage `seed-edges` does not read it: the pairs are held out for stage
+    `status`.
 - Stage `enrich` translates each `texto` with Claude into
   `build/1g_bncc_translate.tsv`, keyed by code. Stage `list` throws on a code
   with no translation.

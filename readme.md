@@ -5,7 +5,7 @@ Aggregates open datasets into a unified skill prerequisite graph.
 ## Setup
 
 ```sh
-git config core.hooksPath .githooks  # pre-commit runs gitleaks, shellcheck, audit, check, test
+git config core.hooksPath .githooks  # pre-commit runs gitleaks, shellcheck, check, test; pre-push runs deno audit
 ```
 
 ## Run
@@ -15,7 +15,7 @@ deno run -A pipeline.ts            # all stages, then status
 deno run -A pipeline.ts seed-edges # one stage
 deno task check                    # fmt, lint, typecheck
 deno task test                     # runs stage list for real, in seconds
-deno task status                   # grades the last full build; exits 1 on a failing condition
+deno task status                   # prints the grades of the last build; exits 1 on a failing condition
 sh chain.sh prereq                 # that stage, then every later one except trees (load .env first for enrich and prereq)
 ```
 
@@ -280,8 +280,8 @@ extract that git tracks. One JSON object per line, `k` names the kind:
 
 From github.com/Yale-LILY/LectureBank. The repo states no licence, so git does
 not track the clone; `data/download.ts` clones it (depth 1). Stage `seed-edges`
-does not read it: the pairs are held out for `deno task status`. All files sit
-under `LB-Paper/`:
+does not read it: the pairs are held out for stage `status`. All files sit under
+`LB-Paper/`:
 
 - **208topics.csv** + **prerequisite_annotation.csv** (LB1),
   **LectureBank2/data/322topics_final.tsv** + **final_new_annotation.csv**
@@ -295,8 +295,8 @@ under `LB-Paper/`:
 ### data/junyi/ — Junyi Academy Crowd Prerequisite Ratings (gitignored)
 
 PSLC DataShop dataset 1198 (Chang et al., EDM 2015). The licence bars commercial
-use, so git does not track it, and no stage reads it: `deno task status` grades
-the edges against it. A DataShop login downloads it by hand (tab Files).
+use, so git does not track it, and only stage `status` reads it, to grade the
+edges against it. A DataShop login downloads it by hand (tab Files).
 
 - **relationship_annotation_training.csv**,
   **relationship_annotation_testing.csv** —
@@ -381,7 +381,7 @@ Florida, etc.), plus specialty frameworks (CASEL, 21st Century Skills, AP CS).
 
 | File          | Holds                                                                  |
 | ------------- | ---------------------------------------------------------------------- |
-| `pipeline.ts` | Entry point: stage dispatch and stage `status`.                        |
+| `pipeline.ts` | Entry point: stage dispatch, stage `status`, and its `report`.         |
 | `lib.ts`      | Names that two files share: text cleanup, TSV/CSV, Claude, embeddings. |
 | `sources.ts`  | Stages `list`, `enrich`, `trees`, `seed-edges`.                        |
 | `graph.ts`    | Stages `embed`, `tag`, `dedupe`, `difficulty`.                         |
@@ -479,21 +479,29 @@ Downloads all datasets from their sources; the command sits in `claude.md`.
 
 ### Checks
 
+- `.githooks/pre-commit` — gitleaks, shellcheck, `deno task check`, and
+  `deno task test`. It makes no network call and reads only committed files.
+  `.githooks/pre-push` runs `deno audit`, which needs the network.
 - `deno task check` — fmt, lint, typecheck.
 - `deno task test` — runs stage `list` for real (no Ollama) in a temp dir, on
   every source but a fixed sample of 200 CSP sets, and asserts on its output
-  (`deno task status` reruns its title checks, `listDefects`, on every row),
-  plus fixture runs of the other stages. Keep it under 10 s: start each fixture
-  run at module load so the runs overlap.
-- `deno task status` — grades the last full build; exits 1 when any condition
-  scores below 1.0. snitch runs it hourly. Three conditions grade the edges
-  against the LectureBank pairs, and three against the Junyi pairs: the
-  matched-pair count, precision, and recall. `status` resolves the topic names
-  with `resolveConcept`, then `embeddingFallback` (`lib.ts`, shared with stage
-  `seed-edges`; it calls Ollama for names with no exact skill, and the embedding
-  cache keeps later runs offline). Precision counts the `skills.tsv` edges whose
-  pair an expert annotated. Recall counts the positive pairs inside the
-  transitive closure.
+  (stage `status` reruns its title checks, `listDefects`, on every row), plus
+  fixture runs of the other stages. Keep it under 10 s: start each fixture run
+  at module load so the runs overlap.
+- `deno task status` — prints the grades that stage `status` stored in
+  `build/status.json` at the end of the last build, plus one condition that
+  fails when a file it graded, or the code that grades it, changed since. Exits
+  1 when any condition scores below 1.0. snitch runs it hourly. To regrade:
+  `sh chain.sh status`.
+- Stage `status` — grades the build, stores the grades, and prints them. It ends
+  each build (`chain.sh`, or `pipeline.ts` with no stage). Three conditions
+  grade the edges against the LectureBank pairs, and three against the Junyi
+  pairs: the matched-pair count, precision, and recall. `status` resolves the
+  topic names with `resolveConcept`, then `embeddingFallback` (`lib.ts`, shared
+  with stage `seed-edges`; it calls Ollama for names with no exact skill, and
+  the embedding cache keeps later runs offline). Precision counts the
+  `skills.tsv` edges whose pair an expert annotated. Recall counts the positive
+  pairs inside the transitive closure.
 
 ## Output Files
 
@@ -574,6 +582,8 @@ Caches for per-stage resumption. Key files:
   transitively reduced: no edge is implied by a path of other edges. `source`
   names the step that wrote the edge: a seed source, `pick`, `snap`, or
   `orphan`.
+- `status.json` — stage `status`'s grades, its start time, and the mtime and
+  size of each file it graded. `deno task status` reads it.
 
 ## Architecture
 

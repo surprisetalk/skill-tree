@@ -1,0 +1,8 @@
+#!/bin/sh
+# Before each `jj push`: the checks on committed code that need the network. The jj push alias runs this after
+# .githooks/pre-commit, under `timeout 600`, with @ empty, so the working copy is @-.
+# NOTE: deno audit runs here, so a commit needs no network, and a vulnerable dependency still never reaches GitHub.
+# Alternative: run it in pre-commit. Then every commit needs the network, and a new advisory blocks unrelated commits.
+# NOTE: No cache of a pass. The advisories change without a change to deno.lock, and the audit takes under 1 s.
+set -eu
+timeout 30 deno audit

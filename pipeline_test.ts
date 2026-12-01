@@ -14,7 +14,7 @@ const PIPELINE = new URL("./pipeline.ts", import.meta.url).pathname;
 const CONFIG = new URL("./deno.json", import.meta.url).pathname;
 const run = (args: string[], cwd: string, boundMs: number) =>
   new Deno.Command(Deno.execPath(), {
-    args: ["run", "-A", "--config", CONFIG, PIPELINE, ...args],
+    args: ["run", "-A", "--cached-only", "--config", CONFIG, PIPELINE, ...args],
     cwd,
     // No fixture run may pay for a Claude call.
     env: { ANTHROPIC_API_KEY: "" },
@@ -414,6 +414,42 @@ Deno.test(
   early(async () => {
     const { code, stderr } = await runIn("status", goodBuild());
     assertEquals(code, 0, stderr);
+  }),
+);
+
+Deno.test(
+  "report: prints what stage status stored, and fails once a graded file changes",
+  early(async () => {
+    const FRESH =
+      "build/status.json grades the build, expert data, and grading code on disk now.";
+    const dir = Deno.makeTempDirSync();
+    for (const [path, body] of Object.entries(goodBuild())) {
+      Deno.mkdirSync(`${dir}/${path.slice(0, path.lastIndexOf("/") + 1)}`, {
+        recursive: true,
+      });
+      writeAtomic(`${dir}/${path}`, body);
+    }
+    const text = (b: Uint8Array) => new TextDecoder().decode(b);
+    const graded = await run(["status"], dir, 10_000);
+    assertEquals(graded.code, 0, text(graded.stderr));
+    const report = async () => {
+      const r = await run(["report"], dir, 10_000);
+      return { ...r, json: JSON.parse(text(r.stdout)), err: text(r.stderr) };
+    };
+    const fresh = await report();
+    assertEquals(fresh.code, 0, fresh.err);
+    assertEquals(fresh.json, {
+      ...JSON.parse(text(graded.stdout)),
+      [FRESH]: { "0": 1 },
+    });
+    Deno.writeTextFileSync(`${dir}/skills.tsv`, "\n", { append: true });
+    const stale = await report();
+    assertEquals([stale.code, stale.json[FRESH]], [1, { "0": 0 }]);
+    assert(stale.err.includes("changed since: skills.tsv"), stale.err);
+    Deno.removeSync(`${dir}/build/status.json`);
+    const none = await report();
+    assertEquals([none.code, none.json], [1, { [FRESH]: { "0": 0 } }]);
+    Deno.removeSync(dir, { recursive: true });
   }),
 );
 

@@ -1,11 +1,12 @@
 #!/usr/bin/env -S deno run --allow-all
 // Usage: deno run -A pipeline.ts [stage]. With no stage, runs every stage in
-// the order of `stages` below.
+// the order of `stages` below. `report` prints what stage status stored.
 
 import { stageDedupe, stageDifficulty, stageEmbed, stageTag } from "./graph.ts";
 import {
   ancestorsOf,
   BUILD,
+  CACHE_PATH,
   col,
   easier,
   EDGES,
@@ -24,6 +25,7 @@ import {
   readLectureBank,
   readSeeds,
   readTable,
+  readText,
   readTsv,
   rerun,
   resolveConcept,
@@ -33,6 +35,7 @@ import {
   TAGGED_DEDUPED,
   topoOrder,
   withRawEmbeddingsMemo,
+  writeAtomic,
 } from "./lib.ts";
 import {
   langTokenOf,
@@ -99,7 +102,133 @@ const EXPERT_MIN_POSITIVES = 3;
 
 const listTable = () => readTable(SKILL_LIST);
 
+// NOTE: Stage status grades the build at the end of each build (chain.sh) and
+// stores its report here. `deno task status` (printStatus) prints the report
+// in under 1 s, and fails FRESH when a graded file changed since. Alternative:
+// grade on each status run. It takes 20 to 60 s and 6 GB of memory every hour,
+// for a build that changes only when a stage runs.
+const STATUS = `${BUILD}/status.json`;
+const FRESH =
+  "build/status.json grades the build, expert data, and grading code on disk now.";
+
+type Fingerprint = Record<string, [mtimeMs: number, size: number]>;
+
+// Each file that stage status reads, and the code that grades it. A missing
+// file has no entry, so a file that appears later is a change too.
+// NOTE: Compare mtime and size. Alternative: a hash of each file. It catches a
+// same-size edit in the same millisecond, but reads 2 GB of build files and
+// breaks the 1 s limit.
+function statusInputs(): Fingerprint {
+  const out: Fingerprint = {};
+  const add = (path: string) => {
+    try {
+      const s = Deno.statSync(path);
+      out[path] = [s.mtime!.getTime(), s.size];
+    } catch (e) {
+      if (!(e instanceof Deno.errors.NotFound)) throw e;
+    }
+  };
+  // The data folders are a few levels deep, and a symlink is not followed.
+  const walk = (dir: string) => {
+    let entries: Deno.DirEntry[];
+    try {
+      entries = [...Deno.readDirSync(dir)];
+    } catch (e) {
+      if (!(e instanceof Deno.errors.NotFound)) throw e;
+      return;
+    }
+    for (const e of entries) {
+      if (e.isDirectory) walk(`${dir}/${e.name}`);
+      else add(`${dir}/${e.name}`);
+    }
+  };
+  // The embedding cache and the batch ids are keyed caches: a new entry
+  // changes no grade.
+  for (const e of Deno.readDirSync(BUILD)) {
+    const path = `${BUILD}/${e.name}`;
+    if (
+      e.isFile && !path.startsWith(STATUS) && path !== CACHE_PATH &&
+      !path.endsWith(".batches")
+    ) add(path);
+  }
+  add(SKILLS_OUT.path);
+  add("data/_sanity.tsv");
+  walk("data/lecturebank/LB-Paper");
+  walk("data/junyi");
+  for (const f of ["pipeline.ts", "lib.ts", "prereq.ts", "worker.ts"]) {
+    add(new URL(f, import.meta.url).pathname);
+  }
+  return out;
+}
+
+type StoredStatus = {
+  graded_at: string;
+  inputs: Fingerprint;
+  conditions: Record<string, { "0": number }>;
+};
+
+function decodeStatus(text: string): StoredStatus {
+  const isRecord = (v: unknown): v is Record<string, unknown> =>
+    typeof v === "object" && v !== null && !Array.isArray(v);
+  let v: unknown;
+  try {
+    v = JSON.parse(text);
+  } catch (e) {
+    if (!(e instanceof SyntaxError)) throw e;
+  }
+  if (
+    isRecord(v) && typeof v.graded_at === "string" && isRecord(v.inputs) &&
+    Object.values(v.inputs).every((f) =>
+      Array.isArray(f) && f.length === 2 && f.every(Number.isFinite)
+    ) &&
+    isRecord(v.conditions) &&
+    Object.values(v.conditions).every((c) =>
+      isRecord(c) && typeof c["0"] === "number"
+    )
+  ) return v as StoredStatus;
+  throw new Error(
+    `${STATUS}: expected { graded_at, inputs, conditions } as stage status writes it, received ${
+      text.slice(0, 200)
+    }. Fix: sh chain.sh status`,
+  );
+}
+
+// `deno task status`: the stored report, plus FRESH.
+function printStatus() {
+  let stored: StoredStatus | undefined;
+  try {
+    stored = decodeStatus(readText(STATUS));
+  } catch (e) {
+    if (!(e instanceof Deno.errors.NotFound)) throw e;
+  }
+  let fresh = 0;
+  if (!stored) {
+    console.error(
+      `${STATUS}: expected the report of stage status, received no file. Fix: sh chain.sh status`,
+    );
+  } else {
+    const now = statusInputs();
+    const changed = [
+      ...new Set([...Object.keys(now), ...Object.keys(stored.inputs)]),
+    ].filter((p) => String(now[p]) !== String(stored.inputs[p]));
+    if (changed.length) {
+      console.error(
+        `${STATUS}: expected the files that stage status graded at ${stored.graded_at}, received ${changed.length} changed since: ${
+          changed.slice(0, 5).join(", ")
+        }. Fix: sh chain.sh status`,
+      );
+    } else fresh = 1;
+  }
+  const report = { ...stored?.conditions, [FRESH]: { "0": fresh } };
+  console.log(JSON.stringify(report, null, 2));
+  if (Object.values(report).some((r) => !(r["0"] >= 1))) Deno.exit(1);
+}
+
 async function stageStatus() {
+  // Before the first read, so that a stage that writes during the grading
+  // makes the report stale.
+  const gradedAt = new Date();
+  const inputs = statusInputs();
   let cached: StatusSkill[] | undefined;
   const skills = () => cached ??= readSkillsTsv();
   const byId = () => new Map(skills().map((s) => [s.id, s]));
@@ -617,11 +746,16 @@ async function stageStatus() {
       report[name] = { "0": score };
     }
   });
-  // Since process start. It fails above 30 s and scores 0 at 100 s, snitch's
-  // limit for a status command.
+  // Since process start. It fails above 30 s and scores 0 at 100 s.
   report["Stage status finishes in under 30 s."] = {
     "0": grade(performance.now() / 1000, 30, 100),
   };
+  const stored: StoredStatus = {
+    graded_at: gradedAt.toISOString(),
+    inputs,
+    conditions: report,
+  };
+  writeAtomic(STATUS, JSON.stringify(stored) + "\n");
   console.log(JSON.stringify(report, null, 2));
   if (Object.values(report).some((r) => !(r["0"] >= 1))) Deno.exit(1);
 }
@@ -647,11 +781,15 @@ const stages: Record<string, () => void | Promise<void>> = {
 
 await Deno.mkdir(BUILD, { recursive: true });
 const arg = Deno.args[0];
-if (arg) {
+// Not a stage: a full run does not print the report.
+if (arg === "report") printStatus();
+else if (arg) {
   // hasOwn: "constructor" and "toString" are inherited, not stages.
   if (!Object.hasOwn(stages, arg)) {
     throw new Error(
-      `unknown stage: ${arg}. known: ${Object.keys(stages).join(", ")}`,
+      `unknown stage: ${arg}. known: ${
+        Object.keys(stages).join(", ")
+      }, and report`,
     );
   }
   await stages[arg as keyof typeof stages]();

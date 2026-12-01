@@ -2,12 +2,16 @@
 # Full build: enrich through status, skipping trees (its caches do not depend
 # on skills). Each stage logs to build/chain/<stage>.log; build/chain/chain.log
 # has the steps. Stages enrich and prereq call Claude and need ANTHROPIC_API_KEY.
-# Rerun from a stage: sh chain.sh <stage>
+# The last stage, status, stores its grades in build/status.json, and
+# `deno task status` prints them. Rerun from a stage: sh chain.sh <stage>
 set -u
 cd "$(dirname "$0")" || exit 1
 D=build/chain
 mkdir -p "$D"
 note() { echo "$(date '+%F %T') $*" >> "$D/chain.log"; }
+# NOTE: A 16 GB heap cap: at the default cap, garbage collection makes stage
+# status four times slower. Alternative: shrink the embedding reads. It costs a
+# rewrite of the expert and fallback conditions.
 run() {
   note "start $1 (timeout $2)"
   timeout "$2" deno run -A --v8-flags=--max-old-space-size=16384 pipeline.ts "$1" > "$D/$1.log" 2>&1
