@@ -574,6 +574,9 @@ Caches for per-stage resumption. Key files:
   and seed counts, read by stage `status`). `raw` ignores seeds; only `band`
   holds the seed order, and `skills.tsv` adds the chain lift.
 - `5_prereqs.tsv.gz` — LLM picks: `skill<TAB>p1,p2` or `skill<TAB>none`.
+  `5_prereq_pools.tsv.gz` — `skill<TAB>hash` of the candidate pool behind each
+  pick row; a row whose pool hash changed asks again. Git tracks it with the
+  paid caches: without it, every row asks again.
 - `5b_expand.tsv.gz` — named prereqs: `skill<TAB>name; name` or
   `skill<TAB>none`. `5c_snap.tsv.gz` — `name-slug<TAB>skill-id` or
   `name-slug<TAB>none`. `5d_testable.tsv.gz` — `skill<TAB>class`: task,

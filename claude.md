@@ -42,6 +42,8 @@ build files.
   without the generator. It rewrites the four caches without the stale rows;
   before a commit, restore the paid rows with
   `jj restore build/5_prereqs.tsv.gz build/5b_expand.tsv.gz build/5c_snap.tsv.gz build/5d_testable.tsv.gz`.
+  It keeps a pick row whose candidate pool changed: only a paid run computes the
+  pools (`5_prereq_pools.tsv.gz`) and drops such rows.
 - The version sits in one constant, `LC_VERSION`, in `data/download.ts`.
 - Git tracks the gzips, because jj refuses a new file over 1 MiB. (BNCC.) A new
   gzip over 1 MiB needs

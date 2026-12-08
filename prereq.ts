@@ -20,7 +20,9 @@ import {
   normalize,
   normalizedEmbeddingsForSkills,
   PATHOLOGICAL,
+  poolHash,
   PREREQ_CACHE,
+  PREREQ_POOLS,
   PREREQS,
   readDifficulty,
   readSeeds,
@@ -203,6 +205,17 @@ export function candidateShare(
     }
   }
   const pathological = new Set(readTable(PATHOLOGICAL).map((r) => r.id));
+  // NOTE: A skill of class "area" or "other" is neither a candidate nor a
+  // dependent: stage finalize drops each edge through it, so a pick of it, or
+  // a prompt for its prereqs, buys no edge. A skill with no class stays in, as
+  // in finalize. Its cached rows stay in PREREQS: finalize counts their ends
+  // as linked, not orphans. Alternative: prompt it as a dependent. It costs a
+  // prompt for each of its 43,677 cached rows, for edges that finalize drops.
+  const topicClass = new Set(
+    [...loadTsvCache(TESTABLE.path)].flatMap(([id, c]) =>
+      c === "area" || c === "other" ? [id] : []
+    ),
+  );
   // TODO: Stage prereq reaches more expert prereq pairs in its candidate
   // pool, and classifies with Cloudflare Clef where Clef beats Haiku 5.5.
   // Facts: `@cf/cloudflare/clef-flash` (9B), `noul` yes/no questions, 1–64 per
@@ -236,6 +249,7 @@ export function candidateShare(
   const topicToksOf = topicsOf.map((ts) => ts.map(longToks));
   const isPathological = skills.map((s) => pathological.has(s.id));
   const isFoundation = skills.map((s) => FOUNDATION_IDS.has(s.id));
+  const isTopic = skills.map((s) => topicClass.has(s.id));
   // Each topic's members by raw difficulty, easiest first, for the ancestors.
   const byRaw = new Map(
     [...topicIdx].map((
@@ -287,7 +301,7 @@ export function candidateShare(
 
   const candOk = (i: number, j: number): boolean => {
     if (i === j) return false;
-    if (isPathological[j]) return false;
+    if (isPathological[j] || isTopic[j]) return false;
     if (isSced[j]) return false; // R1
     if (isStudyMeta[j] && !isStudyMeta[i]) return false; // R4
     const lj = slugLangs[j];
@@ -315,6 +329,10 @@ export function candidateShare(
   };
   for (let i = w; i < skills.length; i += of) {
     lap("other");
+    if (isTopic[i]) {
+      out.push([i, []]);
+      continue;
+    }
     const topics = topicsOf[i];
     const myOccs = new Set<string>(occsOf[i]);
     const myToks = new Set<string>(topicToksOf[i].flat());
@@ -568,6 +586,7 @@ function parsePrereqResponse(text: string, n: number): number[] | null {
 function prune<C extends Columns>(
   t: Schema<C>,
   keep: (key: string, value: string) => boolean,
+  why: string,
 ): void {
   const cache = loadTsvCache(t.path);
   if (!cache.size) return;
@@ -580,7 +599,7 @@ function prune<C extends Columns>(
   console.log(
     `[prereq] dropped ${
       lines - fresh.length
-    } of ${lines} rows of ${t.path}: a gone id, a stale pick, or a repeated key`,
+    } of ${lines} rows of ${t.path}: ${why}, or a repeated key`,
   );
 }
 
@@ -596,15 +615,40 @@ export async function stagePrereq() {
     const ds = dOf.get(s);
     return ds !== undefined &&
       (ps === "none" || ps.split(",").every((p) => easier(dOf.get(p), ds)));
-  });
-  prune(EXPAND, (s) => dOf.has(s));
-  prune(TESTABLE, (s) => dOf.has(s));
+  }, "a gone id or a pick no easier than its skill");
+  prune(EXPAND, (s) => dOf.has(s), "a gone id");
+  prune(TESTABLE, (s) => dOf.has(s), "a gone id");
   // SKIP_LLM=1 reuses the caches, less stale rows: a regression build needs no
   // generator.
   if (Deno.env.get("SKIP_LLM") === "1") {
     console.log("[prereq] SKIP_LLM=1: using existing caches only");
     return;
   }
+  // NOTE: Claude sorts each skill into four classes, and "task" and
+  // "knowledge" are testable: an assessor can grade the learner pass or fail.
+  // Alternative: one yes/no question. On 70 skills Haiku then failed 41,
+  // "test-wind-turbine-blades" among them; with four classes it failed 8 and
+  // agreed with Sonnet 5.5 on 65. Alternative: require an existing exam per
+  // skill. It gives ground truth but covers a small share of the catalogue.
+  // Stage finalize turns a skill of class "area" or "other" into a topic, and
+  // stage prereq leaves it out of the picks below, so this step runs first.
+  await resumableClaude(
+    "prereq:testable",
+    TESTABLE.path,
+    skills,
+    (s) =>
+      `${TESTABLE_PROMPT}\n\nItem: ${s.title}${
+        s.description ? `\nDescription: ${s.description.slice(0, 500)}` : ""
+      }`,
+    {
+      numPredict: 20,
+      schema: TESTABLE_SCHEMA,
+      clean: (raw) => {
+        const c = (JSON.parse(raw) as { class?: unknown })?.class;
+        return typeof c === "string" && TESTABLE_CLASSES.includes(c) ? c : "";
+      },
+    },
+  );
   const vecs = normalizedEmbeddingsForSkills(skills.map((s) => s.id));
   const tIvf = performance.now();
   const ivf = ivfIndex(vecs, skills.length);
@@ -618,6 +662,32 @@ export async function stagePrereq() {
     ivf,
     skills.map((s) => s.id),
   );
+  // NOTE: A cached row answers the pool it was asked against, so a row whose
+  // skill's pool hash changed is stale and asks again: a class, a source, or
+  // a difficulty moved a candidate. Rows from before the hashes existed have
+  // no hash, so each asks again. Alternative: keep a row while its picks stay
+  // in the pool. It misses every "none" row and every pool that gained a
+  // candidate. Alternative: hash the whole prompt. A new title or description
+  // then re-asks too.
+  const topic = new Set(
+    [...loadTsvCache(TESTABLE.path)].flatMap(([id, c]) =>
+      c === "area" || c === "other" ? [id] : []
+    ),
+  );
+  const pools: string[][] = [];
+  for (const s of skills) {
+    if (topic.has(s.id)) continue;
+    const ids = candidates.get(s.id)!.map((j) => skills[j].id);
+    pools.push([s.id, await poolHash(ids)]);
+  }
+  const asked = loadTsvCache(PREREQ_POOLS.path);
+  const poolOf = new Map(pools.map(([s, h]) => [s, h]));
+  prune(
+    PREREQS,
+    (s) => topic.has(s) || asked.get(s) === poolOf.get(s),
+    "a changed candidate pool",
+  );
+  writeTable(PREREQ_POOLS, pools);
   const jobs = skills.flatMap((s) => {
     const cands = candidates.get(s.id);
     return cands?.length ? [{ ...s, cands }] : [];
@@ -657,7 +727,7 @@ export async function stagePrereq() {
   await resumableClaude(
     "prereq:expand",
     EXPAND.path,
-    skills,
+    skills.filter((s) => !topic.has(s.id)),
     (s) =>
       `${EXPAND_PROMPT}\n\nSkill: ${s.title}${
         s.description ? `\nDescription: ${s.description.slice(0, 2500)}` : ""
@@ -668,31 +738,6 @@ export async function stagePrereq() {
       clean: (raw) => {
         const names = parseExpand(raw);
         return names === null ? "" : names.join("; ") || "none";
-      },
-    },
-  );
-
-  // NOTE: Claude sorts each skill into four classes, and "task" and
-  // "knowledge" are testable: an assessor can grade the learner pass or fail.
-  // Alternative: one yes/no question. On 70 skills Haiku then failed 41,
-  // "test-wind-turbine-blades" among them; with four classes it failed 8 and
-  // agreed with Sonnet 5.5 on 65. Alternative: require an existing exam per
-  // skill. It gives ground truth but covers a small share of the catalogue.
-  // Stage finalize turns a skill of class "area" or "other" into a topic.
-  await resumableClaude(
-    "prereq:testable",
-    TESTABLE.path,
-    skills,
-    (s) =>
-      `${TESTABLE_PROMPT}\n\nItem: ${s.title}${
-        s.description ? `\nDescription: ${s.description.slice(0, 500)}` : ""
-      }`,
-    {
-      numPredict: 20,
-      schema: TESTABLE_SCHEMA,
-      clean: (raw) => {
-        const c = (JSON.parse(raw) as { class?: unknown })?.class;
-        return typeof c === "string" && TESTABLE_CLASSES.includes(c) ? c : "";
       },
     },
   );
@@ -712,7 +757,11 @@ export async function stageSnap() {
   const ids = new Set(skills.map((s) => s.id));
   // A merge in stage dedupe renames a match; postproc follows the alias.
   const alias = loadAliasesCollapsed();
-  prune(SNAP, (_, m) => m === "none" || ids.has(alias.get(m) ?? m));
+  prune(
+    SNAP,
+    (_, m) => m === "none" || ids.has(alias.get(m) ?? m),
+    "a gone id",
+  );
   if (Deno.env.get("SKIP_LLM") === "1") {
     console.log("[snap] SKIP_LLM=1: using existing caches only");
     return;

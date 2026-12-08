@@ -24,6 +24,7 @@ build/*
 !build/1i_csp_translate.tsv
 !build/3b_aliases.tsv
 !build/5_prereqs.tsv.gz
+!build/5_prereq_pools.tsv.gz
 !build/5b_expand.tsv.gz
 !build/5c_snap.tsv.gz
 !build/5d_testable.tsv.gz

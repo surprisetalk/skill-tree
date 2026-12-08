@@ -82,6 +82,7 @@ const STAGE_OF: Record<string, string> = {
   [`${BUILD}/4_difficulty.tsv`]: "difficulty",
   [`${BUILD}/4_stats.json`]: "difficulty",
   [`${BUILD}/5_prereqs.tsv.gz`]: "prereq",
+  [`${BUILD}/5_prereq_pools.tsv.gz`]: "prereq",
   [`${BUILD}/5b_expand.tsv.gz`]: "prereq",
   [`${BUILD}/5d_testable.tsv.gz`]: "prereq",
   [`${BUILD}/5c_snap.tsv.gz`]: "prereq",
@@ -1435,6 +1436,30 @@ export const PREREQS = table({
   headerless: true,
   columns: { skill: SLUG, picks },
 });
+// The candidate pool behind each skill's row in PREREQS, as poolHash. A row
+// whose skill's pool hash changed is stale.
+export const PREREQ_POOLS = table({
+  path: `${BUILD}/5_prereq_pools.tsv.gz`,
+  key: "skill",
+  headerless: true,
+  empty: true,
+  columns: {
+    skill: SLUG,
+    pool: {
+      as: "12 hex digits",
+      parse: (v: string) => /^[0-9a-f]{12}$/.test(v) ? v : undefined,
+    },
+  },
+});
+export const poolHash = async (ids: string[]) =>
+  hex(
+    new Uint8Array(
+      await crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(ids.join(",")),
+      ),
+    ),
+  ).slice(0, 12);
 // Stage prereq's expand step: Claude names the prereqs of a skill, "; "
 // joined, or "none". Its snap step maps each name's slug to a skill or "none".
 export const EXPAND = table({

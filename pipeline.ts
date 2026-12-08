@@ -718,10 +718,16 @@ async function stageStatus() {
     // TODO: At least 95% of occupational skills reach band 2 again after area
     // skills became topics. Fact (7 Dec): 1.009 → 0.924 when stage finalize
     // dropped 43,912 area and other skills and 247,592 edges through them.
-    //   1. Stage prereq leaves skills of class "area" or "other" out of the
-    //      candidate pools, so new picks name testable skills.
-    //   2. Print the count of stale prompts, then ask the user to approve the
-    //      spend. Rerun stage prereq, then stage snap, on the stale prompts.
+    //   1. You: approve the spend, then rerun stage prereq, then stage snap.
+    //      5_prereq_pools.tsv.gz does not exist yet, so each cached row of a
+    //      skill outside class area and other asks again: at most 367,402
+    //      prompts. Commit 5_prereq_pools.tsv.gz with 5_prereqs.tsv.gz.
+    //   2. Postproc's transitive reduction drops s → p when s reaches p
+    //      through an area skill, and finalize then drops that path. Run the
+    //      reduction without area and other skills, or measure the loss first.
+    //   3. 60,998 of 581,987 snap matches name an area or other skill, and
+    //      finalize drops each edge. Decide whether snap leaves them out of
+    //      its candidates, as stage prereq does.
     [
       "At least 95% of occupational skills reach a skill in band 2 or below.",
       () => {

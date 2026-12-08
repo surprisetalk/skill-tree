@@ -2,6 +2,7 @@ import { assert, assertEquals, assertGreater } from "@std/assert";
 import {
   expertScores,
   listDefects,
+  poolHash,
   readText,
   resolveConcept,
   skillIndex,
@@ -809,14 +810,16 @@ const staleSnapP = early(() =>
 );
 // A repeated key keeps one row; a cache with no fresh row goes away.
 // Raw difficulty: counting 1, addition 2, multiplication 3. A row whose pick
-// is no easier than its skill, or that names a merged id, is stale too.
+// is no easier than its skill, or that names a merged id, is stale too, as is
+// a row whose skill's candidate pool changed. Addition's pool is [counting].
 const staleCases = [
-  "addition\tcounting\naddition\tcounting\n",
-  "addition\tghost\n",
-  "addition\tcounting\ncounting\taddition\n",
-  "addition\tcounting\noldadd\tcounting\n",
-].map((cache) =>
-  early(() =>
+  ["addition\tcounting\naddition\tcounting\n", ["counting"]],
+  ["addition\tghost\n", ["counting"]],
+  ["addition\tcounting\ncounting\taddition\n", ["counting"]],
+  ["addition\tcounting\noldadd\tcounting\n", ["counting"]],
+  ["addition\tcounting\n", ["counting", "multiplication"]],
+].map(([cache, pool]) =>
+  early(async () =>
     runIn("prereq", {
       ...finalBuild(),
       "build/2_ids.tsv": "counting\naddition\nmultiplication\n",
@@ -826,10 +829,39 @@ const staleCases = [
       ),
       "build/2_pathological.tsv": "",
       "build/3b_aliases.tsv": "dropped_id\tcanonical_id\noldadd\taddition\n",
-      "build/5_prereqs.tsv.gz": cache,
+      "build/5_prereqs.tsv.gz": cache as string,
+      "build/5_prereq_pools.tsv.gz": `addition\t${await poolHash(
+        pool as string[],
+      )}\n`,
     }, ["build/5_prereqs.tsv.gz"])
   )
 );
+// Counting and multiplication are areas. Addition's one easier skill is
+// counting, so addition has no candidate, and no area is a dependent: no
+// prompt goes out, and the run needs no key. Only addition gets a pool.
+const areaP = early(() =>
+  runIn("prereq", {
+    ...finalBuild(),
+    "build/2_ids.tsv": "counting\naddition\nmultiplication\n",
+    "build/2_embeddings.bin": goodBuild()["build/2_embeddings.bin"].slice(
+      0,
+      3 * 768 * 4,
+    ),
+    "build/2_pathological.tsv": "",
+    "build/5b_expand.tsv.gz": "addition\tnone\n",
+    "build/5d_testable.tsv.gz":
+      "counting\tarea\naddition\ttask\nmultiplication\tother\n",
+  }, ["build/5_prereq_pools.tsv.gz"])
+);
+Deno.test("prereq: no area or other skill is a candidate or a dependent", async () => {
+  const { code, stderr, files } = await areaP();
+  assertEquals(code, 0, stderr);
+  assertEquals(
+    files["build/5_prereq_pools.tsv.gz"],
+    `addition\t${await poolHash([])}\n`,
+  );
+});
+
 Deno.test("prereq: a cache row that names a gone id drops and asks again", async () => {
   const { files, stderr } = await staleP();
   assertEquals(files["build/5_prereqs.tsv.gz"], "addition\tcounting\n", stderr);
@@ -842,11 +874,13 @@ Deno.test("prereq: a cache row that names a gone id drops and asks again", async
     snap.stderr,
   );
   assert(stderr.includes("expected ANTHROPIC_API_KEY"), stderr);
-  const [dup, none, drifted, merged] = await Promise.all(
+  const [dup, none, drifted, merged, moved] = await Promise.all(
     staleCases.map((c) => c()),
   );
   assertEquals(drifted.files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
   assertEquals(merged.files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
+  assertEquals(moved.files["build/5_prereqs.tsv.gz"], "", moved.stderr);
+  assert(moved.stderr.includes("expected ANTHROPIC_API_KEY"), moved.stderr);
   assertEquals(
     dup.files["build/5_prereqs.tsv.gz"],
     "addition\tcounting\n",
