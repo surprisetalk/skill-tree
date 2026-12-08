@@ -1462,7 +1462,17 @@ export function stagePostproc() {
   // REVIEW: Per node, walk the prereqs nearest first and mark what each walk
   // reaches. Memory is O(nodes + edges). Alternative: one reachability bitset
   // per node. It is faster, but it costs nodes^2 / 8 bytes, 1.25 GB at 10^5.
+  // NOTE: The walk does not go past a skill of class area or other: stage
+  // finalize drops each edge through it, so a path through it implies no
+  // edge. Alternative: let finalize reconnect the prereqs of an area skill to
+  // its dependents. A broad skill then hands its many loose prereqs to each
+  // dependent (finalize's NOTE).
   {
+    const topic = new Set(
+      readTable(TESTABLE).flatMap((r) =>
+        r.class === "area" || r.class === "other" ? [r.skill] : []
+      ),
+    );
     // An alias can fold two picks into one edge. A repeat would mark itself redundant.
     final = [...new Map(final.map((e) => [`${e[0]}\t${e[1]}`, e])).values()];
     const ids = [...new Set(final.flat())];
@@ -1501,7 +1511,9 @@ export function stagePostproc() {
         mark[p] = s;
         const stack = [p];
         while (stack.length) {
-          for (const q of pres[stack.pop()!]) {
+          const n = stack.pop()!;
+          if (topic.has(ids[n])) continue;
+          for (const q of pres[n]) {
             if (++steps > MAX_STEPS) {
               throw new Error(
                 `postproc: expected the transitive reduction within ${MAX_STEPS} edge visits, received ${steps} at node ${s} of ${ids.length} (${

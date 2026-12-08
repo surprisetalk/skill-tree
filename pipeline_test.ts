@@ -907,6 +907,40 @@ Deno.test("postproc: keeps direct prereqs only, with every closure unchanged", a
   );
 });
 
+// Addition is class area, so finalize drops multiplication → addition →
+// counting. The reduction keeps multiplication → counting, so multiplication
+// still reaches counting.
+const areaPathP = early(async () => {
+  const b = {
+    ...finalBuild(),
+    "build/5_prereqs.tsv.gz":
+      "addition\tcounting\nmultiplication\taddition,counting\n",
+    "build/5d_testable.tsv.gz":
+      "counting\ttask\naddition\tarea\nmultiplication\ttask\n",
+  };
+  const post = await runIn("postproc", b, ["build/6_edges.tsv"]);
+  const fin = await runIn("finalize", {
+    ...b,
+    "build/6_edges.tsv": post.files["build/6_edges.tsv"],
+  });
+  return { post, fin };
+});
+Deno.test("postproc: a path through an area skill implies no edge", async () => {
+  const { post, fin } = await areaPathP();
+  assertEquals(post.code, 0, post.stderr);
+  assertEquals(
+    post.files["build/6_edges.tsv"],
+    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\nmultiplication\tcounting\tpick\n",
+  );
+  assertEquals(fin.code, 0, fin.stderr);
+  assertEquals(
+    fin.files["skills.tsv"].split("\n").filter((l) =>
+      l.startsWith("multiplication\t")
+    ).map((l) => l.split("\t")[5]),
+    ["counting"],
+  );
+});
+
 // Multiplication is Oak unit "u", whose prior statement "Counting" snaps to
 // counting. Addition is a level-2 Skills England statement, and its pick
 // counting a level-6 one: that edge drops.

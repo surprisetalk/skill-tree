@@ -723,10 +723,9 @@ async function stageStatus() {
     // dropped 43,912 area and other skills and 247,592 edges through them.
     // Fact (8 Dec): the paid prereq rerun on testable-only pools lifted it to
     // 0.978; finalize still drops 210,171 edges through area skills.
-    //   1. Postproc's transitive reduction drops s → p when s reaches p
-    //      through an area skill, and finalize then drops that path. Run the
-    //      reduction without area and other skills, or measure the loss first.
-    //   2. 60,998 of 581,987 snap matches name an area or other skill, and
+    // Fact (8 Dec): the transitive reduction no longer walks through area and
+    // other skills. It keeps 23,020 more edges, and the score went to 0.982.
+    //   1. 60,998 of 581,987 snap matches name an area or other skill, and
     //      finalize drops each edge. NOTE: Snap leaves them out of its
     //      candidates, as stage prereq does. Alternative: keep them; finalize
     //      drops each such edge anyway. You: approve the paid snap re-ask of
