@@ -44,6 +44,7 @@ import {
   tagGrades,
   TESTABLE,
   TESTABLE_CLASSES,
+  topicClassIds,
   topoOrder,
   writeTable,
 } from "./lib.ts";
@@ -211,11 +212,7 @@ export function candidateShare(
   // in finalize. Its cached rows stay in PREREQS: finalize counts their ends
   // as linked, not orphans. Alternative: prompt it as a dependent. It costs a
   // prompt for each of its 43,677 cached rows, for edges that finalize drops.
-  const topicClass = new Set(
-    [...loadTsvCache(TESTABLE.path)].flatMap(([id, c]) =>
-      c === "area" || c === "other" ? [id] : []
-    ),
-  );
+  const topicClass = topicClassIds();
   // TODO: Stage prereq reaches more expert prereq pairs in its candidate
   // pool, and classifies with Cloudflare Clef where Clef beats Haiku 5.5.
   // Facts: `@cf/cloudflare/clef-flash` (9B), `noul` yes/no questions, 1–64 per
@@ -664,27 +661,45 @@ export async function stagePrereq() {
   );
   // NOTE: A cached row answers the pool it was asked against, so a row whose
   // skill's pool hash changed is stale and asks again: a class, a source, or
-  // a difficulty moved a candidate. Rows from before the hashes existed have
-  // no hash, so each asks again. Alternative: keep a row while its picks stay
-  // in the pool. It misses every "none" row and every pool that gained a
+  // a difficulty moved a candidate. Alternative: keep a row while its picks
+  // stay in the pool. It misses every "none" row and every pool that gained a
   // candidate. Alternative: hash the whole prompt. A new title or description
   // then re-asks too.
-  const topic = new Set(
-    [...loadTsvCache(TESTABLE.path)].flatMap(([id, c]) =>
-      c === "area" || c === "other" ? [id] : []
-    ),
-  );
+  // NOTE: A row of a skill whose pool is now empty stays: no prompt can ask
+  // again, and the gone-id and easier prunes above still check its picks.
+  // Alternative: drop it. The 8 Dec paid run lost 734 rows that way, 472 of
+  // them with picks, until they were restored from the cache before it.
+  // The prune below runs before resumableClaude's key check: resumableClaude
+  // counts its todo from the cache, and a run with nothing to ask needs no key.
+  const topic = topicClassIds();
   const pools: string[][] = [];
   for (const s of skills) {
     if (topic.has(s.id)) continue;
     const ids = candidates.get(s.id)!.map((j) => skills[j].id);
     pools.push([s.id, await poolHash(ids)]);
   }
-  const asked = loadTsvCache(PREREQ_POOLS.path);
+  let hasPools = true;
+  try {
+    Deno.statSync(PREREQ_POOLS.path);
+  } catch (e) {
+    if (!(e instanceof Deno.errors.NotFound)) throw e;
+    hasPools = false;
+  }
+  const cachedPicks = loadTsvCache(PREREQS.path).size;
+  if (!hasPools && cachedPicks) {
+    throw new Error(
+      `${PREREQ_POOLS.path}: expected the candidate pool hash of each of the ${cachedPicks} rows of ${PREREQS.path}, received no file. Without it every row would drop and ask again. Restore it: jj restore ${PREREQ_POOLS.path}`,
+    );
+  }
+  const asked = new Map(
+    hasPools ? readTable(PREREQ_POOLS).map((r) => [r.skill, r.pool]) : [],
+  );
   const poolOf = new Map(pools.map(([s, h]) => [s, h]));
   prune(
     PREREQS,
-    (s) => topic.has(s) || asked.get(s) === poolOf.get(s),
+    (s) =>
+      topic.has(s) || candidates.get(s)?.length === 0 ||
+      asked.get(s) === poolOf.get(s),
     "a changed candidate pool",
   );
   writeTable(PREREQ_POOLS, pools);
@@ -1468,11 +1483,7 @@ export function stagePostproc() {
   // its dependents. A broad skill then hands its many loose prereqs to each
   // dependent (finalize's NOTE).
   {
-    const topic = new Set(
-      readTable(TESTABLE).flatMap((r) =>
-        r.class === "area" || r.class === "other" ? [r.skill] : []
-      ),
-    );
+    const topic = topicClassIds();
     // An alias can fold two picks into one edge. A repeat would mark itself redundant.
     final = [...new Map(final.map((e) => [`${e[0]}\t${e[1]}`, e])).values()];
     const ids = [...new Set(final.flat())];
@@ -1587,9 +1598,9 @@ export function stageFinalize() {
   // becomes a topic of each dependent. Each edge through it drops; its prereqs
   // do not reconnect to its dependents. Alternative: reconnect them. A broad
   // skill then hands its many loose prereqs to each dependent.
-  const topicIds = new Set<string>();
+  const topicIds = topicClassIds();
   const testable = readTable(TESTABLE);
-  testable.forEach(({ skill, class: c }, i) => {
+  testable.forEach(({ skill }, i) => {
     if (!skillIdSet.has(skill)) {
       throw new Error(
         `${TESTABLE.path}:${
@@ -1599,7 +1610,6 @@ export function stageFinalize() {
         }. It drops the rows that name a gone id and asks again.`,
       );
     }
-    if (c === "area" || c === "other") topicIds.add(skill);
   });
   // NOTE: A skill with no class (Claude refused, so the prompt stays
   // uncached) stays a node, as a rejected snap reply stays unanswered. The 29

@@ -818,6 +818,8 @@ const staleCases = [
   ["addition\tcounting\ncounting\taddition\n", ["counting"]],
   ["addition\tcounting\noldadd\tcounting\n", ["counting"]],
   ["addition\tcounting\n", ["counting", "multiplication"]],
+  // Counting has no easier skill, so its pool is empty: its row stays.
+  ["addition\tcounting\ncounting\tnone\n", ["counting"]],
 ].map(([cache, pool]) =>
   early(async () =>
     runIn("prereq", {
@@ -862,6 +864,28 @@ Deno.test("prereq: no area or other skill is a candidate or a dependent", async 
   );
 });
 
+// Cached picks with no pools file: the stage stops and keeps every row.
+const noPoolsP = early(() =>
+  runIn("prereq", {
+    ...finalBuild(),
+    "build/2_ids.tsv": "counting\naddition\nmultiplication\n",
+    "build/2_embeddings.bin": goodBuild()["build/2_embeddings.bin"].slice(
+      0,
+      3 * 768 * 4,
+    ),
+    "build/2_pathological.tsv": "",
+    "build/5_prereqs.tsv.gz": "addition\tcounting\n",
+  }, ["build/5_prereqs.tsv.gz"])
+);
+Deno.test("prereq: cached picks with no pools file stop the stage", async () => {
+  const { code, stderr, files } = await noPoolsP();
+  assert(
+    code !== 0 && stderr.includes("jj restore build/5_prereq_pools.tsv.gz"),
+    stderr,
+  );
+  assertEquals(files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
+});
+
 Deno.test("prereq: a cache row that names a gone id drops and asks again", async () => {
   const { files, stderr } = await staleP();
   assertEquals(files["build/5_prereqs.tsv.gz"], "addition\tcounting\n", stderr);
@@ -874,8 +898,13 @@ Deno.test("prereq: a cache row that names a gone id drops and asks again", async
     snap.stderr,
   );
   assert(stderr.includes("expected ANTHROPIC_API_KEY"), stderr);
-  const [dup, none, drifted, merged, moved] = await Promise.all(
+  const [dup, none, drifted, merged, moved, empty] = await Promise.all(
     staleCases.map((c) => c()),
+  );
+  assertEquals(
+    empty.files["build/5_prereqs.tsv.gz"],
+    "addition\tcounting\ncounting\tnone\n",
+    empty.stderr,
   );
   assertEquals(drifted.files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
   assertEquals(merged.files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");

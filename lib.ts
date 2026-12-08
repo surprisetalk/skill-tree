@@ -1494,6 +1494,13 @@ export const TESTABLE = table({
     },
   },
 });
+// The skills that stage finalize turns into topics.
+export const topicClassIds = (): Set<string> =>
+  new Set(
+    readTable(TESTABLE).flatMap((r) =>
+      r.class === "area" || r.class === "other" ? [r.skill] : []
+    ),
+  );
 export const SKILLS_OUT = table({
   path: "skills.tsv",
   key: "id",

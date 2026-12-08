@@ -35,6 +35,7 @@ import {
   SKILLS_OUT,
   TAGGED_DEDUPED,
   TESTABLE,
+  topicClassIds,
   topoOrder,
   withRawEmbeddingsMemo,
   writeAtomic,
@@ -259,12 +260,7 @@ async function stageStatus() {
     );
   // Skills of class "area" or "other": stage finalize turns them into topics.
   let topicIdsCached: Set<string> | undefined;
-  const topicIds = () =>
-    topicIdsCached ??= new Set(
-      readTable(TESTABLE).filter((r) =>
-        r.class === "area" || r.class === "other"
-      ).map((r) => r.skill),
-    );
+  const topicIds = () => topicIdsCached ??= topicClassIds();
   const stat = (key: string, file = "4_stats.json"): number => {
     const path = `${BUILD}/${file}`;
     const v = (readJson(need(path)) as Record<string, unknown>)[key];

@@ -41,7 +41,7 @@ build files.
 - `SKIP_LLM=1` reuses the caches, less the stale rows, for a regression build
   without the generator. It rewrites the four caches without the stale rows;
   before a commit, restore the paid rows with
-  `jj restore build/5_prereqs.tsv.gz build/5b_expand.tsv.gz build/5c_snap.tsv.gz build/5d_testable.tsv.gz`.
+  `jj restore build/5_prereqs.tsv.gz build/5b_expand.tsv.gz build/5c_snap.tsv.gz build/5d_testable.tsv.gz build/5_prereq_pools.tsv.gz`.
   It keeps a pick row whose candidate pool changed: only a paid run computes the
   pools (`5_prereq_pools.tsv.gz`) and drops such rows.
 - The version sits in one constant, `LC_VERSION`, in `data/download.ts`.
