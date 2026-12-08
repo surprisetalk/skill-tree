@@ -585,9 +585,6 @@ async function stageStatus() {
     // sanity goal, and judge the band fix by eye on the overview page. When
     // area skills became topics, each area id gave way to a testable skill on
     // the same subject, picked by meaning and not by band.
-    // TODO: You: confirm the 10 swapped ids in data/_sanity.tsv and the 3 in
-    // the spot checks (javascript, biology, calculus). The swap changed what
-    // two status conditions grade, so this commit stays local.
     // TODO: A skill's band says when a typical learner can first learn it.
     // After the CSP run (20 Nov) sanity fit is 10/23 (goal 80%), 13/23 with
     // the local commit that admits CSP grades. Decision (you, 11 Nov): no
