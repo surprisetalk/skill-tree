@@ -1541,12 +1541,25 @@ export function stageFinalize() {
     if (c === "area" || c === "other") topicIds.add(skill);
   });
   // NOTE: A skill with no class (Claude refused, so the prompt stays
-  // uncached) stays a node, as a rejected snap reply stays unanswered. Over 5%
-  // means stage prereq did not finish. Alternative: stop on any unclassified
-  // skill. The 29 Nov build has 31 refusals, so finalize could never run.
-  if (skills.length - testable.length > skills.length * 0.05) {
+  // uncached) stays a node, as a rejected snap reply stays unanswered. The 29
+  // Nov build has 31 refusals; a bound of 100 leaves room, and a missed prereq
+  // run exceeds it. Alternative: stop on any unclassified skill. Then
+  // finalize could never run.
+  const classified = new Set(testable.map((r) => r.skill));
+  const unclassified = skills.filter((s) => !classified.has(s.id)).map((s) =>
+    s.id
+  );
+  const firstIds = unclassified.slice(0, 5).join(", ");
+  if (unclassified.length > 100) {
     throw new Error(
-      `${TESTABLE.path}: expected a class for at least 95% of the ${skills.length} skills in ${TAGGED_DEDUPED.path}, received ${testable.length}. ${
+      `${TESTABLE.path}: expected a class for all but at most 100 of the ${skills.length} skills in ${TAGGED_DEDUPED.path}, received none for ${unclassified.length} (${firstIds}). ${
+        rerun(TESTABLE.path)
+      }`,
+    );
+  }
+  if (topicIds.size === skills.length) {
+    throw new Error(
+      `${TESTABLE.path}: expected at least one skill of class task or knowledge, received every one of the ${skills.length} skills as class area or other. ${
         rerun(TESTABLE.path)
       }`,
     );
@@ -1559,6 +1572,8 @@ export function stageFinalize() {
   // Each dependent's prereqs of class "area" or "other", as topics.
   const topicsOf = new Map<string, string[]>();
   let topicEdges = 0;
+  // The skills an edge through an area or other skill links: not orphans.
+  const topicLinked = new Set<string>();
   const edgesPath = EDGES.path;
   readTable(EDGES).forEach(({ skill_id: s0, prereq_id: p0 }, i) => {
     const s = remap(s0), p = remap(p0);
@@ -1583,6 +1598,7 @@ export function stageFinalize() {
     }
     if (topicIds.has(s) || topicIds.has(p)) {
       topicEdges++;
+      topicLinked.add(s).add(p);
       if (!topicIds.has(s)) {
         const ts = topicsOf.get(s) ?? [];
         if (!ts.includes(p)) ts.push(p);
@@ -1598,7 +1614,9 @@ export function stageFinalize() {
   console.log(
     `[finalize] ${
       skills.length - nodes.length
-    } skills of class area or other become topics; ${topicEdges} edges through them drop`,
+    } skills of class area or other become topics; ${topicEdges} edges through them drop; ${unclassified.length} skills have no class${
+      firstIds ? ` (${firstIds})` : ""
+    }`,
   );
 
   // REVIEW: Chain lift. In prereq order, an unanchored skill sits at least one
@@ -1686,7 +1704,8 @@ export function stageFinalize() {
     for (const pid of p) childCount.set(pid, (childCount.get(pid) ?? 0) + 1);
   }
   const isOrphanLeaf = (id: string) =>
-    (prereqs.get(id) || []).length === 0 && (childCount.get(id) ?? 0) === 0;
+    (prereqs.get(id) || []).length === 0 &&
+    (childCount.get(id) ?? 0) === 0 && !topicLinked.has(id);
   const isCruft = (
     s: { id: string; title: string; description: string; topics: string },
   ) => {
@@ -1747,9 +1766,13 @@ export function stageFinalize() {
     sources: string;
   };
   const pending: Row[] = [];
+  let cruft = 0;
   const TOPIC_CAP = 5;
   for (const s of nodes) {
-    if (isOrphanLeaf(s.id) && isCruft(s)) continue;
+    if (isOrphanLeaf(s.id) && isCruft(s)) {
+      cruft++;
+      continue;
+    }
     const d = diff.get(s.id)!;
     const ps = (prereqs.get(s.id) ?? []).join(",");
     const existing = s.topics.split(",").filter(Boolean);
@@ -1901,11 +1924,10 @@ export function stageFinalize() {
     // NOTE: A topic from a dropped area or other skill skips TOPIC_CAP and the
     // frequency filter: it replaces a prereq edge, which no cap limited.
     // Alternative: filter it as a tagged topic. Most area skills have under 4
-    // dependents, so most would vanish without a trace. A junk id still drops,
-    // as status grades junk topics.
+    // dependents, so most would vanish without a trace.
     r.topics = [
       ...new Set([
-        ...(topicsOf.get(r.id) ?? []).filter((t) => !isJunkTopic(t)),
+        ...(topicsOf.get(r.id) ?? []),
         ...r.topics,
       ]),
     ];
@@ -1946,7 +1968,7 @@ export function stageFinalize() {
   console.log(
     `[finalize] emitted ${rows.length} skills, ${
       [...prereqs.values()].reduce((s, a) => s + a.length, 0)
-    } edges`,
+    } edges; ${cruft} orphan cruft skills drop`,
   );
 }
 

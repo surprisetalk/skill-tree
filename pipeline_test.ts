@@ -311,7 +311,8 @@ const goodBuild = (): Fixture => {
       "software-developers",
       "",
     ],
-    ["calculate-derivatives", 15, "calculus", "", ""],
+    // accounting-records: an area skill's id as a topic, not a junk tag.
+    ["calculate-derivatives", 15, "calculus", "", "accounting-records"],
   ];
   const emb = new Float32Array(skills.length * 768);
   skills.forEach((_, i) => emb[i * 768] = i + 1);
@@ -360,7 +361,8 @@ const goodBuild = (): Fixture => {
     }),
     "build/5_prereqs.tsv.gz":
       "addition\tcounting\nmultiplication\taddition\ncell-division\tnone\n",
-    "build/5d_testable.tsv.gz": skills.map(([id]) => `${id}\ttask\n`).join(""),
+    "build/5d_testable.tsv.gz": skills.map(([id]) => `${id}\ttask\n`).join("") +
+      "accounting-records\tarea\n",
     // Fixture bands: addition 2 (K-1 is bands 2-3), calculus 15 (11-13 is 13-15).
     "data/_sanity.tsv":
       "id\tsubject\tgrade_from\tgrade_to\twhy\naddition\tmath\tK\t1\tx\ncalculus\tmath\t11\t13\tx\n",
@@ -1108,36 +1110,96 @@ Deno.test(
   }),
 );
 
-// addition is class area: it leaves skills.tsv and becomes a topic of
-// multiplication. counting does not become multiplication's prereq.
+// addition and accounting-records are class area: they leave skills.tsv and
+// become topics of multiplication. counting does not become multiplication's
+// prereq. No skill has a description, so each is cruft once it has no link:
+// counting and multiplication stay, as an edge through an area skill is a
+// link. accounting-records matches the junk-topic regex for tag slugs.
 Deno.test(
   "finalize: a skill of class area or other becomes a topic of each dependent, or stops",
   early(async () => {
     const build = finalBuild();
+    const ids = [
+      "counting",
+      "addition",
+      "multiplication",
+      "accounting-records",
+    ];
+    build["build/3b_tagged_deduped.tsv"] = [
+      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics",
+      ...ids.map((id) => `${id}\t${id}\t\tfoundation\tgrade:1\t\tarithmetic`),
+    ].join("\n") + "\n";
+    build["build/4_difficulty.tsv"] += "accounting-records\t1\t1\t0\n";
+    build["build/6_edges.tsv"] += "multiplication\taccounting-records\tpick\n";
     build["build/5d_testable.tsv.gz"] =
-      "counting\ttask\naddition\tarea\nmultiplication\tknowledge\n";
+      "counting\ttask\naddition\tarea\nmultiplication\tknowledge\naccounting-records\tother\n";
     const { code, stderr, files } = await runIn("finalize", build);
     assertEquals(code, 0, stderr);
     assertEquals(
       files["skills.tsv"].split("\n").slice(1).filter((l) => l).map((l) =>
         l.split("\t")
       ).map((c) => `${c[0]} [${c[5]}] [${c[7]}]`),
-      ["counting [] []", "multiplication [] [addition]"],
-    );
-    const cases: [string, string][] = [
       [
-        "counting\ttask\naddition\ttask\nmultiplication\ttask\nghost\tarea\n",
+        "counting [] []",
+        "multiplication [] [addition,accounting-records]",
+      ],
+    );
+    // 101 skills with no class: more than the bound of 100.
+    const many = finalBuild();
+    const extra = Array.from({ length: 101 }, (_, i) => `extra-${i}`);
+    many["build/3b_tagged_deduped.tsv"] += extra.map((id) =>
+      `${id}\t${id}\td\tfoundation\tgrade:1\t\tarithmetic\n`
+    ).join("");
+    many["build/4_difficulty.tsv"] += extra.map((id) => `${id}\t1\t1\t0\n`)
+      .join("");
+    const allArea = finalBuild();
+    allArea["build/5d_testable.tsv.gz"] =
+      "counting\tarea\naddition\tother\nmultiplication\tarea\n";
+    const ghost = finalBuild();
+    ghost["build/5d_testable.tsv.gz"] += "ghost\tarea\n";
+    const cases: [Fixture, string][] = [
+      [
+        ghost,
         'build/5d_testable.tsv.gz:4: expected a skill id from build/3b_tagged_deduped.tsv, received "ghost". Run: deno run -A pipeline.ts prereq',
       ],
       [
-        "counting\ttask\naddition\ttask\n",
-        "build/5d_testable.tsv.gz: expected a class for at least 95% of the 3 skills in build/3b_tagged_deduped.tsv, received 2. Run: deno run -A pipeline.ts prereq",
+        many,
+        "build/5d_testable.tsv.gz: expected a class for all but at most 100 of the 104 skills in build/3b_tagged_deduped.tsv, received none for 101 (extra-0, extra-1, extra-2, extra-3, extra-4). Run: deno run -A pipeline.ts prereq",
+      ],
+      [
+        allArea,
+        "build/5d_testable.tsv.gz: expected at least one skill of class task or knowledge, received every one of the 3 skills as class area or other. Run: deno run -A pipeline.ts prereq",
       ],
     ];
-    await Promise.all(cases.map(async ([testable, expected]) => {
-      const bad = finalBuild();
-      bad["build/5d_testable.tsv.gz"] = testable;
+    await Promise.all(cases.map(async ([bad, expected]) => {
       const { code, stderr } = await runIn("finalize", bad);
+      assert(code !== 0 && stderr.includes(expected), `${expected}: ${stderr}`);
+    }));
+  }),
+);
+
+// With every seed, or every postproc edge, through an area skill, the
+// condition has nothing to grade and says so.
+Deno.test(
+  "status: exclusions that leave no edges or seeds stop with a message",
+  early(async () => {
+    const seedless = goodBuild();
+    seedless["build/5d_testable.tsv.gz"] = "counting\tarea\n";
+    const edgeless = goodBuild();
+    edgeless["build/5d_testable.tsv.gz"] = "counting\tarea\naddition\tarea\n" +
+      "multiplication\tarea\ncalculus\tarea\n";
+    const cases: [Fixture, string][] = [
+      [
+        seedless,
+        "expected seed edges outside skills of class area or other, received none: build/5d_testable.tsv.gz puts an end of each of the 1 seed edges in build/1e_seed_edges.tsv in class area or other.",
+      ],
+      [
+        edgeless,
+        "expected postproc edges outside skills of class area or other, received none: build/5d_testable.tsv.gz puts an end of each of the 6 edges in build/6_edges.tsv in class area or other.",
+      ],
+    ];
+    await Promise.all(cases.map(async ([build, expected]) => {
+      const { code, stderr } = await runIn("status", build, []);
       assert(code !== 0 && stderr.includes(expected), `${expected}: ${stderr}`);
     }));
   }),

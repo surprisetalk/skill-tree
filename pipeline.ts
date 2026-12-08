@@ -29,6 +29,7 @@ import {
   readTsv,
   rerun,
   resolveConcept,
+  SEEDS,
   SKILL_LIST,
   skillIndex,
   SKILLS_OUT,
@@ -382,9 +383,17 @@ async function stageStatus() {
     // edges.
     ["Under 10% of postproc edges drop in the chain lift.", () => {
       const m = byId();
-      const edges = readTable(EDGES).filter((e) =>
+      const all = readTable(EDGES);
+      const edges = all.filter((e) =>
         !topicIds().has(e.skill_id) && !topicIds().has(e.prereq_id)
       );
+      if (all.length && !edges.length) {
+        throw new Error(
+          `expected postproc edges outside skills of class area or other, received none: ${TESTABLE.path} puts an end of each of the ${all.length} edges in ${EDGES.path} in class area or other. ${
+            rerun(TESTABLE.path)
+          }`,
+        );
+      }
       const gone = edges.filter((e) =>
         !m.get(e.skill_id)?.prereqs.includes(e.prereq_id)
       );
@@ -401,10 +410,17 @@ async function stageStatus() {
     // Stage postproc drops a subject area's edges on purpose, seeds included,
     // and stage finalize each edge through a skill of class area or other.
     ["At least 80% of seed edges survive into skills.tsv.", () => {
-      const all = seeds().filter((e) =>
-        !areaEdge()(e.dep, e.pre) && !topicIds().has(e.dep) &&
-        !topicIds().has(e.pre)
+      const graded = seeds().filter((e) => !areaEdge()(e.dep, e.pre));
+      const all = graded.filter((e) =>
+        !topicIds().has(e.dep) && !topicIds().has(e.pre)
       );
+      if (graded.length && !all.length) {
+        throw new Error(
+          `expected seed edges outside skills of class area or other, received none: ${TESTABLE.path} puts an end of each of the ${graded.length} seed edges in ${SEEDS.path} in class area or other. ${
+            rerun(TESTABLE.path)
+          }`,
+        );
+      }
       const kept = all.filter((e) => above()(e.dep).has(e.pre));
       return grade(kept.length / all.length, 0.8, 0);
     }],
@@ -551,10 +567,15 @@ async function stageStatus() {
         // digit counts only on a long slug: slugify cuts near 80, and the
         // shortest hashed occupation of 28 Nov has 69 characters. A shorter
         // slug with a hash of six letters passes unseen.
+        // NOTE: A topic that is the id of a skill of class area or other skips
+        // isJunkTopic: the regex targets tag slugs, and slugify already checked
+        // skill ids. Alternative: drop such topics in finalize. It deletes
+        // real skills ("accounting-records") to keep this condition green.
         const hashed = (o: string) =>
           hex.test(o) && (/\d/.test(o.slice(-6)) || o.length >= 69);
         const junk = skills().filter((s) =>
-          (s.id.length >= 70 && hex.test(s.id)) || s.topics.some(isJunkTopic) ||
+          (s.id.length >= 70 && hex.test(s.id)) ||
+          s.topics.some((t) => !topicIds().has(t) && isJunkTopic(t)) ||
           s.occupations.some(hashed)
         );
         return grade(junk.length / skills().length, 0, 1);
@@ -698,7 +719,7 @@ async function stageStatus() {
     // The live condition and the two `TODO:` conditions below share one
     // sample, `occ` (above).
     // TODO: At least 95% of occupational skills reach band 2 again after area
-    // skills became topics. Fact (7 Dec): 1.009 → 0.930 when stage finalize
+    // skills became topics. Fact (7 Dec): 1.009 → 0.924 when stage finalize
     // dropped 43,912 area and other skills and 247,592 edges through them.
     //   1. Stage prereq leaves skills of class "area" or "other" out of the
     //      candidate pools, so new picks name testable skills.
