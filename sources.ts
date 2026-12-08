@@ -129,7 +129,7 @@ const INFILL_CACHE = `${BUILD}/1b_infill.tsv`;
 // The model's answer for a Lightcast name it cannot define.
 const INFILL_SKIP = "SKIP";
 const SUMMARIZE_CACHE = `${BUILD}/1c_summarize.tsv`;
-// The prompt asks for 3-7 words. Past 15, the model thinks out loud ("Wait,
+// The prompt asks for 3-6 words. Past 15, the model thinks out loud ("Wait,
 // that exceeds 7 words. Shortened version: ...").
 // A summary exists to give an id without a hex suffix, so its slug fits 80.
 const isSummary = (t: string) =>
@@ -2433,7 +2433,12 @@ export async function stageEnrich() {
     SUMMARIZE_CACHE,
     sumTargets,
     (t) =>
-      `Extract the core skill as a concise 3-7 word noun phrase of at most 70 characters. Extract only concepts present in the input; do not add or assume. Name a list of items by its category. Output only the phrase — no preamble, no quotes, no trailing period. Examples:\n"Use place value understanding to round multi-digit whole numbers." → Rounding multi-digit whole numbers\n"Draw triangles with given conditions." → Drawing triangles with given conditions\n"Overhaul or replace carburetors, blowers, generators, distributors, starters, and pumps." → Overhauling engine components\n\nStandard: ${t.title}\n\nName:`,
+      // NOTE: Ask for 50 characters, so a reply that overshoots still fits the
+      // 80-character slug. On 28 Nov the 70-character ask got 8 of 12 replies
+      // rejected at about 13 tokens each: short in words, long in slug.
+      // Alternative: cut an overlong reply at a word boundary. It names the
+      // skill by a broken phrase ("Assessing crop nutrition granular").
+      `Extract the core skill as a concise 3-6 word noun phrase of at most 50 characters. Extract only concepts present in the input; do not add or assume. Name a list of items by its category. Output only the phrase — no preamble, no quotes, no trailing period. Examples:\n"Use place value understanding to round multi-digit whole numbers." → Rounding multi-digit whole numbers\n"Draw triangles with given conditions." → Drawing triangles with given conditions\n"Overhaul or replace carburetors, blowers, generators, distributors, starters, and pumps." → Overhauling engine components\n\nStandard: ${t.title}\n\nName:`,
     {
       numPredict: 60,
       clean: (raw) => {

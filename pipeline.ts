@@ -555,10 +555,7 @@ async function stageStatus() {
     // Nov): 8 ids carry a hex suffix, all Skills England statements
     // (`apply-the-principles-of-ome-to-achieve-the-required-explosive-effect-
     // for-b09639`). A rerun of enrich asked 12 summaries again and rejected 8.
-    //   1. Print the rejected replies of stage enrich's summarize step, and
-    //      find why isSummary (sources.ts) rejects them: past 15 words, or a
-    //      slug past 80.
-    //   2. Fix the prompt or the check, then rerun enrich and list.
+    //   1. Rerun enrich and list (paid; the parent runs it).
     [
       "No skill has a hex-overflow id, a junk topic, or a hex-overflow occupation.",
       () => {
