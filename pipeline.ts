@@ -721,11 +721,9 @@ async function stageStatus() {
     // 0.978; finalize still drops 210,171 edges through area skills.
     // Fact (8 Dec): the transitive reduction no longer walks through area and
     // other skills. It keeps 23,020 more edges, and the score went to 0.982.
-    //   1. 60,998 of 581,987 snap matches name an area or other skill, and
-    //      finalize drops each edge. NOTE: Snap leaves them out of its
-    //      candidates, as stage prereq does. Alternative: keep them; finalize
-    //      drops each such edge anyway. You: approve the paid snap re-ask of
-    //      those rows; print the count first.
+    //   1. Snap matches no area or other skill (stageSnap) and drops each
+    //      cached match to one. You: approve the paid snap re-ask of those
+    //      names, then run `sh chain.sh snap` with the key.
     [
       "At least 95% of occupational skills reach a skill in band 2 or below.",
       () => {

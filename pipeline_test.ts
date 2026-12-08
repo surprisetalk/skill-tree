@@ -13,12 +13,18 @@ import {
 // other stage runs on a small fixture build.
 const PIPELINE = new URL("./pipeline.ts", import.meta.url).pathname;
 const CONFIG = new URL("./deno.json", import.meta.url).pathname;
-const run = (args: string[], cwd: string, boundMs: number) =>
+const run = (
+  args: string[],
+  cwd: string,
+  boundMs: number,
+  env: Record<string, string> = {},
+) =>
   new Deno.Command(Deno.execPath(), {
     args: ["run", "-A", "--cached-only", "--config", CONFIG, PIPELINE, ...args],
     cwd,
-    // No fixture run may pay for a Claude call.
-    env: { ANTHROPIC_API_KEY: "" },
+    // No fixture run may pay for a Claude call: the key is empty, or it is
+    // fake and goes to fakeClaude.
+    env: { ANTHROPIC_API_KEY: "", ...env },
     signal: AbortSignal.timeout(boundMs),
     stdout: "piped",
     stderr: "piped",
@@ -376,6 +382,7 @@ const runIn = async (
   stage: string,
   fixture: Fixture,
   outFiles = ["skills.tsv"],
+  env: Record<string, string> = {},
 ) => {
   const dir = Deno.makeTempDirSync();
   for (const [path, body] of Object.entries(fixture)) {
@@ -384,7 +391,7 @@ const runIn = async (
     // A string for a .gz path is the file's text: writeAtomic gzips it.
     writeAtomic(`${dir}/${path}`, body);
   }
-  const out = await run([stage], dir, 10_000);
+  const out = await run([stage], dir, 10_000, env);
   const files = Object.fromEntries(
     outFiles.map((f) => {
       try {
@@ -417,6 +424,7 @@ const runIn = async (
     stderr,
     files,
     score: (name: string) => report[name]?.["0"],
+    stdout,
   };
 };
 
@@ -861,6 +869,89 @@ Deno.test("prereq: no area or other skill is a candidate or a dependent", async 
   assertEquals(
     files["build/5_prereq_pools.tsv.gz"],
     `addition\t${await poolHash([])}\n`,
+  );
+});
+
+// A local stand-in for the Batches API. It keeps each request body and
+// answers 400, so the stage stops before any batch exists.
+const fakeClaude = () => {
+  const bodies: string[] = [];
+  const server = Deno.serve(
+    { hostname: "127.0.0.1", port: 0, onListen: () => {} },
+    async (req) => {
+      bodies.push(await req.text());
+      return Response.json({
+        type: "error",
+        error: { type: "invalid_request_error", message: "fixture" },
+      }, { status: 400 });
+    },
+  );
+  return {
+    env: {
+      ANTHROPIC_API_KEY: "fixture",
+      ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.addr.port}`,
+    },
+    bodies,
+    server,
+  };
+};
+// Counting is an area and multiplication is other. The cached match to
+// counting drops. "Counting" then matches no title, and its one candidate
+// is addition. The cached embedding of its prompt text points along every
+// skill's, so the run needs no Ollama.
+const snapAreaP = early(async () => {
+  const text = "Counting. Skill: Counting. Counting.";
+  const rec = new Uint8Array(32 + 768 * 4);
+  rec.set(
+    new Uint8Array(
+      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)),
+    ),
+  );
+  rec.set(new Uint8Array(new Float32Array([1]).buffer), 32);
+  const claude = fakeClaude();
+  try {
+    const out = await runIn(
+      "snap",
+      {
+        ...finalBuild(),
+        "build/2_ids.tsv": "counting\naddition\nmultiplication\n",
+        "build/2_embeddings.bin": goodBuild()["build/2_embeddings.bin"].slice(
+          0,
+          3 * 768 * 4,
+        ),
+        "build/2_cache.bin": rec,
+        "build/5b_expand.tsv.gz": "addition\tCounting\n",
+        "build/5c_snap.tsv.gz": "counting\tcounting\nsums\taddition\n",
+        "build/5d_testable.tsv.gz":
+          "counting\tarea\naddition\ttask\nmultiplication\tother\n",
+      },
+      ["build/5c_snap.tsv.gz"],
+      claude.env,
+    );
+    return { ...out, bodies: claude.bodies };
+  } finally {
+    await claude.server.shutdown();
+  }
+});
+Deno.test("snap: no area or other skill is a match or a candidate", async () => {
+  const { code, stdout, stderr, files, bodies } = await snapAreaP();
+  assert(code !== 0, stderr);
+  assertEquals(files["build/5c_snap.tsv.gz"], "sums\taddition\n", stderr);
+  assert(
+    stdout.includes(
+      "dropped 1 of 2 rows of build/5c_snap.tsv.gz: a match of class area or other",
+    ),
+    stdout,
+  );
+  const prompts = bodies.flatMap((b) =>
+    (JSON.parse(b) as {
+      requests: { params: { messages: { content: string }[] } }[];
+    }).requests.map((r) => r.params.messages[0].content)
+  );
+  assertEquals(prompts.length, 1, stderr);
+  assertEquals(
+    prompts[0].split("Candidates:\n")[1],
+    "1. addition — The arithmetic skill addition.",
   );
 });
 

@@ -777,6 +777,20 @@ export async function stageSnap() {
     (_, m) => m === "none" || ids.has(alias.get(m) ?? m),
     "a gone id",
   );
+  // NOTE: No skill of class area or other is a match: not an exact title, and
+  // not a candidate. A cached match to one is stale, and its name asks again.
+  // Stage finalize drops each edge to such a skill, as stage prereq leaves it
+  // out of its pools. Alternative: keep the match. Finalize then drops the
+  // edge, and the name never reaches a testable skill.
+  // The prune runs before resumableClaude's key check, as in stage prereq: a
+  // keyless run rewrites the cache and then stops. `jj restore` brings the
+  // rows back (claude.md).
+  const topic = topicClassIds();
+  prune(
+    SNAP,
+    (_, m) => !topic.has(alias.get(m) ?? m),
+    "a match of class area or other",
+  );
   if (Deno.env.get("SKIP_LLM") === "1") {
     console.log("[snap] SKIP_LLM=1: using existing caches only");
     return;
@@ -791,7 +805,7 @@ export async function stageSnap() {
   ];
   const vecs = normalizedEmbeddingsForSkills(skills.map((s) => s.id));
   const ivf = ivfIndex(vecs, skills.length);
-  const idx = skillIndex(skills);
+  const idx = skillIndex(skills.filter((s) => !topic.has(s.id)));
   const snapped = loadTsvCache(SNAP.path);
   const exact: string[][] = [];
   const toSnap = new Map<string, { id: string; name: string; dep: string }>();
@@ -826,7 +840,7 @@ export async function stageSnap() {
       vecs,
       normalize(vecsOf[k], `prereq name "${t.name}"`),
       SNAP_K,
-      () => true,
+      (j) => !topic.has(skills[j].id),
     ).map((c) => skills[c.idx].id),
   }));
   await resumableClaude(
