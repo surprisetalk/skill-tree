@@ -1918,7 +1918,7 @@ Deno.test("readCoursePairs: a truncated gzip names the file to delete, because t
 
 // Embeddings: one orthogonal axis per group, so a group of rows shares a vector.
 Deno.test(
-  "dedupe: a shared code:* tag across OpenSALT and Learning Commons or CSP, or an alignment edge, makes a candidate that the cosine test decides; standards that start at different grades never merge",
+  "dedupe: a shared code:* tag across OpenSALT and Learning Commons or CSP, or an alignment edge, makes a candidate that the cosine test decides; standards that start at different grades never merge; a merged skill names every source of its group",
   async () => {
     const skills: [string, string, string, string, number][] = [
       // id, title, sources, tags, vector axis
@@ -1986,6 +1986,9 @@ Deno.test(
       ],
       ["csp-tax", "Explain federal taxes", "csp", "csp,code:6.12", 8],
       ["os-wind", "Wind energy", "opensalt", "code:6.12", 9],
+      // One title from ESCO and O*NET: the merged skill names both sources.
+      ["operate-forklifts", "Operate forklifts", "esco", "", 10],
+      ["forklifts-operate", "Forklifts operate", "onet", "", 10],
     ];
     const emb = new Float32Array(skills.length * 768);
     skills.forEach(([, , , , axis], i) => emb[i * 768 + axis] = 1);
@@ -2006,7 +2009,7 @@ Deno.test(
         lcItem("m-b", "Draw tape diagrams for word problems"),
         { k: "edge", rel: "hasStandardAlignment", from: "m-a", to: "m-b" },
       ]),
-    }, ["build/3b_aliases.tsv"]);
+    }, ["build/3b_aliases.tsv", "build/3b_tagged_deduped.tsv"]);
     assertEquals(code, 0, stderr);
     // The code pair and the alignment pair merge. The pair with a far vector and
     // the unaligned pair with one vector stay apart, and so does the code pair
@@ -2015,9 +2018,16 @@ Deno.test(
       .filter((l) => l).map((l) => l.split("\t").sort().join("+")).sort();
     assertEquals(pairs, [
       "csp-skip+os-skip",
+      "forklifts-operate+operate-forklifts",
       "lc-a+lc-b",
       "lc-code+os-code",
     ]);
+    const forklift = files["build/3b_tagged_deduped.tsv"].split("\n")
+      .map((l) => l.split("\t"))
+      .filter(([id]) =>
+        id === "operate-forklifts" || id === "forklifts-operate"
+      );
+    assertEquals(forklift.map((r) => r[3]), ["esco,onet"]);
   },
 );
 

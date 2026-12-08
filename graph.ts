@@ -1145,13 +1145,16 @@ export function stageDedupe() {
     occs: string[];
     topics: string[];
     allTags: string[];
+    sources: string[];
   };
   const canons: Canon[] = [];
   for (const [cIdx, gIdxs] of groupBy) {
     const canonical = rows[cIdx];
     const occs = new Set<string>(), topics = new Set<string>();
     const allTags = new Set<string>(canonical.tags.split(",").filter(Boolean));
+    const sources = new Set<string>();
     for (const i of gIdxs) {
+      for (const s of rows[i].sources.split(",")) sources.add(s);
       for (const o of rows[i].occupations.split(",").filter(Boolean)) {
         occs.add(o);
       }
@@ -1163,6 +1166,7 @@ export function stageDedupe() {
       occs: [...occs].slice(0, 3),
       topics: [...topics].slice(0, 3),
       allTags: [...allTags],
+      sources: [...sources].sort(),
     });
   }
 
@@ -1302,15 +1306,7 @@ export function stageDedupe() {
           r.id,
           r.title,
           r.description,
-          // TODO: A merged skill lists the sources of every row in its group.
-          // Fact (29 Nov): this keeps the canonical row's sources only, so
-          // skills.tsv credits one source for a skill that ESCO and O*NET
-          // both give. Tags, occupations, and topics already merge above.
-          //   1. Union the group's sources, sorted, as allTags does.
-          //   2. Stage prereq reads the source count (candidateShare), so
-          //      prompts change: print the stale prompt count before a paid
-          //      run.
-          r.sources,
+          c.sources.join(","),
           c.allTags.join(","),
           c.occs.join(","),
           c.topics.join(","),
