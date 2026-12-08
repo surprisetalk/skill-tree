@@ -303,8 +303,15 @@ const goodBuild = (): Fixture => {
     ["addition", 2, "counting", "", ""],
     ["multiplication", 4, "addition", "", ""],
     ["calculus", 15, "multiplication", "", ""],
-    ["biology", 8, "counting", "", "biology"],
-    ["javascript", 11, "counting", "software-developers", ""],
+    ["cell-division", 8, "counting", "", "biology"],
+    [
+      "create-a-simple-computer-application-program-using-javascript-and-html",
+      11,
+      "counting",
+      "software-developers",
+      "",
+    ],
+    ["calculate-derivatives", 15, "calculus", "", ""],
   ];
   const emb = new Float32Array(skills.length * 768);
   skills.forEach((_, i) => emb[i * 768] = i + 1);
@@ -352,7 +359,8 @@ const goodBuild = (): Fixture => {
       empty_slug_drops: 0,
     }),
     "build/5_prereqs.tsv.gz":
-      "addition\tcounting\nmultiplication\taddition\nbiology\tnone\n",
+      "addition\tcounting\nmultiplication\taddition\ncell-division\tnone\n",
+    "build/5d_testable.tsv.gz": skills.map(([id]) => `${id}\ttask\n`).join(""),
     // Fixture bands: addition 2 (K-1 is bands 2-3), calculus 15 (11-13 is 13-15).
     "data/_sanity.tsv":
       "id\tsubject\tgrade_from\tgrade_to\twhy\naddition\tmath\tK\t1\tx\ncalculus\tmath\t11\t13\tx\n",
@@ -491,15 +499,19 @@ Deno.test(
         .join("\t"),
       ...body,
     ].join("\n");
-    // The chain lift dropped calculus ← biology.
-    build["build/6_edges.tsv"] += "calculus\tbiology\tpick\n";
+    // The chain lift dropped calculus ← cell-division. Stage finalize dropped
+    // french-i ← loop-a on purpose: loop-a is class area, yet still a row.
+    build["build/6_edges.tsv"] +=
+      "calculus\tcell-division\tpick\nfrench-i\tloop-a\tpick\n";
+    build["build/5d_testable.tsv.gz"] = "loop-a\tarea\ncounting\ttask\n";
     // Two of four list rows carry a defect: mojibake, then a scaffold lead.
     build["build/1_skills.tsv"] +=
       "resume\tPrepare a rÃ©sumÃ©\t\tcsp\tcsp\nsyllables\tWith modeling and support break words\t\tcsp\tcsp\n";
     // Seeds: counting > addition is an edge, counting > multiplication is a
-    // path, and calculus > counting is neither.
+    // path, and calculus > counting is neither. counting > loop-a leaves the
+    // count: loop-a is class area.
     build["build/1e_seed_edges.tsv"] +=
-      "counting\tmultiplication\tkhan\t1.00\t0\t0\ncalculus\tcounting\tkhan\t1.00\t0\t0\n";
+      "counting\tmultiplication\tkhan\t1.00\t0\t0\ncalculus\tcounting\tkhan\t1.00\t0\t0\ncounting\tloop-a\tkhan\t1.00\t0\t0\n";
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1, stderr);
     assertEquals(
@@ -513,18 +525,23 @@ Deno.test(
       1 - 2 / 4,
     );
     assert(stderr.includes("mojibake 1"), stderr);
-    // 11 edges: loop-a, loop-b, self, and ghost are bad.
+    // 12 edges: loop-a, loop-b, self, and ghost are bad.
     assertEquals(
       score("The prereq graph is a DAG, and every prereq names another skill."),
-      1 - 4 / 11,
+      1 - 4 / 12,
     );
     assertEquals(
       score("No language skill has another language as a prereq."),
-      1 - 1 / 11,
+      1 - 1 / 12,
     );
     assertEquals(
       score("Under 10% of postproc edges drop in the chain lift."),
-      1 - (1 / 6 - 0.1) / 0.9,
+      1 - (1 / 7 - 0.1) / 0.9,
+    );
+    // 13 rows: 7 good, 5 defects, welding.
+    assertEquals(
+      score("No skills.tsv row is a skill of class area or other."),
+      1 - 1 / 13,
     );
     assertEquals(
       score("Addition is a transitive prereq of multiplication."),
@@ -543,10 +560,10 @@ Deno.test(
   "status: a sanity skill outside its expected band scores below 1",
   early(async () => {
     const build = goodBuild();
-    build["data/_sanity.tsv"] += "biology\tscience\tK\t1\tx\n";
+    build["data/_sanity.tsv"] += "cell-division\tscience\tK\t1\tx\n";
     const { code, score } = await runIn("status", build);
     assertEquals(code, 1);
-    // biology sits in band 8: 2 of 3 fit, and the floor is 80%.
+    // cell-division sits in band 8: 2 of 3 fit, and the floor is 80%.
     assertEquals(
       score("At least 80% of the sanity skills sit in their expected band."),
       2 / 3 / 0.8,
@@ -748,6 +765,7 @@ const finalBuild = (): Fixture => {
     "build/5b_expand.tsv.gz": "counting\tnone\n",
     "build/5c_snap.tsv.gz": "number-sense\tnone\n",
     "build/1e_seed_edges.tsv": seedHeader,
+    "build/5d_testable.tsv.gz": ids.map((id) => `${id}\ttask\n`).join(""),
     "data/oak/index.json.gz": OAK_EMPTY,
   };
 };
@@ -1090,6 +1108,41 @@ Deno.test(
   }),
 );
 
+// addition is class area: it leaves skills.tsv and becomes a topic of
+// multiplication. counting does not become multiplication's prereq.
+Deno.test(
+  "finalize: a skill of class area or other becomes a topic of each dependent, or stops",
+  early(async () => {
+    const build = finalBuild();
+    build["build/5d_testable.tsv.gz"] =
+      "counting\ttask\naddition\tarea\nmultiplication\tknowledge\n";
+    const { code, stderr, files } = await runIn("finalize", build);
+    assertEquals(code, 0, stderr);
+    assertEquals(
+      files["skills.tsv"].split("\n").slice(1).filter((l) => l).map((l) =>
+        l.split("\t")
+      ).map((c) => `${c[0]} [${c[5]}] [${c[7]}]`),
+      ["counting [] []", "multiplication [] [addition]"],
+    );
+    const cases: [string, string][] = [
+      [
+        "counting\ttask\naddition\ttask\nmultiplication\ttask\nghost\tarea\n",
+        'build/5d_testable.tsv.gz:4: expected a skill id from build/3b_tagged_deduped.tsv, received "ghost". Run: deno run -A pipeline.ts prereq',
+      ],
+      [
+        "counting\ttask\naddition\ttask\n",
+        "build/5d_testable.tsv.gz: expected a class for at least 95% of the 3 skills in build/3b_tagged_deduped.tsv, received 2. Run: deno run -A pipeline.ts prereq",
+      ],
+    ];
+    await Promise.all(cases.map(async ([testable, expected]) => {
+      const bad = finalBuild();
+      bad["build/5d_testable.tsv.gz"] = testable;
+      const { code, stderr } = await runIn("finalize", bad);
+      assert(code !== 0 && stderr.includes(expected), `${expected}: ${stderr}`);
+    }));
+  }),
+);
+
 // counting ← addition ← multiplication. Unanchored, each skill sits a band
 // above its prereq. An anchored multiplication caps the chain below it. A lift
 // past LIFT_CAP (4) drops the edge, unless the edge is a seed.
@@ -1154,6 +1207,7 @@ Deno.test(
       ),
     ].join("\n") + "\n";
     build["build/4_difficulty.tsv"] += "calculus\t4\t4\t0\n";
+    build["build/5d_testable.tsv.gz"] += "calculus\ttask\n";
     const { code, stderr, files } = await runIn("finalize", build);
     assert(
       code !== 0 &&
@@ -1247,7 +1301,7 @@ Deno.test(
         withFiles(goodBuild(), {
           "build/2_ids.tsv": goodBuild()["build/2_ids.tsv"] + "counting\n",
         }),
-        'build/2_ids.tsv:7: expected unique id, received a second "counting". Run: deno run -A pipeline.ts embed',
+        'build/2_ids.tsv:8: expected unique id, received a second "counting". Run: deno run -A pipeline.ts embed',
       ],
       [
         "status",
@@ -1274,7 +1328,7 @@ Deno.test(
           "skills.tsv": goodBuild()["skills.tsv"] +
             "late\tlate\tlate\t\t0\t\t\t\t\t\tfoundation\n",
         }),
-        'skills.tsv:8: expected difficulty as an integer 1–20, received "0". Run: deno run -A pipeline.ts finalize',
+        'skills.tsv:9: expected difficulty as an integer 1–20, received "0". Run: deno run -A pipeline.ts finalize',
       ],
       [
         "postproc",

@@ -678,20 +678,7 @@ export async function stagePrereq() {
   // "test-wind-turbine-blades" among them; with four classes it failed 8 and
   // agreed with Sonnet 5.5 on 65. Alternative: require an existing exam per
   // skill. It gives ground truth but covers a small share of the catalogue.
-  // TODO: A skill of class "area" or "other" is a topic, not a node of the
-  // graph. No stage reads 5d_testable.tsv.gz yet. Fact (28 Nov): of 50 sampled
-  // "area" skills 3 are tasks ("Hardware Troubleshooting"). After the prompt
-  // named software as knowledge and the "other" rows were asked again, 3 of
-  // 50 "other" skills are wrong ("Analyze the different vocal timbres").
-  // Oak gives 1,327 of 1,797 units "area", rightly: a unit is a bundle, so
-  // step 2 turns most Oak units into topics. Step 2 also cuts each closure
-  // that runs through an area skill: grade the closure-reach condition
-  // in stageStatus before and after.
-  //   2. Stage finalize drops each such skill from skills.tsv and adds its id
-  //      as a topic of each dependent. An edge through it drops: do not
-  //      reconnect its prereqs to its dependents.
-  //   3. Add a status condition for the share of skills.tsv rows of class
-  //      "area" or "other": it passes at 0.
+  // Stage finalize turns a skill of class "area" or "other" into a topic.
   await resumableClaude(
     "prereq:testable",
     TESTABLE.path,
@@ -1535,10 +1522,43 @@ export function stageFinalize() {
     }
   });
 
+  // NOTE: A skill of class "area" or "other" leaves skills.tsv, and its id
+  // becomes a topic of each dependent. Each edge through it drops; its prereqs
+  // do not reconnect to its dependents. Alternative: reconnect them. A broad
+  // skill then hands its many loose prereqs to each dependent.
+  const topicIds = new Set<string>();
+  const testable = readTable(TESTABLE);
+  testable.forEach(({ skill, class: c }, i) => {
+    if (!skillIdSet.has(skill)) {
+      throw new Error(
+        `${TESTABLE.path}:${
+          i + 1
+        }: expected a skill id from ${TAGGED_DEDUPED.path}, received "${skill}". ${
+          rerun(TESTABLE.path)
+        }. It drops the rows that name a gone id and asks again.`,
+      );
+    }
+    if (c === "area" || c === "other") topicIds.add(skill);
+  });
+  // NOTE: A skill with no class (Claude refused, so the prompt stays
+  // uncached) stays a node, as a rejected snap reply stays unanswered. Over 5%
+  // means stage prereq did not finish. Alternative: stop on any unclassified
+  // skill. The 29 Nov build has 31 refusals, so finalize could never run.
+  if (skills.length - testable.length > skills.length * 0.05) {
+    throw new Error(
+      `${TESTABLE.path}: expected a class for at least 95% of the ${skills.length} skills in ${TAGGED_DEDUPED.path}, received ${testable.length}. ${
+        rerun(TESTABLE.path)
+      }`,
+    );
+  }
+
   const alias = loadAliasesCollapsed();
   const remap = (id: string) => alias.get(id) ?? id;
 
   const prereqs = new Map<string, string[]>();
+  // Each dependent's prereqs of class "area" or "other", as topics.
+  const topicsOf = new Map<string, string[]>();
+  let topicEdges = 0;
   const edgesPath = EDGES.path;
   readTable(EDGES).forEach(({ skill_id: s0, prereq_id: p0 }, i) => {
     const s = remap(s0), p = remap(p0);
@@ -1561,10 +1581,25 @@ export function stageFinalize() {
         }`,
       );
     }
+    if (topicIds.has(s) || topicIds.has(p)) {
+      topicEdges++;
+      if (!topicIds.has(s)) {
+        const ts = topicsOf.get(s) ?? [];
+        if (!ts.includes(p)) ts.push(p);
+        topicsOf.set(s, ts);
+      }
+      return;
+    }
     const arr = prereqs.get(s) ?? [];
     if (!arr.includes(p)) arr.push(p);
     prereqs.set(s, arr);
   });
+  const nodes = skills.filter((s) => !topicIds.has(s.id));
+  console.log(
+    `[finalize] ${
+      skills.length - nodes.length
+    } skills of class area or other become topics; ${topicEdges} edges through them drop`,
+  );
 
   // REVIEW: Chain lift. In prereq order, an unanchored skill sits at least one
   // band above each prereq, and below each anchored skill that depends on it
@@ -1575,12 +1610,12 @@ export function stageFinalize() {
   // ceiling can leave a prereq in its dependent's band: an anchor outranks the
   // lift, and status allows equal bands.
   const order = topoOrder(
-    skills.map((s) => ({ id: s.id, prereqs: prereqs.get(s.id) ?? [] })),
+    nodes.map((s) => ({ id: s.id, prereqs: prereqs.get(s.id) ?? [] })),
   );
-  if (order.length !== skills.length) {
+  if (order.length !== nodes.length) {
     throw new Error(
-      `${edgesPath}: expected a DAG over ${skills.length} skills, received a cycle through ${
-        skills.length - order.length
+      `${edgesPath}: expected a DAG over ${nodes.length} skills, received a cycle through ${
+        nodes.length - order.length
       } of them. ${rerun(edgesPath)}`,
     );
   }
@@ -1713,7 +1748,7 @@ export function stageFinalize() {
   };
   const pending: Row[] = [];
   const TOPIC_CAP = 5;
-  for (const s of skills) {
+  for (const s of nodes) {
     if (isOrphanLeaf(s.id) && isCruft(s)) continue;
     const d = diff.get(s.id)!;
     const ps = (prereqs.get(s.id) ?? []).join(",");
@@ -1863,6 +1898,17 @@ export function stageFinalize() {
       if (f > MAX_FREQ && !whitelist.has(t)) return false;
       return true;
     });
+    // NOTE: A topic from a dropped area or other skill skips TOPIC_CAP and the
+    // frequency filter: it replaces a prereq edge, which no cap limited.
+    // Alternative: filter it as a tagged topic. Most area skills have under 4
+    // dependents, so most would vanish without a trace. A junk id still drops,
+    // as status grades junk topics.
+    r.topics = [
+      ...new Set([
+        ...(topicsOf.get(r.id) ?? []).filter((t) => !isJunkTopic(t)),
+        ...r.topics,
+      ]),
+    ];
   }
 
   const rows: string[][] = [];

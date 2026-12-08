@@ -33,6 +33,7 @@ import {
   skillIndex,
   SKILLS_OUT,
   TAGGED_DEDUPED,
+  TESTABLE,
   topoOrder,
   withRawEmbeddingsMemo,
   writeAtomic,
@@ -138,6 +139,7 @@ function statusInputs(): Fingerprint {
       return;
     }
     for (const e of entries) {
+      if (e.name === ".DS_Store") continue;
       if (e.isDirectory) walk(`${dir}/${e.name}`);
       else add(`${dir}/${e.name}`);
     }
@@ -147,7 +149,9 @@ function statusInputs(): Fingerprint {
   for (const e of Deno.readDirSync(BUILD)) {
     const path = `${BUILD}/${e.name}`;
     if (
-      e.isFile && !path.startsWith(STATUS) && path !== CACHE_PATH &&
+      // Finder writes .DS_Store when someone opens the folder. No stage reads it.
+      e.isFile && e.name !== ".DS_Store" && !path.startsWith(STATUS) &&
+      path !== CACHE_PATH &&
       !path.endsWith(".batches")
     ) add(path);
   }
@@ -252,6 +256,14 @@ async function stageStatus() {
         topics: r.topics.split(",").filter(Boolean),
       })),
     );
+  // Skills of class "area" or "other": stage finalize turns them into topics.
+  let topicIdsCached: Set<string> | undefined;
+  const topicIds = () =>
+    topicIdsCached ??= new Set(
+      readTable(TESTABLE).filter((r) =>
+        r.class === "area" || r.class === "other"
+      ).map((r) => r.skill),
+    );
   const stat = (key: string, file = "4_stats.json"): number => {
     const path = `${BUILD}/${file}`;
     const v = (readJson(need(path)) as Record<string, unknown>)[key];
@@ -329,6 +341,12 @@ async function stageStatus() {
       }
       return grade(bad / edgeCount(), 0, 1);
     }],
+    ["No skills.tsv row is a skill of class area or other.", () =>
+      grade(
+        skills().filter((s) => topicIds().has(s.id)).length / skills().length,
+        0,
+        1,
+      )],
     ["At most 5 skills share an embedding.", () => {
       const { ids, emb } = loadRawEmbeddings();
       const groups = new Map<string, number>();
@@ -364,7 +382,9 @@ async function stageStatus() {
     // edges.
     ["Under 10% of postproc edges drop in the chain lift.", () => {
       const m = byId();
-      const edges = readTable(EDGES);
+      const edges = readTable(EDGES).filter((e) =>
+        !topicIds().has(e.skill_id) && !topicIds().has(e.prereq_id)
+      );
       const gone = edges.filter((e) =>
         !m.get(e.skill_id)?.prereqs.includes(e.prereq_id)
       );
@@ -378,9 +398,13 @@ async function stageStatus() {
     }],
     // A transitively reduced DAG drops a seed edge that a path implies: the
     // path keeps the seed's order, so the seed counts as kept.
-    // Stage postproc drops a subject area's edges on purpose, seeds included.
+    // Stage postproc drops a subject area's edges on purpose, seeds included,
+    // and stage finalize each edge through a skill of class area or other.
     ["At least 80% of seed edges survive into skills.tsv.", () => {
-      const all = seeds().filter((e) => !areaEdge()(e.dep, e.pre));
+      const all = seeds().filter((e) =>
+        !areaEdge()(e.dep, e.pre) && !topicIds().has(e.dep) &&
+        !topicIds().has(e.pre)
+      );
       const kept = all.filter((e) => above()(e.dep).has(e.pre));
       return grade(kept.length / all.length, 0.8, 0);
     }],
@@ -442,8 +466,8 @@ async function stageStatus() {
     // build/4_stats.json, 22 are class "area" in 5d_testable.tsv.gz (7% of all
     // skills are): `physics` (13) before `energy` (3), `fractions` (5)
     // before `fraction-part-of-a-whole` (4).
-    //   1. Start after the testable `TODO:` in stagePrereq: it turns an area
-    //      skill into a topic, and its seed pairs leave the count.
+    //   1. Leave out of the count each seed pair with a skill of class "area"
+    //      or "other": stage finalize turns that skill into a topic.
     //   2. Print every conflict with both bands and each skill's class. Sort
     //      the rest by cause: a broad skill, a wrong anchor, or a reversed
     //      source pair.
@@ -541,7 +565,12 @@ async function stageStatus() {
     // sense of curricula, after it saw each skill's band, and cited standard
     // codes from memory. Correct any row, then drop this prefix. Do not tune a
     // stage to the list; it is the check, not the target. Alternative: no
-    // sanity goal, and judge the band fix by eye on the overview page.
+    // sanity goal, and judge the band fix by eye on the overview page. When
+    // area skills became topics, each area id gave way to a testable skill on
+    // the same subject, picked by meaning and not by band.
+    // TODO: You: confirm the 10 swapped ids in data/_sanity.tsv and the 3 in
+    // the spot checks (javascript, biology, calculus). The swap changed what
+    // two status conditions grade, so this commit stays local.
     // TODO: A skill's band says when a typical learner can first learn it.
     // After the CSP run (20 Nov) sanity fit is 10/23 (goal 80%), 13/23 with
     // the local commit that admits CSP grades. Decision (you, 11 Nov): no
@@ -596,8 +625,11 @@ async function stageStatus() {
       () => {
         const m = byId();
         const has = (id: string, p: string) => m.get(id)?.prereqs.includes(p);
-        const js = m.get("javascript"), bio = m.get("biology");
-        const add = m.get("addition"), calc = m.get("calculus");
+        const js = m.get(
+          "create-a-simple-computer-application-program-using-javascript-and-html",
+        );
+        const bio = m.get("cell-division");
+        const add = m.get("addition"), calc = m.get("calculate-derivatives");
         const checks = [
           !!js &&
           (js.occupations.some((o) => o.includes("software-developer")) ||
@@ -665,6 +697,13 @@ async function stageStatus() {
     ),
     // The live condition and the two `TODO:` conditions below share one
     // sample, `occ` (above).
+    // TODO: At least 95% of occupational skills reach band 2 again after area
+    // skills became topics. Fact (7 Dec): 1.009 → 0.930 when stage finalize
+    // dropped 43,912 area and other skills and 247,592 edges through them.
+    //   1. Stage prereq leaves skills of class "area" or "other" out of the
+    //      candidate pools, so new picks name testable skills.
+    //   2. Print the count of stale prompts, then ask the user to approve the
+    //      spend. Rerun stage prereq, then stage snap, on the stale prompts.
     [
       "At least 95% of occupational skills reach a skill in band 2 or below.",
       () => {

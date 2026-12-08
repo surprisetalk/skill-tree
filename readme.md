@@ -542,7 +542,8 @@ Columns:
 - `prereqs` — comma-separated prereq IDs. Strict DAG, no self-loops, all IDs
   resolve within the file.
 - `occupations` / `topics` — comma-separated slugs from embedding match +
-  ESCO/O\*NET direct tags.
+  ESCO/O\*NET direct tags. `topics` also holds the id of each prereq of class
+  area or other (`5d_testable.tsv.gz`), which is not a row.
 - `grade_start` / `grade_end` — integer grade (PK=-1, K=0, 1-12): the lowest and
   highest of the skill's `grade:*` tags, empty with no grade tag.
 - `sources` — comma-joined source names, each a key of `SOURCE_LICENCE`
@@ -576,8 +577,9 @@ Caches for per-stage resumption. Key files:
 - `5b_expand.tsv.gz` — named prereqs: `skill<TAB>name; name` or
   `skill<TAB>none`. `5c_snap.tsv.gz` — `name-slug<TAB>skill-id` or
   `name-slug<TAB>none`. `5d_testable.tsv.gz` — `skill<TAB>class`: task,
-  knowledge, area, or other. The first two are testable. No stage reads it yet
-  (`TODO:` in `stagePrereq`).
+  knowledge, area, or other. The first two are testable. Stage `finalize` drops
+  each skill of class area or other from `skills.tsv`, adds its id as a topic of
+  each dependent, and drops each edge through it.
 - `6_edges.tsv` — post-processed DAG edges (skill_id, prereq_id, source),
   transitively reduced: no edge is implied by a path of other edges. `source`
   names the step that wrote the edge: a seed source, `pick`, `snap`, or
@@ -620,15 +622,14 @@ Evidence for each note: `research.md`.
      `stageStatus`, `pipeline.ts`.
   2. Guessed occupations and oversized topics: two `TODO:` items in `stageTag`,
      `graph.ts`.
-  3. Testable classes: `TODO:` in `stagePrereq`, `prereq.ts`.
-  4. The readme items below.
+  3. The readme items below.
 - TODO: You see the badge that each skill counts toward, and the skills a badge
   still needs.
   1. NOTE: A badge is a topic that holds 10 to 100 skills. Alternative: cluster
      the embeddings into badges. It adds a noun and a clustering step, and a
      cluster has no name.
-  2. Start after the topic `TODO:` in `stageTag` and the testable `TODO:` in
-     `stagePrereq`: both change which skills a topic holds.
+  2. Start after the topic `TODO:` in `stageTag`: it changes which skills a
+     topic holds.
   3. Add a status condition for the share of skills in at least one badge.
 - TODO: You: `skills.tsv` credits Lightcast under its real licence.
   1. Find the Lightcast Open Skills licence. `lightcast.io/open-skills/access`
