@@ -714,16 +714,6 @@ async function stageStatus() {
     ),
     // The live condition and the two `TODO:` conditions below share one
     // sample, `occ` (above).
-    // TODO: At least 95% of occupational skills reach band 2 again after area
-    // skills became topics. Fact (7 Dec): 1.009 → 0.924 when stage finalize
-    // dropped 43,912 area and other skills and 247,592 edges through them.
-    // Fact (8 Dec): the paid prereq rerun on testable-only pools lifted it to
-    // 0.978; finalize still drops 210,171 edges through area skills.
-    // Fact (8 Dec): the transitive reduction no longer walks through area and
-    // other skills. It keeps 23,020 more edges, and the score went to 0.982.
-    //   1. Snap matches no area or other skill (stageSnap) and drops each
-    //      cached match to one. You: approve the paid snap re-ask of those
-    //      names, then run `sh chain.sh snap` with the key.
     [
       "At least 95% of occupational skills reach a skill in band 2 or below.",
       () => {
