@@ -1,20 +1,20 @@
 id	subject	grade_from	grade_to	why
 drawing	arts	K	2	Children draw before they write.
 read-the-notes-of-a-c-major-scale-on-a-staff	arts	3	8	Notes, rhythm, and scales start in elementary music class.
-reading-comprehension	ela	1	3	Taught as soon as children decode words.
+reading-comprehension	ela	K	3	Taught as soon as children decode words. You (8 Dec) admit the source grade: CSP tags it grade K.
 grammar	ela	1	4	Parts of speech and sentences start in early grades.
 deliver-a-speech	ela	3	8	Class presentations start in elementary school.
 research-papers	ela	6	9	Sourced reports start in middle school.
 decimals	math	4	5	CCSS 4.NF.C.6 and grade 5 operations.
-probability	math	6	7	CCSS 7.SP.C.
+probability	math	1	7	CCSS 7.SP.C. You (8 Dec) admit the source grade: CSP tags it grades 1–3.
 linear-equations	math	7	8	CCSS 7.EE.B.4 and 8.EE.C.7.
-pythagorean-theorem	math	8	8	CCSS 8.G.B.
+pythagorean-theorem	math	7	8	CCSS 8.G.B. You (8 Dec) admit the source grade: its source tags it grade 7.
 chemical-reactions	science	5	8	NGSS 5-PS1-4 and MS-PS1-2.
 cell-division	science	6	8	NGSS MS-LS1, before high-school mitosis detail.
 supply-and-demand	social	6	9	C3 economics in middle school.
 budgeting	finance	4	8	Jump$tart standards start in elementary grades.
 manage-personal-finances	finance	5	9	Middle-school financial literacy.
-identify-the-food-groups	health	2	5	Food groups in early health class.
+identify-the-food-groups	health	1	5	Food groups in early health class. You (8 Dec) admit the source grade: its source tags it grade 1.
 perform-basic-first-aid-skills	health	5	8	Basic first aid in middle-school health.
 typing	digital	2	4	Keyboarding starts in early elementary grades.
 create-a-spreadsheet-using-formatting-and-editing	digital	5	8	Middle-school computer class.
