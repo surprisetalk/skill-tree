@@ -2065,8 +2065,26 @@ export function stageFinalize() {
       );
     }
   }
+  // NOTE: A row that a Cert Atlas objective tags takes the slug of the exam
+  // id as a topic ("comptia-a-plus-core-1"), past the topic filters, as a
+  // badge of the exam. The id leads with the certifying body. Two ids with
+  // one slug (google_cloud-x, google-cloud-x) name one exam, and share the
+  // topic. Alternative: a `certatlas:<exam>` ref. A ref names one source item,
+  // and the coverage and one-row conditions of stage status would count the
+  // exam as one.
+  const examOf = (ref: string) =>
+    ref.startsWith("certatlas:")
+      ? [slugify(ref.slice(10, ref.lastIndexOf("/")))]
+      : [];
   const rows: string[][] = [];
   for (const r of pending) {
+    const exams = r.refs.flatMap(examOf);
+    const clash = exams.find((e) => kept.has(e));
+    if (clash !== undefined) {
+      throw new Error(
+        `${TAGGED_DEDUPED.path}: expected each Cert Atlas exam id to name no skill, received "${clash}", a topic of ${r.id} and a skill id. Rename the topic in stage finalize (examOf, prereq.ts).`,
+      );
+    }
     rows.push([
       r.id,
       r.title,
@@ -2075,10 +2093,12 @@ export function stageFinalize() {
       r.d.toString(),
       r.ps,
       r.occ,
-      [...new Set([...r.topics, ...r.spineTopics])].join(","),
+      [...new Set([...r.topics, ...r.spineTopics, ...exams])].join(","),
       r.gStart,
       r.gEnd,
-      r.sources,
+      exams.length && !r.sources.split(",").includes("certatlas")
+        ? `${r.sources},certatlas`
+        : r.sources,
       r.parent,
       r.refs.join(","),
     ]);
@@ -2089,7 +2109,16 @@ export function stageFinalize() {
     );
   }
 
-  writeTables([[FINAL_REJECTED, finalRejected], [SKILLS_OUT, rows]]);
+  // A tag ref (stage certatlas) sits on several rows: it lands in the
+  // rejections only when no kept row holds it, and once.
+  const keptRefs = new Set(pending.flatMap((r) => r.refs));
+  const once = new Set<string>();
+  const rejectedOnce = finalRejected.filter(([ref]) => {
+    if (keptRefs.has(ref) || once.has(ref)) return false;
+    once.add(ref);
+    return true;
+  });
+  writeTables([[FINAL_REJECTED, rejectedOnce], [SKILLS_OUT, rows]]);
   const gz = new Deno.Command("gzip", { args: ["-kf", "skills.tsv"] })
     .outputSync();
   if (!gz.success) {

@@ -5,6 +5,7 @@
 import {
   fitSeeds,
   gradeTop,
+  stageCertatlas,
   stageDedupe,
   stageDifficulty,
   stageEmbed,
@@ -16,7 +17,9 @@ import {
   ancestorsOf,
   BUILD,
   CACHE_PATH,
-  certatlasRef,
+  CERTATLAS,
+  CERTATLAS_LINKS,
+  CERTATLAS_MAP,
   col,
   CROSSWALK,
   DEDUPE_REJECTED,
@@ -38,11 +41,14 @@ import {
   listDefects,
   loadAliasesCollapsed,
   loadRawEmbeddings,
+  loadTsvCache,
   need,
   ONET_LINKS,
   ONET_MAP,
   onetTechRef,
   PREREQS,
+  readCertAtlas,
+  readCertAtlasLinks,
   readCrosswalk,
   readCsv,
   readDifficulty,
@@ -196,7 +202,6 @@ const ONET_TASKS = "data/onet/Task Statements.txt";
 const ONET_TOOLS = "data/onet/Tools Used.txt";
 const ONET_TECH = "data/onet/Technology Skills.txt";
 const LIGHTCAST = "data/lightcast/skills.json";
-const CERTATLAS = "data/certatlas/exams.json.gz";
 const ESCO_GROUPS = "data/esco/skillGroups_en.csv";
 // The share of all (crosswalk pair, essential ESCO skill) pairs that the
 // crosswalk condition must grade.
@@ -417,6 +422,7 @@ async function stageStatus() {
         LIST_REJECTED.path,
         ONET_LINKS.path,
         LIGHTCAST_LINKS.path,
+        CERTATLAS_LINKS.path,
       ]);
       return tagged().map((r) => ({
         id: r.id,
@@ -433,6 +439,7 @@ async function stageStatus() {
         SKILL_LIST.path,
         ONET_LINKS.path,
         LIGHTCAST_LINKS.path,
+        CERTATLAS_LINKS.path,
         TAGGED_DEDUPED.path,
       ]);
       return readSkillsTsv();
@@ -513,6 +520,15 @@ async function stageStatus() {
       ...spine().flatMap((s) => s.refs),
       ...rejected(),
     ]);
+  // The refs that stage certatlas puts on rows as tags, and their targets: a
+  // Cert Atlas objective, or a Lightcast certification that names one exam.
+  let certTagsCached: Map<string, string[]> | undefined;
+  const certTags = () => certTagsCached ??= readCertAtlasLinks().tags;
+  let objectivesCached: string[] | undefined;
+  const objectiveRefs = () =>
+    objectivesCached ??= readCertAtlas().flatMap((e) =>
+      e.objectives.map((o) => o.ref)
+    );
   // The row of each ESCO concept.
   let escoRowCached: Map<string, string> | undefined;
   const escoRow = () =>
@@ -1221,11 +1237,27 @@ async function stageStatus() {
     }],
     // NOTE: Pass at 0 refs on two rows: a ref on two rows means two rows hold
     // one source item, so a merge failed. A ref on a row and on a rejection
-    // counts too.
+    // counts too. A tag ref of stage certatlas instead sits on the rows of its
+    // targets: on at least one, on at most one per target, and a Cert Atlas
+    // objective on no rejection besides. A tagged Lightcast certification
+    // keeps its rejection of stage list: it is still no row.
     ["Each source ref sits on one row.", () => {
+      const tags = certTags();
       const n = new Map<string, number>();
-      for (const r of [...spine().flatMap((s) => s.refs), ...rejected()]) {
-        n.set(r, (n.get(r) ?? 0) + 1);
+      const onRows = new Map<string, number>();
+      for (const r of spine().flatMap((s) => s.refs)) {
+        const m = tags.has(r) ? onRows : n;
+        m.set(r, (m.get(r) ?? 0) + 1);
+      }
+      for (const r of rejected()) {
+        if (!tags.has(r) || r.startsWith("certatlas:")) {
+          n.set(r, (n.get(r) ?? 0) + 1);
+        }
+      }
+      for (const [r, ts] of tags) {
+        const k = onRows.get(r) ?? 0;
+        // One more than any item ref may hold: a defect.
+        n.set(r, k >= 1 && k <= ts.length ? (n.get(r) ?? 0) + 1 : 2);
       }
       const twice = [...n].filter(([, k]) => k > 1);
       if (twice.length) {
@@ -1302,17 +1334,8 @@ async function stageStatus() {
         }
         return j.data.map((x) => `lightcast:${x.id}`);
       }],
-      ["Cert Atlas objectives", ["certatlas"], () => {
-        const exams = JSON.parse(readText(CERTATLAS)) as {
-          id: string;
-          domains: { objectives: unknown[] }[];
-        }[];
-        return exams.flatMap((e) =>
-          e.domains.flatMap((d) => d.objectives).map((_, k) =>
-            certatlasRef(e.id, k)
-          )
-        );
-      }],
+      // Stage list reads no Cert Atlas file: stage certatlas tags rows.
+      ["Cert Atlas objectives", [], objectiveRefs],
       [
         "standards (CSP, Learning Commons, OpenSALT, Oak, BNCC, Skills England)",
         STANDARDS,
@@ -1534,8 +1557,12 @@ async function stageStatus() {
             r.reason === "claude-refused" && r.ref.startsWith("lightcast:")
           ).length;
         let mapped = 0;
+        // A tagged certification (stage certatlas) is no Lightcast skill.
+        const tags = certTags();
         for (const s of spine()) {
-          const k = s.refs.filter((r) => r.startsWith("lightcast:")).length;
+          const k = s.refs.filter((r) =>
+            r.startsWith("lightcast:") && !tags.has(r)
+          ).length;
           n += k;
           if (s.parent || s.refs.some((r) => r.startsWith("esco:"))) {
             mapped += k;
@@ -1545,8 +1572,109 @@ async function stageStatus() {
         return grade(mapped / n, 0.95, 0.5);
       },
     ],
+    // NOTE: Pass at 90% of Cert Atlas objectives on at least one row, fail
+    // at 50%, as for DWAs: the ESCO skills and the O*NET and Lightcast rows
+    // under them span the work of every occupation, so an objective that tags
+    // nothing points at a retrieval miss or a strict judge. The 10% leaves
+    // room for objectives that test no skill (exam logistics, "Overview") and
+    // for the copies with no Latin letter. A rejected objective counts as not
+    // tagged. Alternative: 100%, as for coverage. Coverage already counts
+    // each rejection as landed; this condition grades the judge.
+    [
+      "At least 90% of Cert Atlas objectives tag a row.",
+      () => {
+        const on = new Set(
+          spine().flatMap((s) =>
+            s.refs.filter((r) => r.startsWith("certatlas:"))
+          ),
+        );
+        const all = objectiveRefs();
+        const tagged = all.filter((r) => on.has(r)).length;
+        console.error(
+          `Cert Atlas: ${tagged}/${all.length} objectives tag a row`,
+        );
+        return grade(tagged / all.length, 0.9, 0.5);
+      },
+    ],
+    // NOTE: Pass when 80% of the tagged Cert Atlas objectives sit under the
+    // home branch of their exam, fail at 50%. A branch is the ancestor one
+    // level below an ESCO root (skills, knowledge, transversal, language):
+    // "working with computers", or ISCED-F field "information and
+    // communication technologies". An exam's home branch under each root is
+    // the branch that most of its objectives reach there, so CompTIA A+ may
+    // sit under one skills branch and one knowledge branch, and an objective
+    // that lands under cooking fails. An objective passes when one of its
+    // rows sits under the home branch of that row's root. One parent walk per
+    // tagged row keeps it cheap. Alternative: one home branch per exam. An
+    // exam then fails for testing both the skill and the knowledge side of
+    // one subject. Alternative: the root alone. Four roots tell nothing apart.
+    [
+      "At least 80% of tagged Cert Atlas objectives sit under the home ESCO branch of their exam.",
+      () => {
+        const m = spineById();
+        // The root and the branch of a row: its two topmost ancestors.
+        const place = (id: string) => {
+          const chain = [id];
+          for (let p = m.get(id)?.parent ?? ""; p; p = m.get(p)?.parent ?? "") {
+            chain.push(p);
+            if (chain.length > 100) {
+              throw new Error(
+                `${TAGGED_DEDUPED.path}: expected a parent chain under 100 rows from ${id}, received a longer one. A cycle: ${
+                  rerun(TAGGED_DEDUPED.path)
+                }`,
+              );
+            }
+          }
+          const root = chain[chain.length - 1];
+          return { root, branch: chain[chain.length - 2] ?? root };
+        };
+        const rowsOf = new Map<string, string[]>();
+        for (const s of spine()) {
+          for (const r of s.refs) {
+            if (r.startsWith("certatlas:")) {
+              (rowsOf.get(r) ?? rowsOf.set(r, []).get(r)!).push(s.id);
+            }
+          }
+        }
+        const examOf = (ref: string) => ref.slice(10, ref.lastIndexOf("/"));
+        const placesOf = new Map(
+          [...rowsOf].map(([r, ids]) => [r, ids.map(place)]),
+        );
+        // Exam and root → branch → objectives that reach it.
+        const votes = new Map<string, Map<string, number>>();
+        for (const [r, ps] of placesOf) {
+          const seen = new Set<string>();
+          for (const { root, branch } of ps) {
+            const k = `${examOf(r)}\t${root}`;
+            if (seen.has(`${k}\t${branch}`)) continue;
+            seen.add(`${k}\t${branch}`);
+            const v = votes.get(k) ?? votes.set(k, new Map()).get(k)!;
+            v.set(branch, (v.get(branch) ?? 0) + 1);
+          }
+        }
+        const home = new Map(
+          [...votes].map(([k, v]) => [
+            k,
+            [...v].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0],
+          ]),
+        );
+        let ok = 0;
+        for (const [r, ps] of placesOf) {
+          if (
+            ps.some(({ root, branch }) =>
+              home.get(`${examOf(r)}\t${root}`) === branch
+            )
+          ) ok++;
+        }
+        console.error(
+          `Cert Atlas: ${ok}/${placesOf.size} tagged objectives sit under the home branch of their exam`,
+        );
+        // No tagged objective: stage certatlas has not run paid.
+        return placesOf.size ? grade(ok / placesOf.size, 0.8, 0.5) : 0;
+      },
+    ],
     // NOTE: Pass when Claude refused under 0.1% of the prompts of each judge
-    // (stages onet and lightcast), fail at 1%. A refusal names a skill that
+    // (stages onet, lightcast, and certatlas), fail at 1%. A refusal names a skill that
     // no build maps: its row drops in stage dedupe, and no rerun asks again
     // (JUDGE_REFUSAL_ASKS). Lightcast refused 1 of 28,865 (8 Dec).
     // Alternative: 0 refusals. Then one prompt that Claude will never answer
@@ -1555,11 +1683,10 @@ async function stageStatus() {
       "Claude refused under 0.1% of judge prompts.",
       () =>
         Math.min(
-          ...[ONET_MAP, LIGHTCAST_MAP].map((map) => {
-            const answers = readTable(map);
-            const refused = answers.filter((r) =>
-              r.answer.label === REFUSED
-            ).length;
+          ...[ONET_MAP, LIGHTCAST_MAP, CERTATLAS_MAP].map((map) => {
+            // A judge not yet paid has no cache: the condition scores 0.
+            const answers = [...loadTsvCache(need(map.path)).values()];
+            const refused = answers.filter((a) => a === REFUSED).length;
             if (refused) {
               console.error(
                 `${map.path}: Claude refused ${refused} of ${answers.length} prompts of stage ${
@@ -1914,6 +2041,7 @@ const stages: Record<string, () => void | Promise<void>> = {
   // Reads the list, the embeddings, and the O*NET links; stage dedupe applies
   // its links.
   lightcast: stageLightcast,
+  certatlas: stageCertatlas,
   dedupe: stageDedupe,
   // Reads the deduped ids and the embeddings, so it runs after dedupe.
   "seed-edges": stageSeedEdges,

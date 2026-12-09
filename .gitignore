@@ -25,6 +25,7 @@ build/*
 !build/3b_aliases.tsv
 !build/3c_onet_map.tsv.gz
 !build/3e_lightcast_map.tsv.gz
+!build/3g_certatlas_map.tsv.gz
 !build/5_prereqs.tsv.gz
 !build/5_prereq_pools.tsv.gz
 !build/5b_expand.tsv.gz

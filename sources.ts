@@ -3,7 +3,6 @@ import { TextLineStream } from "@std/streams/text-line-stream";
 import {
   ALIASES,
   BUILD,
-  certatlasRef,
   cleanDef,
   col,
   decodeEntities,
@@ -1442,10 +1441,12 @@ export function stageList() {
       const refs = [`lightcast:${s.id}`];
       // NOTE: A Lightcast certification (type ST3) becomes no row: a
       // certification is a credential that tests skills, not a skill, so it
-      // belongs with Cert Atlas, whose objectives tag the skills they test
-      // (readme TODO, ESCO spine step 7). Alternative: a row under the spine.
-      // Then stage lightcast pays to place 3,411 credentials that teach
-      // nothing, and stage prereq pays again for their edges.
+      // belongs with Cert Atlas, whose objectives tag the skills they test.
+      // Stage certatlas puts the ref of a certification whose name matches one
+      // Cert Atlas exam on the rows that the exam tags (certLinks, graph.ts).
+      // Alternative: a row under the spine. Then stage lightcast pays to place
+      // 3,411 credentials that teach nothing, and stage prereq pays again for
+      // their edges.
       if (typeName === "Certification") {
         reject(refs, "certification");
         certsDropped++;
@@ -1978,105 +1979,6 @@ export function stageList() {
     console.log(`  digcomp: ${nDig} outcomes`);
   }
 
-  // Cert Atlas: one skill per exam objective. The description names the exam,
-  // its certifying body, and the domain, so stage tag can match occupations.
-  // No tags. Stage tag matches occupations by embedding, as for every
-  // other source. Alternative: a certatlas:exam:<id> tag per objective. It
-  // keeps the exam, but a title that fifty exams repeat (Overview) would hit the
-  // tag cap, and nothing reads the tag.
-  // A domain with no objectives yields no skill. Alternative: make the
-  // domain a skill. Its names are exam sections (Reading, Writing), not skills.
-  {
-    const path = "data/certatlas/exams.json.gz";
-    const fix =
-      "Re-download it: rm data/certatlas/exams.json.gz; deno run -A data/download.ts";
-    const gunzipped = gunzipText(path, fix);
-    const bad = (where: string, expected: string, got: unknown): never => {
-      throw new Error(
-        `${path} ${where}: expected ${expected}, received ${
-          JSON.stringify(got)?.slice(0, 80)
-        }. ${fix}`,
-      );
-    };
-    const field = (o: unknown, k: string, where: string): unknown => {
-      if (typeof o !== "object" || o === null || Array.isArray(o)) {
-        bad(where, "an object", o);
-      }
-      return (o as Record<string, unknown>)[k];
-    };
-    const text = (v: unknown, where: string): string =>
-      typeof v === "string" && v ? v : bad(where, "a non-empty string", v);
-    const list = (v: unknown, where: string): unknown[] =>
-      Array.isArray(v) ? v : bad(where, "an array", v);
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(gunzipped);
-    } catch (e) {
-      bad("", "JSON", (e as Error).message);
-    }
-    if (!Array.isArray(parsed) || !parsed.length) {
-      bad("", "a non-empty array of exams", parsed);
-    }
-    const exams = (parsed as unknown[]).map((e, i) => {
-      const w = `exam ${i}`;
-      const id = text(field(e, "id", w), `${w} id`);
-      const x = `exam ${id}`;
-      return {
-        id,
-        name: text(field(e, "name", x), `${x} name`),
-        body: text(field(e, "body", x), `${x} body`),
-        domains: list(field(e, "domains", x), `${x} domains`).map((d, j) => {
-          const dw = `${x} domains[${j}]`;
-          return {
-            name: text(field(d, "name", dw), `${dw} name`),
-            objectives: list(field(d, "objectives", dw), `${dw} objectives`)
-              .map((o, k) => {
-                const ow = `${dw} objectives[${k}]`;
-                return {
-                  title: text(field(o, "title", ow), `${ow} title`),
-                  sub: list(field(o, "sub", ow), `${ow} sub`).map((t, m) =>
-                    text(t, `${ow} sub[${m}]`)
-                  ),
-                };
-              }),
-          };
-        }),
-      };
-    });
-    let nCert = 0, nNonLatin = 0;
-    for (const e of exams) {
-      // An objective's ref is its exam id and its index among the exam's
-      // objectives, counted across domains in file order.
-      let k = 0;
-      for (const d of e.domains) {
-        for (const o of d.objectives) {
-          const refs = [certatlasRef(e.id, k++)];
-          // The stage drops titles with no Latin letter (empty key). One
-          // Oracle exam ships a Japanese copy, so count them here, in the log.
-          if (!/[a-z]/i.test(o.title)) {
-            reject(refs, "no-latin-letter");
-            nNonLatin++;
-            continue;
-          }
-          raw.push({
-            id: "",
-            title: unquestion(o.title, `${path} ${e.name} / ${d.name}`),
-            description: `${e.name} (${e.body}), ${d.name}.${
-              o.sub.length ? " " + o.sub.join("; ") : ""
-            }`,
-            sources: ["certatlas"],
-            tags: [],
-            refs,
-          });
-          nCert++;
-        }
-      }
-    }
-    console.log(
-      `  certatlas: ${nCert} objectives from ${exams.length} exams (${nNonLatin} without a Latin letter dropped)`,
-    );
-  }
-
   // BNCC: one skill per learning objective, titled by its English translation.
   // REVIEW: BNCC skips the long-title drop; stage enrich names each title over
   // 120 characters in 3-7 words, and the full statement becomes the
@@ -2458,7 +2360,6 @@ export function stageList() {
       "foundation",
       "learningcommons",
       "digcomp",
-      "certatlas",
       "bncc",
       "csp",
       "oak",

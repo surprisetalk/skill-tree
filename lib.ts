@@ -89,6 +89,8 @@ export const STAGE_OF: Record<string, string> = {
   [`${BUILD}/3d_onet_links.tsv`]: "onet",
   [`${BUILD}/3e_lightcast_map.tsv.gz`]: "lightcast",
   [`${BUILD}/3f_lightcast_links.tsv`]: "lightcast",
+  [`${BUILD}/3g_certatlas_map.tsv.gz`]: "certatlas",
+  [`${BUILD}/3h_certatlas_links.tsv`]: "certatlas",
   [`${BUILD}/4_difficulty.tsv`]: "difficulty",
   [`${BUILD}/4_stats.json`]: "difficulty",
   [`${BUILD}/5_prereqs.tsv.gz`]: "prereq",
@@ -1331,7 +1333,7 @@ export function stronglyConnected<T>(adj: Map<T, T[]>): T[][] {
 // ---------- build tables ----------
 
 // A cell checker: parse returns undefined to reject. `as` finishes "expected <column> as ...".
-type Cell<T> = { as: string; parse: (s: string) => T | undefined };
+export type Cell<T> = { as: string; parse: (s: string) => T | undefined };
 
 const SLUG: Cell<string> = {
   as:
@@ -1928,6 +1930,174 @@ export function readCrosswalk(): Map<string, string[]> {
 // exam's objectives, counted across domains in file order.
 export const certatlasRef = (exam: string, k: number) =>
   `certatlas:${exam}/${k}`;
+
+// Written by data/download.ts (certAtlas).
+export const CERTATLAS = "data/certatlas/exams.json.gz";
+export type CertExam = {
+  id: string;
+  name: string;
+  body: string;
+  objectives: { ref: string; domain: string; title: string; sub: string[] }[];
+};
+// Each Cert Atlas exam and its objectives. Throws on the first field that
+// does not fit, and names the exam. A domain with no objectives adds none:
+// its names are exam sections (Reading, Writing), not skills.
+export function readCertAtlas(): CertExam[] {
+  const fix = `Re-download it: rm ${CERTATLAS}; deno run -A data/download.ts`;
+  const bad = (where: string, expected: string, got: unknown): never => {
+    throw new Error(
+      `${CERTATLAS} ${where}: expected ${expected}, received ${
+        JSON.stringify(got)?.slice(0, 80)
+      }. ${fix}`,
+    );
+  };
+  const field = (o: unknown, k: string, where: string): unknown => {
+    if (typeof o !== "object" || o === null || Array.isArray(o)) {
+      bad(where, "an object", o);
+    }
+    return (o as Record<string, unknown>)[k];
+  };
+  const str = (v: unknown, where: string): string =>
+    typeof v === "string" && v ? v : bad(where, "a non-empty string", v);
+  const list = (v: unknown, where: string): unknown[] =>
+    Array.isArray(v) ? v : bad(where, "an array", v);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(gunzipText(CERTATLAS, fix));
+  } catch (e) {
+    if (!(e instanceof SyntaxError)) throw e;
+    bad("", "JSON", e.message);
+  }
+  if (!Array.isArray(parsed) || !parsed.length) {
+    bad("", "a non-empty array of exams", parsed);
+  }
+  const seen = new Set<string>();
+  return (parsed as unknown[]).map((e, i) => {
+    const w = `exam ${i}`;
+    const id = str(field(e, "id", w), `${w} id`);
+    // The id goes in a ref, before "/<index>".
+    if (!/^[^\s,/]+$/.test(id) || seen.has(id)) {
+      bad(`${w} id`, "distinct ids with no space, comma, or slash", id);
+    }
+    seen.add(id);
+    const x = `exam ${id}`;
+    let k = 0;
+    return {
+      id,
+      name: str(field(e, "name", x), `${x} name`),
+      body: str(field(e, "body", x), `${x} body`),
+      objectives: list(field(e, "domains", x), `${x} domains`).flatMap(
+        (d, j) => {
+          const dw = `${x} domains[${j}]`;
+          const domain = str(field(d, "name", dw), `${dw} name`);
+          return list(field(d, "objectives", dw), `${dw} objectives`).map(
+            (o, m) => {
+              const ow = `${dw} objectives[${m}]`;
+              return {
+                ref: certatlasRef(id, k++),
+                domain,
+                title: str(field(o, "title", ow), `${ow} title`),
+                sub: list(field(o, "sub", ow), `${ow} sub`).map((t, n) =>
+                  str(t, `${ow} sub[${n}]`)
+                ),
+              };
+            },
+          );
+        },
+      ),
+    };
+  });
+}
+
+// Claude's answer for each Cert Atlas objective (stage certatlas): the target
+// refs of the one to CERTATLAS_TAGS rows it tests, best first; "none"; or
+// REFUSED. A target is an ESCO skill, or an O*NET or Lightcast item that
+// stage onet or lightcast put under the spine ("child").
+export const CERTATLAS_TAGS = 3;
+export type CertAnswer =
+  | { label: "tag"; targets: string[] }
+  | { label: "none" | typeof REFUSED };
+const certatlasRefCell: Cell<string> = {
+  as: "a certatlas: ref",
+  parse: (s) => s.startsWith("certatlas:") ? REF.parse(s) : undefined,
+};
+const certTarget = (t: string) => /^(esco|onet|lightcast):/.test(t);
+export const CERTATLAS_MAP = table({
+  path: `${BUILD}/3g_certatlas_map.tsv.gz`,
+  key: "ref",
+  headerless: true,
+  columns: {
+    ref: certatlasRefCell,
+    answer: {
+      as:
+        `"none", "${REFUSED}", or "tag" and 1 to ${CERTATLAS_TAGS} distinct ESCO, O*NET, or Lightcast refs, each after a space`,
+      parse: (v: string): CertAnswer | undefined => {
+        if (v === "none" || v === REFUSED) return { label: v };
+        const [label, ...targets] = v.split(" ");
+        return label === "tag" && targets.length >= 1 &&
+            targets.length <= CERTATLAS_TAGS &&
+            new Set(targets).size === targets.length &&
+            targets.every((t) => REF.parse(t) !== undefined && certTarget(t))
+          ? { label, targets }
+          : undefined;
+      },
+    },
+  },
+});
+// What stage certatlas decided for stage dedupe. A row with targets: dedupe
+// adds the ref to the row that holds each target. A Cert Atlas objective, or
+// a Lightcast certification whose name matches one exam (its targets: those
+// of the exam's objectives). A row with a reason: a Cert Atlas objective that
+// tags nothing, which dedupe rejects (DEDUPE_REJECTED).
+export const CERTATLAS_REASONS = [
+  "certatlas-none",
+  "claude-refused",
+  "no-latin-letter",
+];
+export const CERTATLAS_LINKS = table({
+  path: `${BUILD}/3h_certatlas_links.tsv`,
+  key: "ref",
+  columns: {
+    ref: {
+      as: "a certatlas: or lightcast: ref",
+      parse: (s: string) =>
+        /^(certatlas|lightcast):/.test(s) ? REF.parse(s) : undefined,
+    },
+    targets: refList,
+    reason: {
+      as: `empty, or one of ${CERTATLAS_REASONS.join(", ")}`,
+      parse: (s: string) =>
+        s === "" || CERTATLAS_REASONS.includes(s) ? s : undefined,
+    },
+  },
+});
+// The links of CERTATLAS_LINKS; throws on a row with both targets and a
+// reason or neither, a target outside the spine, or a Lightcast ref with a
+// reason.
+export function readCertAtlasLinks(): {
+  tags: Map<string, string[]>;
+  rejected: Map<string, string>;
+} {
+  const tags = new Map<string, string[]>();
+  const rejected = new Map<string, string>();
+  readTable(CERTATLAS_LINKS).forEach(({ ref, targets, reason }, k) => {
+    const ok = targets.length
+      ? reason === "" && targets.every(certTarget)
+      : reason !== "" && ref.startsWith("certatlas:");
+    if (!ok) {
+      throw new Error(
+        `${CERTATLAS_LINKS.path}:${
+          k + 2
+        }: expected ESCO, O*NET, or Lightcast targets and no reason, or a certatlas: ref with a reason and no targets, received ${
+          JSON.stringify([ref, targets.join(","), reason])
+        }. ${rerun(CERTATLAS_LINKS.path)}`,
+      );
+    }
+    if (targets.length) tags.set(ref, targets);
+    else rejected.set(ref, reason);
+  });
+  return { tags, rejected };
+}
 export const SKILLS_OUT = table({
   path: "skills.tsv",
   key: "id",

@@ -419,30 +419,28 @@ smoothing), ranks prerequisites via Claude Haiku 5.5, breaks cycles, and emits
 - Stage `list`: each O\*NET element, DWA, task, tool commodity, and technology
   example is its own row, which merges with no other row (`onetItem`, `lib.ts`);
   a supplemental task is rejected. A Lightcast skill merges with a row of the
-  same name, an ESCO row included; a Lightcast certification is rejected.
+  same name, an ESCO row included; a Lightcast certification is rejected, and
+  stage `certatlas` may tag rows with it.
 - Stage `list`: ESCO, O\*NET (Skills/Knowledge/Abilities/Tasks/DWAs/Tools/Tech),
-  Lightcast, OpenSALT, Learning Commons, DigComp, Cert Atlas, BNCC, CSP, Oak,
-  Skills England, and the hubs in `data/_foundations.json`. Each Oak unit is one
-  skill with source `oak`, tags `oak:<unitSlug>` and `grade:*` (Year N is grade
-  N−1; Year 1 is K). Each Skills England knowledge or skill statement is one
-  skill with source `skillsengland`, tag `occupation:<slug>`, which stage `tag`
-  reads as a direct occupation, and tag `skillsengland:level:<n>`. Each leaf
-  standard of a current CSP set is one skill with source `csp`, tags `csp`,
-  `grade:*` when the set names at most 4 grades, and `code:<statementNotation>`
-  unless the notation lists several codes; a standard that parents another is a
-  heading. Each BNCC objective is one skill with source `bncc`, tags
-  `bncc:objective`, `bncc:subject:*`, `grade:*`, and `code:<codigo>`. Each Cert
-  Atlas objective is one skill with source `certatlas`, no tags, and a
-  description of exam, certifying body, domain, and sub-objectives; a title with
-  no Latin letter is dropped and counted. Each DigComp LearningOutcome is one
-  skill with tags `digcomp:outcome`, `digcomp:area:*`, `digcomp:competence:*`,
-  and `digcomp:level:*`; stage `seed-edges` turns the levels into seed order. An
-  OpenSALT item with no `educationLevel` takes its nearest `isChildOf`
-  ancestor's. Each item of a framework that grades no item (SCED, Praxis) gets
-  `opensalt:ungraded-framework`. OpenSALT statements parse as HTML with
-  `deno-dom`; a `script`, `style`, or head element in one stops the stage.
-  Learning Commons statements parse the same way and pass the same scaffolding
-  filters (`cleanStandard`). A component is one skill with tag
+  Lightcast, OpenSALT, Learning Commons, DigComp, BNCC, CSP, Oak, Skills
+  England, and the hubs in `data/_foundations.json`. Each Oak unit is one skill
+  with source `oak`, tags `oak:<unitSlug>` and `grade:*` (Year N is grade N−1;
+  Year 1 is K). Each Skills England knowledge or skill statement is one skill
+  with source `skillsengland`, tag `occupation:<slug>`, which stage `tag` reads
+  as a direct occupation, and tag `skillsengland:level:<n>`. Each leaf standard
+  of a current CSP set is one skill with source `csp`, tags `csp`, `grade:*`
+  when the set names at most 4 grades, and `code:<statementNotation>` unless the
+  notation lists several codes; a standard that parents another is a heading.
+  Each BNCC objective is one skill with source `bncc`, tags `bncc:objective`,
+  `bncc:subject:*`, `grade:*`, and `code:<codigo>`. Each DigComp LearningOutcome
+  is one skill with tags `digcomp:outcome`, `digcomp:area:*`,
+  `digcomp:competence:*`, and `digcomp:level:*`; stage `seed-edges` turns the
+  levels into seed order. An OpenSALT item with no `educationLevel` takes its
+  nearest `isChildOf` ancestor's. Each item of a framework that grades no item
+  (SCED, Praxis) gets `opensalt:ungraded-framework`. OpenSALT statements parse
+  as HTML with `deno-dom`; a `script`, `style`, or head element in one stops the
+  stage. Learning Commons statements parse the same way and pass the same
+  scaffolding filters (`cleanStandard`). A component is one skill with tag
   `learningcommons:component`, plus `grade:*` when it names at most 4 grades. A
   standard is one skill per distinct statement, tags `learningcommons:standard`,
   `grade:*` from each item that names at most 4 grades, and
@@ -513,6 +511,18 @@ O\*NET rows), `child` (an ESCO skill or group), or `none`
 ref on an ESCO row is `same` that row. Stage `dedupe` merges each `same` row
 into its target row and sets the `parent` of each `child` row; a `none` row
 keeps no parent.
+
+**Cert Atlas tags** (stage `certatlas`): each Cert Atlas objective is one prompt
+to Claude Haiku 5.5, with its exam, domain, and sub-objectives, and the 10
+nearest spine rows by embedding: ESCO skills, and the O\*NET and Lightcast rows
+that stages `onet` and `lightcast` put under the spine. Claude picks 1 to 3 rows
+that the objective tests, or `none` (`build/3g_certatlas_map.tsv.gz`, a paid
+cache keyed by ref). An objective adds no row: stage `dedupe` puts its ref
+`certatlas:<exam id>/<index>` on the row of each pick, and stage `finalize` adds
+the slug of the exam id as a topic and `certatlas` as a source. An objective
+with no pick, a refused prompt, or a title with no Latin letter lands in
+`3b_rejected.tsv`. A Lightcast certification whose name matches exactly one exam
+tags the rows of that exam, with no prompt (`certLinks`, `graph.ts`).
 
 **Merge step** (stage `dedupe`): token-sort signature merge + per-topic
 Jaccard+cosine merge + code candidates (a Learning Commons or CSP row and an
@@ -616,7 +626,10 @@ Columns:
   `opensalt:<CFItem identifier>`, `oak:<unit slug>`, `bncc:<code>`,
   `skillsengland:<stdCode>/<K or S id>`, `digcomp:<@id>`. Foundations have none.
   An item that no row holds sits in `build/1n_rejected.tsv`,
-  `build/3b_rejected.tsv`, or `build/7_rejected.tsv` with a reason.
+  `build/3b_rejected.tsv`, or `build/7_rejected.tsv` with a reason. A
+  `certatlas:` ref tags each row its objective tests, up to 3, and the ref of a
+  Lightcast certification that names one exam tags each row of that exam (stage
+  `certatlas`).
 - `sources` — comma-joined source names, each a key of `SOURCE_LICENCE`
   (`lib.ts`): its licence and credit. See Attributions.
 
@@ -629,7 +642,8 @@ Caches for per-stage resumption. Key files:
 - `1n_rejected.tsv` — each source item that stage list drops (`ref, reason`):
   long-title, scaffolding-type, certification, and so on. `7_rejected.tsv` — the
   same for stage finalize: `class-area`, `class-other`, `orphan-cruft`.
-  `3b_rejected.tsv` — the same for stage dedupe: `onet-rare`, `claude-refused`.
+  `3b_rejected.tsv` — the same for stage dedupe: `onet-rare`, `claude-refused`,
+  and for Cert Atlas objectives `certatlas-none` and `no-latin-letter`.
 - `1m_lc_ids.tsv` — Learning Commons node id to skill id (`node_id, skill_id`),
   written by stage `list`.
 - `1b_infill.tsv`, `1c_summarize.tsv`, `1d_onet_desc.tsv`,
@@ -654,6 +668,12 @@ Caches for per-stage resumption. Key files:
 - `3e_lightcast_map.tsv.gz` — Claude's Lightcast answers, in the form of
   `3c_onet_map.tsv.gz`; git tracks it with the paid caches.
   `3f_lightcast_links.tsv` — `ref, answer`: the answer of each Lightcast ref.
+- `3g_certatlas_map.tsv.gz` — Claude's Cert Atlas answers,
+  `ref<TAB>tag <ref>
+  <ref>`, `ref<TAB>none`, or `ref<TAB>refused`; git tracks
+  it with the paid caches. `3h_certatlas_links.tsv` — `ref, targets, reason`:
+  the targets of each objective, and of each Lightcast certification that names
+  one exam, or the reason an objective tags nothing.
 - `4_difficulty.tsv` (id, band, raw, anchored), `4_stats.json` (anchor agreement
   and seed counts, read by stage `status`). `raw` ignores seeds; only `band`
   holds the seed order, and `skills.tsv` adds the chain lift.
@@ -796,18 +816,31 @@ Evidence for each note: `research.md`.
      of Lightcast skills on the spine, and agreement with
      `data/_gold_lightcast.tsv`. Until stage `lightcast` runs paid, a build has
      no `3f_lightcast_links.tsv`, and each spine eval scores 0.
-     - TODO: You: run stage `lightcast` without `SKIP_LLM`: 28,865 prompts at
-       about 1,230 input tokens each (2,903 characters on average, scaled by the
-       O\*NET run's 1,050 tokens for a char/4 estimate of 620) and about 10
-       output tokens. At Haiku 5.5 batch rates ($0.05 in, $0.25 out per MTok)
-       that is about $1.85. Then `sh chain.sh dedupe`.
      - TODO: You: label at least 100 rows of `data/_gold_lightcast.tsv`
        (`lightcast_id, esco_uri_or_none, relation, why`). Take the ids from
        `data/_gold_lightcast_sample.tsv`: 200 Lightcast skills (180 ST1, 20 ST2,
        in order of the SHA-256 of their id), each with its 3 nearest ESCO skills
-       by embedding. The gold condition scores 0 until 100 rows exist.
-  7. Cert Atlas: each objective tags the skills it tests (`refs`), and adds no
-     row.
+       by embedding. The gold condition scores 0 until 100 rows exist. When none
+       of the 3 fits, search `data/esco/skills_en.csv` before you write `none`:
+       the 3 come from the same embedding search that picked the judge's
+       candidates, so a label taken only from them cannot catch a right answer
+       that the search never offered.
+       1. Then the gold condition also reports how many gold targets sat outside
+          the judge's candidates: a retrieval miss, not a judge miss.
+  7. Cert Atlas: stage `certatlas` is built (code and fixture tests): each
+     objective tags the 1 to 3 spine rows it tests (`refs`), and adds no row; a
+     Lightcast certification that names one exam tags that exam's rows (NOTEs at
+     `CERTATLAS_K` and `certLinks`, `graph.ts`). Stage status grades the share
+     of objectives that tag a row (90%), and the share of tagged objectives
+     under the home ESCO branch of their exam (80%). Until stage `certatlas`
+     runs paid, a build has no `3h_certatlas_links.tsv`, and each spine eval
+     scores 0.
+     - TODO: You: run stage `list`, then stage `certatlas` without `SKIP_LLM`:
+       4,829 prompts (4,867 objectives, 38 with no Latin letter) at about 700
+       input tokens each (1,580 characters on average, scaled by the O\*NET and
+       Lightcast calibration) and about 30 output tokens. At Haiku 5.5 batch
+       rates ($0.05 in, $0.25 out per MTok) that is about $0.21. Then
+       `sh chain.sh dedupe`.
   8. Education, downward: map each occupational skill onto standards by
      retrieval and a Claude judge, not by generation. NOTE: The 25 Nov tree
      pilot (Architecture) drifted when Claude named prereqs freely. Standards

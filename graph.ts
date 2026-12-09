@@ -2,6 +2,10 @@ import {
   ALIASES,
   BUILD,
   CACHE_PATH,
+  type CertAnswer,
+  CERTATLAS_LINKS,
+  CERTATLAS_MAP,
+  CERTATLAS_TAGS,
   col,
   DEDUPE_REJECTED,
   DIFFICULTY,
@@ -13,7 +17,6 @@ import {
   isJunkTopic,
   ivfIndex,
   ivfTop,
-  type JudgeAnswer,
   LC_IDS,
   LIGHTCAST_LINKS,
   LIGHTCAST_MAP,
@@ -28,8 +31,11 @@ import {
   onetItem,
   onetTechRef,
   PATHOLOGICAL,
+  readCertAtlas,
+  readCertAtlasLinks,
   readCrosswalk,
   readCsv,
+  readJson,
   readLearningCommons,
   readOnetLinks,
   readSeeds,
@@ -737,6 +743,13 @@ const judgeSchema = (options: string[]) => ({
   additionalProperties: false,
 });
 
+// The reply of stages onet and lightcast: one option, or "none".
+const oneAnswer = (options: string[]) => ({
+  schema: judgeSchema(options),
+  parse: judgeAnswer,
+  numPredict: 30,
+});
+
 // The cache value of a reply: "none", or the value of its option in `options`
 // ("same 2" → "same esco:…"). "" rejects any other reply, and resumableClaude
 // asks again on the next run.
@@ -760,7 +773,15 @@ export function judgeAnswer(
     : "";
 }
 
-type JudgeMap = typeof ONET_MAP | typeof LIGHTCAST_MAP;
+// A judge's paid cache: its path, and its rows with typed answers.
+type JudgeCache<A> = {
+  path: string;
+  read: () => { ref: string; answer: A }[];
+};
+const judgeCache = <A>(
+  t: { path: string },
+  read: () => { ref: string; answer: A }[],
+): JudgeCache<A> => ({ path: t.path, read });
 type JudgeItem = { id: string; refs: string[] };
 
 // NOTE: A judge asks once per row of 1_skills.tsv, and each ref of the row
@@ -768,27 +789,25 @@ type JudgeItem = { id: string; refs: string[] };
 // refs name one skill. Alternative: ask once per ref. Two refs of a row can
 // then get two answers, and stage dedupe merges two ESCO concepts or rewrites
 // the parent of an ESCO row.
-function rowAnswers(
-  map: JudgeMap,
+function rowAnswers<A>(
+  map: JudgeCache<A>,
   items: JudgeItem[],
   stage: string,
-): Map<string, JudgeAnswer> {
-  if (!loadTsvCache(map.path).size) return new Map();
-  const cached = new Map(
-    readTable(map).map((r) => [r.ref, r.answer]),
-  );
-  const show = (a: JudgeAnswer) =>
-    "target" in a ? `${a.label} ${a.target}` : a.label;
-  const out = new Map<string, JudgeAnswer>();
+): Map<string, A> {
+  // The cache value of each ref, as written: two refs agree when it does.
+  const raw = loadTsvCache(map.path);
+  if (!raw.size) return new Map();
+  const cached = new Map(map.read().map((r) => [r.ref, r.answer]));
+  const out = new Map<string, A>();
   for (const it of items) {
     const got = it.refs.flatMap((r) => {
       const a = cached.get(r);
       return a ? [{ r, a }] : [];
     });
-    if (new Set(got.map((g) => show(g.a))).size > 1) {
+    if (new Set(got.map((g) => raw.get(g.r))).size > 1) {
       throw new Error(
         `${map.path}: expected one answer for the refs of row ${it.id}, received ${
-          got.map((g) => `${g.r} ${show(g.a)}`).join("; ")
+          got.map((g) => `${g.r} ${raw.get(g.r)}`).join("; ")
         }. Stage ${stage} asks once per row. Delete the cache rows of the refs whose answer is wrong, then rerun stage ${stage}.`,
       );
     }
@@ -799,11 +818,12 @@ function rowAnswers(
 
 // Asks Claude the jobs whose row has no cached answer, unless SKIP_LLM=1, and
 // returns the answer of each ref of `items`. Throws when a job's row still has
-// none. `what` names the refs in the error.
-async function judge(
+// none. `what` names the refs in the error. `schema` constrains each reply,
+// and `parse` turns it into a cache value, or "" to reject it.
+async function judge<A>(
   stage: string,
   label: string,
-  map: JudgeMap,
+  map: JudgeCache<A>,
   items: JudgeItem[],
   jobs: {
     it: JudgeItem;
@@ -811,9 +831,13 @@ async function judge(
     text: string;
     options: Record<string, string>;
   }[],
-  options: string[],
+  reply: {
+    schema: Record<string, unknown>;
+    parse: (raw: string, options: Record<string, string>) => string;
+    numPredict: number;
+  },
   what: string,
-): Promise<Map<string, JudgeAnswer>> {
+): Promise<Map<string, A>> {
   const skip = Deno.env.get("SKIP_LLM") === "1";
   const known = rowAnswers(map, items, stage);
   const asked = jobs.flatMap((j) =>
@@ -822,9 +846,9 @@ async function judge(
   if (skip) console.log(`[${stage}] SKIP_LLM=1: using the existing cache only`);
   else if (asked.length) {
     await resumableClaude(label, map.path, asked, (t) => t.text, {
-      numPredict: 30,
-      schema: judgeSchema(options),
-      parse: (raw, t) => judgeAnswer(raw, t.options),
+      numPredict: reply.numPredict,
+      schema: reply.schema,
+      parse: (raw, t) => reply.parse(raw, t.options),
       recordRefusal: true,
     });
   }
@@ -1101,10 +1125,10 @@ export async function stageOnet() {
     const answers = await judge(
       "onet",
       `onet:${kinds.join("+")}`,
-      ONET_MAP,
+      judgeCache(ONET_MAP, () => readTable(ONET_MAP)),
       items,
       jobs,
-      numbered(["same", "child"], 1, ONET_K),
+      oneAnswer(numbered(["same", "child"], 1, ONET_K)),
       `O*NET ${kinds.join(", ")}`,
     );
     return { jobs, answers };
@@ -1399,10 +1423,10 @@ export async function stageLightcast() {
   const a = await judge(
     "lightcast",
     "lightcast",
-    LIGHTCAST_MAP,
+    judgeCache(LIGHTCAST_MAP, () => readTable(LIGHTCAST_MAP)),
     items,
     jobs,
-    LIGHTCAST_OPTIONS,
+    oneAnswer(LIGHTCAST_OPTIONS),
     "Lightcast",
   );
   const links = list.flatMap((r) =>
@@ -1418,6 +1442,317 @@ export async function stageLightcast() {
     `[lightcast] links: same=${count("same")} child=${count("child")} none=${
       count("none")
     } ${REFUSED}=${count(REFUSED)} → ${LIGHTCAST_LINKS.path}`,
+  );
+}
+
+// ---------- stage certatlas ----------
+
+// NOTE: Each Cert Atlas objective gets the CERTATLAS_K spine rows nearest it
+// by embedding: ESCO skills, and the O*NET and Lightcast rows that stages
+// onet and lightcast put under the spine ("child"), each shown with its ESCO
+// parent. Skill groups stay out: an objective tests a skill, and a group is a
+// topic. Alternative: candidates from the ESCO occupations of the exam. Cert
+// Atlas names no occupation, and an exam title matches no ESCO occupation
+// reliably.
+const CERTATLAS_K = 10;
+// NOTE: A reply names 1 to CERTATLAS_TAGS candidates, best first, or "none":
+// one field per pick, so the schema caps the count (structured outputs
+// support no maxItems). An objective often tests several skills ("Configure
+// and troubleshoot DNS and DHCP"). Alternative: one answer per objective. It
+// costs the same prompt, and drops the second and third skill of each such
+// objective.
+const CERT_FIELDS = Array.from(
+  { length: CERTATLAS_TAGS },
+  (_, i) => `tag${i + 1}`,
+);
+const certSchema = (() => {
+  const nums = Array.from({ length: CERTATLAS_K }, (_, i) => `${i + 1}`);
+  return {
+    type: "object",
+    properties: Object.fromEntries(
+      CERT_FIELDS.map((f, i) => [f, {
+        type: "string",
+        enum: [i ? "-" : "none", ...nums],
+      }]),
+    ),
+    required: CERT_FIELDS,
+    additionalProperties: false,
+  };
+})();
+const CERTATLAS_PROMPT =
+  `You map an objective of a certification exam onto the skills it tests. The candidates come from ESCO, the European skills taxonomy, and from the O*NET and Lightcast items filed under ESCO skills.
+Put in ${
+    CERT_FIELDS[0]
+  } the number of the candidate that best names a skill or knowledge the objective tests. Put in ${
+    CERT_FIELDS.slice(1).join(" and ")
+  } the numbers of other candidates that the objective also tests, or "-". Answer ${
+    CERT_FIELDS[0]
+  } "none" and "-" for the rest when no candidate names a skill or knowledge that the objective tests.`;
+
+// The cache value of a reply: "none", or "tag" and the target of each picked
+// candidate in `options` ("1" → "esco:…"), best first. "" rejects any other
+// reply, and resumableClaude asks again on the next run.
+export function certAnswer(
+  raw: string,
+  options: Record<string, string>,
+): string {
+  let r: unknown;
+  try {
+    r = JSON.parse(raw);
+  } catch {
+    return "";
+  }
+  if (
+    typeof r !== "object" || r === null ||
+    Object.keys(r).length !== CERT_FIELDS.length
+  ) return "";
+  const vs = CERT_FIELDS.map((f) => (r as Record<string, unknown>)[f]);
+  if (vs.some((v) => typeof v !== "string")) return "";
+  const [first, ...rest] = vs as string[];
+  if (first === "none") return rest.every((v) => v === "-") ? "none" : "";
+  const picked = [...new Set([first, ...rest.filter((v) => v !== "-")])];
+  return picked.every((v) => Object.hasOwn(options, v))
+    ? `tag ${picked.map((v) => options[v]).join(" ")}`
+    : "";
+}
+
+// NOTE: A Lightcast certification links to a Cert Atlas exam by name, with no
+// prompt: its keys (the name, the name less its parentheses, and the
+// acronym in them) must hit the keys of exactly one exam (the name, and each
+// part around " — "), after certKey folds case, punctuation, and words such
+// as "certification". Its ref then tags each row that the exam's objectives
+// tag. A certification that hits no exam, or several ("Adobe Certified
+// Professional"), keeps only its rejection of stage list. Alternative: a
+// Claude judge of each certification against the nearest exams. It pays
+// 3,411 prompts to link credentials that most exams do not cover.
+const certKey = (s: string) =>
+  s.toLowerCase()
+    .replace(
+      /\b(certification|certified|certificate|exam|examination|credential)\b/g,
+      " ",
+    )
+    .replace(/[^a-z0-9+#]+/g, " ").trim();
+// The Lightcast ref and Cert Atlas exam id of each certification whose name
+// matches one exam.
+export function certLinks(
+  certs: { ref: string; name: string }[],
+  exams: { id: string; name: string }[],
+): Map<string, string> {
+  const examsOf = new Map<string, Set<string>>();
+  for (const e of exams) {
+    for (const v of [e.name, ...e.name.split(" — ")]) {
+      const k = certKey(v);
+      if (k.length < 3) continue;
+      (examsOf.get(k) ?? examsOf.set(k, new Set()).get(k)!).add(e.id);
+    }
+  }
+  const out = new Map<string, string>();
+  for (const c of certs) {
+    const keys = [
+      c.name,
+      c.name.replace(/\s*\([^)]*\)\s*/g, " "),
+      ...[...c.name.matchAll(/\(([^)]+)\)/g)].map((m) => m[1]),
+    ].map(certKey);
+    const ids = new Set(keys.flatMap((k) => [...examsOf.get(k) ?? []]));
+    if (ids.size === 1) out.set(c.ref, [...ids][0]);
+  }
+  return out;
+}
+
+const LIGHTCAST_SKILLS = "data/lightcast/skills.json";
+// The ref and name of each Lightcast certification (type ST3).
+function readLightcastCerts(): { ref: string; name: string }[] {
+  const j = readJson(LIGHTCAST_SKILLS) as { data?: unknown };
+  if (!Array.isArray(j?.data)) {
+    throw new Error(
+      `${LIGHTCAST_SKILLS}: expected {"data": [skill, …]}, received keys ${
+        JSON.stringify(Object.keys(j ?? {}))
+      }. Re-download it: deno run -A data/download.ts`,
+    );
+  }
+  return j.data.flatMap((s: unknown) => {
+    const x = s as { id?: unknown; name?: unknown; type?: { name?: unknown } };
+    if (x?.type?.name !== "Certification") return [];
+    if (
+      typeof x.id !== "string" || !/^\w+$/.test(x.id) ||
+      typeof x.name !== "string" || !x.name.trim()
+    ) {
+      throw new Error(
+        `${LIGHTCAST_SKILLS}: expected a certification with an id of letters and digits and a name, received ${
+          JSON.stringify(s).slice(0, 120)
+        }. Re-download it: deno run -A data/download.ts`,
+      );
+    }
+    return [{ ref: `lightcast:${x.id}`, name: x.name.trim() }];
+  });
+}
+
+// Tags the spine with Cert Atlas: Claude picks the rows that each objective
+// tests (CERTATLAS_MAP), and the stage writes, for stage dedupe, the targets
+// of each objective and of each Lightcast certification that names one exam,
+// or the reason an objective tags nothing (CERTATLAS_LINKS).
+export async function stageCertatlas() {
+  const exams = readCertAtlas();
+  const list = readTable(SKILL_LIST);
+  const rowOfRef = new Map(
+    list.flatMap((r) => r.refs.map((x) => [x, r] as const)),
+  );
+  // One candidate per row: an ESCO skill, or an O*NET or Lightcast child row,
+  // with the ref that names it and the ref of its parent.
+  const cands: {
+    row: (typeof list)[number];
+    target: string;
+    under: string;
+  }[] = [];
+  const seen = new Set<string>();
+  const add = (
+    row: (typeof list)[number],
+    target: string,
+    under: string,
+  ) => {
+    if (seen.has(row.id)) return;
+    seen.add(row.id);
+    cands.push({ row, target, under });
+  };
+  for (const r of list) {
+    if (spineKind({ tags: r.tags.split(","), refs: r.refs }) === "esco") {
+      add(r, r.refs.find((x) => x.startsWith("esco:"))!, "");
+    }
+  }
+  const children = [
+    ...[...readOnetLinks().of].flatMap(([ref, { link, target }]) =>
+      link === "child" ? [{ ref, target, path: ONET_LINKS.path }] : []
+    ),
+    ...readTable(LIGHTCAST_LINKS).flatMap(({ ref, answer }) =>
+      answer.label === "child"
+        ? [{ ref, target: answer.target, path: LIGHTCAST_LINKS.path }]
+        : []
+    ),
+  ];
+  for (const { ref, target, path } of children) {
+    const row = rowOfRef.get(ref);
+    if (!row) {
+      throw new Error(
+        `${path}: expected a row of ${SKILL_LIST.path} for ${ref}, received none. The files come from different runs: ${
+          rerun(path)
+        }`,
+      );
+    }
+    add(row, ref, target);
+  }
+  const targets = new Set(cands.map((c) => c.target));
+
+  // The stage drops an objective whose title has no Latin letter: one Oracle
+  // exam ships a Japanese copy.
+  const objectives = exams.flatMap((e) =>
+    e.objectives.map((o) => ({ ...o, exam: e }))
+  );
+  const asked = objectives.filter((o) => /[a-z]/i.test(o.title));
+  const vecs = normalizedEmbeddingsForSkills(cands.map((c) => c.row.id));
+  const ivf = ivfIndex(vecs, cands.length);
+  const details = (o: (typeof asked)[number]) =>
+    o.sub.length ? o.sub.join("; ") : "";
+  const queries = await embedBatch(
+    asked.map((o) =>
+      `${o.title}\n${o.exam.name} (${o.exam.body}), ${o.domain}. ${details(o)}`
+    ),
+    "certatlas",
+  );
+  const desc = (d: string) => d ? ` — ${d.slice(0, 150)}` : "";
+  const jobs = asked.map((o, i) => {
+    const top = ivfTop(
+      ivf,
+      vecs,
+      normalize(queries[i], o.ref),
+      CERTATLAS_K,
+      () => true,
+    ).map((c) => cands[c.idx]);
+    const text =
+      `${CERTATLAS_PROMPT}\n\nExam: ${o.exam.name} (${o.exam.body})\nDomain: ${o.domain}\nObjective: ${o.title}${
+        o.sub.length ? `\nDetails: ${details(o).slice(0, 300)}` : ""
+      }\n\nCandidates:\n${
+        top.map((c, k) =>
+          `${k + 1}. ${c.row.title}${
+            c.under
+              ? ` (under ${rowOfRef.get(c.under)?.title ?? c.under})`
+              : desc(c.row.description)
+          }`
+        ).join("\n")
+      }`;
+    return {
+      it: { id: o.ref, refs: [o.ref] },
+      kind: "objective",
+      options: Object.fromEntries(top.map((c, k) => [`${k + 1}`, c.target])),
+      text,
+    };
+  });
+
+  // A cached answer is stale when its objective or one of its targets is
+  // gone.
+  const refsNow = new Set(asked.map((o) => o.ref));
+  prune(
+    CERTATLAS_MAP,
+    (ref, v) => {
+      const a = CERTATLAS_MAP.columns.answer.parse(v);
+      return refsNow.has(ref) && a !== undefined &&
+        (a.label !== "tag" || a.targets.every((t) => targets.has(t)));
+    },
+    "a gone objective or candidate",
+  );
+  const chars = jobs.reduce((n, j) => n + j.text.length, 0);
+  console.log(
+    `[certatlas] ${jobs.length} prompts for ${objectives.length} objectives of ${exams.length} exams, ${
+      Math.round(chars / Math.max(1, jobs.length))
+    } characters each on average; ${cands.length} candidate rows`,
+  );
+  const a = await judge<CertAnswer>(
+    "certatlas",
+    "certatlas",
+    judgeCache(CERTATLAS_MAP, () => readTable(CERTATLAS_MAP)),
+    jobs.map((j) => j.it),
+    jobs,
+    { schema: certSchema, parse: certAnswer, numPredict: 40 },
+    "Cert Atlas",
+  );
+
+  const links: string[][] = [];
+  const targetsOf = new Map<string, string[]>(); // exam id → targets
+  for (const o of objectives) {
+    const ans = a.get(o.ref);
+    if (!ans) {
+      links.push([o.ref, "", "no-latin-letter"]);
+    } else if (ans.label === "tag") {
+      links.push([o.ref, ans.targets.join(","), ""]);
+      const ts = targetsOf.get(o.exam.id) ??
+        targetsOf.set(o.exam.id, []).get(o.exam.id)!;
+      for (const t of ans.targets) if (!ts.includes(t)) ts.push(t);
+    } else {
+      links.push([
+        o.ref,
+        "",
+        ans.label === REFUSED ? "claude-refused" : "certatlas-none",
+      ]);
+    }
+  }
+  const certs = certLinks(readLightcastCerts(), exams);
+  let nCerts = 0;
+  for (const [ref, exam] of certs) {
+    const ts = targetsOf.get(exam);
+    if (!ts) continue;
+    links.push([ref, ts.join(","), ""]);
+    nCerts++;
+  }
+  writeTable(CERTATLAS_LINKS, links);
+  const count = (why: string) => links.filter((l) => l[2] === why).length;
+  console.log(
+    `[certatlas] links: ${
+      links.length - nCerts - count("no-latin-letter") -
+      count("certatlas-none") - count("claude-refused")
+    } objectives tag rows, ${count("certatlas-none")} tag none, ${
+      count("claude-refused")
+    } ${REFUSED}, ${
+      count("no-latin-letter")
+    } have no Latin letter; ${nCerts} of ${certs.size} Lightcast certifications that name one exam tag its rows → ${CERTATLAS_LINKS.path}`,
   );
 }
 
@@ -1446,6 +1781,7 @@ export function stageDedupe() {
   const lcLinks = new Map(
     readTable(LIGHTCAST_LINKS).map((r) => [r.ref, r.answer]),
   );
+  const cert = readCertAtlasLinks();
   const lcUnlinked = tagged.flatMap((r) =>
     r.refs.filter((x) => x.startsWith("lightcast:") && !lcLinks.has(x))
   );
@@ -2137,6 +2473,26 @@ export function stageDedupe() {
       ),
     ]);
   }
+
+  // Stage certatlas: each tag ref joins the row of each of its targets, and an
+  // objective that tags nothing lands in DEDUPE_REJECTED.
+  const canonOf = new Map(canons.map((c) => [rows[c.idx].id, c]));
+  for (const [ref, targets] of cert.tags) {
+    for (
+      const id of new Set(
+        targets.map((t) =>
+          rowOf(t, `a target of ${ref}`, CERTATLAS_LINKS.path)
+        ),
+      )
+    ) {
+      const c = canonOf.get(id)!;
+      if (!c.refs.includes(ref)) c.refs.push(ref);
+    }
+  }
+  for (const [ref, reason] of cert.rejected) rejectedRows.push([ref, reason]);
+  console.log(
+    `[dedupe] Cert Atlas: ${cert.tags.size} refs tag rows, ${cert.rejected.size} objectives rejected`,
+  );
 
   // TAGGED_DEDUPED marks the stage complete, so it goes last.
   writeTables([

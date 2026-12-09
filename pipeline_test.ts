@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertGreater } from "@std/assert";
-import { judgeAnswer } from "./graph.ts";
+import { certAnswer, certLinks, judgeAnswer } from "./graph.ts";
 import { unseenHeld } from "./sources.ts";
 import {
   cleanDef,
@@ -75,8 +75,7 @@ const LIST_BOUND_MS = 30_000;
 const CSP_SAMPLE = 200;
 const HEAD_ROWS = 200;
 const HEAD_BYTES = 100_000;
-// REVIEW: An error-case run reads small copies of Learning Commons, Cert Atlas,
-// BNCC, ESCO, O*NET, and OpenSALT, made once per test process in a shared temp
+// REVIEW: An error-case run reads small copies of Learning Commons, BNCC, ESCO, O*NET, and OpenSALT, made once per test process in a shared temp
 // folder. It asserts on one source only. Alternative: link the full files. They
 // cost about 5.5 s of CPU per run (72k standards through deno-dom, and the big
 // ESCO and O*NET tables), and OpenSALT about 1.5 s more (107 MB of JSON through
@@ -84,7 +83,6 @@ const HEAD_BYTES = 100_000;
 // list at 0.1 s of CPU.
 const SMALL = [
   "learningcommons",
-  "certatlas",
   "bncc",
   "esco",
   "onet",
@@ -159,7 +157,6 @@ const small = (() => {
       Deno.writeTextFileSync(out, JSON.stringify(doc));
       sh(`gzip -f ${out}`);
     };
-    head("data/certatlas/exams.json.gz", null);
     for (
       const [f, k] of [
         ["educacao-infantil", "objetivos"],
@@ -374,7 +371,6 @@ Deno.test("list stats: every source contributes, and dedupe merged rows", () => 
       "lightcast",
       "opensalt",
       "digcomp",
-      "certatlas",
       "bncc",
       "oak",
       "skillsengland",
@@ -506,9 +502,10 @@ const goodBuild = (): Fixture => {
     multiplication: ["addition", "onet:4.A.1.a.1.I01.D01", ""],
     // The O*NET element Mathematics, a topic of counting (A).
     "cell-division": ["", "onet:2.A.1.e", ""],
+    // Cert Atlas objectives 0 to 8 of exam x tag D; 9 has no Latin letter.
     "calculate-derivatives": [
       "calculus",
-      `esco:${ESCO_D},certatlas:x/0`,
+      `esco:${ESCO_D},${objectives(0, 9)}`,
       "addition",
     ],
   };
@@ -542,18 +539,26 @@ const goodBuild = (): Fixture => {
     "build/1_skills.tsv":
       "id\ttitle\tdescription\tsources\ttags\trefs\naddition\tAddition\t\topensalt\tgrade:1\tcsp:set1/s1\nlicensure\tLicensure\t\topensalt\topensalt:ungraded-framework\t\n",
     "build/1n_rejected.tsv":
-      "ref\treason\nopensalt:i1\tpure-verb\ncertatlas:x/1\tno-latin-letter\nonet:100\tsupplemental-task\ndigcomp:lo1\tno-latin-letter\n",
+      "ref\treason\nopensalt:i1\tpure-verb\nonet:100\tsupplemental-task\ndigcomp:lo1\tno-latin-letter\n",
     "build/7_rejected.tsv": "ref\treason\n",
     // A tool and a technology that few occupations list drop as rare.
     "build/3d_onet_links.tsv":
       `ref\tlink\ttarget\nonet:tool/11111111\trare\t\nonet:tech/microsoft%20excel\trare\t\nonet:4.A.1.a.1.I01.D01\tchild\tesco:${ESCO_B}\n`,
     "build/3b_rejected.tsv":
-      "ref\treason\nonet:tool/11111111\tonet-rare\nonet:tech/microsoft%20excel\tonet-rare\n",
+      "ref\treason\nonet:tool/11111111\tonet-rare\nonet:tech/microsoft%20excel\tonet-rare\ncertatlas:x/9\tno-latin-letter\n",
     // The judge caches: Claude answered every prompt.
     "build/3c_onet_map.tsv.gz":
       `onet:4.A.1.a.1.I01.D01\tchild esco:${ESCO_B}\n`,
     "build/3e_lightcast_map.tsv.gz":
       "lightcast:L0\tsame onet:4.A.1.a.1.I01.D01\n",
+    "build/3g_certatlas_map.tsv.gz": objectives(0, 9).split(",").map((r) =>
+      `${r}\ttag esco:${ESCO_D}\n`
+    ).join(""),
+    "build/3h_certatlas_links.tsv": [
+      "ref\ttargets\treason",
+      ...objectives(0, 9).split(",").map((r) => `${r}\tesco:${ESCO_D}\t`),
+      "certatlas:x/9\t\tno-latin-letter",
+    ].join("\n") + "\n",
     // KS1 by name; L0 same as the DWA under B, so child of B; L1 to L99
     // child of A.
     "build/3f_lightcast_links.tsv": [
@@ -593,8 +598,7 @@ const goodBuild = (): Fixture => {
     "data/onet/DWA Reference.txt":
       "Element ID\tIWA ID\tDWA ID\tDWA Title\n4.A.1.a.1\t4.A.1.a.1.I01\t4.A.1.a.1.I01.D01\tReview art.\n",
     "data/lightcast/skills.json": '{"data":[{"id":"KS1"}]}',
-    "data/certatlas/exams.json.gz":
-      '[{"id":"x","domains":[{"objectives":[{},{}]}]}]',
+    "data/certatlas/exams.json.gz": certExams(10),
     "build/1e_seed_edges.tsv":
       "src_id\tdst_id\tsource\tconfidence\tholdout\tfallback\ncounting\taddition\tkhan\t1.00\t0\t0\ncounting\tcalculus\tmetacademy\t1.00\t1\t0\n",
     "build/6_edges.tsv": [
@@ -636,7 +640,6 @@ const goodBuild = (): Fixture => {
         esco: 0,
         onet: 1,
         lightcast: 0,
-        certatlas: 1,
         csp: 1,
         learningcommons: 0,
         opensalt: 1,
@@ -687,6 +690,21 @@ const digcompOutcomes = (ids: string[]) =>
   JSON.stringify({
     "@graph": ids.map((id) => ({ "@type": "LearningOutcome", "@id": id })),
   });
+// Refs certatlas:x/<from> to certatlas:x/<to - 1>, comma-joined.
+const objectives = (from: number, to: number) =>
+  Array.from({ length: to - from }, (_, i) => `certatlas:x/${from + i}`)
+    .join(",");
+// Exam x of Cert Atlas with n objectives in one domain.
+const certExams = (n: number) =>
+  JSON.stringify([{
+    id: "x",
+    name: "X",
+    body: "B",
+    domains: [{
+      name: "d",
+      objectives: Array.from({ length: n }, () => ({ title: "t", sub: [] })),
+    }],
+  }]);
 const TAGGED_HEAD =
   "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs\tparent\tspine_topics";
 const ESCO = "http://data.europa.eu/esco/skill/";
@@ -833,7 +851,16 @@ Deno.test(
         )
         .replace(`\tesco:${ESCO_G}\t`, `\tesco:${ESCO_G},lightcast:KS1\t`)
         // KS2 sits on a row with no parent and no ESCO concept.
-        .replace("\tonet:2.A.1.e\t", "\tlightcast:KS2,onet:2.A.1.e\t");
+        .replace("\tonet:2.A.1.e\t", "\tlightcast:KS2,onet:2.A.1.e\t")
+        // Objectives 5 to 7 move from D to counting, and 8 sits on both:
+        // two rows for its one target.
+        .replace(objectives(0, 9), `${objectives(0, 5)},certatlas:x/8`)
+        .replace(
+          `\tesco:${ESCO_A},lightcast:KS1\t`,
+          `\tesco:${ESCO_A},lightcast:KS1,${objectives(5, 9)}\t`,
+        );
+    // Exam x has 12 objectives: 10 and 11 land nowhere.
+    build["data/certatlas/exams.json.gz"] = certExams(12);
     // Every link but KS1's is gone: the 100 gold rows find none.
     build["build/3f_lightcast_links.tsv"] =
       `ref\tanswer\nlightcast:KS1\tsame esco:${ESCO_A}\n`;
@@ -870,8 +897,21 @@ Deno.test(
       ],
       // 7 rows: multiplication's parent is a ghost.
       ["`parent` forms a forest.", 1 - 1 / 7],
-      // 16 distinct refs: lightcast:KS1 sits on two rows.
-      ["Each source ref sits on one row.", 1 - 1 / 16],
+      // 24 distinct refs: lightcast:KS1 sits on two rows, and certatlas:x/8
+      // on two rows for one target.
+      ["Each source ref sits on one row.", 1 - 2 / 24],
+      [
+        "Every one of the Cert Atlas objectives lands on a row or on a rejection with a reason.",
+        10 / 12,
+      ],
+      // 9 of 12 tag a row.
+      ["At least 90% of Cert Atlas objectives tag a row.", (0.75 - 0.5) / 0.4],
+      // Under the root calculus, branch D gets objectives 0 to 4 and 8, and
+      // branch counting 5 to 8: D is home, and 6 of 9 reach it.
+      [
+        "At least 80% of tagged Cert Atlas objectives sit under the home ESCO branch of their exam.",
+        (6 / 9 - 0.5) / 0.3,
+      ],
       // KS1 twice on ESCO rows, KS2 on a row with no parent, KS3 refused: 2
       // of 4.
       [
@@ -961,10 +1001,10 @@ Deno.test(
         "An O*NET element topic of each essential ESCO skill rates importance 3+ for 80% of crosswalk occupation pairs.",
         0,
       ],
-      // 10 distinct refs on 3b_tagged_deduped.tsv rows.
+      // 18 distinct refs on 3b_tagged_deduped.tsv rows.
       [
         "Every ref on a 3b_tagged_deduped.tsv row lands on a skills.tsv row or a rejection of stage finalize.",
-        1 - 1 / 10,
+        1 - 1 / 18,
       ],
       [
         "No skills.tsv row outside the ESCO spine is a skill of class area or other.",
@@ -1023,6 +1063,7 @@ Deno.test(
         "build/1_skills.tsv",
         "build/3d_onet_links.tsv",
         "build/3f_lightcast_links.tsv",
+        "build/3h_certatlas_links.tsv",
         "build/3b_tagged_deduped.tsv",
       ]
     ) Deno.utimeSync(`${dir}/${f}`, hourAgo, hourAgo);
@@ -1541,9 +1582,11 @@ const finalBuild = (): Fixture => {
 // ESCO skills A (counting), B (addition, class area), and D
 // (multiplication), and groups G (numeracy) and H (literacy), with no class,
 // with the parents and spine topics of stage dedupe. accounting-records is
-// class other, and cruft-x is an orphan with no description or topic.
+// class other, and cruft-x is an orphan with no description or topic. Cert
+// Atlas objective e_x/0 tags counting and accounting-records, and e_x/1 both
+// dropped rows. The exam id e_x is no slug; its topic is.
 Deno.test(
-  "finalize: each ESCO row and O*NET element row stays and keeps its parent and spine topics; an O*NET child row keeps its parent; a dropped row's refs land on a rejection",
+  "finalize: each ESCO row and O*NET element row stays and keeps its parent and spine topics; an O*NET child row keeps its parent; a dropped row's refs land on a rejection once, unless a kept row holds them; a tagged row takes its exam as a topic",
   early(async () => {
     const build = finalBuild();
     const rows: [string, string, string, string, string, string][] = [
@@ -1551,7 +1594,7 @@ Deno.test(
         "counting",
         "grade:1",
         "arithmetic",
-        `esco:${ESCO_A}`,
+        `esco:${ESCO_A},certatlas:e_x/0`,
         "numeracy",
         "mathematics",
       ],
@@ -1566,8 +1609,15 @@ Deno.test(
       ],
       ["numeracy", "esco:group", "", `esco:${ESCO_G}`, "", ""],
       ["literacy", "esco:group", "", `esco:${ESCO_H}`, "", ""],
-      ["accounting-records", "", "arithmetic", "oak:acc", "", ""],
-      ["cruft-x", "", "", "bncc:EF01", "", ""],
+      [
+        "accounting-records",
+        "",
+        "arithmetic",
+        "oak:acc,certatlas:e_x/0,certatlas:e_x/1",
+        "",
+        "",
+      ],
+      ["cruft-x", "", "", "bncc:EF01,certatlas:e_x/1", "", ""],
       // A DWA that stage onet put under A, and the O*NET element Mathematics,
       // a topic of A: both stay, though neither has a description.
       [
@@ -1611,20 +1661,22 @@ Deno.test(
     assertEquals(
       files["skills.tsv"].split("\n").slice(1).filter((l) => l).map((l) =>
         l.split("\t")
-      ).map((c) => `${c[0]} [${c[5]}] [${c[7]}] [${c[11]}] [${c[12]}]`),
+      ).map((c) =>
+        `${c[0]} [${c[5]}] [${c[7]}] [${c[10]}] [${c[11]}] [${c[12]}]`
+      ),
       [
-        `counting [] [mathematics] [numeracy] [esco:${ESCO_A}]`,
-        `addition [] [] [counting] [esco:${ESCO_B}]`,
-        `multiplication [] [addition,literacy] [counting] [esco:${ESCO_D}]`,
-        `numeracy [] [] [] [esco:${ESCO_G}]`,
-        `literacy [] [] [] [esco:${ESCO_H}]`,
-        "maintain-records [] [] [counting] [onet:4.A.3.b.6.I01.D01]",
-        "mathematics [] [] [] [onet:2.C.4.a]",
+        `counting [] [mathematics,e-x] [esco,certatlas] [numeracy] [esco:${ESCO_A},certatlas:e_x/0]`,
+        `addition [] [] [esco] [counting] [esco:${ESCO_B}]`,
+        `multiplication [] [addition,literacy] [esco] [counting] [esco:${ESCO_D}]`,
+        `numeracy [] [] [esco] [] [esco:${ESCO_G}]`,
+        `literacy [] [] [esco] [] [esco:${ESCO_H}]`,
+        "maintain-records [] [] [esco] [counting] [onet:4.A.3.b.6.I01.D01]",
+        "mathematics [] [] [esco] [] [onet:2.C.4.a]",
       ],
     );
     assertEquals(
       files["build/7_rejected.tsv"],
-      "ref\treason\noak:acc\tclass-other\nbncc:EF01\torphan-cruft\n",
+      "ref\treason\noak:acc\tclass-other\ncertatlas:e_x/1\tclass-other\nbncc:EF01\torphan-cruft\n",
     );
   }),
 );
@@ -2735,13 +2787,8 @@ Deno.test("list: an Oak unit carries its slug and its US grade; a Skills England
   );
 });
 
-Deno.test("list: Cert Atlas objectives carry the source and the exam; dropped vendors stay out", () => {
-  const ca = rows.filter((c) => c[3].includes("certatlas"));
-  assertGreater(ca.length, 4000, "too few Cert Atlas rows");
-  assert(
-    ca.some((c) => c[1].toLowerCase() === "security controls"),
-    "CompTIA Security+ objective 1.1 missing",
-  );
+Deno.test("list: Cert Atlas adds no row; its file keeps no dropped vendor", () => {
+  assertEquals(rows.filter((c) => c[3].includes("certatlas")), []);
   // The downloader filters on vendor_slug; the file keeps only certifying_body
   // as `body`. "AWS - American Welding Society" is a kept exam, not Amazon.
   const exams = JSON.parse(
@@ -3203,6 +3250,14 @@ Deno.test(
         `ref\tlink\ttarget\nonet:9.9\tsame\tesco:${ESCO_A}\nonet:4.A.1.a.1.I01.D01\tchild\tesco:${ESCO_D}\nonet:tool/11111111\trare\t\nesco:${ESCO_A}\ttopic\tonet:2.C.4.a\n`,
       "build/3f_lightcast_links.tsv":
         `ref\tanswer\nlightcast:LC1\tsame onet:4.A.1.a.1.I01.D01\nlightcast:LC2\tchild esco:${ESCO_G}\nlightcast:LC3\tnone\nlightcast:LC4\tsame esco:${ESCO_B}\nlightcast:LC5\trefused\n`,
+      // Objective e/0 tags D and the DWA row, which art-critique joins; e/1
+      // tags nothing. Certification C1 names exam e: it tags D.
+      "build/3h_certatlas_links.tsv": [
+        "ref\ttargets\treason",
+        `certatlas:e/0\tesco:${ESCO_D},onet:4.A.1.a.1.I01.D01\t`,
+        "certatlas:e/1\t\tcertatlas-none",
+        `lightcast:C1\tesco:${ESCO_D}\t`,
+      ].join("\n") + "\n",
       // B (sql) has broader concepts A and G, so it takes G, the smaller URI,
       // and A becomes a spine topic. D (review-art) has broader G.
       "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([
@@ -3224,7 +3279,7 @@ Deno.test(
     assertEquals(code, 0, stderr);
     assertEquals(
       files["build/3b_rejected.tsv"],
-      "ref\treason\nonet:tool/11111111\tonet-rare\nlightcast:LC5\tclaude-refused\n",
+      "ref\treason\nonet:tool/11111111\tonet-rare\nlightcast:LC5\tclaude-refused\ncertatlas:e/1\tcertatlas-none\n",
     );
     // The code pair and the alignment pair merge. The pair with a far vector and
     // the unaligned pair with one vector stay apart, and so does the code pair
@@ -3251,6 +3306,17 @@ Deno.test(
       l.split("\t")[0]
     );
     assert(ids.includes("review-art") && ids.includes("review-art-2"), stderr);
+    const refsOfRow = (id: string) =>
+      files["build/3b_tagged_deduped.tsv"].split("\n").map((l) => l.split("\t"))
+        .find((r) => r[0] === id)?.[7];
+    assertEquals(
+      refsOfRow("review-art"),
+      `esco:${ESCO_D},certatlas:e/0,lightcast:C1`,
+    );
+    assertEquals(
+      refsOfRow("review-art-2"),
+      "onet:4.A.1.a.1.I01.D01,lightcast:LC1,certatlas:e/0",
+    );
     assert(!ids.includes("gizmos"), "a rare tool keeps its row");
     assert(!ids.includes("biological-toxins"), "a refused skill keeps its row");
     const spine = files["build/3b_tagged_deduped.tsv"].split("\n").slice(1)
@@ -3287,6 +3353,8 @@ const dedupeBuild = async (
     "build/1k_dbpedia_tree.tsv": "",
     "build/3d_onet_links.tsv": `ref\tlink\ttarget\n${links}`,
     "build/3f_lightcast_links.tsv": "ref\tanswer\n",
+    "build/3h_certatlas_links.tsv":
+      "ref\ttargets\treason\ncertatlas:e/0\t\tcertatlas-none\n",
     "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv(broader),
     "build/1m_lc_ids.tsv": `node_id\tskill_id\nm\t${rows[0][0]}\n`,
     "data/learningcommons/graph.jsonl.gz": await lcExtract([]),
@@ -3743,6 +3811,249 @@ Deno.test("lightcast: a prompt refused twice caches refused, and its ref links r
   assert(
     files["build/3f_lightcast_links.tsv"].includes("lightcast:LC2\trefused\n"),
     stderr,
+  );
+});
+
+// Stage certatlas: the rows of lightcastBuild, with the Lightcast links that
+// put LC2 (Excel Macros) under B and LC5 and LC6 (Communication) under the
+// group isced-f/02. Exam CompTIA A+ Core 1 has four objectives: 0 reads like
+// spreadsheets (B's axis), 1 like records (A's), 2 has no Latin letter, and 3
+// reads like communication. Its cached embeddings need no Ollama. Two Adobe
+// exams share one name, so the Adobe certification names no one exam.
+const CERT_EXAM = "comptia-a-plus-core-1";
+const certObjectives: [string, string[], number][] = [
+  ["Use spreadsheets", ["Write Excel macros"], 1],
+  ["Keep records", [], 0],
+  ["記録を保つ", [], 0],
+  ["Talk to users", [], 3],
+];
+const certatlasBuild = async (): Promise<Fixture> => {
+  const build = lightcastBuild();
+  delete build["build/3e_lightcast_map.tsv.gz"];
+  const exam = (id: string, name: string, objectives: object[]) => ({
+    id,
+    name,
+    body: name.split(" ")[0],
+    domains: [{ name: "Software", objectives }],
+  });
+  const recs = await Promise.all(
+    certObjectives.filter(([t]) => /[a-z]/i.test(t)).map(
+      async ([title, sub, axis]) => {
+        const text = `${title}\nCompTIA A+ Core 1 (CompTIA), Software. ${
+          sub.join("; ")
+        }`;
+        const rec = new Uint8Array(32 + 768 * 4);
+        rec.set(
+          new Uint8Array(
+            await crypto.subtle.digest(
+              "SHA-256",
+              new TextEncoder().encode(text),
+            ),
+          ),
+        );
+        const v = new Float32Array(768);
+        v[axis] = 1;
+        rec.set(new Uint8Array(v.buffer), 32);
+        return rec;
+      },
+    ),
+  );
+  const cache = new Uint8Array(recs.length * recs[0].length);
+  recs.forEach((r, i) => cache.set(r, i * r.length));
+  return {
+    ...build,
+    "build/2_cache.bin": cache,
+    "build/3f_lightcast_links.tsv": [
+      "ref\tanswer",
+      `lightcast:LC3\tsame esco:${ESCO_A}`,
+      "lightcast:LC1\tsame onet:tech/microsoft%20excel",
+      `lightcast:LC2\tchild esco:${ESCO_B}`,
+      "lightcast:LC5\tchild esco:isced-f/02",
+      "lightcast:LC6\tchild esco:isced-f/02",
+    ].join("\n") + "\n",
+    "data/certatlas/exams.json.gz": JSON.stringify([
+      exam(
+        CERT_EXAM,
+        "CompTIA A+ Core 1",
+        certObjectives.map(([title, sub]) => ({ title, sub })),
+      ),
+      exam(
+        "adobe-photoshop-acp",
+        "Adobe Certified Professional — Photoshop",
+        [],
+      ),
+      exam(
+        "adobe-illustrator-acp",
+        "Adobe Certified Professional — Illustrator",
+        [],
+      ),
+    ]),
+    "data/lightcast/skills.json": JSON.stringify({
+      data: [
+        {
+          id: "C1",
+          name: "CompTIA A+ Core 1 Certification",
+          type: { name: "Certification" },
+        },
+        {
+          id: "C2",
+          name: "Adobe Certified Professional",
+          type: { name: "Certification" },
+        },
+        {
+          id: "LC1",
+          name: "Spreadsheets",
+          type: { name: "Specialized Skill" },
+        },
+      ],
+    }),
+    // Objective 9 is gone, so its answer drops.
+    "build/3g_certatlas_map.tsv.gz": [
+      `certatlas:${CERT_EXAM}/0\ttag esco:${ESCO_B} lightcast:LC2`,
+      `certatlas:${CERT_EXAM}/1\tnone`,
+      `certatlas:${CERT_EXAM}/3\trefused`,
+      `certatlas:${CERT_EXAM}/9\tnone`,
+    ].join("\n") + "\n",
+  };
+};
+
+Deno.test(
+  "certatlas: cached answers become tags and rejections, a certification that names one exam takes its tags, and a gone objective's answer drops",
+  early(async () => {
+    const { code, stderr, stdout, files } = await runIn(
+      "certatlas",
+      await certatlasBuild(),
+      ["build/3h_certatlas_links.tsv", "build/3g_certatlas_map.tsv.gz"],
+      { SKIP_LLM: "1" },
+    );
+    assertEquals(code, 0, stderr);
+    assertEquals(
+      files["build/3h_certatlas_links.tsv"],
+      [
+        "ref\ttargets\treason",
+        `certatlas:${CERT_EXAM}/0\tesco:${ESCO_B},lightcast:LC2\t`,
+        `certatlas:${CERT_EXAM}/1\t\tcertatlas-none`,
+        `certatlas:${CERT_EXAM}/2\t\tno-latin-letter`,
+        `certatlas:${CERT_EXAM}/3\t\tclaude-refused`,
+        `lightcast:C1\tesco:${ESCO_B},lightcast:LC2\t`,
+      ].join("\n") + "\n",
+    );
+    assert(!files["build/3g_certatlas_map.tsv.gz"].includes("/9\t"), stdout);
+    assert(
+      stdout.includes(
+        "[certatlas] 3 prompts for 4 objectives of 3 exams,",
+      ) && stdout.includes("; 5 candidate rows"),
+      stdout,
+    );
+  }),
+);
+
+// Objective 0 has no cached answer: Claude sees the exam, the objective, and
+// the candidates, and picks two.
+const certatlasAskP = early(async () => {
+  const build = await certatlasBuild();
+  build["build/3g_certatlas_map.tsv.gz"] =
+    (build["build/3g_certatlas_map.tsv.gz"] as string).replace(
+      `certatlas:${CERT_EXAM}/0\ttag esco:${ESCO_B} lightcast:LC2\n`,
+      "",
+    );
+  const claude = fakeClaude(() => ({
+    stop_reason: "end_turn",
+    text: '{"tag1":"3","tag2":"1","tag3":"3"}',
+  }));
+  try {
+    const out = await runIn(
+      "certatlas",
+      build,
+      ["build/3g_certatlas_map.tsv.gz"],
+      claude.env,
+    );
+    return { ...out, bodies: claude.bodies };
+  } finally {
+    await claude.server.shutdown();
+  }
+});
+Deno.test("certatlas: a prompt offers ESCO skills and the child rows under the spine, and a reply caches up to three picks", async () => {
+  const { code, stderr, bodies, files } = await certatlasAskP();
+  assertEquals(code, 0, stderr);
+  const reqs = bodies.flatMap((b) =>
+    (JSON.parse(b) as {
+      requests: {
+        params: {
+          messages: { content: string }[];
+          output_config: {
+            format: {
+              schema: { properties: Record<string, { enum: string[] }> };
+            };
+          };
+        };
+      }[];
+    }).requests.map((r) => r.params)
+  );
+  assertEquals(reqs.length, 1, stderr);
+  assertEquals(
+    reqs[0].messages[0].content.split("\n\nExam: ")[1],
+    [
+      "CompTIA A+ Core 1 (CompTIA)",
+      "Domain: Software",
+      "Objective: Use spreadsheets",
+      "Details: Write Excel macros",
+      "",
+      "Candidates:",
+      "1. Use spreadsheets software",
+      "2. Microsoft Excel (under Use spreadsheets software)",
+      "3. Excel Macros (under Use spreadsheets software)",
+      "4. Keep records",
+      "5. Communication (under Languages)",
+    ].join("\n"),
+  );
+  const props = reqs[0].output_config.format.schema.properties;
+  assertEquals(Object.keys(props), ["tag1", "tag2", "tag3"]);
+  assertEquals(props.tag1.enum.slice(0, 2), ["none", "1"]);
+  assertEquals(props.tag3.enum.slice(0, 2), ["-", "1"]);
+  assert(
+    files["build/3g_certatlas_map.tsv.gz"].includes(
+      `certatlas:${CERT_EXAM}/0\ttag lightcast:LC2 esco:${ESCO_B}\n`,
+    ),
+    stderr,
+  );
+});
+
+Deno.test("certAnswer: one to three listed picks, or none alone; anything else is rejected", () => {
+  const c = { "1": `esco:${ESCO_A}`, "2": "onet:9.9" };
+  const a = (o: unknown) => certAnswer(JSON.stringify(o), c);
+  assertEquals(
+    a({ tag1: "2", tag2: "1", tag3: "-" }),
+    `tag onet:9.9 esco:${ESCO_A}`,
+  );
+  assertEquals(a({ tag1: "1", tag2: "-", tag3: "1" }), `tag esco:${ESCO_A}`);
+  assertEquals(a({ tag1: "none", tag2: "-", tag3: "-" }), "none");
+  for (
+    const bad of [
+      { tag1: "none", tag2: "1", tag3: "-" },
+      { tag1: "3", tag2: "-", tag3: "-" },
+      { tag1: "1", tag2: "-" },
+      { tag1: "1", tag2: "-", tag3: "-", tag4: "2" },
+      { tag1: 1, tag2: "-", tag3: "-" },
+    ]
+  ) assertEquals(a(bad), "", JSON.stringify(bad));
+  assertEquals(certAnswer("not json", c), "");
+});
+
+Deno.test("certLinks: a certification links to the one exam its name, bare name, or acronym matches", () => {
+  const exams = [
+    { id: "aacn-cfrn", name: "CFRN — Certified Flight Registered Nurse" },
+    { id: "ccrn-adult", name: "CCRN — Adult Critical Care Registered Nurse" },
+    { id: "ccrn-neo", name: "CCRN — Neonatal Critical Care Registered Nurse" },
+  ];
+  const certs = [
+    { ref: "lightcast:A", name: "Certified Flight Registered Nurse (CFRN)" },
+    { ref: "lightcast:B", name: "Acute Care Nursing Certification (CCRN)" },
+    { ref: "lightcast:C", name: "Forklift Certification" },
+  ];
+  assertEquals(
+    [...certLinks(certs, exams)],
+    [["lightcast:A", "aacn-cfrn"]],
   );
 });
 
@@ -4238,7 +4549,7 @@ const exam = (over: Record<string, unknown> = {}, objective: unknown = {
 });
 
 Deno.test(
-  "list: a bad Cert Atlas file stops the stage and names the exam",
+  "certatlas: a bad Cert Atlas file stops the stage and names the exam",
   early(async () => {
     const cases: [string, Uint8Array | Promise<Uint8Array>, string[]][] = [
       ["not json", gzip("{"), ["certatlas/exams.json.gz", "expected JSON"]],
@@ -4258,14 +4569,14 @@ Deno.test(
         ["objectives[0] sub[0]", "non-empty string"],
       ],
       [
-        "question prefix only",
-        gzip(JSON.stringify([exam({}, { title: "What is ?", sub: [] })])),
-        ["X1 / D", "words after the question prefix", '"What is ?"'],
+        "id with a slash",
+        gzip(JSON.stringify([exam({ id: "x/1" })])),
+        ["exam 0 id", "expected distinct ids with no space", '"x/1"'],
       ],
     ];
     await Promise.all(cases.map(async ([name, bytes, wants]) => {
-      const r = await listWithData("certatlas", {
-        "exams.json.gz": await bytes,
+      const r = await runIn("certatlas", {
+        "data/certatlas/exams.json.gz": await bytes,
       });
       assert(r.code !== 0, `${name}: exit 0`);
       for (const w of wants) {
