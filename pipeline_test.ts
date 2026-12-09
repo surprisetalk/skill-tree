@@ -614,15 +614,30 @@ Deno.test(
 Deno.test(
   "status: seed pairs that contradict the anchors or sit in a cycle score below 1",
   early(async () => {
-    const stats = (key: string) => {
-      const build = goodBuild();
-      build["build/4_stats.json"] = (build["build/4_stats.json"] as string)
-        .replace(`"${key}":0`, `"${key}":50`);
-      return runIn("status", build);
-    };
+    // Every skill keeps its fixture band as an anchor. calculus (15) before
+    // multiplication (4) conflicts. calculus before cell-division conflicts
+    // too, but cell-division is of class area, so the pair is left out: 1 of 2.
+    const conflictBuild = goodBuild();
+    conflictBuild["build/4_difficulty.tsv"] =
+      (conflictBuild["build/4_difficulty.tsv"] as string).replace(
+        /\t0\n/g,
+        "\t1\n",
+      );
+    conflictBuild["build/1e_seed_edges.tsv"] +=
+      "calculus\tmultiplication\tkhan\t1.00\t0\t0\n" +
+      "calculus\tcell-division\tkhan\t1.00\t0\t0\n";
+    conflictBuild["build/5d_testable.tsv.gz"] =
+      (conflictBuild["build/5d_testable.tsv.gz"] as string).replace(
+        "cell-division\ttask",
+        "cell-division\tarea",
+      );
+    const cycleBuild = goodBuild();
+    cycleBuild["build/4_stats.json"] =
+      (cycleBuild["build/4_stats.json"] as string)
+        .replace(`"seed_cycle_pairs":0`, `"seed_cycle_pairs":50`);
     const [conflicts, cycles] = await Promise.all([
-      stats("seed_anchor_conflicts"),
-      stats("seed_cycle_pairs"),
+      runIn("status", conflictBuild),
+      runIn("status", cycleBuild),
     ]);
     assertEquals(conflicts.code, 1);
     assertEquals(cycles.code, 1);
@@ -2536,6 +2551,24 @@ Deno.test(
     build["build/3b_tagged_deduped.tsv"] =
       (build["build/3b_tagged_deduped.tsv"] as string)
         .replace("a\tA\t\ttest\t\t", "a\tA\t\ttest\tgrade:1\t");
+    const { code, stderr, files } = await runIn("difficulty", build, [
+      "build/4_stats.json",
+    ]);
+    assertEquals(code, 0, stderr);
+    const s = JSON.parse(files["build/4_stats.json"]);
+    assertEquals([s.seed_anchor_ties, s.seed_anchor_conflicts], [1, 0]);
+  }),
+);
+
+Deno.test(
+  "difficulty: a failed seed pair whose dependent's grades reach the prereq's anchor is a tie",
+  early(async () => {
+    // a anchors at K (band 1) below grade-low (band 2), but its grade 2 tag
+    // reaches band 3.
+    const build = withSeeds([["grade-low", "a"]]);
+    build["build/3b_tagged_deduped.tsv"] =
+      (build["build/3b_tagged_deduped.tsv"] as string)
+        .replace("a\tA\t\ttest\t\t", "a\tA\t\ttest\tgrade:K,grade:2\t");
     const { code, stderr, files } = await runIn("difficulty", build, [
       "build/4_stats.json",
     ]);

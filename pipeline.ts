@@ -2,12 +2,20 @@
 // Usage: deno run -A pipeline.ts [stage]. With no stage, runs every stage in
 // the order of `stages` below. `report` prints what stage status stored.
 
-import { stageDedupe, stageDifficulty, stageEmbed, stageTag } from "./graph.ts";
+import {
+  fitSeeds,
+  gradeTop,
+  stageDedupe,
+  stageDifficulty,
+  stageEmbed,
+  stageTag,
+} from "./graph.ts";
 import {
   ancestorsOf,
   BUILD,
   CACHE_PATH,
   col,
+  DIFFICULTY,
   easier,
   EDGES,
   EMBED_DIM,
@@ -484,13 +492,58 @@ async function stageStatus() {
     // when the dependent's highest grade band reaches the prereq's anchor
     // leaves 54 (1.14%). Scripts: build files only, replay of graph.ts
     // stageDifficulty greedy pass.
-    //   1. You: decide whether a pair with an area or other skill, and a pair
-    //      whose grade ranges overlap, count as conflicts. Both change the
-    //      measurement, not the data, and together still miss 1%.
+    //   1. You (8 Dec): area/other pairs leave the count, and overlap pairs count as ties.
     //   2. Then fix the 13 reversed source pairs (opensalt_grade 11).
+    // NOTE: Stage status runs the greedy pass of stage difficulty again,
+    // without the pairs that have a skill of class area or other: stage
+    // finalize turns such a skill into a topic, so the pair never reaches
+    // skills.tsv. Stage prereq writes the classes after stage difficulty, so
+    // stage difficulty cannot leave them out. Alternative: stage difficulty
+    // writes each failed pair, and status drops the area/other ones. It reads
+    // 57 of 4,729, not 54, because the left-out pairs still took bands in the
+    // pass and pushed other pairs out.
+    // TODO: You: the seed count left out area/other pairs and counts overlap pairs as ties since 8 Dec (your choice): it now passes pairs it failed before.
     [
       "Under 1% of seed pairs fail to fit bands 1–20 around the anchors.",
-      () => grade(stat("seed_anchor_conflicts") / stat("seed_pairs"), 0.01, 1),
+      () => {
+        const diff = readTable(DIFFICULTY);
+        const idx = new Map(diff.map((r, i) => [r.id, i]));
+        const tags = new Map(
+          readTable(TAGGED_DEDUPED).map((r) => [r.id, r.tags]),
+        );
+        const fixed = diff.map((r) => r.anchored ? r.difficulty : 0);
+        const top = diff.map((r, i) => {
+          if (!fixed[i]) return 0;
+          const t = tags.get(r.id);
+          if (t === undefined) {
+            throw new Error(
+              `${DIFFICULTY.path}: expected each skill id in ${TAGGED_DEDUPED.path}, received "${r.id}". ${
+                rerun(DIFFICULTY.path)
+              }`,
+            );
+          }
+          return gradeTop(t) ?? fixed[i];
+        });
+        const pairs = seeds().map(({ pre, dep, source }) => {
+          const si = idx.get(pre), di = idx.get(dep);
+          if (si === undefined || di === undefined) {
+            throw new Error(
+              `${SEEDS.path}: expected both ids of seed pair ${pre} > ${dep} in ${DIFFICULTY.path}, received no row for ${
+                si === undefined ? pre : dep
+              }. ${rerun(DIFFICULTY.path)}`,
+            );
+          }
+          return {
+            si,
+            di,
+            course: source === "courses",
+            counted: !topicIds().has(pre) && !topicIds().has(dep),
+          };
+        });
+        const counted = pairs.filter((p) => p.counted).length;
+        const fit = fitSeeds(fixed, top, pairs);
+        return grade(fit.conflicts.length / counted, 0.01, 1);
+      },
     ],
     [
       "Under 1% of seed pairs sit inside a cycle.",
@@ -591,20 +644,31 @@ async function stageStatus() {
     // sanity goal, and judge the band fix by eye on the overview page. When
     // area skills became topics, each area id gave way to a testable skill on
     // the same subject, picked by meaning and not by band.
-    // TODO: A skill's band says when a typical learner can first learn it.
-    // After the CSP run (20 Nov) sanity fit is 10/23 (goal 80%), 13/23 with
-    // the local commit that admits CSP grades. Decision (you, 11 Nov): no
-    // college-level anchors. Decision (you, 20 Nov): trust CSP's anchors, so
-    // reading-comprehension, pythagorean-theorem, and project-management admit
-    // their CSP grades. Misses (band, expected): nutrition 13 (4–7), grammar
-    // 12 (3–6), drawing 9 (2–4), chemical-reactions 11 (7–10),
-    // machine-learning 12 (15–18); new since the CSP run: spreadsheets 12
-    // (7–10), budgeting 11 (6–10), first-aid 11 (7–10), accounting 11
-    // (12–15), probability 7 (8–9). Rejected (14 Nov): the median grade as the
-    // anchor (sanity 12 → 11/23, a spot check fails, τ same). Rejected at 93k:
-    // a topic pool under 15 anchors falls back to all anchors.
-    //   1. For each miss, read the anchors that set its band in
-    //      build/4_difficulty.tsv, and find the shared cause.
+    // TODO: A skill's band says when a typical learner can first learn it. Decision (you, 11 Nov): no college-level anchors. Decision (you, 20
+    // Nov): trust CSP's anchors. Fact (8 Dec): fit 9/23 (goal 80%). No shared
+    // cause covers most misses:
+    // - 7 misses (deliver-a-speech, spreadsheets, first-aid,
+    //   record-transactions, budgeting, manage-personal-finances,
+    //   chemical-reactions) sit in band 11 or 12: 30% of anchors carry the
+    //   span grade:09.10.11.12, and the lowest-grade rule pins each at grade 9.
+    //   Band 11 holds 144k of 411k skills. Rejected: no anchor for a 9–12
+    //   span. Offline it fits 11/23 against 10/23, but grade inversions rise
+    //   from 2.5% to 4.1%, and PAV moves the pile to bands 12–13.
+    // - 4 rows contradicted the skill's own source grade tags, and now admit
+    //   them (you, 8 Dec), so fit is 13/23:
+    //   reading-comprehension band 2 (CSP grade K), probability band 3 (CSP
+    //   1–3), identify-the-food-groups band 3 (tag 1), pythagorean-theorem
+    //   band 9 (tag 7).
+    // - drawing band 9: topic `mechanical-drawing` gives technical-drawing
+    //   anchors (topic `TODO:` in graph.ts stageTag).
+    // - grammar band 12: course seed morphology → grammar from a college
+    //   linguistics catalog (course-seed `TODO:` in sources.ts).
+    // - machine-learning band 12: no anchors above grade 12 (11 Nov).
+    //   1. Find a band rule for the 9–12 span that keeps inversions under
+    //      3%: for example, the span anchors at its mean grade only when the
+    //      skill's topic pool holds no grade 9 anchor.
+    // TODO: You: data/_sanity.tsv widened 4 rows to their source grades on 8
+    // Dec (your choice): the check now passes bands it failed before.
     ["At least 80% of the sanity skills sit in their expected band.", () => {
       const path = "data/_sanity.tsv";
       const rows = readTsv(path);

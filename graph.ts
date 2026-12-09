@@ -1195,6 +1195,100 @@ export function stageDedupe() {
 
 // K is difficulty 1 and grade 12 is 13.
 const K_TO_12 = 12;
+const toBand = (v: number) => Math.max(1, Math.min(20, Math.round(v) + 1));
+
+// The band of the highest grade of a skill that anchors on a grade, else
+// undefined. A grade anchor is the lowest grade, so this band is at or above it.
+export const gradeTop = (tags: string): number | undefined => {
+  const grades = tagGrades(tags);
+  if (!grades.length) return undefined;
+  const top = Math.max(...grades);
+  return top - Math.min(...grades) < K_TO_12 ? toBand(top) : undefined;
+};
+
+// REVIEW: Keep each acyclic seed pair, in file order with course catalogs
+// last, while every skill still fits a band 1–20 and every anchor keeps its
+// band. A 22-skill chain then drops 1 pair, not all 21. Alternative: an exact
+// minimum drop set. It needs an ILP solver, a new dependency.
+// `fixed` holds the anchor band of each skill, 0 for none. `top` holds the
+// highest band that the grades of an anchored skill reach (gradeTop, else its
+// anchor band). A pair that is not counted joins the cycle check only.
+export function fitSeeds(
+  fixed: ArrayLike<number>,
+  top: ArrayLike<number>,
+  pairs: { si: number; di: number; course: boolean; counted: boolean }[],
+) {
+  const n = fixed.length;
+  // Seeds inside a cycle cannot order anything; postproc breaks them by rank.
+  const succ = new Map<number, number[]>();
+  for (const { si, di } of pairs) {
+    const l = succ.get(si);
+    if (l) l.push(di);
+    else succ.set(si, [di]);
+  }
+  const cycleOf = new Map<number, number>();
+  stronglyConnected(succ).forEach((comp, c) =>
+    comp.forEach((v) => cycleOf.set(v, c))
+  );
+  const inCycle = ({ si, di }: { si: number; di: number }) =>
+    cycleOf.has(si) && cycleOf.get(si) === cycleOf.get(di);
+  // Course catalogs join last, so an expert pair claims its bands first. A
+  // catalog names a course requirement, not a concept prereq.
+  const acyclic = pairs.map((p, i) => ({ ...p, i }))
+    .filter((p) => p.counted && !inCycle(p))
+    .toSorted((a, b) => Number(a.course) - Number(b.course));
+  // lo and hi bound each band through the kept pairs. Each step moves a bound
+  // one band, so a propagation is at most 20 deep.
+  const lo = new Int32Array(n).fill(1);
+  const hi = new Int32Array(n).fill(20);
+  for (let i = 0; i < n; i++) if (fixed[i]) lo[i] = hi[i] = fixed[i];
+  const prereqs = Array.from({ length: n }, () => [] as number[]);
+  const dependents = Array.from({ length: n }, () => [] as number[]);
+  const undo: [Int32Array, number, number][] = [];
+  const raise = (i: number, v: number): boolean => {
+    if (v <= lo[i]) return true;
+    if (v > hi[i]) return false;
+    undo.push([lo, i, lo[i]]);
+    lo[i] = v;
+    return dependents[i].every((d) => raise(d, v + 1));
+  };
+  const lower = (i: number, v: number): boolean => {
+    if (v >= hi[i]) return true;
+    if (v < lo[i]) return false;
+    undo.push([hi, i, hi[i]]);
+    hi[i] = v;
+    return prereqs[i].every((p) => lower(p, v - 1));
+  };
+  // The pairs are acyclic, so the dependents of di and the prereqs of si are
+  // disjoint, and raise and lower cannot undo each other.
+  // NOTE: A failed pair of two anchors ties when the dependent's grades reach
+  // the prereq's anchor band: integer bands cannot order the pair, and neither
+  // anchor contradicts it (user, 8 Dec). Stage postproc keeps the edge either
+  // way. Alternative: a tie only for two anchors in one band. Then a true pair
+  // whose grade ranges overlap fails by one band, because the lowest merged
+  // grade tag sets the anchor.
+  let ties = 0;
+  const conflicts: number[] = [];
+  for (const { si, di, i } of acyclic) {
+    undo.length = 0;
+    if (raise(di, lo[si] + 1) && lower(si, hi[di] - 1)) {
+      prereqs[di].push(si);
+      dependents[si].push(di);
+      continue;
+    }
+    for (const [arr, j, v] of undo.toReversed()) arr[j] = v;
+    if (fixed[si] && fixed[di] && top[di] >= fixed[si]) ties++;
+    else conflicts.push(i);
+  }
+  return {
+    lo,
+    hi,
+    prereqs,
+    ties,
+    conflicts,
+    cyclePairs: pairs.filter(inCycle).length,
+  };
+}
 
 export function stageDifficulty() {
   // Seconds per part: the CSP scale needs the slow one.
@@ -1458,7 +1552,6 @@ export function stageDifficulty() {
   // so two seed pairs of one grade tie, not conflict. Alternative: the kNN band
   // for every skill, as before. It put a grade-K skill in band 8 and a grade-6
   // skill in band 3, and 293 of 1,117 Khan seeds landed out of order.
-  const toBand = (v: number) => Math.max(1, Math.min(20, Math.round(v) + 1));
   // The kNN band of every skill, anchored or not: the grade audit reads it.
   const knnBand = new Int32Array(skills.length);
   const band = new Int32Array(skills.length);
@@ -1484,82 +1577,31 @@ export function stageDifficulty() {
     }
     return [si, di, i] as const;
   });
-  // Seeds inside a cycle cannot order anything; postproc breaks them by rank.
-  const succ = new Map<number, number[]>();
-  for (const [si, di] of allSeeds) {
-    const l = succ.get(si);
-    if (l) l.push(di);
-    else succ.set(si, [di]);
-  }
-  const cycleOf = new Map<number, number>();
-  stronglyConnected(succ).forEach((comp, c) =>
-    comp.forEach((n) => cycleOf.set(n, c))
+  const fit = fitSeeds(
+    band.map((b, i) => Number.isNaN(anchor[i]) ? 0 : b),
+    skills.map((s, i) =>
+      Number.isNaN(anchor[i]) ? 0 : gradeTop(s.tags) ?? band[i]
+    ),
+    allSeeds.map(([si, di, row]) => ({
+      si,
+      di,
+      course: seedRows[row].source === "courses",
+      counted: true,
+    })),
   );
-  // Course catalogs join last, so an expert pair claims its bands first. A
-  // catalog names a course requirement, not a concept prereq.
-  const isCourse = (row: number) => seedRows[row].source === "courses";
-  const acyclic = allSeeds.filter(([si, di]) =>
-    !cycleOf.has(si) || cycleOf.get(si) !== cycleOf.get(di)
-  ).toSorted((a, b) => Number(isCourse(a[2])) - Number(isCourse(b[2])));
-  // REVIEW: Keep each acyclic seed pair, in file order with course catalogs
-  // last, while every skill still fits a band 1–20 and every anchor keeps its
-  // band. A 22-skill chain then drops 1 pair, not all 21. Alternative: an exact minimum drop set. It
-  // needs an ILP solver, a new dependency.
-  // lo and hi bound each band through the kept pairs. Each step moves a bound
-  // one band, so a propagation is at most 20 deep.
-  const lo = new Int32Array(skills.length).fill(1);
-  const hi = new Int32Array(skills.length).fill(20);
-  for (let i = 0; i < skills.length; i++) {
-    if (!Number.isNaN(anchor[i])) lo[i] = hi[i] = band[i];
-  }
-  const prereqs = skills.map(() => [] as number[]);
-  const dependents = skills.map(() => [] as number[]);
-  const undo: [Int32Array, number, number][] = [];
-  const raise = (i: number, v: number): boolean => {
-    if (v <= lo[i]) return true;
-    if (v > hi[i]) return false;
-    undo.push([lo, i, lo[i]]);
-    lo[i] = v;
-    return dependents[i].every((d) => raise(d, v + 1));
-  };
-  const lower = (i: number, v: number): boolean => {
-    if (v >= hi[i]) return true;
-    if (v < lo[i]) return false;
-    undo.push([hi, i, hi[i]]);
-    hi[i] = v;
-    return prereqs[i].every((p) => lower(p, v - 1));
-  };
-  // The pairs are acyclic, so the dependents of di and the prereqs of si are
-  // disjoint, and raise and lower cannot undo each other.
-  // Two anchors in one band tie: integer bands cannot order them, and neither
-  // anchor contradicts the pair. Stage postproc keeps the edge either way.
-  let seedAnchorTies = 0;
+  const { lo, hi, prereqs } = fit;
   const conflictsBySource: Record<string, number> = {};
   const conflictSamples: Record<string, string[]> = {};
-  const seeds = acyclic.filter(([si, di, row]) => {
-    undo.length = 0;
-    if (raise(di, lo[si] + 1) && lower(si, hi[di] - 1)) {
-      prereqs[di].push(si);
-      dependents[si].push(di);
-      return true;
-    }
-    for (const [arr, i, v] of undo.toReversed()) arr[i] = v;
-    if (
-      !Number.isNaN(anchor[si]) && !Number.isNaN(anchor[di]) &&
-      band[si] === band[di]
-    ) seedAnchorTies++;
-    else {
-      const src = seedRows[row].source;
-      conflictsBySource[src] = (conflictsBySource[src] ?? 0) + 1;
-      // An anchored end shows its anchor band; "~" marks a kNN band.
-      const end = (i: number) =>
-        `${skills[i].id}(${Number.isNaN(anchor[i]) ? "~" : ""}${band[i]})`;
-      const samples = conflictSamples[src] ??= [];
-      if (samples.length < 5) samples.push(`${end(si)} > ${end(di)}`);
-    }
-    return false;
-  });
-  const seedAnchorConflicts = acyclic.length - seeds.length - seedAnchorTies;
+  for (const p of fit.conflicts) {
+    const [si, di, row] = allSeeds[p];
+    const src = seedRows[row].source;
+    conflictsBySource[src] = (conflictsBySource[src] ?? 0) + 1;
+    // An anchored end shows its anchor band; "~" marks a kNN band.
+    const end = (i: number) =>
+      `${skills[i].id}(${Number.isNaN(anchor[i]) ? "~" : ""}${band[i]})`;
+    const samples = conflictSamples[src] ??= [];
+    if (samples.length < 5) samples.push(`${end(si)} > ${end(di)}`);
+  }
   const order = topoOrder(
     prereqs.map((ps, i) => ({ id: `${i}`, prereqs: ps.map(String) })),
   ).map(Number);
@@ -1661,9 +1703,9 @@ export function stageDifficulty() {
     grade_band_inversions: inversions,
     grade_band_worst_gap: worstInversion,
     seed_pairs: allSeeds.length,
-    seed_cycle_pairs: allSeeds.length - acyclic.length,
-    seed_anchor_conflicts: seedAnchorConflicts,
-    seed_anchor_ties: seedAnchorTies,
+    seed_cycle_pairs: fit.cyclePairs,
+    seed_anchor_conflicts: fit.conflicts.length,
+    seed_anchor_ties: fit.ties,
     seed_anchor_conflicts_by_source: Object.fromEntries(
       Object.entries(conflictsBySource).sort((a, b) => b[1] - a[1]),
     ),
