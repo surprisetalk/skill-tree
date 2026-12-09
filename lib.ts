@@ -2271,8 +2271,8 @@ export function inWorkers<M, R>(
   ));
 }
 
-// Labels with no exact skill, matched by embedding. A match needs cosine
-// >= 0.90 and one shared token. `dropped` maps a label to its reason.
+// Labels with no exact skill, matched by embedding. A match needs a nearest
+// skill above cosine 0.90 that shares a token. `dropped` maps a label to its reason.
 export async function embeddingFallback(
   labels: string[],
   skills: { id: string; title: string }[],
@@ -2298,24 +2298,73 @@ export async function embeddingFallback(
   const titleById = new Map(skills.map((s) => [s.id, s.title]));
   const matched = new Map<string, string>();
   const dropped = new Map<string, string>();
-  const { ids: embIds } = loadRawEmbeddings();
+  const { ids: embIds, emb, idToEmbIdx } = loadRawEmbeddings();
   const matIds = embIds.filter((id) => idSet.has(id));
-  const mat = normalizedEmbeddingsForSkills(matIds);
   console.error(`[${stage}] active vectors: ${matIds.length}/${embIds.length}`);
+  const vecs = (await embedBatch(labels, stage)).map((v, i) =>
+    normalize(v, `label "${labels[i]}"`)
+  );
+  // NOTE: A label matches only when its nearest skill shares a token, so a
+  // label with no token-sharing skill above FALLBACK drops without the full
+  // scan; only the rest go to it. The matches stay those of a full scan of
+  // every label. Stage status: 505 LectureBank labels scanned 363k skills in
+  // 13 s, and each build changes the skills. Alternative: a cache of resolved
+  // labels keyed by the skill set. It misses on the first status run after
+  // each build, the run that grades it.
+  const posting = new Map<string, number[]>();
+  matIds.forEach((id, j) => {
+    for (const t of sigTokens(titleById.get(id) || id)) {
+      (posting.get(t) ?? posting.set(t, []).get(t)!).push(j);
+    }
+  });
+  // The prefilter reads the raw vectors, so its cosine can differ from the
+  // scan's in the last float bits: a label within 1e-4 of FALLBACK goes to the
+  // scan, which decides.
+  const invNorm = new Float32Array(matIds.length).fill(NaN);
+  const scan: number[] = [];
+  labels.forEach((l, li) => {
+    const near = new Set(
+      [...sigTokens(l)].flatMap((t) => posting.get(t) ?? []),
+    );
+    for (const j of near) {
+      const off = idToEmbIdx.get(matIds[j])! * EMBED_DIM;
+      if (Number.isNaN(invNorm[j])) {
+        const sq = dot(emb, off, emb, off);
+        if (!(sq > 0)) {
+          throw new Error(
+            `embedding of "${
+              matIds[j]
+            }": expected a nonzero, finite vector, received squared norm ${sq}. Rerun: deno run -A pipeline.ts embed`,
+          );
+        }
+        invNorm[j] = 1 / Math.sqrt(sq);
+      }
+      if (dot(vecs[li], 0, emb, off) * invNorm[j] > FALLBACK - 1e-4) {
+        scan.push(li);
+        return;
+      }
+    }
+    dropped.set(l, `no-token-sharing-skill-above-cos-${FALLBACK}`);
+  });
+  if (!scan.length) {
+    console.error(
+      `[${stage}] fallback matched 0/${labels.length} @ cos>${FALLBACK}`,
+    );
+    return { matched, dropped };
+  }
+  const mat = normalizedEmbeddingsForSkills(matIds);
   const labelVecs = new Float32Array(
-    new SharedArrayBuffer(labels.length * EMBED_DIM * 4),
+    new SharedArrayBuffer(scan.length * EMBED_DIM * 4),
   );
-  (await embedBatch(labels, stage)).forEach((v, i) =>
-    labelVecs.set(normalize(v, `label "${labels[i]}"`), i * EMBED_DIM)
-  );
+  scan.forEach((li, k) => labelVecs.set(vecs[li], k * EMBED_DIM));
   // REVIEW: An exact scan finds each label's nearest skill, its labels split
   // across one worker per core. Stage status: 66 s on one thread with the IVF
   // index (145k skills, 665 labels), the index build 43 s of it. Alternative:
   // the IVF index of stage prereq. Its build runs on one thread, about n·√n
   // dot products, so it costs about as much as the parallel scan at 400k
   // skills and 9k labels, and it misses a few nearest skills.
-  const nearest = new Int32Array(new SharedArrayBuffer(labels.length * 4));
-  const of = Math.min(navigator.hardwareConcurrency, labels.length);
+  const nearest = new Int32Array(new SharedArrayBuffer(scan.length * 4));
+  const of = Math.min(navigator.hardwareConcurrency, scan.length);
   await inWorkers(
     Array.from({ length: of }, (_, w): NearestShare => ({
       job: "nearest",
@@ -2329,24 +2378,19 @@ export async function embeddingFallback(
     stage,
     "nearest skills",
   );
-  for (let li = 0; li < labels.length; li++) {
-    const best = nearest[li];
+  scan.forEach((li, k) => {
+    const best = nearest[k];
     if (best < 0) {
       dropped.set(labels[li], `below-cos-${FALLBACK}`);
-      continue;
+      return;
     }
-    const lt = sigTokens(labels[li]);
     const tt = sigTokens(titleById.get(matIds[best]) || matIds[best]);
-    let overlap = 0;
-    for (const t of lt) if (tt.has(t)) overlap++;
-    if (overlap === 0 || lt.size === 0) {
-      dropped.set(labels[li], "no-token-overlap");
-      continue;
-    }
-    matched.set(labels[li], matIds[best]);
-  }
+    if ([...sigTokens(labels[li])].some((t) => tt.has(t))) {
+      matched.set(labels[li], matIds[best]);
+    } else dropped.set(labels[li], "no-token-overlap");
+  });
   console.error(
-    `[${stage}] fallback matched ${matched.size}/${labels.length} @ cos≥${FALLBACK}`,
+    `[${stage}] fallback matched ${matched.size}/${labels.length} @ cos>${FALLBACK}; ${scan.length} labels took the full scan`,
   );
   return { matched, dropped };
 }

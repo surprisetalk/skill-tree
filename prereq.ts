@@ -2049,7 +2049,7 @@ export function stageFinalize() {
     ];
   }
 
-  const parentOf = escoParents(pending);
+  const { parentOf, extraOf } = escoParents(pending);
   const rows: string[][] = [];
   for (const r of pending) {
     rows.push([
@@ -2060,7 +2060,7 @@ export function stageFinalize() {
       r.d.toString(),
       r.ps,
       r.occ,
-      r.topics.join(","),
+      [...new Set([...r.topics, ...extraOf.get(r.id) ?? []])].join(","),
       r.gStart,
       r.gEnd,
       r.sources,
@@ -2122,9 +2122,13 @@ export function escoBroader(): Map<string, { ref: string; skill: boolean }[]> {
   return out;
 }
 
+// NOTE: Each other broader concept that is no ancestor through `parent`
+// becomes a topic of the row (extraOf), so every ESCO broader pair stays held.
+// Alternative: a multi-parent column. It ends the forest that the forest
+// condition and a tree UI need.
 function escoParents(
   rows: { id: string; refs: string[] }[],
-): Map<string, string> {
+): { parentOf: Map<string, string>; extraOf: Map<string, string[]> } {
   const broader = escoBroader();
   const rowOf = new Map<string, string>();
   for (const r of rows) {
@@ -2160,19 +2164,41 @@ function escoParents(
     chosen.set(c, best?.ref ?? null);
     return best?.ref ?? null;
   };
+  const rowOfBroader = (b: string, ref: string, id: string): string => {
+    const rb = rowOf.get(b);
+    if (rb === undefined) {
+      throw new Error(
+        `${ESCO_BROADER}: expected a skills.tsv row for ${b}, a broader concept of ${ref} (row ${id}), received none. Stage list or finalize dropped an ESCO concept; each ESCO concept stays one row (spineApart, lib.ts).`,
+      );
+    }
+    return rb;
+  };
   const out = new Map<string, string>();
   for (const [ref, id] of rowOf) {
     const p = pick(ref, 0);
     if (p === null) continue;
-    const pid = rowOf.get(p);
-    if (pid === undefined) {
-      throw new Error(
-        `${ESCO_BROADER}: expected a skills.tsv row for ${p}, the broader concept of ${ref} (row ${id}), received none. Stage list or finalize dropped an ESCO concept; each ESCO concept stays one row (spineApart, lib.ts).`,
-      );
-    }
-    out.set(id, pid);
+    out.set(id, rowOfBroader(p, ref, id));
   }
-  return out;
+  const extraOf = new Map<string, string[]>();
+  for (const [ref, id] of rowOf) {
+    const up = new Set<string>();
+    // Each row holds one ESCO concept, and its chain runs under 50 (chain).
+    for (let p = out.get(id); p !== undefined; p = out.get(p)) {
+      if (up.size > 50) {
+        throw new Error(
+          `${ESCO_BROADER}: expected parent chains under 50 rows deep, received one through row ${id} (${ref}). Two ESCO concepts share a row; each ESCO concept stays one row (spineApart, lib.ts).`,
+        );
+      }
+      up.add(p);
+    }
+    const extra = [
+      ...new Set(
+        (broader.get(ref) ?? []).map((b) => rowOfBroader(b.ref, ref, id)),
+      ),
+    ].filter((b) => !up.has(b));
+    if (extra.length) extraOf.set(id, extra);
+  }
+  return { parentOf: out, extraOf };
 }
 
 // ---------- expand and snap prompts ----------

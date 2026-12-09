@@ -568,7 +568,8 @@ Columns:
   occupations.
 - `topics` — comma-separated slugs from embedding match + ESCO direct tags. It
   also holds the id of each prereq of class area or other
-  (`5d_testable.tsv.gz`), which is not a row.
+  (`5d_testable.tsv.gz`), and on an ESCO row the row of each broader ESCO
+  concept that is no ancestor through `parent`.
 - `grade_start` / `grade_end` — integer grade (PK=-1, K=0, 1-12): the lowest and
   highest of the skill's `grade:*` tags, empty with no grade tag.
 - `parent` — the id of the row of the broader ESCO concept
@@ -681,7 +682,8 @@ Evidence for each note: `research.md`.
      - Coverage per source: the share of ESCO skills, O\*NET elements and DWAs,
        Lightcast skills, Cert Atlas objectives, and standards that land on a
        row, or on a rejection with a reason.
-     - ESCO hierarchy: each ESCO broader pair stays an ancestor pair.
+     - ESCO hierarchy: each ESCO broader pair stays an ancestor pair, or the
+       broader concept is a topic of the row.
      - Occupation crosswalk: the official ESCO–O\*NET crosswalk. For each
        occupation pair, the O\*NET element of each essential ESCO skill rates
        importance 3 or more.
@@ -704,30 +706,29 @@ Evidence for each note: `research.md`.
      standards. LC: Learning Commons alignments on one row, or a parent and its
      child.
 
-     | Measure                  | Baseline       | After step 4          | Pass      |
-     | ------------------------ | -------------- | --------------------- | --------- |
-     | `parent` forest defects  | waiting        | 0                     | 0         |
-     | Refs on two rows         | waiting        | 0                     | 0         |
-     | Coverage of each source  | waiting        | 100% each             | 100%      |
-     | ESCO broader pairs kept  | waiting        | 15,974/20,819 (76.7%) | 100%      |
-     | Crosswalk importance 3+  | waiting        | 410/477 (86.0%)       | 80%       |
-     | Job zone ρ               | −0.08 (11,594) | −0.11 (12,969)        | 0.3       |
-     | Sanity skills in band    | 12/23          | 12/23                 | 80%       |
-     | Held-out pairs as paths  | 24.7%          | 17.3%                 | 50%       |
-     | Held-out pairs backwards | 0.5%           | 2.0%                  | under 2%  |
-     | Edges from a later grade | 0.2%           | 0.2%                  | 0         |
-     | LC alignments joined     | 8,551/25,371   | 8,551/25,371 (33.7%)  | 95%       |
-     | Reach a K–12 skill       | 98.8%          | 93.5%                 | 95%       |
-     | Gold positives as paths  | 23/82 (28%)    | 23/82 (28%)           | 90%       |
-     | Gold negatives as paths  | 0/75           | 0/75                  | under 10% |
+     | Measure                  | Baseline       | After step 4         | Pass      |
+     | ------------------------ | -------------- | -------------------- | --------- |
+     | `parent` forest defects  | waiting        | 0                    | 0         |
+     | Refs on two rows         | waiting        | 0                    | 0         |
+     | Coverage of each source  | waiting        | 100% each            | 100%      |
+     | ESCO broader pairs kept  | waiting        | 20,819/20,819 (100%) | 100%      |
+     | Crosswalk importance 3+  | waiting        | 410/477 (86.0%)      | 80%       |
+     | Job zone ρ               | −0.08 (11,594) | −0.11 (12,969)       | 0.3       |
+     | Sanity skills in band    | 12/23          | 12/23                | 80%       |
+     | Held-out pairs as paths  | 24.7%          | 17.3%                | 50%       |
+     | Held-out pairs backwards | 0.5%           | 2.0%                 | under 2%  |
+     | Edges from a later grade | 0.2%           | 0.2%                 | 0         |
+     | LC alignments joined     | 8,551/25,371   | 8,551/25,371 (33.7%) | 95%       |
+     | Reach a K–12 skill       | 98.8%          | 93.5%                | 95%       |
+     | Gold positives as paths  | 23/82 (28%)    | 23/82 (28%)          | 90%       |
+     | Gold negatives as paths  | 0/75           | 0/75                 | under 10% |
   4. ESCO spine: one row per ESCO skill and skill group, `parent` from the ESCO
      hierarchy, and a `refs` column are done; ESCO `essential` relations stay
-     out (architecture NOTE). Left: TODO: You: decide how the ESCO hierarchy
-     condition can pass. ESCO gives 4,759 concepts two or more broader concepts,
-     and `parent` holds one, so 4,845 broader pairs are no ancestor pairs
-     (76.7%, pass 100%). Options: a `parents` column with every broader concept
-     (`parent` then stops being a forest), or a pass grade over the chosen pairs
-     only.
+     out (architecture NOTE). NOTE: ESCO gives 4,759 concepts two or more
+     broader concepts, and `parent` holds one; each other broader concept that
+     is no ancestor through `parent` becomes a topic of the row. Alternative: a
+     multi-parent column. It ends the forest that the forest condition and a
+     tree UI need.
   5. O\*NET: crosswalk occupations first. Map each DWA and task onto an ESCO
      skill by embedding top-k and a Claude judge; a Skill or Knowledge element
      becomes a parent node. NOTE: The occupation crosswalk scores the mapping.

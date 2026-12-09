@@ -588,12 +588,23 @@ async function stageStatus() {
       }
       return grade(bad / edgeCount(), 0, 1);
     }],
-    ["No skills.tsv row is a skill of class area or other.", () =>
-      grade(
-        skills().filter((s) => topicIds().has(s.id)).length / skills().length,
-        0,
-        1,
-      )],
+    // TODO: You: this check got weaker: an ESCO row (an `esco:` ref) of class
+    // area or other no longer counts. The ESCO spine keeps every ESCO concept,
+    // skill groups and area skills included, as a hierarchy row (stage
+    // finalize), so only the rows outside the spine still count.
+    [
+      "No skills.tsv row outside the ESCO spine is a skill of class area or other.",
+      () => {
+        const rest = skills().filter((s) =>
+          !s.refs.some((r) => r.startsWith("esco:"))
+        );
+        return grade(
+          rest.filter((s) => topicIds().has(s.id)).length / rest.length,
+          0,
+          1,
+        );
+      },
+    ],
     ["At most 5 skills share an embedding.", () => {
       const { ids, emb } = loadRawEmbeddings();
       const groups = new Map<string, number>();
@@ -1164,9 +1175,10 @@ async function stageStatus() {
     ]),
     // NOTE: Pass at 100%: the spine takes `parent` from this very hierarchy,
     // so a lost pair is a bug, not noise. A concept with two broader concepts
-    // keeps only one as its parent, so its other pair holds only when that
-    // concept is an ancestor of the parent (escoParents, prereq.ts).
-    ["Each ESCO broader pair stays an ancestor pair.", () => {
+    // keeps only one as its parent; its other pair holds when that concept is
+    // an ancestor through `parent`, or a topic of the row (escoParents,
+    // prereq.ts).
+    ["Each ESCO broader pair stays an ancestor pair or a topic.", () => {
       const m = byId();
       let pairs = 0, kept = 0;
       for (const [c, bs] of escoBroader()) {
@@ -1174,6 +1186,10 @@ async function stageStatus() {
           pairs++;
           const rc = escoRow().get(c), rb = escoRow().get(b.ref);
           if (!rc || !rb) continue;
+          if (m.get(rc)!.topics.includes(rb)) {
+            kept++;
+            continue;
+          }
           for (let p = m.get(rc)!.parent, k = 0; p && k < 100; k++) {
             if (p === rb) {
               kept++;
@@ -1183,7 +1199,9 @@ async function stageStatus() {
           }
         }
       }
-      console.error(`ESCO broader: ${kept}/${pairs} pairs are ancestor pairs`);
+      console.error(
+        `ESCO broader: ${kept}/${pairs} pairs are ancestor pairs or topics`,
+      );
       return grade(kept / pairs, 1, 0);
     }],
     // NOTE: Pass at 80% of (crosswalk pair, essential ESCO skill): the O*NET

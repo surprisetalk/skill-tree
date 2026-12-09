@@ -427,7 +427,13 @@ const goodBuild = (): Fixture => {
       "",
     ],
     // accounting-records: an area skill's id as a topic, not a junk tag.
-    ["calculate-derivatives", 15, "calculus", "", "accounting-records"],
+    [
+      "calculate-derivatives",
+      15,
+      "calculus",
+      "",
+      "accounting-records,addition",
+    ],
   ];
   const emb = new Float32Array(skills.length * 768);
   skills.forEach((_, i) => emb[i * 768] = i + 1);
@@ -442,13 +448,15 @@ const goodBuild = (): Fixture => {
   };
   // The ESCO spine: group G on calculus, skill A on counting, skill B on
   // addition. B has two broader concepts, A and G, and A's chain holds G.
+  // Skill D on calculate-derivatives has parent G, and its other broader
+  // concept B is no ancestor, so B's row is a topic of it.
   const spine: Record<string, [string, string]> = {
     calculus: ["", `esco:${ESCO_G}`],
     counting: ["calculus", `esco:${ESCO_A},onet:2.A.1.e`],
     addition: ["counting", `esco:${ESCO_B},csp:set1/s1`],
     multiplication: ["", "onet:4.A.1.a.1.I01.D01"],
     "cell-division": ["", "lightcast:KS1"],
-    "calculate-derivatives": ["", "certatlas:x/0"],
+    "calculate-derivatives": ["calculus", `esco:${ESCO_D},certatlas:x/0`],
   };
   return {
     "skills.tsv": [
@@ -486,6 +494,8 @@ const goodBuild = (): Fixture => {
       [ESCO_A, ESCO_G, "SkillGroup"],
       [ESCO_B, ESCO_A, "KnowledgeSkillCompetence"],
       [ESCO_B, ESCO_G, "SkillGroup"],
+      [ESCO_D, ESCO_G, "SkillGroup"],
+      [ESCO_D, ESCO_B, "KnowledgeSkillCompetence"],
     ]),
     "data/esco/occupationSkillRelations_en.csv":
       `occupationUri,relationType,skillUri\nhttp://data.europa.eu/esco/occupation/m,essential,${ESCO}${ESCO_A}\n`,
@@ -559,6 +569,8 @@ const ESCO = "http://data.europa.eu/esco/skill/";
 const ESCO_G = "00000000-0000-0000-0000-00000000000a";
 const ESCO_A = "00000000-0000-0000-0000-00000000000b";
 const ESCO_B = "00000000-0000-0000-0000-00000000000c";
+const ESCO_D = "00000000-0000-0000-0000-00000000000e";
+const ESCO_H = "00000000-0000-0000-0000-00000000000f";
 const escoBroaderCsv = (pairs: [string, string, string][]) =>
   "conceptType,conceptUri,conceptLabel,broaderType,broaderUri,broaderLabel\n" +
   pairs.map(([c, b, t]) =>
@@ -722,8 +734,8 @@ Deno.test(
       ],
       // 7 rows: multiplication's parent is a ghost.
       ["`parent` forms a forest.", 1 - 1 / 7],
-      // 9 distinct refs: lightcast:KS1 sits on two rows.
-      ["Each source ref sits on one row.", 1 - 1 / 9],
+      // 10 distinct refs: lightcast:KS1 sits on two rows.
+      ["Each source ref sits on one row.", 1 - 1 / 10],
       [
         "Every one of the ESCO skills lands on a row or on a rejection with a reason.",
         2 / 3,
@@ -732,7 +744,8 @@ Deno.test(
         "Every one of the standards (CSP, Learning Commons, OpenSALT, Oak, BNCC, Skills England) lands on a row or on a rejection with a reason.",
         1 / 2,
       ],
-      ["Each ESCO broader pair stays an ancestor pair.", 1 / 3],
+      // D's pairs hold: G through `parent`, B as a topic.
+      ["Each ESCO broader pair stays an ancestor pair or a topic.", 3 / 5],
       [
         "The O*NET element of each essential ESCO skill rates importance 3+ for 80% of crosswalk occupation pairs.",
         0,
@@ -844,7 +857,7 @@ Deno.test(
         "",
         "onet",
         "",
-        "",
+        `esco:${ESCO_H}`,
       ]
         .join("\t"),
       ...body,
@@ -853,7 +866,8 @@ Deno.test(
     // french-i ← loop-a on purpose: loop-a is class area, yet still a row.
     build["build/6_edges.tsv"] +=
       "calculus\tcell-division\tpick\nfrench-i\tloop-a\tpick\n";
-    build["build/5d_testable.tsv.gz"] = "loop-a\tarea\ncounting\ttask\n";
+    build["build/5d_testable.tsv.gz"] =
+      "loop-a\tarea\nwelding\tarea\ncounting\ttask\n";
     // Two of four list rows carry a defect: mojibake, then a scaffold lead.
     build["build/1_skills.tsv"] +=
       "resume\tPrepare a rÃ©sumÃ©\t\tcsp\tcsp\t\nsyllables\tWith modeling and support break words\t\tcsp\tcsp\t\n";
@@ -888,10 +902,13 @@ Deno.test(
       score("Under 10% of postproc edges drop in the chain lift."),
       1 - (1 / 7 - 0.1) / 0.9,
     );
-    // 13 rows: 7 good, 5 defects, welding.
+    // 13 rows: 7 good, 5 defects, welding. Welding is class area too, but
+    // an ESCO row, as are 4 of the good ones: loop-a is 1 of 8.
     assertEquals(
-      score("No skills.tsv row is a skill of class area or other."),
-      1 - 1 / 13,
+      score(
+        "No skills.tsv row outside the ESCO spine is a skill of class area or other.",
+      ),
+      1 - 1 / 8,
     );
     assertEquals(
       score("Addition is a transitive prereq of multiplication."),
@@ -1142,8 +1159,9 @@ const finalBuild = (): Fixture => {
   };
 };
 
-// ESCO skills A (counting) and B (addition, class area) and group G
-// (numeracy, no class); B's broader concepts are A and G. accounting-records
+// ESCO skills A (counting), B (addition, class area), and D
+// (multiplication), and groups G (numeracy) and H (literacy), with no class;
+// B's broader concepts are A and G, and D's are A and H. accounting-records
 // is class other, and cruft-x is an orphan with no description or topic.
 Deno.test(
   "finalize: each ESCO row stays and takes its parent; a dropped row's refs land on a rejection",
@@ -1152,8 +1170,9 @@ Deno.test(
     const rows: [string, string, string, string][] = [
       ["counting", "grade:1", "arithmetic", `esco:${ESCO_A}`],
       ["addition", "grade:1", "arithmetic", `esco:${ESCO_B}`],
-      ["multiplication", "grade:1", "arithmetic", "csp:set1/s1"],
+      ["multiplication", "grade:1", "arithmetic", `esco:${ESCO_D}`],
       ["numeracy", "esco:group", "", `esco:${ESCO_G}`],
+      ["literacy", "esco:group", "", `esco:${ESCO_H}`],
       ["accounting-records", "", "arithmetic", "oak:acc"],
       ["cruft-x", "", "", "bncc:EF01"],
     ];
@@ -1173,13 +1192,15 @@ Deno.test(
       ),
     ].join("\n") + "\n";
     build["build/4_difficulty.tsv"] +=
-      "numeracy\t1\t1\t0\naccounting-records\t1\t1\t0\ncruft-x\t1\t1\t0\n";
+      "numeracy\t1\t1\t0\nliteracy\t1\t1\t0\naccounting-records\t1\t1\t0\ncruft-x\t1\t1\t0\n";
     build["build/5d_testable.tsv.gz"] =
       "counting\ttask\naddition\tarea\nmultiplication\ttask\naccounting-records\tother\ncruft-x\ttask\n";
     build["data/esco/broaderRelationsSkillPillar_en.csv"] = escoBroaderCsv([
       [ESCO_A, ESCO_G, "SkillGroup"],
       [ESCO_B, ESCO_G, "SkillGroup"],
       [ESCO_B, ESCO_A, "KnowledgeSkillCompetence"],
+      [ESCO_D, ESCO_H, "SkillGroup"],
+      [ESCO_D, ESCO_A, "KnowledgeSkillCompetence"],
     ]);
     const { code, stderr, files } = await runIn("finalize", build, [
       "skills.tsv",
@@ -1189,12 +1210,14 @@ Deno.test(
     assertEquals(
       files["skills.tsv"].split("\n").slice(1).filter((l) => l).map((l) =>
         l.split("\t")
-      ).map((c) => `${c[0]} [${c[5]}] [${c[11]}] [${c[12]}]`),
+      ).map((c) => `${c[0]} [${c[5]}] [${c[7]}] [${c[11]}] [${c[12]}]`),
+      // D takes skill A as parent over group H, and H becomes its topic.
       [
-        `counting [] [numeracy] [esco:${ESCO_A}]`,
-        `addition [] [counting] [esco:${ESCO_B}]`,
-        "multiplication [] [] [csp:set1/s1]",
-        `numeracy [] [] [esco:${ESCO_G}]`,
+        `counting [] [] [numeracy] [esco:${ESCO_A}]`,
+        `addition [] [] [counting] [esco:${ESCO_B}]`,
+        `multiplication [] [addition,literacy] [counting] [esco:${ESCO_D}]`,
+        `numeracy [] [] [] [esco:${ESCO_G}]`,
+        `literacy [] [] [] [esco:${ESCO_H}]`,
       ],
     );
     assertEquals(
@@ -3536,6 +3559,15 @@ Deno.test(
       ),
     );
     rec.set(new Uint8Array(vec.buffer), 32);
+    const rec2 = rec.slice();
+    rec2.set(
+      new Uint8Array(
+        await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode("addition objects"),
+        ),
+      ),
+    );
     const build = {
       ...goodBuild(),
       // Without the fallback, 1 positive resolves, under EXPERT_MIN_POSITIVES.
@@ -3543,10 +3575,14 @@ Deno.test(
         "addition_1,counting_objects,7",
         "multiplication,counting_objects,7",
         "calculus,addition_1,7",
+        // Its nearest skill, counting (all fixture vectors are one), shares no
+        // token, so it drops though addition shares one.
+        "calculus,addition_objects,3",
       ]),
-      "build/2_cache.bin": rec,
+      "build/2_cache.bin": new Uint8Array([...rec, ...rec2]),
     };
     const { score, stderr, stdout } = await runIn("status", build);
+    assert(stderr.includes("fallback matched 1/2 "), stderr);
     const report: Record<string, { "0": number }> = JSON.parse(stdout);
     assertEquals(
       Object.keys(report).filter((n) => report[n]["0"] < 1),
