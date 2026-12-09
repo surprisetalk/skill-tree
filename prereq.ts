@@ -29,6 +29,7 @@ import {
   PREREQ_CACHE,
   PREREQ_POOLS,
   PREREQS,
+  readCertAtlasLinks,
   readCsv,
   readDifficulty,
   readSeeds,
@@ -2110,10 +2111,13 @@ export function stageFinalize() {
   }
 
   // A tag ref (stage certatlas) sits on several rows: it lands in the
-  // rejections only when no kept row holds it, and once.
+  // rejections only when no kept row holds it, and once. Any other ref sits on
+  // one row, and a second rejection of it stops the write.
+  const tagRefs = readCertAtlasLinks().tags;
   const keptRefs = new Set(pending.flatMap((r) => r.refs));
   const once = new Set<string>();
   const rejectedOnce = finalRejected.filter(([ref]) => {
+    if (!tagRefs.has(ref)) return true;
     if (keptRefs.has(ref) || once.has(ref)) return false;
     once.add(ref);
     return true;

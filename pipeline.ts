@@ -41,7 +41,6 @@ import {
   listDefects,
   loadAliasesCollapsed,
   loadRawEmbeddings,
-  loadTsvCache,
   need,
   ONET_LINKS,
   ONET_MAP,
@@ -1683,10 +1682,15 @@ async function stageStatus() {
       "Claude refused under 0.1% of judge prompts.",
       () =>
         Math.min(
-          ...[ONET_MAP, LIGHTCAST_MAP, CERTATLAS_MAP].map((map) => {
+          ...([
+            [ONET_MAP, () => readTable(ONET_MAP)],
+            [LIGHTCAST_MAP, () => readTable(LIGHTCAST_MAP)],
+            [CERTATLAS_MAP, () => readTable(CERTATLAS_MAP)],
+          ] as const).map(([map, read]) => {
             // A judge not yet paid has no cache: the condition scores 0.
-            const answers = [...loadTsvCache(need(map.path)).values()];
-            const refused = answers.filter((a) => a === REFUSED).length;
+            need(map.path);
+            const answers: { label: string }[] = read().map((r) => r.answer);
+            const refused = answers.filter((a) => a.label === REFUSED).length;
             if (refused) {
               console.error(
                 `${map.path}: Claude refused ${refused} of ${answers.length} prompts of stage ${

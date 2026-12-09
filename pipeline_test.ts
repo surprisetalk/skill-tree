@@ -2,6 +2,7 @@ import { assert, assertEquals, assertGreater } from "@std/assert";
 import { certAnswer, certLinks, judgeAnswer } from "./graph.ts";
 import { unseenHeld } from "./sources.ts";
 import {
+  certatlasHash,
   cleanDef,
   expertScores,
   heldOut,
@@ -552,7 +553,7 @@ const goodBuild = (): Fixture => {
     "build/3e_lightcast_map.tsv.gz":
       "lightcast:L0\tsame onet:4.A.1.a.1.I01.D01\n",
     "build/3g_certatlas_map.tsv.gz": objectives(0, 9).split(",").map((r) =>
-      `${r}\ttag esco:${ESCO_D}\n`
+      `${r}\t0000abcd tag esco:${ESCO_D}\n`
     ).join(""),
     "build/3h_certatlas_links.tsv": [
       "ref\ttargets\treason",
@@ -1576,6 +1577,8 @@ const finalBuild = (): Fixture => {
     "data/oak/index.json.gz": OAK_EMPTY,
     "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
     "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
+    "build/3h_certatlas_links.tsv":
+      "ref\ttargets\treason\ncertatlas:e/0\t\tcertatlas-none\n",
   };
 };
 
@@ -1653,6 +1656,8 @@ Deno.test(
       "numeracy\t1\t1\t0\nliteracy\t1\t1\t0\naccounting-records\t1\t1\t0\ncruft-x\t1\t1\t0\nmaintain-records\t1\t1\t0\nmathematics\t1\t1\t0\n";
     build["build/5d_testable.tsv.gz"] =
       "counting\ttask\naddition\tarea\nmultiplication\ttask\naccounting-records\tother\ncruft-x\ttask\nmaintain-records\ttask\nmathematics\tarea\n";
+    build["build/3h_certatlas_links.tsv"] =
+      `ref\ttargets\treason\ncertatlas:e_x/0\tesco:${ESCO_A},onet:9.9\t\ncertatlas:e_x/1\tonet:9.9\t\n`;
     const { code, stderr, files } = await runIn("finalize", build, [
       "skills.tsv",
       "build/7_rejected.tsv",
@@ -1677,6 +1682,29 @@ Deno.test(
     assertEquals(
       files["build/7_rejected.tsv"],
       "ref\treason\noak:acc\tclass-other\ncertatlas:e_x/1\tclass-other\nbncc:EF01\torphan-cruft\n",
+    );
+  }),
+);
+
+// A ref that no Cert Atlas link names is no tag ref: on two dropped rows, it
+// lands on two rejections, and the write stops.
+Deno.test(
+  "finalize: an item ref on two dropped rows stops the write",
+  early(async () => {
+    const build = finalBuild();
+    build["build/3b_tagged_deduped.tsv"] = (build[
+      "build/3b_tagged_deduped.tsv"
+    ] as string).replace(
+      /(\n(addition|multiplication)\t.*)\t\t\t$/gm,
+      "$1\toak:dup\t\t",
+    );
+    build["build/5d_testable.tsv.gz"] =
+      "counting\ttask\naddition\tarea\nmultiplication\tother\n";
+    const { code, stderr } = await runIn("finalize", build, []);
+    assertEquals(code, 1, stderr);
+    assert(
+      stderr.includes('expected unique ref, received a second "oak:dup"'),
+      stderr,
     );
   }),
 );
@@ -1777,7 +1805,10 @@ Deno.test("prereq: no area or other skill is a candidate or a dependent", async 
 // one, each batch ends at once, and `reply` gives the stop reason and text of
 // the k-th ask of a prompt.
 const fakeClaude = (
-  reply?: (k: number) => { stop_reason: "end_turn" | "refusal"; text: string },
+  reply?: (
+    k: number,
+    prompt: string,
+  ) => { stop_reason: "end_turn" | "refusal"; text: string },
 ) => {
   const bodies: string[] = [];
   const asks = new Map<string, number>();
@@ -1803,13 +1834,19 @@ const fakeClaude = (
           }, { status: 400 });
         }
         const { requests } = JSON.parse(body) as {
-          requests: { custom_id: string }[];
+          requests: {
+            custom_id: string;
+            params: { messages: { content: string }[] };
+          }[];
         };
         results.push(
-          requests.map(({ custom_id }) => {
+          requests.map(({ custom_id, params }) => {
             const k = (asks.get(custom_id) ?? 0) + 1;
             asks.set(custom_id, k);
-            const { stop_reason, text } = reply(k);
+            const { stop_reason, text } = reply(
+              k,
+              params.messages[0].content,
+            );
             return JSON.stringify({
               custom_id,
               result: {
@@ -3387,6 +3424,43 @@ Deno.test(
   }),
 );
 
+// A Cert Atlas tag of an O*NET item that stage onet linked "same", not
+// "child", or of a ref on no row, stops the stage.
+const dedupeTagP = [
+  `certatlas:e/0\tonet:100\t\n`,
+  `certatlas:e/0\tesco:${ESCO_G}\t\n`,
+].map((tag) =>
+  early(async () => {
+    const build = await dedupeBuild(
+      [
+        ["keep-records", "", `esco:${ESCO_A}`],
+        ["record-sales", "onet:task", "onet:100"],
+      ],
+      `onet:100\tsame\tesco:${ESCO_A}\n`,
+      [],
+    );
+    build["build/3h_certatlas_links.tsv"] = `ref\ttargets\treason\n${tag}`;
+    return runIn("dedupe", build, []);
+  })
+);
+Deno.test("dedupe: a Cert Atlas tag of an O*NET item with no child link, or of a ref on no row, stops the stage", async () => {
+  const [same, gone] = await Promise.all(dedupeTagP.map((p) => p()));
+  assertEquals(same.code, 1, same.stderr);
+  assert(
+    same.stderr.includes(
+      `build/3h_certatlas_links.tsv: expected the O*NET target onet:100 of certatlas:e/0 to have a "child" link in build/3d_onet_links.tsv, received same. Stage onet ran after stage certatlas: Run: deno run -A pipeline.ts certatlas`,
+    ),
+    same.stderr,
+  );
+  assertEquals(gone.code, 1, gone.stderr);
+  assert(
+    gone.stderr.includes(
+      `build/3h_certatlas_links.tsv: expected a row for esco:${ESCO_G}, a target of certatlas:e/0, received none. Stage dedupe drops a row only when each of its refs is a rare O*NET tool or technology (onet-rare) or names a prompt that Claude refused (claude-refused); the files come from different runs: Run: deno run -A pipeline.ts certatlas`,
+    ),
+    gone.stderr,
+  );
+});
+
 Deno.test(
   "dedupe: a row with two ESCO concepts stops escoParents, and so cannot hang it in a parent cycle",
   early(async () => {
@@ -3474,6 +3548,7 @@ const onetBuild = (): Fixture => {
       "onet:tech/microsoft%20excel",
     ],
     ["gizmos", "Gizmos", "onet:tool,onet:tech", "onet:tool/11111111"],
+    ["widgets", "Widgets", "onet:tool", "onet:tool/22222222"],
   ];
   const emb = new Float32Array(rows.length * 768);
   rows.forEach((_, i) => emb[i * 768 + i] = 1);
@@ -3490,12 +3565,13 @@ const onetBuild = (): Fixture => {
     ].join("\n") + "\n",
     "build/2_ids.tsv": rows.map(([id]) => id).join("\n") + "\n",
     "build/2_embeddings.bin": new Uint8Array(emb.buffer),
-    // A gone ref's row drops from the cache.
+    // A gone ref's row drops from the cache; a refused row stays.
     "build/3c_onet_map.tsv.gz": [
       `onet:4.A.3.b.6.I01.D01\tchild esco:${ESCO_A}`,
       `onet:100\tsame esco:${ESCO_D}`,
       `onet:tech/microsoft%20excel\tchild esco:${ESCO_B}`,
       "onet:tool/11111111\tnone",
+      "onet:tool/22222222\trefused",
       "onet:999\tnone",
     ].join("\n") + "\n",
     "data/onet/Task Statements.txt":
@@ -3503,7 +3579,7 @@ const onetBuild = (): Fixture => {
     "data/onet/Tasks to DWAs.txt":
       "O*NET-SOC Code\tTask ID\tDWA ID\n43-3031.00\t100\t4.A.3.b.6.I01.D01\n",
     "data/onet/Tools Used.txt":
-      "O*NET-SOC Code\tExample\tCommodity Code\tCommodity Title\n43-3031.00\tGizmo\t11111111\tGizmos\n",
+      "O*NET-SOC Code\tExample\tCommodity Code\tCommodity Title\n43-3031.00\tGizmo\t11111111\tGizmos\n43-3031.00\tWidget\t22222222\tWidgets\n",
     "data/onet/Technology Skills.txt":
       "O*NET-SOC Code\tExample\tCommodity Code\tCommodity Title\n43-3031.00\tMicrosoft Excel\t43232110\tSpreadsheet software\n",
     "data/onet/Occupation Data.txt":
@@ -3542,7 +3618,7 @@ const onetP = early(async () => {
   }
 });
 Deno.test(
-  "onet: the cached answers become links, a rare tool, and element topics; a gone ref's answer drops; each ref of a row takes the row's one answer, with no prompt",
+  "onet: the cached answers become links, a rare tool, a refused tool, and element topics; a gone ref's answer drops, and a refused one stays; each ref of a row takes the row's one answer, with no prompt",
   async () => {
     const { code, stderr, stdout, files, bodies } = await onetP();
     assertEquals(code, 0, stderr);
@@ -3556,12 +3632,19 @@ Deno.test(
         `onet:101\tsame\tesco:${ESCO_D}`,
         `onet:tech/microsoft%20excel\tchild\tesco:${ESCO_B}`,
         "onet:tool/11111111\trare\t",
+        "onet:tool/22222222\trefused\t",
         `esco:${ESCO_A}\ttopic\tonet:2.C.4.a`,
         `esco:${ESCO_B}\ttopic\tonet:2.C.4.a`,
         `esco:${ESCO_D}\ttopic\tonet:2.C.4.a`,
       ].join("\n") + "\n",
     );
     assert(!files["build/3c_onet_map.tsv.gz"].includes("onet:999"), stdout);
+    assert(
+      files["build/3c_onet_map.tsv.gz"].includes(
+        "onet:tool/22222222\trefused\n",
+      ),
+      stdout,
+    );
     assert(stdout.includes("task: 1 prompts for 2 refs"), stdout);
   },
 );
@@ -3762,7 +3845,8 @@ Deno.test("lightcast: a prompt offers ESCO skills, the O*NET rows under them, an
 });
 
 // The row of LC2 has no cached answer, and Claude refuses its prompt on the
-// first ask; `second` is the second ask.
+// first ask; `second` is the second ask. The row's first ref is a CSP
+// standard, so the answer must key on its Lightcast ref.
 const lightcastRefusalP = (second: "end_turn" | "refusal") =>
   early(async () => {
     const build = lightcastBuild();
@@ -3771,6 +3855,8 @@ const lightcastRefusalP = (second: "end_turn" | "refusal") =>
         `lightcast:LC2\tchild esco:${ESCO_B}\n`,
         "",
       );
+    build["build/1_skills.tsv"] = (build["build/1_skills.tsv"] as string)
+      .replace("\tlightcast:LC2\n", "\tcsp:set1/em1,lightcast:LC2\n");
     const claude = fakeClaude((k) =>
       k === 1 || second === "refusal"
         ? { stop_reason: "refusal", text: "" }
@@ -3814,12 +3900,55 @@ Deno.test("lightcast: a prompt refused twice caches refused, and its ref links r
   );
 });
 
+// A malformed cache row stops the stage: no prune deletes a paid answer it
+// cannot read. A Lightcast row with no type tag stops the prompt.
+const lightcastBadP = [
+  (b: Fixture) => {
+    b["build/3e_lightcast_map.tsv.gz"] =
+      (b["build/3e_lightcast_map.tsv.gz"] as string).replace(
+        `lightcast:LC2\tchild esco:${ESCO_B}\n`,
+        "lightcast:LC2\tsame\n",
+      );
+  },
+  (b: Fixture) => {
+    b["build/1_skills.tsv"] = (b["build/1_skills.tsv"] as string).replace(
+      "\tlightcast:Specialized Skill\tlightcast:LC2\n",
+      "\t\tlightcast:LC2\n",
+    );
+  },
+].map((edit) =>
+  early(() => {
+    const build = lightcastBuild();
+    edit(build);
+    return runIn("lightcast", build, [], { SKIP_LLM: "1" });
+  })
+);
+Deno.test("lightcast: a malformed cache row, or a row with no Lightcast type tag, stops the stage", async () => {
+  const [bad, untyped] = await Promise.all(lightcastBadP.map((p) => p()));
+  assertEquals(bad.code, 1, bad.stderr);
+  assert(
+    bad.stderr.includes(
+      'build/3e_lightcast_map.tsv.gz: expected the answer of lightcast:LC2 as "none", "same" and an ESCO or O*NET ref, or "child" and an ESCO ref, or "refused", received "same". Delete that row, then rerun stage lightcast: it asks again for that ref.',
+    ),
+    bad.stderr,
+  );
+  assertEquals(untyped.code, 1, untyped.stderr);
+  assert(
+    untyped.stderr.includes(
+      'build/1_skills.tsv: expected a lightcast:<type> tag on row excel-macros, received "". Run: deno run -A pipeline.ts list',
+    ),
+    untyped.stderr,
+  );
+});
+
 // Stage certatlas: the rows of lightcastBuild, with the Lightcast links that
 // put LC2 (Excel Macros) under B and LC5 and LC6 (Communication) under the
 // group isced-f/02. Exam CompTIA A+ Core 1 has four objectives: 0 reads like
 // spreadsheets (B's axis), 1 like records (A's), 2 has no Latin letter, and 3
-// reads like communication. Its cached embeddings need no Ollama. Two Adobe
-// exams share one name, so the Adobe certification names no one exam.
+// reads like communication. Its cached embeddings need no Ollama. Each cached
+// answer carries its objective's hash. The Lightcast certifications: C1 names
+// the CompTIA exam; C2's acronym and words name two Adobe exams; C3 names the
+// Illustrator exam, which has no objective; C4 names none.
 const CERT_EXAM = "comptia-a-plus-core-1";
 const certObjectives: [string, string[], number][] = [
   ["Use spreadsheets", ["Write Excel macros"], 1],
@@ -3827,6 +3956,12 @@ const certObjectives: [string, string[], number][] = [
   ["記録を保つ", [], 0],
   ["Talk to users", [], 3],
 ];
+const certObjectiveHashes = () =>
+  Promise.all(
+    certObjectives.map(([title, sub]) =>
+      certatlasHash(CERT_EXAM, { title, sub })
+    ),
+  );
 const certatlasBuild = async (): Promise<Fixture> => {
   const build = lightcastBuild();
   delete build["build/3e_lightcast_map.tsv.gz"];
@@ -3860,6 +3995,7 @@ const certatlasBuild = async (): Promise<Fixture> => {
   );
   const cache = new Uint8Array(recs.length * recs[0].length);
   recs.forEach((r, i) => cache.set(r, i * r.length));
+  const h = await certObjectiveHashes();
   return {
     ...build,
     "build/2_cache.bin": cache,
@@ -3877,16 +4013,8 @@ const certatlasBuild = async (): Promise<Fixture> => {
         "CompTIA A+ Core 1",
         certObjectives.map(([title, sub]) => ({ title, sub })),
       ),
-      exam(
-        "adobe-photoshop-acp",
-        "Adobe Certified Professional — Photoshop",
-        [],
-      ),
-      exam(
-        "adobe-illustrator-acp",
-        "Adobe Certified Professional — Illustrator",
-        [],
-      ),
+      exam("adobe-photoshop-acp", "Adobe Photoshop (ACP)", []),
+      exam("adobe-illustrator-acp", "Adobe Illustrator (ACP)", []),
     ]),
     "data/lightcast/skills.json": JSON.stringify({
       data: [
@@ -3897,7 +4025,17 @@ const certatlasBuild = async (): Promise<Fixture> => {
         },
         {
           id: "C2",
-          name: "Adobe Certified Professional",
+          name: "Adobe Photoshop and Illustrator (ACP)",
+          type: { name: "Certification" },
+        },
+        {
+          id: "C3",
+          name: "Adobe Illustrator Certification",
+          type: { name: "Certification" },
+        },
+        {
+          id: "C4",
+          name: "Forklift Certification",
           type: { name: "Certification" },
         },
         {
@@ -3909,10 +4047,10 @@ const certatlasBuild = async (): Promise<Fixture> => {
     }),
     // Objective 9 is gone, so its answer drops.
     "build/3g_certatlas_map.tsv.gz": [
-      `certatlas:${CERT_EXAM}/0\ttag esco:${ESCO_B} lightcast:LC2`,
-      `certatlas:${CERT_EXAM}/1\tnone`,
-      `certatlas:${CERT_EXAM}/3\trefused`,
-      `certatlas:${CERT_EXAM}/9\tnone`,
+      `certatlas:${CERT_EXAM}/0\t${h[0]} tag esco:${ESCO_B} lightcast:LC2`,
+      `certatlas:${CERT_EXAM}/1\t${h[1]} none`,
+      `certatlas:${CERT_EXAM}/3\t${h[3]} refused`,
+      `certatlas:${CERT_EXAM}/9\t${h[0]} none`,
     ].join("\n") + "\n",
   };
 };
@@ -3942,25 +4080,31 @@ Deno.test(
     assert(
       stdout.includes(
         "[certatlas] 3 prompts for 4 objectives of 3 exams,",
-      ) && stdout.includes("; 5 candidate rows"),
+      ) && stdout.includes("; 5 candidate rows") &&
+        stdout.includes(
+          "Lightcast certifications: 1 tag the rows of their one exam, 1 name one exam that tagged nothing, 1 name several exams, 1 name none →",
+        ),
       stdout,
     );
   }),
 );
 
-// Objective 0 has no cached answer: Claude sees the exam, the objective, and
-// the candidates, and picks two.
+// The cached answer of objective 0 carries the hash of an older text, so it
+// drops: Claude sees the exam, the objective, and the candidates, and picks
+// two. Objective 3 has no cached answer, and Claude refuses it twice.
 const certatlasAskP = early(async () => {
   const build = await certatlasBuild();
+  const h = await certObjectiveHashes();
   build["build/3g_certatlas_map.tsv.gz"] =
     (build["build/3g_certatlas_map.tsv.gz"] as string).replace(
-      `certatlas:${CERT_EXAM}/0\ttag esco:${ESCO_B} lightcast:LC2\n`,
-      "",
-    );
-  const claude = fakeClaude(() => ({
-    stop_reason: "end_turn",
-    text: '{"tag1":"3","tag2":"1","tag3":"3"}',
-  }));
+      `certatlas:${CERT_EXAM}/0\t${h[0]} `,
+      `certatlas:${CERT_EXAM}/0\t${h[1]} `,
+    ).replace(`certatlas:${CERT_EXAM}/3\t${h[3]} refused\n`, "");
+  const claude = fakeClaude((_, prompt) =>
+    prompt.includes("Objective: Talk to users")
+      ? { stop_reason: "refusal", text: "" }
+      : { stop_reason: "end_turn", text: '{"tag1":"3","tag2":"1","tag3":"3"}' }
+  );
   try {
     const out = await runIn(
       "certatlas",
@@ -3973,9 +4117,10 @@ const certatlasAskP = early(async () => {
     await claude.server.shutdown();
   }
 });
-Deno.test("certatlas: a prompt offers ESCO skills and the child rows under the spine, and a reply caches up to three picks", async () => {
-  const { code, stderr, bodies, files } = await certatlasAskP();
+Deno.test("certatlas: an answer to a changed objective drops; a prompt offers ESCO skills and the child rows under the spine; a reply caches up to three picks, and a refusal caches refused, each with the objective's hash", async () => {
+  const { code, stderr, stdout, bodies, files } = await certatlasAskP();
   assertEquals(code, 0, stderr);
+  assert(stdout.includes("a changed objective"), stdout);
   const reqs = bodies.flatMap((b) =>
     (JSON.parse(b) as {
       requests: {
@@ -3989,6 +4134,8 @@ Deno.test("certatlas: a prompt offers ESCO skills and the child rows under the s
         };
       }[];
     }).requests.map((r) => r.params)
+  ).filter((r) =>
+    r.messages[0].content.includes("Objective: Use spreadsheets")
   );
   assertEquals(reqs.length, 1, stderr);
   assertEquals(
@@ -4011,11 +4158,56 @@ Deno.test("certatlas: a prompt offers ESCO skills and the child rows under the s
   assertEquals(Object.keys(props), ["tag1", "tag2", "tag3"]);
   assertEquals(props.tag1.enum.slice(0, 2), ["none", "1"]);
   assertEquals(props.tag3.enum.slice(0, 2), ["-", "1"]);
+  const h = await certObjectiveHashes();
   assert(
     files["build/3g_certatlas_map.tsv.gz"].includes(
-      `certatlas:${CERT_EXAM}/0\ttag lightcast:LC2 esco:${ESCO_B}\n`,
-    ),
+      `certatlas:${CERT_EXAM}/0\t${h[0]} tag lightcast:LC2 esco:${ESCO_B}\n`,
+    ) &&
+      files["build/3g_certatlas_map.tsv.gz"].includes(
+        `certatlas:${CERT_EXAM}/3\t${h[3]} refused\n`,
+      ),
     stderr,
+  );
+});
+
+// A child row whose parent has no row stops the prompt; a Lightcast skill
+// with no type name stops the read of the certifications.
+const certatlasBadP = [
+  (b: Fixture) => {
+    b["build/3f_lightcast_links.tsv"] =
+      (b["build/3f_lightcast_links.tsv"] as string)
+        .replace(
+          `lightcast:LC2\tchild esco:${ESCO_B}`,
+          `lightcast:LC2\tchild esco:${ESCO_G}`,
+        );
+  },
+  (b: Fixture) => {
+    b["data/lightcast/skills.json"] = JSON.stringify({
+      data: [{ id: "C9", name: "Typeless" }],
+    });
+  },
+].map((edit) =>
+  early(async () => {
+    const build = await certatlasBuild();
+    edit(build);
+    return runIn("certatlas", build, [], { SKIP_LLM: "1" });
+  })
+);
+Deno.test("certatlas: a child row with no parent row, or a Lightcast skill with no type name, stops the stage", async () => {
+  const [orphan, typeless] = await Promise.all(certatlasBadP.map((p) => p()));
+  assertEquals(orphan.code, 1, orphan.stderr);
+  assert(
+    orphan.stderr.includes(
+      `build/3f_lightcast_links.tsv: expected a row of build/1_skills.tsv for esco:${ESCO_G}, the parent of lightcast:LC2, received none. The files come from different runs: Run: deno run -A pipeline.ts lightcast`,
+    ),
+    orphan.stderr,
+  );
+  assertEquals(typeless.code, 1, typeless.stderr);
+  assert(
+    typeless.stderr.includes(
+      'data/lightcast/skills.json: expected each skill with a type name, received {"id":"C9","name":"Typeless"}. Re-download it: deno run -A data/download.ts',
+    ),
+    typeless.stderr,
   );
 });
 
@@ -4040,20 +4232,72 @@ Deno.test("certAnswer: one to three listed picks, or none alone; anything else i
   assertEquals(certAnswer("not json", c), "");
 });
 
-Deno.test("certLinks: a certification links to the one exam its name, bare name, or acronym matches", () => {
+Deno.test("certLinks: a certification links to the one exam whose whole name or specific part its name matches, or whose acronym its acronym matches", () => {
   const exams = [
-    { id: "aacn-cfrn", name: "CFRN — Certified Flight Registered Nurse" },
-    { id: "ccrn-adult", name: "CCRN — Adult Critical Care Registered Nurse" },
-    { id: "ccrn-neo", name: "CCRN — Neonatal Critical Care Registered Nurse" },
+    {
+      id: "aacn-cfrn",
+      name: "CFRN — Certified Flight Registered Nurse",
+      body: "AACN",
+    },
+    {
+      id: "ccrn-adult",
+      name: "CCRN — Adult Critical Care Registered Nurse",
+      body: "AACN",
+    },
+    {
+      id: "psi-contractor-hvac",
+      name: "PSI Contractor License Exam — HVAC",
+      body: "NASCLA",
+    },
+    {
+      id: "nha-ccma",
+      name: "CCMA (Certified Clinical Medical Assistant) Exam — NHA",
+      body: "NHA",
+    },
+    {
+      id: "sap-ea",
+      name: "SAP Certified Professional — SAP Enterprise Architect",
+      body: "SAP",
+    },
+    { id: "cisco-ccna-200-301", name: "CCNA", body: "Cisco" },
+    { id: "rics-apc-pm", name: "APC — Project Management", body: "RICS" },
+    { id: "comptia-linux", name: "CompTIA Linux+", body: "CompTIA" },
+    { id: "iicrc-crt", name: "Color Repair Technician (CRT)", body: "IICRC" },
+    {
+      id: "bicsi-rcdd",
+      name: "BICSI Registered Communications Distribution Designer (RCDD)",
+      body: "BICSI",
+    },
   ];
   const certs = [
     { ref: "lightcast:A", name: "Certified Flight Registered Nurse (CFRN)" },
     { ref: "lightcast:B", name: "Acute Care Nursing Certification (CCRN)" },
-    { ref: "lightcast:C", name: "Forklift Certification" },
+    { ref: "lightcast:C", name: "HVAC Certification" },
+    { ref: "lightcast:D", name: "NHA Certified" },
+    { ref: "lightcast:E", name: "SAP Certified Professional" },
+    {
+      ref: "lightcast:F",
+      name: "Cisco Certified Network Associate (CCNA) Wireless",
+    },
+    { ref: "lightcast:G", name: "Project Management Certification" },
+    { ref: "lightcast:H", name: "CompTIA Linux+" },
+    { ref: "lightcast:I", name: "Communications Distribution Designer (RCDD)" },
+    { ref: "lightcast:J", name: "Certified Respiratory Therapist (CRT)" },
   ];
   assertEquals(
-    [...certLinks(certs, exams)],
-    [["lightcast:A", "aacn-cfrn"]],
+    certLinks(certs, exams).map((c) => [c.ref, c.exams]),
+    [
+      ["lightcast:A", ["aacn-cfrn"]],
+      ["lightcast:B", []],
+      ["lightcast:C", []],
+      ["lightcast:D", []],
+      ["lightcast:E", []],
+      ["lightcast:F", []],
+      ["lightcast:G", []],
+      ["lightcast:H", ["comptia-linux"]],
+      ["lightcast:I", ["bicsi-rcdd"]],
+      ["lightcast:J", []],
+    ],
   );
 });
 

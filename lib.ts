@@ -366,7 +366,7 @@ const BATCH_WAIT_MS = 25 * 3600_000;
 const BATCH_POLL_MS = 30_000;
 const RESULT_IDLE_MS = 5 * 60_000;
 // Round 1 sends every uncached prompt; round 2 resends the ones that errored,
-// expired, or (opts.recordRefusal) Claude refused.
+// expired, or (opts.refused) Claude refused.
 const ROUNDS = 2;
 // NOTE: A judge prompt that Claude refuses on JUDGE_REFUSAL_ASKS asks in one
 // run caches REFUSED, so no rerun pays for it. A prompt refused once in a run
@@ -510,9 +510,9 @@ export async function resumableClaude<T extends { id: string }>(
       schema?: Record<string, unknown>;
       // Adaptive thinking at effort "low"; else thinking off.
       think?: true;
-      // Cache REFUSED for a prompt refused JUDGE_REFUSAL_ASKS times; else a
-      // refused prompt stays uncached.
-      recordRefusal?: true;
+      // The cache value of a prompt refused JUDGE_REFUSAL_ASKS times; without
+      // it, a refused prompt stays uncached.
+      refused?: (t: T) => string;
     }
     & (
       // A text cleaner keeps a clean answer as it is, so each run cleans the
@@ -648,7 +648,7 @@ export async function resumableClaude<T extends { id: string }>(
         const m = r.result.message;
         inTok += m.usage.input_tokens;
         outTok += m.usage.output_tokens;
-        if (opts.recordRefusal && m.stop_reason === "refusal") {
+        if (opts.refused && m.stop_reason === "refusal") {
           const k = (refusals.get(r.custom_id) ?? 0) + 1;
           refusals.set(r.custom_id, k);
           if (k < JUDGE_REFUSAL_ASKS) refusedOnce.push(r.custom_id);
@@ -657,7 +657,9 @@ export async function resumableClaude<T extends { id: string }>(
             done++;
             rejected++;
             firstRejected ||= "refusal: ";
-            if (k >= JUDGE_REFUSAL_ASKS) rows.push(`${item.id}\t${REFUSED}\n`);
+            if (k >= JUDGE_REFUSAL_ASKS) {
+              rows.push(`${item.id}\t${opts.refused(item)}\n`);
+            }
             console.warn(
               `[${label}] refused ${item.id} (ask ${k} of ${JUDGE_REFUSAL_ASKS}${
                 k >= JUDGE_REFUSAL_ASKS ? `: cached "${REFUSED}"` : ""
@@ -1930,6 +1932,24 @@ export function readCrosswalk(): Map<string, string[]> {
 // exam's objectives, counted across domains in file order.
 export const certatlasRef = (exam: string, k: number) =>
   `certatlas:${exam}/${k}`;
+// NOTE: Each answer of CERTATLAS_MAP carries the hash of its objective's exam
+// id, title, and sub-objectives, and stage certatlas drops an answer whose
+// objective has a new hash: a refreshed exams.json.gz can move an objective to
+// a new index. The ref keeps the index. Alternative: the hash in the ref. Then
+// each edit of an objective changes a ref of skills.tsv.
+const CERTATLAS_HASH_HEX = 8;
+export const certatlasHash = async (
+  exam: string,
+  o: { title: string; sub: string[] },
+): Promise<string> =>
+  hex(
+    new Uint8Array(
+      await crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(JSON.stringify([exam, o.title, o.sub])),
+      ),
+    ),
+  ).slice(0, CERTATLAS_HASH_HEX);
 
 // Written by data/download.ts (certAtlas).
 export const CERTATLAS = "data/certatlas/exams.json.gz";
@@ -2015,8 +2035,11 @@ export function readCertAtlas(): CertExam[] {
 // stage onet or lightcast put under the spine ("child").
 export const CERTATLAS_TAGS = 3;
 export type CertAnswer =
-  | { label: "tag"; targets: string[] }
-  | { label: "none" | typeof REFUSED };
+  & { hash: string }
+  & (
+    | { label: "tag"; targets: string[] }
+    | { label: "none" | typeof REFUSED }
+  );
 const certatlasRefCell: Cell<string> = {
   as: "a certatlas: ref",
   parse: (s) => s.startsWith("certatlas:") ? REF.parse(s) : undefined,
@@ -2030,15 +2053,20 @@ export const CERTATLAS_MAP = table({
     ref: certatlasRefCell,
     answer: {
       as:
-        `"none", "${REFUSED}", or "tag" and 1 to ${CERTATLAS_TAGS} distinct ESCO, O*NET, or Lightcast refs, each after a space`,
+        `the objective's ${CERTATLAS_HASH_HEX}-digit hex hash (certatlasHash), a space, and "none", "${REFUSED}", or "tag" and 1 to ${CERTATLAS_TAGS} distinct ESCO, O*NET, or Lightcast refs, each after a space`,
       parse: (v: string): CertAnswer | undefined => {
-        if (v === "none" || v === REFUSED) return { label: v };
-        const [label, ...targets] = v.split(" ");
+        const [hash, label, ...targets] = v.split(" ");
+        if (!new RegExp(`^[0-9a-f]{${CERTATLAS_HASH_HEX}}$`).test(hash)) {
+          return undefined;
+        }
+        if ((label === "none" || label === REFUSED) && !targets.length) {
+          return { hash, label };
+        }
         return label === "tag" && targets.length >= 1 &&
             targets.length <= CERTATLAS_TAGS &&
             new Set(targets).size === targets.length &&
             targets.every((t) => REF.parse(t) !== undefined && certTarget(t))
-          ? { label, targets }
+          ? { hash, label, targets }
           : undefined;
       },
     },
@@ -2492,6 +2520,10 @@ export function skillIndex(
   for (const [dropped, id] of aliases) {
     // A caller that passes a subset (stage snap, skills.tsv) leaves rows out.
     if (!idSet.has(id)) continue;
+    // NOTE: A merged id whose slug is also the title slug of a row resolves to
+    // that row: the rows' slugs fill slugToId first. Alternative: the alias
+    // first. Then a label that names a row by its exact title resolves to
+    // another row, the one that merged an item of that slug.
     if (!slugToId.has(dropped)) slugToId.set(dropped, id);
     addFold(foldKey(dropped), id);
   }

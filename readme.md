@@ -522,7 +522,8 @@ cache keyed by ref). An objective adds no row: stage `dedupe` puts its ref
 the slug of the exam id as a topic and `certatlas` as a source. An objective
 with no pick, a refused prompt, or a title with no Latin letter lands in
 `3b_rejected.tsv`. A Lightcast certification whose name matches exactly one exam
-tags the rows of that exam, with no prompt (`certLinks`, `graph.ts`).
+tags the rows of that exam, with no prompt (`certLinks`, `graph.ts`); stage
+`certatlas` logs how many name no exam, several, or an exam that tagged nothing.
 
 **Merge step** (stage `dedupe`): token-sort signature merge + per-topic
 Jaccard+cosine merge + code candidates (a Learning Commons or CSP row and an
@@ -669,11 +670,12 @@ Caches for per-stage resumption. Key files:
   `3c_onet_map.tsv.gz`; git tracks it with the paid caches.
   `3f_lightcast_links.tsv` — `ref, answer`: the answer of each Lightcast ref.
 - `3g_certatlas_map.tsv.gz` — Claude's Cert Atlas answers,
-  `ref<TAB>tag <ref>
-  <ref>`, `ref<TAB>none`, or `ref<TAB>refused`; git tracks
-  it with the paid caches. `3h_certatlas_links.tsv` — `ref, targets, reason`:
-  the targets of each objective, and of each Lightcast certification that names
-  one exam, or the reason an objective tags nothing.
+  `ref<TAB><hash> tag <ref> <ref>`, `ref<TAB><hash> none`, or
+  `ref<TAB><hash> refused`, where `<hash>` is the objective's `certatlasHash`
+  (`lib.ts`); stage `certatlas` drops an answer whose objective changed. Git
+  tracks it with the paid caches. `3h_certatlas_links.tsv` —
+  `ref, targets, reason`: the targets of each objective, and of each Lightcast
+  certification that names one exam, or the reason an objective tags nothing.
 - `4_difficulty.tsv` (id, band, raw, anchored), `4_stats.json` (anchor agreement
   and seed counts, read by stage `status`). `raw` ignores seeds; only `band`
   holds the seed order, and `skills.tsv` adds the chain lift.
