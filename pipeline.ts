@@ -169,7 +169,9 @@ function statusInputs(): Fingerprint {
   add("data/_sanity.tsv");
   walk("data/lecturebank/LB-Paper");
   walk("data/junyi");
-  for (const f of ["pipeline.ts", "lib.ts", "prereq.ts", "worker.ts"]) {
+  for (
+    const f of ["pipeline.ts", "lib.ts", "graph.ts", "prereq.ts", "worker.ts"]
+  ) {
     add(new URL(f, import.meta.url).pathname);
   }
   return out;
@@ -492,8 +494,7 @@ async function stageStatus() {
     // when the dependent's highest grade band reaches the prereq's anchor
     // leaves 54 (1.14%). Scripts: build files only, replay of graph.ts
     // stageDifficulty greedy pass.
-    //   1. You (8 Dec): area/other pairs leave the count, and overlap pairs count as ties.
-    //   2. Then fix the 13 reversed source pairs (opensalt_grade 11).
+    //   1. Fix the 13 reversed source pairs (opensalt_grade 11).
     // NOTE: Stage status runs the greedy pass of stage difficulty again,
     // without the pairs that have a skill of class area or other: stage
     // finalize turns such a skill into a topic, so the pair never reaches
@@ -524,7 +525,13 @@ async function stageStatus() {
           }
           return gradeTop(t) ?? fixed[i];
         });
-        const pairs = seeds().map(({ pre, dep, source }) => {
+        // Aliases map some seed pairs to one pair of skills: count it once.
+        // An expert source outranks a course catalog, as in fitSeeds.
+        const byKey = new Map<
+          string,
+          { si: number; di: number; course: boolean; counted: boolean }
+        >();
+        for (const { pre, dep, source } of seeds()) {
           const si = idx.get(pre), di = idx.get(dep);
           if (si === undefined || di === undefined) {
             throw new Error(
@@ -533,14 +540,30 @@ async function stageStatus() {
               }. ${rerun(DIFFICULTY.path)}`,
             );
           }
-          return {
-            si,
-            di,
-            course: source === "courses",
-            counted: !topicIds().has(pre) && !topicIds().has(dep),
-          };
-        });
+          const key = `${si}>${di}`;
+          const old = byKey.get(key);
+          const course = source === "courses";
+          if (old) old.course &&= course;
+          else {
+            byKey.set(key, {
+              si,
+              di,
+              course,
+              counted: !topicIds().has(pre) && !topicIds().has(dep),
+            });
+          }
+        }
+        const pairs = [...byKey.values()];
         const counted = pairs.filter((p) => p.counted).length;
+        if (!counted) {
+          throw new Error(
+            `${SEEDS.path}: expected seed pairs between two skills that are not of class area or other, received ${pairs.length} unique pairs and none counted: ${
+              pairs.length
+                ? "every pair touches an area or other skill"
+                : "the file holds no seed pairs"
+            }. Check stage seed-edges and the classes of stage prereq (${TESTABLE.path}), then rerun: deno run -A pipeline.ts`,
+          );
+        }
         const fit = fitSeeds(fixed, top, pairs);
         return grade(fit.conflicts.length / counted, 0.01, 1);
       },

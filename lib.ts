@@ -401,15 +401,59 @@ async function ollama(
   );
 }
 
-// The hedge words need a first person: a definition says "cannot be
-// instantiated", and a refusal says "I cannot define".
-const REFUSAL_RE =
-  /(\bI(?:'m| am)? (?:cannot|can't|am unable to|unable to|not familiar with|not (?:able|aware|sure)|do(?:n't| not) have)|no (?:recognized |clear |standard )?(?:definition|meaning)|without (?:more |further |additional )?(?:context|information)|could you (?:provide|clarify|specify)|recognized definition|clear workplace skill)/i;
+// A hedge opens a refusal: at the start of the reply, after an optional
+// "Sorry,", or after a first-person subject. A definition says "cannot be
+// instantiated", and a refusal says "I cannot define". The subject follows the
+// start, a punctuation mark, or a joining word, so "Roman numeral I can't
+// appear" stays a definition.
+const HEDGE = String
+  .raw`(?:cannot|can['’]?t|could(?: not|n['’]t)|unable to|not (?:familiar|able|aware|sure|certain)|do(?: not|n['’]t) (?:have|know|recogni[sz]e)|would need|need more|won['’]t|apologi[sz]e)`;
+const REFUSAL_RE = new RegExp(
+  String
+    .raw`^(?:(?:I['’]m |I am )?sorry[,.!—–-]* (?:but )?)?(?:${HEDGE}|not enough)\b` +
+    String
+      .raw`|(?:^|[,.;:!?—–-] ?|\b(?:afraid|but|and|so|unfortunately|sorry|that|which) )(?:I|we)(?:['’]m| am| are|['’]re)? (?:(?:really|simply|currently|just|still) )?${HEDGE}\b` +
+    String
+      .raw`|no (?:recognized |clear |standard )?(?:definition|meaning)|without (?:more |further |additional )?(?:context|information)|could you (?:provide|clarify|specify)|recognized definition|clear workplace skill`,
+  "i",
+);
+
+// About one infill reply in four drafts an answer, checks it against the
+// prompt, and revises it: "<draft>. Wait, that's over 100 characters.
+// Corrected: <answer>". A marker names such a self-correction; "Wait" and
+// "Let me" match in capitals only, as "people wait." is a definition.
+const SELF_CHECK_RE =
+  /\bWait\b[,.!]|\bHmm\b|\bLet me\b|\b(?:[Cc]ount|[Ll]ength|[Nn]ote|[Cc]haracter count)(?: check)?:|\b(?:[Rr]evised|[Cc]orrected|[Ss]horter|[Ss]hortened|[Ss]hortening|[Rr]evision)\b[^.:]{0,30}:|\b(?:about|roughly|over|under|exceeds?|is) (?:the )?\d{2,3}[- ]?char|\b\d{2,3}[- ]char(?:acter)?s? limit|\bover the (?:\d+[- ])?(?:char(?:acter)? )?limit|\bskill name\b|\b[Ss]till (?:too long|long|over)\b|\btoo long\b/;
+// The label that opens a revision: "Corrected version:", "Shorter:".
+const REVISION_RE =
+  /(?:^|[.!?] )(?:[^.!?:]{0,40}\b)?(?:correcting that|version|revised|corrected|shorter|shortened|shortening|rewritten|final|answer|definition|revision|fixed|attempt|output|restated)\s*:\s*/gi;
+
+const tidy = (s: string) =>
+  s.trim().replace(/^[\s"'*_-]+|[\s"'*_-]+$/g, "").replace(/\s+/g, " ");
 
 export function cleanDef(raw: string): string {
-  const trimmed = raw.trim()
-    .replace(/^[\s"'*_-]+|[\s"'*_-]+$/g, "")
-    .replace(/\s+/g, " ");
+  let trimmed = tidy(raw);
+  // NOTE: Keep the text after the last revision label of a self-correction;
+  // reject one with a marker after it. On 30 sampled revisions from
+  // build/1b_infill.tsv, 30 were clean definitions. Alternative: reject every
+  // self-correction and ask again. It costs a paid re-ask, and the model
+  // repeats the pattern.
+  // NOTE: A self-check with no revision label keeps the draft before its
+  // first marker when the draft ends in a period. Alternative: drop it and
+  // ask again. It pays again for about 2,200 infill prompts, and the model
+  // repeats the self-check.
+  const mark = SELF_CHECK_RE.exec(trimmed);
+  if (mark) {
+    const last = trimmed.matchAll(REVISION_RE).reduce(
+      (_, m) => m.index + m[0].length,
+      -1,
+    );
+    if (last < 0) {
+      trimmed = tidy(trimmed.slice(0, mark.index));
+      if (!trimmed.endsWith(".")) return "";
+    } else trimmed = tidy(trimmed.slice(last));
+    if (SELF_CHECK_RE.test(trimmed)) return "";
+  }
   if (!trimmed) return "";
   if (REFUSAL_RE.test(trimmed)) return "";
   if (/^skip$/i.test(trimmed)) return "";
@@ -435,17 +479,24 @@ export async function resumableClaude<T extends { id: string }>(
   cachePath: string,
   targets: T[],
   promptFn: (t: T) => string,
-  opts: {
-    numPredict?: number;
-    clean?: (raw: string, item: T) => string;
-    model?: string;
-    // A JSON schema for the reply; the API constrains the output to it.
-    schema?: Record<string, unknown>;
-    // Adaptive thinking at effort "low"; else thinking off.
-    think?: true;
-  } = {},
+  opts:
+    & {
+      numPredict?: number;
+      model?: string;
+      // A JSON schema for the reply; the API constrains the output to it.
+      schema?: Record<string, unknown>;
+      // Adaptive thinking at effort "low"; else thinking off.
+      think?: true;
+    }
+    & (
+      // A text cleaner keeps a clean answer as it is, so each run cleans the
+      // cached rows again: a stricter cleaner rewrites or drops old answers.
+      | { clean?: (raw: string) => string; parse?: never }
+      // A parser turns a reply into another form, so it reads new replies only.
+      | { parse: (raw: string, item: T) => string; clean?: never }
+    ) = {},
 ): Promise<void> {
-  const cleanFn = opts.clean ?? cleanDef;
+  const cleanFn = opts.parse ?? opts.clean ?? cleanDef;
   const model = opts.model ?? GEN_MODEL;
   const statePath = `${cachePath}.batches`;
   const readState = (): string[] => {
@@ -468,6 +519,22 @@ export async function resumableClaude<T extends { id: string }>(
     ).slice(0, 32);
     (byHash.get(h) ?? byHash.set(h, []).get(h)!).push(t);
     prompts.set(h, p);
+  }
+  if (!opts.parse) {
+    const clean = opts.clean ?? cleanDef;
+    let rewritten = 0, dropped = 0;
+    const rows = [...loadTsvCache(cachePath)].flatMap(([id, v]) => {
+      const c = clean(v);
+      if (!c) dropped++;
+      else if (c !== v) rewritten++;
+      return c ? [`${id}\t${c}\n`] : [];
+    });
+    if (rewritten || dropped) {
+      writeAtomic(cachePath, rows.join(""));
+      console.log(
+        `[${label}] cleaned the cache again: rewrote ${rewritten} rows, dropped ${dropped} to ask again → ${cachePath}`,
+      );
+    }
   }
   const todo = () => {
     const cache = loadTsvCache(cachePath);
@@ -568,7 +635,9 @@ export async function resumableClaude<T extends { id: string }>(
             rejected++;
             firstRejected ||= `${m.stop_reason}: ${raw}`;
             console.warn(
-              `[${label}] rejected ${item.id} (${m.stop_reason}): "${raw}"`,
+              `[${label}] rejected ${item.id} (${m.stop_reason}): "${
+                raw.slice(0, 200)
+              }"`,
             );
           }
         }

@@ -551,7 +551,8 @@ Columns:
 - `prereqs` — comma-separated prereq IDs. Strict DAG, no self-loops, all IDs
   resolve within the file.
 - `occupations` — comma-separated slugs that the source names: ESCO, O\*NET, or
-  Skills England. A dedupe group lists the union of its members' occupations.
+  Skills England. A dedupe group lists the first 3 of the union of its members'
+  occupations.
 - `topics` — comma-separated slugs from embedding match + ESCO direct tags. It
   also holds the id of each prereq of class area or other
   (`5d_testable.tsv.gz`), which is not a row.

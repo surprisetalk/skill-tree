@@ -30,7 +30,6 @@ import {
   stronglyConnected,
   TAGGED_DEDUPED,
   TOPIC_REFS,
-  writeAtomic,
   writeStats,
   writeTable,
 } from "./lib.ts";
@@ -2301,7 +2300,7 @@ export async function stageEnrich() {
         required: ["english"],
         additionalProperties: false,
       },
-      clean: (raw) => {
+      parse: (raw) => {
         const e = (JSON.parse(raw) as { english?: unknown })?.english;
         return e === "yes" || e === "no" ? e : "";
       },
@@ -2333,7 +2332,7 @@ export async function stageEnrich() {
         required: ["translation"],
         additionalProperties: false,
       },
-      clean: (raw) => {
+      parse: (raw) => {
         const t = (JSON.parse(raw) as { translation?: unknown })?.translation;
         return typeof t === "string" ? t.replace(/\s+/g, " ").trim() : "";
       },
@@ -2367,7 +2366,7 @@ export async function stageEnrich() {
         required: ["prereq"],
         additionalProperties: false,
       },
-      clean: (raw) => {
+      parse: (raw) => {
         const v = (JSON.parse(raw) as { prereq?: unknown })?.prereq;
         return v === "yes" || v === "no" ? v : "";
       },
@@ -2411,23 +2410,7 @@ export async function stageEnrich() {
   );
 
   // Summaries rename skills, so they run before the slow infill (about 28k
-  // Lightcast descriptions); stop the stage there and the titles hold. A
-  // cached answer that is not a summary drops, so it is asked again.
-  {
-    const cache = [...loadTsvCache(SUMMARIZE_CACHE)];
-    const good = cache.filter(([, v]) => isSummary(v));
-    if (good.length < cache.length) {
-      writeAtomic(
-        SUMMARIZE_CACHE,
-        good.map(([k, v]) => `${k}\t${v}\n`).join(""),
-      );
-      console.log(
-        `[enrich:summarize] dropped ${
-          cache.length - good.length
-        } cached answers over 15 words or 80 slug characters`,
-      );
-    }
-  }
+  // Lightcast descriptions); stop the stage there and the titles hold.
   await resumableClaude(
     "enrich:summarize",
     SUMMARIZE_CACHE,

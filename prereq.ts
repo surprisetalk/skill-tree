@@ -640,7 +640,7 @@ export async function stagePrereq() {
     {
       numPredict: 20,
       schema: TESTABLE_SCHEMA,
-      clean: (raw) => {
+      parse: (raw) => {
         const c = (JSON.parse(raw) as { class?: unknown })?.class;
         return typeof c === "string" && TESTABLE_CLASSES.includes(c) ? c : "";
       },
@@ -723,7 +723,7 @@ export async function stagePrereq() {
       numPredict: 600,
       think: true,
       // "" rejects the reply; "none" caches an empty pick list.
-      clean: (raw, job) => {
+      parse: (raw, job) => {
         const picks = parsePrereqResponse(raw, job.cands.length);
         if (!picks) return "";
         return picks.map((p) => skills[job.cands[p]].id).join(",") || "none";
@@ -750,7 +750,7 @@ export async function stagePrereq() {
     {
       numPredict: 200,
       schema: EXPAND_SCHEMA,
-      clean: (raw) => {
+      parse: (raw) => {
         const names = parseExpand(raw);
         return names === null ? "" : names.join("; ") || "none";
       },
@@ -858,7 +858,7 @@ export async function stageSnap() {
           }`;
         }).join("\n")
       }`,
-    { numPredict: 20, schema: SNAP_SCHEMA, clean: snapClean },
+    { numPredict: 20, schema: SNAP_SCHEMA, parse: snapClean },
   );
 }
 

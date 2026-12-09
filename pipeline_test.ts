@@ -195,6 +195,46 @@ Deno.test("enrich: a definition that says cannot is an answer; a first-person he
     "",
   );
   assertEquals(cleanDef("I'm not familiar with this term."), "");
+  for (
+    const refusal of [
+      "Unable to provide a definition for this term.",
+      "Cannot determine the meaning of this term.",
+      "Not familiar with this term.",
+      "We cannot define this term.",
+      "I can’t help with that",
+      "I don’t have information on this term.",
+      "Sorry, I couldn't find a definition.",
+      "I would need more information.",
+    ]
+  ) assertEquals(cleanDef(refusal), "", refusal);
+  for (
+    const d of [
+      "Transportation for people who cannot use fixed-route transit.",
+      "Inability to swallow food or liquid.",
+      "Roman numeral I can't appear four times in a row.",
+    ]
+  ) assertEquals(cleanDef(d), d);
+  // A self-correction keeps the text after its last revision label; a reply
+  // with no clean revision is not an answer.
+  assertEquals(
+    cleanDef(
+      "Keychain is a secure storage system that holds passwords, keys, certificates, and other credentials. Wait, that's over 100 characters and begins with the skill name. Corrected version: A secure credential store that holds passwords, keys, and certificates.",
+    ),
+    "A secure credential store that holds passwords, keys, and certificates.",
+  );
+  // With no revision label, the draft before the self-check is the answer.
+  assertEquals(
+    cleanDef(
+      "An interactive program for designing subsonic airfoils. Wait, that exceeds 100 characters? Count: about 60.",
+    ),
+    "An interactive program for designing subsonic airfoils.",
+  );
+  for (
+    const r of [
+      "Let me check the constraints for Transbase: under 100 characters, not beginning with skill name.",
+      "BladeLogic is a BMC Software automation platform. Count: that's about 118 characters, too long. Shorter: BMC tool for automating server configuration. Still long.",
+    ]
+  ) assertEquals(cleanDef(r), "", r);
 });
 
 Deno.test("list: a SKIP infill answer leaves no description", () => {
@@ -625,6 +665,8 @@ Deno.test(
       );
     conflictBuild["build/1e_seed_edges.tsv"] +=
       "calculus\tmultiplication\tkhan\t1.00\t0\t0\n" +
+      // A second source of one pair counts once.
+      "calculus\tmultiplication\tcourses\t1.00\t0\t0\n" +
       "calculus\tcell-division\tkhan\t1.00\t0\t0\n";
     conflictBuild["build/5d_testable.tsv.gz"] =
       (conflictBuild["build/5d_testable.tsv.gz"] as string).replace(
@@ -3168,6 +3210,18 @@ Deno.test("resumableClaude: a cached target sends nothing; an uncached one needs
   try {
     await resumableClaude("t", cache, [{ id: "a" }], (t) => t.id);
     assertEquals(Deno.readTextFileSync(cache), "a\tanswer\n");
+    // A cached row is cleaned again: a refusal drops, a self-correction keeps
+    // its revision.
+    const old = `${dir}/old.tsv`;
+    Deno.writeTextFileSync(
+      old,
+      "a\tanswer\nb\tI can’t help with that.\nc\tA long draft. Wait, that's over 100 characters. Revised: A short answer.\n",
+    );
+    await resumableClaude("t", old, [{ id: "a" }, { id: "c" }], (t) => t.id);
+    assertEquals(
+      Deno.readTextFileSync(old),
+      "a\tanswer\nc\tA short answer.\n",
+    );
     // A gzip cache keeps its rows across two appends.
     const { appendRows, loadTsvCache } = await import("./lib.ts");
     appendRows(`${cache}.gz`, "a\tanswer\n");

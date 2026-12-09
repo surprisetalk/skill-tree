@@ -532,15 +532,6 @@ export async function stageTag() {
 
   for (let i = 0; i < skills.length; i++) {
     const s = skills[i];
-    // Khan and low-grade OpenSALT skills get no occupation.
-    const grades = tagGrades(s.tags);
-    const maxGrade = grades.length ? Math.max(...grades) : -1;
-    const khanSlug = /^khan-|-khan-|-khan$/.test(s.id) ||
-      s.title.toLowerCase().startsWith("khan");
-    const lowGradeOnly = maxGrade >= 0 && maxGrade <= 9 && // diff 9 = grade 8
-      !s.sources.includes("onet") && !s.sources.includes("esco");
-    const skipOccs = khanSlug || lowGradeOnly;
-
     // NOTE: Occupations come only from the source (ESCO, O*NET, Skills
     // England). Alternative: an embedding match. It was right on 34 of 50
     // sampled band 11+ assignments.
@@ -583,7 +574,7 @@ export async function stageTag() {
         .sort((a, b) => b.score - a.score).slice(0, TOPIC_K);
     }
 
-    if (s.sources.includes("esco") && !skipOccs) {
+    if (s.sources.includes("esco")) {
       const dOcc = directEsco.get(s.id);
       if (dOcc?.length) {
         occs = withDirect(
@@ -606,14 +597,14 @@ export async function stageTag() {
     // Skills England names a statement's occupations in occupation:* tags.
     const tagOccs = s.tags.split(",").filter((t) => t.startsWith("occupation:"))
       .map((t) => t.slice("occupation:".length));
-    if (tagOccs.length && !skipOccs) {
+    if (tagOccs.length) {
       occs = withDirect(
         occs,
         tagOccs.slice(0, DIRECT_OCC_CAP),
         DIRECT_OCC_CAP,
       );
     }
-    if (s.sources.includes("onet") && !skipOccs) {
+    if (s.sources.includes("onet")) {
       const dOcc = directOnet.get(s.id);
       if (dOcc?.length) {
         occs = withDirect(
@@ -1119,9 +1110,8 @@ export function stageDedupe() {
     const scored: [number, number][] = [];
     for (const i of pool) {
       const other = canons[i];
-      if (
-        other.topics.length === 0 && (!noOccs || other.occs.length === 0)
-      ) continue;
+      // A neighbour with no topics cannot vote.
+      if (other.topics.length === 0) continue;
       let sc = 0;
       const oOff = other.idx * EMBED_DIM;
       for (let d = 0; d < EMBED_DIM; d++) sc += vecs[qOff + d] * vecs[oOff + d];
@@ -1219,6 +1209,12 @@ export function fitSeeds(
   pairs: { si: number; di: number; course: boolean; counted: boolean }[],
 ) {
   const n = fixed.length;
+  const self = pairs.find((p) => p.si === p.di);
+  if (self) {
+    throw new Error(
+      `fitSeeds: expected each seed pair to join two skills, received a pair from skill index ${self.si} to itself. An alias maps both ids of a seed pair to one skill: drop such pairs before the fit (stage seed-edges drops self-loops).`,
+    );
+  }
   // Seeds inside a cycle cannot order anything; postproc breaks them by rank.
   const succ = new Map<number, number[]>();
   for (const { si, di } of pairs) {
