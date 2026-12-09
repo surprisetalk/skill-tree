@@ -50,11 +50,12 @@ const FOLD_RE = new RegExp(`[${Object.keys(FOLD).join("")}]`, "g");
 
 // The slug before the 80-character cap. Longer, and slugify adds a hex hash.
 // Each run of other characters becomes one hyphen, and none sits at an edge.
+// ASCII with no entity skips the decode, NFKD, and folds: each leaves it as is.
 export const slugBase = (s: string) =>
-  (decodeEntities(s).normalize("NFKD")
+  (!/[&\u0080-\uffff]/.test(s) ? s.toLowerCase() : decodeEntities(s)
+    .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "").toLowerCase()
-    .replace(FOLD_RE, (c) => FOLD[c])
-    .match(/[a-z0-9]+/g) ?? []).join("-");
+    .replace(FOLD_RE, (c) => FOLD[c])).match(/[a-z0-9]+/g)?.join("-") ?? "";
 
 export const slugify = (s: string) => {
   const base = slugBase(s);

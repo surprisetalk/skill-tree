@@ -988,6 +988,8 @@ const HIGH_RUN = new RegExp(
 const UTF8 = new TextDecoder("utf-8", { fatal: true });
 const unmojibake = (t: string) =>
   t.replace(HIGH_RUN, (run) => {
+    // One byte of 0x80 or more is never valid UTF-8, and a throw is slow.
+    if (run.length < 2) return run;
     try {
       return UTF8.decode(Uint8Array.from([...run], (ch) => CP1252.get(ch)!));
     } catch {

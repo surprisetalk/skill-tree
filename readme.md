@@ -509,7 +509,8 @@ Downloads all datasets from their sources; the command sits in `claude.md`.
   every source but a fixed sample of 200 CSP sets, and asserts on its output
   (stage `status` reruns its title checks, `listDefects`, on every row), plus
   fixture runs of the other stages. Keep it under 10 s: start each fixture run
-  at module load so the runs overlap.
+  at module load so the runs overlap; `run` lets `RUN_SLOTS` go at once, so the
+  full list run keeps a core.
 - `deno task status` — prints the grades that stage `status` stored in
   `build/status.json` at the end of the last build, plus one condition that
   fails when a file it graded, or the code that grades it, changed since. Exits

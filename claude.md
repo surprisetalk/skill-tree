@@ -12,7 +12,8 @@ build files.
 - `deno task test` — runs stage `list` for real (no Ollama) in a temp dir, on
   every source but a fixed sample of 200 CSP sets, and asserts on its output,
   plus fixture runs of the other stages. Keep it under 10 s: start each fixture
-  run at module load so the runs overlap.
+  run at module load so the runs overlap; `run` lets `RUN_SLOTS` go at once, so
+  the full list run keeps a core.
 - `deno task status` — prints the grades that stage `status` stored in
   `build/status.json` at the end of the last build; exits 1 when any condition
   scores below 1.0, or when a graded file or the grading code changed since.

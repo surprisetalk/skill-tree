@@ -16,22 +16,47 @@ import {
 // other stage runs on a small fixture build.
 const PIPELINE = new URL("./pipeline.ts", import.meta.url).pathname;
 const CONFIG = new URL("./deno.json", import.meta.url).pathname;
-const run = (
+// NOTE: At most RUN_SLOTS fixture runs at once, and stage list over the full
+// data starts first, so it keeps a performance core: this M4 Pro has 10. It is
+// the longest run, and every list test waits on it. Alternative: start every
+// run at once. About 60 runs then crowd it, and it runs a third slower.
+const RUN_SLOTS = 6;
+let freeSlots = RUN_SLOTS;
+const waiting: (() => void)[] = [];
+const run = async (
   args: string[],
   cwd: string,
   boundMs: number,
   env: Record<string, string> = {},
-) =>
-  new Deno.Command(Deno.execPath(), {
-    args: ["run", "-A", "--cached-only", "--config", CONFIG, PIPELINE, ...args],
-    cwd,
-    // No fixture run may pay for a Claude call: the key is empty, or it is
-    // fake and goes to fakeClaude.
-    env: { ANTHROPIC_API_KEY: "", ...env },
-    signal: AbortSignal.timeout(boundMs),
-    stdout: "piped",
-    stderr: "piped",
-  }).output();
+) => {
+  if (freeSlots) freeSlots--;
+  else await new Promise<void>((go) => waiting.push(go));
+  try {
+    return await new Deno.Command(Deno.execPath(), {
+      args: [
+        "run",
+        "-A",
+        "--cached-only",
+        "--config",
+        CONFIG,
+        PIPELINE,
+        ...args,
+      ],
+      cwd,
+      // No fixture run may pay for a Claude call: the key is empty, or it is
+      // fake and goes to fakeClaude.
+      env: { ANTHROPIC_API_KEY: "", ...env },
+      // The bound starts when the run does, not while it waits for a slot.
+      signal: AbortSignal.timeout(boundMs),
+      stdout: "piped",
+      stderr: "piped",
+    }).output();
+  } finally {
+    const next = waiting.shift();
+    if (next) next();
+    else freeSlots++;
+  }
+};
 
 // Every fixture run starts at load, so the runs overlap. A test awaits its own.
 const early = <T>(f: () => Promise<T>) => {
@@ -49,13 +74,23 @@ const CSP_SAMPLE = 200;
 const HEAD_ROWS = 200;
 const HEAD_BYTES = 100_000;
 // REVIEW: An error-case run reads small copies of Learning Commons, Cert Atlas,
-// BNCC, ESCO, and O*NET, made once per test process in a shared temp folder. It
-// asserts on one source only. Alternative: link the full files. They cost about
-// 5.5 s of CPU per run (72k standards through deno-dom, and the big ESCO and
-// O*NET tables). Lightcast stays whole: it carries the 20,000-row floor of
-// stage list at 0.1 s of CPU.
-const SMALL = ["learningcommons", "certatlas", "bncc", "esco", "onet"];
+// BNCC, ESCO, O*NET, and OpenSALT, made once per test process in a shared temp
+// folder. It asserts on one source only. Alternative: link the full files. They
+// cost about 5.5 s of CPU per run (72k standards through deno-dom, and the big
+// ESCO and O*NET tables), and OpenSALT about 1.5 s more (107 MB of JSON through
+// deno-dom). Lightcast stays whole: it carries the 20,000-row floor of stage
+// list at 0.1 s of CPU.
+const SMALL = [
+  "learningcommons",
+  "certatlas",
+  "bncc",
+  "esco",
+  "onet",
+  "opensalt",
+];
 const SMALL_ROWS = 300;
+// OpenSALT: the index and the smallest packages, enough for its zero-row guard.
+const SMALL_OPENSALT = 3;
 const small = (() => {
   let dir = "";
   return (): string => {
@@ -81,6 +116,20 @@ const small = (() => {
           Deno.writeTextFileSync(to, kept.join("\n") + "\n");
         }
       }
+    }
+    const salt = [...Deno.readDirSync("data/opensalt")]
+      .filter((e) => e.name.endsWith(".json") && e.name !== "index.json")
+      .map((e) => ({
+        name: e.name,
+        size: Deno.statSync(`data/opensalt/${e.name}`).size,
+      }))
+      .sort((a, b) => a.size - b.size || (a.name < b.name ? -1 : 1))
+      .slice(0, SMALL_OPENSALT).map((e) => e.name);
+    for (const f of ["index.json", ...salt]) {
+      Deno.symlinkSync(
+        `${Deno.cwd()}/data/opensalt/${f}`,
+        `${dir}/opensalt/${f}`,
+      );
     }
     // Items come first in the export and edges last, so no edge dangles.
     const sh = (cmd: string) => {
@@ -208,12 +257,7 @@ Deno.test("list: each source ref sits on one row or one rejection; each ESCO con
   );
   assertEquals(
     all.filter((r) => r.startsWith("esco:")).length,
-    // skills_en.csv repeats 21 concepts: count each URI once.
-    new Set(
-      ["skills_en", "skillGroups_en"].flatMap((f) =>
-        readCsv(`data/esco/${f}.csv`).slice(1).map((r) => r[1])
-      ),
-    ).size,
+    escoConcepts,
   );
   // C# and C++ share the key "c", and stay two rows.
   for (const t of ["C#", "C++"]) {
@@ -2615,7 +2659,7 @@ Deno.test("readCoursePairs: a truncated gzip names the file to delete, because t
 // Embeddings: one orthogonal axis per group, so a group of rows shares a vector.
 Deno.test(
   "dedupe: a shared code:* tag across OpenSALT and Learning Commons or CSP, or an alignment edge, makes a candidate that the cosine test decides; standards that start at different grades never merge; two ESCO concepts, or an ESCO group and any row, never merge; a merged skill names every source and ref of its group",
-  async () => {
+  early(async () => {
     const skills: [string, string, string, string, number][] = [
       // id, title, sources, tags, vector axis
       [
@@ -2741,7 +2785,7 @@ Deno.test(
       "esco,onet",
       `esco:${ESCO_A},onet:9.9`,
     ]]);
-  },
+  }),
 );
 
 // A tiny difficulty input. Embeddings are orthogonal, so each anchor keeps its
@@ -3470,6 +3514,13 @@ Deno.test(
   }),
 );
 
+// Read while stage list runs: skills_en.csv repeats 21 concepts, so count each
+// URI once.
+const escoConcepts = new Set(
+  ["skills_en", "skillGroups_en"].flatMap((f) =>
+    readCsv(`data/esco/${f}.csv`).slice(1).map((r) => r[1])
+  ),
+).size;
 const list = await listP;
 if (!list.success) {
   throw new Error(
@@ -3743,20 +3794,23 @@ Deno.test("oakJudgedPairs: a pair Claude accepted stays, a rejected one drops, a
   );
 });
 
-Deno.test("readOak: every subject yields a track, and each thread pair names a known unit", async () => {
-  const { readOak, oakThreadPairs } = await import("./sources.ts");
-  const { units, tracks } = readOak();
-  const slugs = new Set(units.map((u) => u.slug));
-  const placed = new Set(tracks.flat().flatMap((p) => p.slugs));
-  // Every unit sits in some track.
-  assertEquals([...slugs].filter((s) => !placed.has(s)), []);
-  const pairs = oakThreadPairs(tracks);
-  assertGreater(pairs.length, 2000, "too few thread pairs");
-  assertEquals(
-    pairs.filter((p) => !slugs.has(p.src) || !slugs.has(p.dst)),
-    [],
-  );
-});
+Deno.test(
+  "readOak: every subject yields a track, and each thread pair names a known unit",
+  early(async () => {
+    const { readOak, oakThreadPairs } = await import("./sources.ts");
+    const { units, tracks } = readOak();
+    const slugs = new Set(units.map((u) => u.slug));
+    const placed = new Set(tracks.flat().flatMap((p) => p.slugs));
+    // Every unit sits in some track.
+    assertEquals([...slugs].filter((s) => !placed.has(s)), []);
+    const pairs = oakThreadPairs(tracks);
+    assertGreater(pairs.length, 2000, "too few thread pairs");
+    assertEquals(
+      pairs.filter((p) => !slugs.has(p.src) || !slugs.has(p.dst)),
+      [],
+    );
+  }),
+);
 
 Deno.test("resolveConcept: a plural or -ing form finds its skill, and a fold two skills share finds none", () => {
   const idx = skillIndex([
