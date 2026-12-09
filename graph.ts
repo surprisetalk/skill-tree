@@ -708,18 +708,26 @@ const ONET_PROMPT =
   `You map an item from O*NET, the US occupational database, onto ESCO, the European skills taxonomy. Choose the one candidate that fits best, and label the relation:
 - same: the candidate names the same skill, knowledge, or tool use, at the same scope.
 - child: the item is a narrower part or a specific case of the candidate, or a specific tool or product that the candidate's skill uses.
-- none: no candidate is the same as the item or broader than it. Answer candidate "none".`;
+- none: no candidate is the same as the item or broader than it.
+Answer "same N" or "child N", where N is the candidate's number, or "none".`;
 
+// NOTE: One field holds the label and the candidate, so a reply cannot pair
+// "none" with a candidate or "child" with none. Alternative: two fields. Claude
+// paired them wrongly in 24 of 14,999 replies, and 13 again on a rerun.
 const ONET_SCHEMA = {
   type: "object",
   properties: {
-    label: { type: "string", enum: ["same", "child", "none"] },
-    candidate: {
+    answer: {
       type: "string",
-      enum: ["none", ...Array.from({ length: ONET_K }, (_, i) => `${i + 1}`)],
+      enum: [
+        "none",
+        ...["same", "child"].flatMap((l) =>
+          Array.from({ length: ONET_K }, (_, i) => `${l} ${i + 1}`)
+        ),
+      ],
     },
   },
-  required: ["label", "candidate"],
+  required: ["answer"],
   additionalProperties: false,
 };
 
@@ -733,15 +741,16 @@ export function onetAnswer(raw: string, cands: string[]): string {
   } catch {
     return "";
   }
-  if (typeof r !== "object" || r === null || Object.keys(r).length !== 2) {
+  if (typeof r !== "object" || r === null || Object.keys(r).length !== 1) {
     return "";
   }
-  const { label, candidate } = r as Record<string, unknown>;
-  if (label === "none") return candidate === "none" ? "none" : "";
-  if (label !== "same" && label !== "child") return "";
-  if (typeof candidate !== "string" || !/^[1-9]\d?$/.test(candidate)) return "";
-  const esco = cands[Number(candidate) - 1];
-  return esco ? `${label} ${esco}` : "";
+  const { answer } = r as Record<string, unknown>;
+  if (answer === "none") return "none";
+  const m = typeof answer === "string" &&
+    /^(same|child) ([1-9]\d?)$/.exec(answer);
+  if (!m) return "";
+  const esco = cands[Number(m[2]) - 1];
+  return esco ? `${m[1]} ${esco}` : "";
 }
 
 // Maps each O*NET DWA, task, tool, and technology onto the ESCO spine with a

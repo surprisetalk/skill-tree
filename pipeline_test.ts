@@ -2863,19 +2863,20 @@ Deno.test(
   }),
 );
 
-Deno.test("onetAnswer: a label and a listed candidate, or none and none; anything else is rejected", () => {
+Deno.test("onetAnswer: same or child and a listed candidate, or none; anything else is rejected", () => {
   const c = [`esco:${ESCO_A}`, `esco:${ESCO_B}`];
   const a = (o: unknown) => onetAnswer(JSON.stringify(o), c);
-  assertEquals(a({ label: "same", candidate: "2" }), `same esco:${ESCO_B}`);
-  assertEquals(a({ label: "child", candidate: "1" }), `child esco:${ESCO_A}`);
-  assertEquals(a({ label: "none", candidate: "none" }), "none");
+  assertEquals(a({ answer: "same 2" }), `same esco:${ESCO_B}`);
+  assertEquals(a({ answer: "child 1" }), `child esco:${ESCO_A}`);
+  assertEquals(a({ answer: "none" }), "none");
   for (
     const bad of [
-      { label: "same", candidate: "3" },
-      { label: "same", candidate: "none" },
-      { label: "none", candidate: "1" },
-      { label: "parent", candidate: "1" },
-      { label: "same", candidate: "1", why: "x" },
+      { answer: "same 3" },
+      { answer: "same none" },
+      { answer: "none 1" },
+      { answer: "parent 1" },
+      { answer: "same 1", why: "x" },
+      { label: "same", candidate: "1" },
     ]
   ) assertEquals(a(bad), "", JSON.stringify(bad));
   assertEquals(onetAnswer("same 1", c), "");
