@@ -588,10 +588,10 @@ async function stageStatus() {
       }
       return grade(bad / edgeCount(), 0, 1);
     }],
-    // TODO: You: this check got weaker: an ESCO row (an `esco:` ref) of class
-    // area or other no longer counts. The ESCO spine keeps every ESCO concept,
-    // skill groups and area skills included, as a hierarchy row (stage
-    // finalize), so only the rows outside the spine still count.
+    // NOTE: An ESCO row (an `esco:` ref) of class area or other does not count:
+    // the ESCO spine keeps every ESCO concept, skill groups and area skills
+    // included, as a hierarchy row (stage finalize). Alternative: count every
+    // row. It fails each build on the spine by design.
     [
       "No skills.tsv row outside the ESCO spine is a skill of class area or other.",
       () => {
@@ -896,15 +896,20 @@ async function stageStatus() {
         // digit counts only on a long slug: slugify cuts near 80, and the
         // shortest hashed occupation of 28 Nov has 69 characters. A shorter
         // slug with a hash of six letters passes unseen.
-        // NOTE: A topic that is the id of a skill of class area or other skips
-        // isJunkTopic: the regex targets tag slugs, and slugify already checked
-        // skill ids. Alternative: drop such topics in finalize. It deletes
-        // real skills ("accounting-records") to keep this condition green.
+        // NOTE: A topic that is a skill id, a row's or one of class area or
+        // other, skips isJunkTopic: the regex targets tag slugs, and slugify
+        // already checked skill ids. ESCO broader concepts reach topics this
+        // way ("maintaining-operational-records"). Alternative: drop such
+        // topics in finalize. It deletes real skills ("accounting-records")
+        // and ESCO hierarchy pairs to keep this condition green.
         const hashed = (o: string) =>
           hex.test(o) && (/\d/.test(o.slice(-6)) || o.length >= 69);
+        const rowIds = new Set(skills().map((s) => s.id));
         const junk = skills().filter((s) =>
           (s.id.length >= 70 && hex.test(s.id)) ||
-          s.topics.some((t) => !topicIds().has(t) && isJunkTopic(t)) ||
+          s.topics.some((t) =>
+            !topicIds().has(t) && !rowIds.has(t) && isJunkTopic(t)
+          ) ||
           s.occupations.some(hashed)
         );
         return grade(junk.length / skills().length, 0, 1);

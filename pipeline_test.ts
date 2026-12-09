@@ -865,6 +865,43 @@ Deno.test(
 );
 
 Deno.test(
+  "status: a row's id as a topic is no junk topic; a tag slug of the same shape is",
+  early(async () => {
+    // keep-records ends like a Wikipedia category, as ESCO broader concepts
+    // in topics do ("maintaining-operational-records").
+    const junk = async (topic: string) => {
+      const build = goodBuild();
+      build["skills.tsv"] += [
+        "keep-records",
+        "keep-records",
+        "keep-records",
+        "",
+        5,
+        "",
+        "",
+        topic,
+        "",
+        "",
+        "foundation",
+        "",
+        "",
+      ].join("\t") + "\n";
+      build["build/4_difficulty.tsv"] += "keep-records\t5\t5\t0\n";
+      const { score } = await runIn("status", build);
+      return score(
+        "No skill has a hex-overflow id, a junk topic, or a hex-overflow occupation.",
+      );
+    };
+    const [row, tag] = await Promise.all([
+      junk("keep-records"),
+      junk("court-records"),
+    ]);
+    assertEquals(row, 1);
+    assert(tag < 1, `${tag}`);
+  }),
+);
+
+Deno.test(
   "status: graph defects score below 1 and exit 1",
   early(async () => {
     const build = goodBuild();
