@@ -69,6 +69,7 @@ import {
   TAGGED_DEDUPED,
   TAGGED_RAW,
   tagGrades,
+  tokenSig,
   TOPIC_REFS,
   topoOrder,
   writeStats,
@@ -2056,28 +2057,49 @@ export async function stageDownward() {
   );
   const schoolIdx = new Map(school.map((r, j) => [r.id, j]));
   const desc = (d: string) => d ? ` — ${d.slice(0, 150)}` : "";
+  // NOTE: A prompt shows one candidate per statement: the nearest row of each
+  // token signature (tokenSig, the key of stage dedupe's signature merge), or
+  // of each lowercase title when the signature is empty. One state's standard
+  // repeated by another state's set at other grades stays two rows, and
+  // filled two of the 10 slots. Alternative: collapse candidates at cosine
+  // 0.95 or more. It also catches a reworded copy ("using either staff paper
+  // or …"), at the cost of a threshold choice that can fold two grades of a
+  // progression into one slot.
+  const statement = school.map((r) =>
+    tokenSig(r.title) || r.title.toLowerCase()
+  );
   const jobs = await Promise.all(occ.map(async (r, i) => {
     const els = elementsOf(r.id);
     const bridged = new Set(els.flatMap((e) => [...bridge.get(e) ?? []]));
     const q = vec(nS + i);
     const cands: number[] = [];
-    const take = (xs: { idx: number }[]) => {
-      for (const { idx } of xs) {
-        if (cands.length < DOWNWARD_K && !cands.includes(idx)) cands.push(idx);
+    const seen = new Set<string>();
+    // The list without the collapse, for the log: each tier's first fetch.
+    const raw: number[] = [];
+    // Adds the nearest rows that pass `ok`, one per statement, until `cands`
+    // holds upTo; it fetches twice as many again until the pool runs out.
+    const fill = (upTo: number, ok: (j: number) => boolean) => {
+      for (let k = 2 * upTo;; k *= 2) {
+        const got = ivfTop(ivf, vecs, q, k, ok);
+        if (k === 2 * upTo) {
+          for (const { idx } of got) {
+            if (raw.length < upTo && !raw.includes(idx)) raw.push(idx);
+          }
+        }
+        for (const { idx } of got) {
+          if (cands.length >= upTo) return;
+          if (seen.has(statement[idx])) continue;
+          seen.add(statement[idx]);
+          cands.push(idx);
+        }
+        if (got.length < k) return;
       }
     };
     if (bridged.size) {
-      take(
-        ivfTop(
-          ivf,
-          vecs,
-          q,
-          DOWNWARD_SUBJECT_K,
-          (j) => labels[j].some((l) => bridged.has(l)),
-        ),
-      );
+      fill(DOWNWARD_SUBJECT_K, (j) => labels[j].some((l) => bridged.has(l)));
     }
-    take(ivfTop(ivf, vecs, q, DOWNWARD_K, () => true));
+    fill(DOWNWARD_K, () => true);
+    const rawDistinct = new Set(raw.map((j) => statement[j])).size;
     const areas = els.map((e) => byId.get(e)!.title);
     const text = `${DOWNWARD_PROMPT}\n\nSkill: ${r.title}${
       r.description ? `\nDescription: ${r.description.slice(0, 300)}` : ""
@@ -2098,6 +2120,8 @@ export async function stageDownward() {
         cands.map((c, k) => [`${k + 1}`, school[c].refs[0]]),
       ),
       text,
+      rawDistinct,
+      rawLength: raw.length,
       hash: await downwardHash({
         title: r.title,
         description: r.description,
@@ -2126,6 +2150,15 @@ export async function stageDownward() {
     } with a bridged subject, ${
       Math.round(chars / Math.max(1, jobs.length))
     } characters each on average; ${nS} school standards, ${labelled.length} with a subject`,
+  );
+  const mean = (f: (j: (typeof jobs)[number]) => number) =>
+    (jobs.reduce((n, j) => n + f(j), 0) / Math.max(1, jobs.length)).toFixed(2);
+  console.log(
+    `[downward] duplicate statements: ${
+      jobs.filter((j) => j.rawDistinct < j.rawLength).length
+    } of ${jobs.length} prompts had one; distinct candidates per prompt ${
+      mean((j) => j.rawDistinct)
+    } before, ${mean((j) => Object.keys(j.options).length)} after`,
   );
   if (jobs.length) console.log(`[downward] first prompt:\n${jobs[0].text}`);
   const a = await judge<PickAnswer, (typeof jobs)[number]>(
@@ -2487,15 +2520,6 @@ export function stageDedupe() {
   }
 
   // Token-sort signature merge
-  const tokenSig = (title: string): string => {
-    const toks = title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(
-      /\s+/,
-    )
-      .filter((w) => w.length >= 2 && !SIG_STOP.has(w))
-      .filter((w) => w.length >= 3 || /[0-9]/.test(w));
-    toks.sort();
-    return toks.join(" ");
-  };
   const sigBuckets = new Map<string, number[]>();
   for (let i = 0; i < rows.length; i++) {
     const sig = tokenSig(rows[i].title);

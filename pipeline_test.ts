@@ -4660,10 +4660,13 @@ Deno.test("certatlas: a child row with no parent row, or a Lightcast skill with 
 // with blocks is pre-K only and Note keeping has an ESCO concept: no
 // candidates. Vectors: [axis, weight] pairs.
 const ESCO_N = "00000000-0000-0000-0000-000000000010";
-const downwardRows: [string, string, string, string, string, string, [
+// tokenSig drops one-digit words, so the fillers differ by a word.
+const FILLERS = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"];
+type DownwardRow = [string, string, string, string, string, string, [
   number,
   number,
-][]][] = [
+][]];
+const downwardRows: DownwardRow[] = [
   // id, title, description, tags, refs, parent and spine topics, vector
   [
     "calculate-dosages",
@@ -4681,7 +4684,7 @@ const downwardRows: [string, string, string, string, string, string, [
     "esco:skill/competence",
     `esco:${ESCO_B}`,
     "calculate-dosages\t",
-    [[3, 1]],
+    [[3, 1], [1, 0.1]],
   ],
   [
     "lift-heavy-loads",
@@ -4690,7 +4693,7 @@ const downwardRows: [string, string, string, string, string, string, [
     "esco:skill/competence",
     `esco:${ESCO_H}`,
     "\t",
-    [[4, 1]],
+    [[4, 1], [1, 0.1]],
   ],
   [
     "tolerate-stress",
@@ -4699,7 +4702,7 @@ const downwardRows: [string, string, string, string, string, string, [
     "esco:skill/competence",
     `esco:${ESCO_D}`,
     "\t",
-    [[5, 1]],
+    [[5, 1], [1, 0.1]],
   ],
   ["nursing", "Nursing", "", "esco:group", `esco:${ESCO_G}`, "\t", [[6, 1]]],
   ["mathematics", "Mathematics", "", "onet:knowledge", "onet:2.C.4.a", "\t", [[
@@ -4758,8 +4761,29 @@ const downwardRows: [string, string, string, string, string, string, [
     "csp,grade:09,grade:10",
     "csp:SE/e1",
     "\t",
-    [[7, 1]],
+    [[0, 0.6], [1, 0.5]],
   ],
+  // The statement of Multiply fractions in another state's set, worded with
+  // a stopword: one candidate with it.
+  [
+    "multiply-the-fractions",
+    "Multiply the fractions",
+    "",
+    "csp,grade:05",
+    "csp:SX/m2",
+    "\t",
+    [[0, 1], [1, 0.4]],
+  ],
+  // Six fillers below Pay with coins: the first five fill the 10 slots.
+  ...Array.from({ length: 6 }, (_, n): DownwardRow => [
+    `filler-${n + 1}`,
+    `Filler ${FILLERS[n]}`,
+    "",
+    "csp,grade:07",
+    `csp:SX/f${n + 1}`,
+    "\t",
+    [[1, 1], [10 + n, 0.1 * (n + 1)]],
+  ]),
   [
     "play-with-blocks",
     "Play with blocks",
@@ -4776,7 +4800,7 @@ const downwardRows: [string, string, string, string, string, string, [
     "esco:knowledge,grade:05",
     `esco:${ESCO_N}`,
     "\t",
-    [[8, 1]],
+    [[8, 1], [1, 0.1]],
   ],
 ];
 const downwardHashOf = (id: string, elements: string[]) => {
@@ -4788,7 +4812,7 @@ const downwardBuild = async (): Promise<Fixture> => {
   downwardRows.forEach(([, , , , , , v], i) => {
     for (const [axis, w] of v) emb[i * 768 + axis] = w;
   });
-  const set = (id: string, subject: string) =>
+  const set = (id: string, subject: string | null) =>
     JSON.stringify({ id, normalizedSubject: subject, standards: {} });
   return {
     "build/3b_tagged_deduped.tsv": [
@@ -4801,6 +4825,7 @@ const downwardBuild = async (): Promise<Fixture> => {
     "build/2_embeddings.bin": new Uint8Array(emb.buffer),
     "data/csp/SM.json.gz": set("SM", "Math"),
     "data/csp/SE.json.gz": set("SE", "English"),
+    "data/csp/SX.json.gz": set("SX", null),
     "data/learningcommons/graph.jsonl.gz": await lcExtractOf(
       ["Knowledge Graph is provided by Learning Commons under the CC BY-4.0 license. Utah Mathematics standards provided by Utah State Board of Education."],
       [lcItem("n1", "Use ratios")],
@@ -4838,10 +4863,18 @@ const downwardP = early(async () => {
     await claude.server.shutdown();
   }
 });
-Deno.test("downward: an O*NET element bridges to the subject of its nearest standards; a prompt shows the bridged subject's standards first, then the whole graded pool, each with its grade; answers to a changed skill or a gone standard ask again; links name the picked rows, and whether one sits in a bridged subject", async () => {
+Deno.test("downward: an O*NET element bridges to the subject of its nearest standards; a prompt shows the bridged subject's standards first, then the whole graded pool, each with its grade, one candidate per statement, in 10 full slots; answers to a changed skill or a gone standard ask again; links name the picked rows, and whether one sits in a bridged subject", async () => {
   const { code, stderr, stdout, bodies, files } = await downwardP();
   assertEquals(code, 0, stderr);
   assert(stdout.includes("[downward] bridge: Mathematics → csp:math"), stdout);
+  // Before the collapse, the prompt of Calculate dosages repeats Multiply
+  // fractions: 9 distinct statements in its 10 slots.
+  assert(
+    stdout.includes(
+      "[downward] duplicate statements: 1 of 5 prompts had one; distinct candidates per prompt 9.80 before, 10.00 after",
+    ),
+    stdout,
+  );
   const reqs = bodies.flatMap((b) =>
     (JSON.parse(b) as {
       requests: {
@@ -4870,9 +4903,13 @@ Deno.test("downward: an O*NET element bridges to the subject of its nearest stan
       "Candidates:",
       "1. Multiply fractions (grade 5)",
       "2. Use ratios (grade 6) — Compare two quantities.",
-      "3. Count objects (grade K)",
-      "4. Pay with coins (grade 3)",
-      "5. Write an essay (grades 9–10)",
+      "3. Write an essay (grades 9–10)",
+      "4. Count objects (grade K)",
+      "5. Pay with coins (grade 3)",
+      ...Array.from(
+        { length: 5 },
+        (_, n) => `${n + 6}. Filler ${FILLERS[n]} (grade 7)`,
+      ),
     ].join("\n"),
   );
   const props = dosages[0].output_config.format.schema.properties;

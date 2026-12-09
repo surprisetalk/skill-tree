@@ -308,6 +308,15 @@ export const SIG_STOP = new Set([
   "those",
 ]);
 
+// A title's words, lowercase and sorted, less stopwords and short words: the
+// key of stage dedupe's signature merge, and of stage downward's one
+// candidate per statement.
+export const tokenSig = (title: string): string =>
+  title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/)
+    .filter((w) => w.length >= 2 && !SIG_STOP.has(w))
+    .filter((w) => w.length >= 3 || /[0-9]/.test(w))
+    .sort().join(" ");
+
 // ---------- ollama ----------
 
 const OLLAMA = "http://localhost:11434";
