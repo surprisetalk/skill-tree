@@ -5,6 +5,7 @@ import {
   heldOut,
   listDefects,
   poolHash,
+  readCsv,
   readText,
   resolveConcept,
   skillIndex,
@@ -152,11 +153,18 @@ const t0 = performance.now();
 const listP = run(["list"], LIST, LIST_BOUND_MS);
 const seedHeader = "src_id\tdst_id\tsource\tconfidence\tholdout\tfallback\n";
 
-Deno.test("list: every row has 5 fields, a slug id, a title, and sources; ids are unique", () => {
-  assertEquals(header, ["id", "title", "description", "sources", "tags"]);
+Deno.test("list: every row has 6 fields, a slug id, a title, and sources; ids are unique", () => {
+  assertEquals(header, [
+    "id",
+    "title",
+    "description",
+    "sources",
+    "tags",
+    "refs",
+  ]);
   assertGreater(rows.length, 20000, "too few rows");
   for (const [i, c] of rows.entries()) {
-    assertEquals(c.length, 5, `row ${i + 2} has ${c.length} fields`);
+    assertEquals(c.length, 6, `row ${i + 2} has ${c.length} fields`);
     assert(
       /^[a-z0-9]+(-[a-z0-9]+)*$/.test(c[0]) && c[0].length <= 80,
       `row ${
@@ -174,6 +182,53 @@ Deno.test("list: every row has 5 fields, a slug id, a title, and sources; ids ar
   );
   const canapes = rows.find((c) => c[1] === "Prepare canapés");
   assertEquals(canapes?.[0], "prepare-canapes");
+});
+
+// Each source item lands once: on a row's refs, or on a rejection.
+Deno.test("list: each source ref sits on one row or one rejection; each ESCO concept is one row", () => {
+  const rejected = Deno.readTextFileSync(`${LIST}/build/1n_rejected.tsv`)
+    .split("\n").slice(1, -1).map((l) => l.split("\t"));
+  const all = [
+    ...rows.flatMap((c) => c[5] ? c[5].split(",") : []),
+    ...rejected.map(([ref]) => ref),
+  ];
+  assertEquals(all.length, new Set(all).size, "a ref sits in two places");
+  const reasons = new Set(rejected.map(([, why]) => why));
+  for (const why of ["certification", "long-title", "scaffolding-type"]) {
+    assert(reasons.has(why), `no rejection for ${why}`);
+  }
+  // Every ESCO skill and skill group: one row each, or a rejection.
+  const esco = rows.map((c) =>
+    c[5].split(",").filter((r) => r.startsWith("esco:"))
+  );
+  assertEquals(
+    esco.filter((r) => r.length > 1),
+    [],
+    "a row holds two ESCO concepts",
+  );
+  assertEquals(
+    all.filter((r) => r.startsWith("esco:")).length,
+    // skills_en.csv repeats 21 concepts: count each URI once.
+    new Set(
+      ["skills_en", "skillGroups_en"].flatMap((f) =>
+        readCsv(`data/esco/${f}.csv`).slice(1).map((r) => r[1])
+      ),
+    ).size,
+  );
+  // C# and C++ share the key "c", and stay two rows.
+  for (const t of ["C#", "C++"]) {
+    assert(
+      rows.some((c) => c[1] === t && c[5].startsWith("esco:")),
+      `no ESCO row titled ${t}`,
+    );
+  }
+  assert(
+    rows.some((c) =>
+      c[1] === "Language skills and knowledge" &&
+      c[4].split(",").includes("esco:group")
+    ),
+    "no row for the ESCO group language skills and knowledge",
+  );
 });
 
 Deno.test("list: a summary names a task whose slug overflows", () => {
@@ -385,17 +440,63 @@ const goodBuild = (): Fixture => {
     "cell-division": ["biological-technicians", "", ""],
     calculus: ["mathematician", "", ""],
   };
+  // The ESCO spine: group G on calculus, skill A on counting, skill B on
+  // addition. B has two broader concepts, A and G, and A's chain holds G.
+  const spine: Record<string, [string, string]> = {
+    calculus: ["", `esco:${ESCO_G}`],
+    counting: ["calculus", `esco:${ESCO_A},onet:2.A.1.e`],
+    addition: ["counting", `esco:${ESCO_B},csp:set1/s1`],
+    multiplication: ["", "onet:4.A.1.a.1.I01.D01"],
+    "cell-division": ["", "lightcast:KS1"],
+    "calculate-derivatives": ["", "certatlas:x/0"],
+  };
   return {
     "skills.tsv": [
-      "id\ttitle\tdisplay_title\tdescription\tdifficulty\tprereqs\toccupations\ttopics\tgrade_start\tgrade_end\tsources",
+      "id\ttitle\tdisplay_title\tdescription\tdifficulty\tprereqs\toccupations\ttopics\tgrade_start\tgrade_end\tsources\tparent\trefs",
       ...skills.map(([id, band, pre, occ, top]) => {
         const [o, gs, ge] = out[id] ?? ["", "", ""];
-        return [id, id, id, "", band, pre, o || occ, top, gs, ge, "foundation"]
-          .join("\t");
+        const [parent, refs] = spine[id] ?? ["", ""];
+        return [
+          id,
+          id,
+          id,
+          "",
+          band,
+          pre,
+          o || occ,
+          top,
+          gs,
+          ge,
+          "foundation",
+          parent,
+          refs,
+        ].join("\t");
       }),
     ].join("\n") + "\n",
     "build/1_skills.tsv":
-      "id\ttitle\tdescription\tsources\ttags\naddition\tAddition\t\topensalt\tgrade:1\nlicensure\tLicensure\t\topensalt\topensalt:ungraded-framework\n",
+      "id\ttitle\tdescription\tsources\ttags\trefs\naddition\tAddition\t\topensalt\tgrade:1\tcsp:set1/s1\nlicensure\tLicensure\t\topensalt\topensalt:ungraded-framework\t\n",
+    "build/1n_rejected.tsv":
+      "ref\treason\nopensalt:i1\tpure-verb\ncertatlas:x/1\tno-latin-letter\n",
+    "build/7_rejected.tsv": "ref\treason\n",
+    "data/esco/skills_en.csv": `conceptType,conceptUri,preferredLabel\n${
+      [ESCO_A, ESCO_B].map((u) => `KnowledgeSkillCompetence,${ESCO}${u},x\n`)
+        .join("")
+    }`,
+    "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([
+      [ESCO_A, ESCO_G, "SkillGroup"],
+      [ESCO_B, ESCO_A, "KnowledgeSkillCompetence"],
+      [ESCO_B, ESCO_G, "SkillGroup"],
+    ]),
+    "data/esco/occupationSkillRelations_en.csv":
+      `occupationUri,relationType,skillUri\nhttp://data.europa.eu/esco/occupation/m,essential,${ESCO}${ESCO_A}\n`,
+    "data/onet/Skills.txt": onetRated(4.5),
+    "data/onet/Knowledge.txt": onetRated(null),
+    "data/onet/Abilities.txt": onetRated(null),
+    "data/onet/DWA Reference.txt":
+      "Element ID\tIWA ID\tDWA ID\tDWA Title\n4.A.1.a.1\t4.A.1.a.1.I01\t4.A.1.a.1.I01.D01\tReview art.\n",
+    "data/lightcast/skills.json": '{"data":[{"id":"KS1"}]}',
+    "data/certatlas/exams.json.gz":
+      '[{"id":"x","domains":[{"objectives":[{},{}]}]}]',
     "build/1e_seed_edges.tsv":
       "src_id\tdst_id\tsource\tconfidence\tholdout\tfallback\ncounting\taddition\tkhan\t1.00\t0\t0\ncounting\tcalculus\tmetacademy\t1.00\t1\t0\n",
     "build/6_edges.tsv": [
@@ -408,9 +509,9 @@ const goodBuild = (): Fixture => {
     "build/2_embeddings.bin": new Uint8Array(emb.buffer),
     "build/3b_aliases.tsv": "dropped_id\tcanonical_id\n",
     "build/3b_tagged_deduped.tsv": [
-      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics",
+      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
       ...skills.map(([id, , , occ, top]) =>
-        [id, id, "", "test", "", occ, top].join("\t")
+        [id, id, "", "test", "", occ, top, ""].join("\t")
       ),
     ].join("\n") + "\n",
     "build/4_difficulty.tsv": [
@@ -454,6 +555,19 @@ const goodBuild = (): Fixture => {
     "data/learningcommons/graph.jsonl.gz": lcAligned([["n1", "n2"]]),
   };
 };
+const ESCO = "http://data.europa.eu/esco/skill/";
+const ESCO_G = "00000000-0000-0000-0000-00000000000a";
+const ESCO_A = "00000000-0000-0000-0000-00000000000b";
+const ESCO_B = "00000000-0000-0000-0000-00000000000c";
+const escoBroaderCsv = (pairs: [string, string, string][]) =>
+  "conceptType,conceptUri,conceptLabel,broaderType,broaderUri,broaderLabel\n" +
+  pairs.map(([c, b, t]) =>
+    `KnowledgeSkillCompetence,${ESCO}${c},c,${t},${ESCO}${b},b\n`
+  ).join("");
+// One O*NET file of rated elements: Mathematics for Mathematicians, or none.
+const onetRated = (im: number | null) =>
+  "O*NET-SOC Code\tElement ID\tElement Name\tScale ID\tData Value\n" +
+  (im === null ? "" : `15-2021.00\t2.A.1.e\tMathematics\tIM\t${im}\n`);
 const jobZones = (z: number[]) =>
   "O*NET-SOC Code\tJob Zone\tDate\tDomain Source\n" +
   ["15-1252.00", "19-4021.00", "15-2021.00"].map((c, i) =>
@@ -462,7 +576,7 @@ const jobZones = (z: number[]) =>
 const lcAligned = (aligned: [string, string][]) =>
   [
     { k: "attributions" },
-    ...["n1", "n2", "n3"].map((id) => ({
+    ...["n1", "n2", "n3", "n4", "n5"].map((id) => ({
       k: "item",
       id,
       text: id,
@@ -477,9 +591,6 @@ const lcAligned = (aligned: [string, string][]) =>
       to,
     })),
   ].map((o) => JSON.stringify(o)).join("\n") + "\n";
-// The conditions that need a skills.tsv column the ESCO spine adds score 0
-// until then (readme TODO), so no build passes every condition yet.
-const waits = (name: string) => name.includes("(waits for `");
 
 const runIn = async (
   stage: string,
@@ -532,28 +643,13 @@ const runIn = async (
 };
 
 Deno.test(
-  "status: a healthy build passes every condition but those that wait for a column",
+  "status: a healthy build passes every condition",
   early(async () => {
     const { code, stderr, stdout } = await runIn("status", goodBuild());
     const report: Record<string, { "0": number }> = JSON.parse(stdout);
     const names = Object.keys(report);
-    assertEquals(
-      names.filter((n) => report[n]["0"] < 1),
-      names.filter(waits),
-      stderr,
-    );
-    assertEquals(names.filter(waits).map((n) => report[n]["0"]), [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-    ]);
-    assertEquals(code, 1, stderr);
+    assertEquals(names.filter((n) => report[n]["0"] < 1), [], stderr);
+    assertEquals(code, 0, stderr);
   }),
 );
 
@@ -576,11 +672,26 @@ Deno.test(
     );
     // Job zone falls as the band rises.
     build["data/onet/Job Zones.txt"] = jobZones([2, 3, 1]);
-    // n3 holds no skill, so n1 ~ n3 lands on no row.
+    // n3 holds no skill, so n1 ~ n3 lands on no row. n4 sits on counting and
+    // n5 on its parent, calculus: a parent and its child.
     build["data/learningcommons/graph.jsonl.gz"] = lcAligned([
       ["n1", "n2"],
       ["n1", "n3"],
+      ["n4", "n5"],
     ]);
+    build["build/1m_lc_ids.tsv"] += "n4\tcounting\nn5\tcalculus\n";
+    // ESCO: a third skill C lands nowhere; addition (B) loses its parent, so
+    // its two broader pairs break, and multiplication's parent names no row.
+    // A's O*NET element rates 2 for Mathematicians. KS1 also sits on
+    // calculus. The CSP standard of addition lands nowhere.
+    build["data/esco/skills_en.csv"] +=
+      `KnowledgeSkillCompetence,${ESCO}00000000-0000-0000-0000-00000000000d,x\n`;
+    build["data/onet/Skills.txt"] = onetRated(2);
+    build["skills.tsv"] = (build["skills.tsv"] as string)
+      .replace("\tcounting\tesco:", "\t\tesco:")
+      .replace(",csp:set1/s1", "")
+      .replace("\t\tonet:4.A", "\tghost\tonet:4.A")
+      .replace(`\tesco:${ESCO_G}`, `\tesco:${ESCO_G},lightcast:KS1`);
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1, stderr);
     const expected: [string, number][] = [
@@ -606,13 +717,33 @@ Deno.test(
       ],
       ["Difficulty rises with O*NET job zone: Spearman ρ above 0.3.", 0],
       [
-        "At least 95% of Learning Commons standard alignments land on one row (the parent-and-child case waits for `parent`).",
-        1 / 2 / 0.95,
+        "At least 95% of Learning Commons standard alignments land on one row, or on a parent and its child.",
+        2 / 3 / 0.95,
+      ],
+      // 7 rows: multiplication's parent is a ghost.
+      ["`parent` forms a forest.", 1 - 1 / 7],
+      // 9 distinct refs: lightcast:KS1 sits on two rows.
+      ["Each source ref sits on one row.", 1 - 1 / 9],
+      [
+        "Every one of the ESCO skills lands on a row or on a rejection with a reason.",
+        2 / 3,
+      ],
+      [
+        "Every one of the standards (CSP, Learning Commons, OpenSALT, Oak, BNCC, Skills England) lands on a row or on a rejection with a reason.",
+        1 / 2,
+      ],
+      ["Each ESCO broader pair stays an ancestor pair.", 1 / 3],
+      [
+        "The O*NET element of each essential ESCO skill rates importance 3+ for 80% of crosswalk occupation pairs.",
+        0,
       ],
     ];
     for (const [name, want] of expected) {
       const got = score(name);
-      assert(Math.abs(got - want) < 1e-9, `${name}: ${got}, want ${want}`);
+      assert(
+        Math.abs(got - want) < 1e-9,
+        `${name}: ${got}, want ${want}\n${stderr}`,
+      );
     }
   }),
 );
@@ -650,7 +781,7 @@ Deno.test(
     }
     const text = (b: Uint8Array) => new TextDecoder().decode(b);
     const graded = await run(["status"], dir, 10_000);
-    assertEquals(graded.code, 1, text(graded.stderr));
+    assertEquals(graded.code, 0, text(graded.stderr));
     const report = async () => {
       const r = await run(["report"], dir, 10_000);
       return { ...r, json: JSON.parse(text(r.stdout)), err: text(r.stderr) };
@@ -658,7 +789,7 @@ Deno.test(
     const fresh = await report();
     assertEquals(
       Object.keys(fresh.json).filter((n) => fresh.json[n]["0"] < 1),
-      Object.keys(fresh.json).filter(waits),
+      [],
       fresh.err,
     );
     assertEquals(fresh.json, {
@@ -688,7 +819,9 @@ Deno.test(
       ["self", 6, "self,ghost"],
     ];
     build["skills.tsv"] += defects.map(([id, band, pre]) =>
-      [id, id, id, "", band, pre, "", "", "", "", "foundation"].join("\t")
+      [id, id, id, "", band, pre, "", "", "", "", "foundation", "", ""].join(
+        "\t",
+      )
     ).join("\n") + "\n";
     build["build/4_difficulty.tsv"] += defects.map(([id, band]) =>
       `${id}\t${band}\t${band}\t0\n`
@@ -710,6 +843,8 @@ Deno.test(
         "",
         "",
         "onet",
+        "",
+        "",
       ]
         .join("\t"),
       ...body,
@@ -721,7 +856,7 @@ Deno.test(
     build["build/5d_testable.tsv.gz"] = "loop-a\tarea\ncounting\ttask\n";
     // Two of four list rows carry a defect: mojibake, then a scaffold lead.
     build["build/1_skills.tsv"] +=
-      "resume\tPrepare a rÃ©sumÃ©\t\tcsp\tcsp\nsyllables\tWith modeling and support break words\t\tcsp\tcsp\n";
+      "resume\tPrepare a rÃ©sumÃ©\t\tcsp\tcsp\t\nsyllables\tWith modeling and support break words\t\tcsp\tcsp\t\n";
     // Seeds: counting > addition is an edge, counting > multiplication is a
     // path, and calculus > counting is neither. counting > loop-a leaves the
     // count: loop-a is class area.
@@ -984,9 +1119,9 @@ const finalBuild = (): Fixture => {
   return {
     "skills.tsv": "",
     "build/3b_tagged_deduped.tsv": [
-      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics",
+      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
       ...ids.map((id) =>
-        `${id}\t${id}\tThe arithmetic skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics`
+        `${id}\t${id}\tThe arithmetic skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics\t`
       ),
     ].join("\n") + "\n",
     "build/4_difficulty.tsv": [
@@ -1003,8 +1138,71 @@ const finalBuild = (): Fixture => {
     "build/1e_seed_edges.tsv": seedHeader,
     "build/5d_testable.tsv.gz": ids.map((id) => `${id}\ttask\n`).join(""),
     "data/oak/index.json.gz": OAK_EMPTY,
+    "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
   };
 };
+
+// ESCO skills A (counting) and B (addition, class area) and group G
+// (numeracy, no class); B's broader concepts are A and G. accounting-records
+// is class other, and cruft-x is an orphan with no description or topic.
+Deno.test(
+  "finalize: each ESCO row stays and takes its parent; a dropped row's refs land on a rejection",
+  early(async () => {
+    const build = finalBuild();
+    const rows: [string, string, string, string][] = [
+      ["counting", "grade:1", "arithmetic", `esco:${ESCO_A}`],
+      ["addition", "grade:1", "arithmetic", `esco:${ESCO_B}`],
+      ["multiplication", "grade:1", "arithmetic", "csp:set1/s1"],
+      ["numeracy", "esco:group", "", `esco:${ESCO_G}`],
+      ["accounting-records", "", "arithmetic", "oak:acc"],
+      ["cruft-x", "", "", "bncc:EF01"],
+    ];
+    build["build/3b_tagged_deduped.tsv"] = [
+      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
+      ...rows.map(([id, tags, topics, refs]) =>
+        [
+          id,
+          id,
+          id === "cruft-x" ? "" : `The skill ${id}.`,
+          "esco",
+          tags,
+          "",
+          topics,
+          refs,
+        ].join("\t")
+      ),
+    ].join("\n") + "\n";
+    build["build/4_difficulty.tsv"] +=
+      "numeracy\t1\t1\t0\naccounting-records\t1\t1\t0\ncruft-x\t1\t1\t0\n";
+    build["build/5d_testable.tsv.gz"] =
+      "counting\ttask\naddition\tarea\nmultiplication\ttask\naccounting-records\tother\ncruft-x\ttask\n";
+    build["data/esco/broaderRelationsSkillPillar_en.csv"] = escoBroaderCsv([
+      [ESCO_A, ESCO_G, "SkillGroup"],
+      [ESCO_B, ESCO_G, "SkillGroup"],
+      [ESCO_B, ESCO_A, "KnowledgeSkillCompetence"],
+    ]);
+    const { code, stderr, files } = await runIn("finalize", build, [
+      "skills.tsv",
+      "build/7_rejected.tsv",
+    ]);
+    assertEquals(code, 0, stderr);
+    assertEquals(
+      files["skills.tsv"].split("\n").slice(1).filter((l) => l).map((l) =>
+        l.split("\t")
+      ).map((c) => `${c[0]} [${c[5]}] [${c[11]}] [${c[12]}]`),
+      [
+        `counting [] [numeracy] [esco:${ESCO_A}]`,
+        `addition [] [counting] [esco:${ESCO_B}]`,
+        "multiplication [] [] [csp:set1/s1]",
+        `numeracy [] [] [esco:${ESCO_G}]`,
+      ],
+    );
+    assertEquals(
+      files["build/7_rejected.tsv"],
+      "ref\treason\noak:acc\tclass-other\nbncc:EF01\torphan-cruft\n",
+    );
+  }),
+);
 
 // A cache row that names a gone id drops, and its prompt goes out again.
 const staleP = early(() =>
@@ -1355,8 +1553,8 @@ const subjectP = early(() => {
   const b = finalBuild();
   const fillers = Array.from({ length: 50 }, (_, i) => `filler-${i}`);
   b["build/3b_tagged_deduped.tsv"] += [
-    "mathematics\tMathematics\t\tfoundation\t\t\t",
-    ...fillers.map((id) => `${id}\t${id}\t\tfoundation\t\t\tmathematics`),
+    "mathematics\tMathematics\t\tfoundation\t\t\t\t",
+    ...fillers.map((id) => `${id}\t${id}\t\tfoundation\t\t\tmathematics\t`),
   ].join("\n") + "\n";
   b["build/4_difficulty.tsv"] += ["mathematics", ...fillers].map((id) =>
     `${id}\t1\t0.5\t0\n`
@@ -1390,7 +1588,7 @@ const namedP = [0, 1].map((anchored) =>
       "french-i",
       "counting-drills",
     ].map((id) =>
-      `${id}\t${id}\tThe skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics\n`
+      `${id}\t${id}\tThe skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics\t\n`
     ).join("");
     b["build/4_difficulty.tsv"] =
       (b["build/4_difficulty.tsv"] as string).replace(
@@ -1448,11 +1646,11 @@ Deno.test("postproc: an edge that an alias repeats survives once", async () => {
 const cappedP = early(() => {
   const ids = Array.from({ length: 33 }, (_, i) => `s${i}`);
   const row = (id: string) =>
-    `${id}\t${id}\tThe skill ${id}.\tfoundation\t\t\tarithmetic`;
+    `${id}\t${id}\tThe skill ${id}.\tfoundation\t\t\tarithmetic\t`;
   return runIn("postproc", {
     ...finalBuild(),
     "build/3b_tagged_deduped.tsv": [
-      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics",
+      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
       ...["counting", "addition", "far", ...ids].map(row),
     ].join("\n") + "\n",
     "build/4_difficulty.tsv": [
@@ -1500,7 +1698,7 @@ Deno.test(
       ],
       [
         "build/3b_tagged_deduped.tsv",
-        "counting\tcounting\td\tfoundation\t\t\tarithmetic\n",
+        "counting\tcounting\td\tfoundation\t\t\tarithmetic\t\n",
         'build/3b_tagged_deduped.tsv:5: expected unique id, received a second "counting"',
       ],
       [
@@ -1517,7 +1715,7 @@ Deno.test(
     }));
     const empty = finalBuild();
     empty["build/3b_tagged_deduped.tsv"] =
-      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\n";
+      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs\n";
     const { code, stderr } = await runIn("finalize", empty);
     assert(code !== 0 && stderr.includes("expected at least one row"), stderr);
   }),
@@ -1539,8 +1737,8 @@ Deno.test(
       "accounting-records",
     ];
     build["build/3b_tagged_deduped.tsv"] = [
-      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics",
-      ...ids.map((id) => `${id}\t${id}\t\tfoundation\tgrade:1\t\tarithmetic`),
+      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
+      ...ids.map((id) => `${id}\t${id}\t\tfoundation\tgrade:1\t\tarithmetic\t`),
     ].join("\n") + "\n";
     build["build/4_difficulty.tsv"] += "accounting-records\t1\t1\t0\n";
     build["build/6_edges.tsv"] += "multiplication\taccounting-records\tpick\n";
@@ -1561,7 +1759,7 @@ Deno.test(
     const many = finalBuild();
     const extra = Array.from({ length: 101 }, (_, i) => `extra-${i}`);
     many["build/3b_tagged_deduped.tsv"] += extra.map((id) =>
-      `${id}\t${id}\td\tfoundation\tgrade:1\t\tarithmetic\n`
+      `${id}\t${id}\td\tfoundation\tgrade:1\t\tarithmetic\t\n`
     ).join("");
     many["build/4_difficulty.tsv"] += extra.map((id) => `${id}\t1\t1\t0\n`)
       .join("");
@@ -1631,10 +1829,10 @@ Deno.test(
       build["build/1e_seed_edges.tsv"] += seeds;
       const { code, stderr, files } = await runIn("finalize", build);
       assertEquals(code, 0, stderr);
-      // Each row ends with its sources.
+      // Each row ends with its sources, an empty parent, and no refs.
       assert(
         files["skills.tsv"].split("\n").slice(1).every((l) =>
-          !l || l.endsWith("\tfoundation")
+          !l || l.endsWith("\tfoundation\t\t")
         ),
         files["skills.tsv"],
       );
@@ -1676,9 +1874,9 @@ Deno.test(
     const build = finalBuild();
     build["skills.tsv"] = "old\n";
     build["build/3b_tagged_deduped.tsv"] = [
-      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics",
+      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
       ...["counting", "addition", "multiplication", "calculus"].map((id) =>
-        `${id}\t${id}\td\tfoundation\tgrade:1\t\tBad Topic`
+        `${id}\t${id}\td\tfoundation\tgrade:1\t\tBad Topic\t`
       ),
     ].join("\n") + "\n";
     build["build/4_difficulty.tsv"] += "calculus\t4\t4\t0\n";
@@ -1713,7 +1911,7 @@ Deno.test(
         "1_skills",
         withFiles(goodBuild(), {
           "build/1_skills.tsv":
-            "id\ttitle\tdescription\tsources\ttags\nAddition\tAddition\t\topensalt\tgrade:1\n",
+            "id\ttitle\tdescription\tsources\ttags\trefs\nAddition\tAddition\t\topensalt\tgrade:1\t\n",
         }),
         `build/1_skills.tsv:2: expected id as ${SLUG_AS}, received "Addition". Run: deno run -A pipeline.ts list`,
       ],
@@ -1722,7 +1920,7 @@ Deno.test(
         "3_tagged",
         {
           "build/3_tagged.tsv":
-            "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\ncounting\t\td\tfoundation\t\t\t\n",
+            "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs\ncounting\t\td\tfoundation\t\t\t\t\n",
         },
         'build/3_tagged.tsv:2: expected title as non-empty text, received ""',
       ],
@@ -1731,9 +1929,9 @@ Deno.test(
         "3b_tagged_deduped",
         withFiles(finalBuild(), {
           "build/3b_tagged_deduped.tsv":
-            "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\ncounting\tcounting\td\tfoundation\n",
+            "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs\ncounting\tcounting\td\tfoundation\n",
         }),
-        "build/3b_tagged_deduped.tsv:2: expected 7 tab-separated fields, received 4. Run: deno run -A pipeline.ts dedupe",
+        "build/3b_tagged_deduped.tsv:2: expected 8 tab-separated fields, received 4. Run: deno run -A pipeline.ts dedupe",
       ],
       [
         "finalize",
@@ -1801,7 +1999,7 @@ Deno.test(
         "skills.tsv",
         withFiles(goodBuild(), {
           "skills.tsv": goodBuild()["skills.tsv"] +
-            "late\tlate\tlate\t\t0\t\t\t\t\t\tfoundation\n",
+            "late\tlate\tlate\t\t0\t\t\t\t\t\tfoundation\t\t\n",
         }),
         'skills.tsv:9: expected difficulty as an integer 1–20, received "0". Run: deno run -A pipeline.ts finalize',
       ],
@@ -2393,7 +2591,7 @@ Deno.test("readCoursePairs: a truncated gzip names the file to delete, because t
 
 // Embeddings: one orthogonal axis per group, so a group of rows shares a vector.
 Deno.test(
-  "dedupe: a shared code:* tag across OpenSALT and Learning Commons or CSP, or an alignment edge, makes a candidate that the cosine test decides; standards that start at different grades never merge; a merged skill names every source of its group",
+  "dedupe: a shared code:* tag across OpenSALT and Learning Commons or CSP, or an alignment edge, makes a candidate that the cosine test decides; standards that start at different grades never merge; two ESCO concepts, or an ESCO group and any row, never merge; a merged skill names every source and ref of its group",
   async () => {
     const skills: [string, string, string, string, number][] = [
       // id, title, sources, tags, vector axis
@@ -2461,17 +2659,31 @@ Deno.test(
       ],
       ["csp-tax", "Explain federal taxes", "csp", "csp,code:6.12", 8],
       ["os-wind", "Wind energy", "opensalt", "code:6.12", 9],
-      // One title from ESCO and O*NET: the merged skill names both sources.
+      // One title from ESCO and O*NET: the merged skill names both sources
+      // and holds both refs.
       ["operate-forklifts", "Operate forklifts", "esco", "", 10],
       ["forklifts-operate", "Forklifts operate", "onet", "", 10],
+      // Two ESCO skills with one token signature, and an ESCO skill group
+      // with the title of an O*NET row: neither pair merges.
+      ["sql", "SQL", "esco", "", 11],
+      ["sql-2", "SQL", "esco", "", 11],
+      ["languages", "Languages", "esco", "esco:group", 12],
+      ["languages-2", "Languages", "onet", "", 12],
     ];
+    const refsOf: Record<string, string> = {
+      "operate-forklifts": `esco:${ESCO_A}`,
+      "forklifts-operate": "onet:9.9",
+      sql: `esco:${ESCO_B}`,
+      "sql-2": `esco:${ESCO_G}`,
+      languages: "esco:isced-f/02",
+    };
     const emb = new Float32Array(skills.length * 768);
     skills.forEach(([, , , , axis], i) => emb[i * 768 + axis] = 1);
     const { code, stderr, files } = await runIn("dedupe", {
       "build/3_tagged.tsv": [
-        "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics",
+        "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
         ...skills.map(([id, title, sources, tags]) =>
-          [id, title, "", sources, tags, "", ""].join("\t")
+          [id, title, "", sources, tags, "", "", refsOf[id] ?? ""].join("\t")
         ),
       ].join("\n") + "\n",
       "build/2_ids.tsv": skills.map(([id]) => id).join("\n") + "\n",
@@ -2502,7 +2714,10 @@ Deno.test(
       .filter(([id]) =>
         id === "operate-forklifts" || id === "forklifts-operate"
       );
-    assertEquals(forklift.map((r) => r[3]), ["esco,onet"]);
+    assertEquals(forklift.map((r) => [r[3], r[7]]), [[
+      "esco,onet",
+      `esco:${ESCO_A},onet:9.9`,
+    ]]);
   },
 );
 
@@ -2531,9 +2746,9 @@ const difficultyBuild = (): Fixture => {
   skills.forEach((_, i) => emb[i * 768 + i] = 1);
   return {
     "build/3b_tagged_deduped.tsv": [
-      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics",
+      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
       ...skills.map(([id, title, tags]) =>
-        [id, title, "", "test", tags, "", ""].join("\t")
+        [id, title, "", "test", tags, "", "", ""].join("\t")
       ),
     ].join("\n") + "\n",
     "build/2_ids.tsv": skills.map(([id]) => id).join("\n") + "\n",
@@ -2602,7 +2817,7 @@ Deno.test(
     build["build/2_embeddings.bin"] = new Uint8Array(emb.buffer);
     build["build/2_ids.tsv"] += twins.map(([id]) => id).join("\n") + "\n";
     build["build/3b_tagged_deduped.tsv"] += twins.map(([id, g]) =>
-      [id, id, "", "test", `grade:${g}`, "", ""].join("\t")
+      [id, id, "", "test", `grade:${g}`, "", "", ""].join("\t")
     ).join("\n") + "\n";
     const { code, stderr, files } = await runIn("difficulty", build, [
       "build/4_difficulty.tsv",
@@ -2653,7 +2868,7 @@ Deno.test(
     build["build/2_embeddings.bin"] = new Uint8Array(emb.buffer);
     build["build/2_ids.tsv"] += "every-grade\n";
     build["build/3b_tagged_deduped.tsv"] +=
-      "every-grade\tEvery grade\t\ttest\tgrade:K,grade:6,grade:12\t\t\n";
+      "every-grade\tEvery grade\t\ttest\tgrade:K,grade:6,grade:12\t\t\t\n";
     const { code, stderr, files } = await runIn("difficulty", build, [
       "build/4_difficulty.tsv",
       "build/4_stats.json",
@@ -2879,7 +3094,11 @@ const listOpensalt = async (items: Record<string, string>[]) => {
   const dir = listDir("opensalt");
   Deno.writeTextFileSync(
     `${dir}/data/opensalt/a.json`,
-    JSON.stringify({ CFDocument: { title: "T" }, CFItems: items }),
+    // Each CFItem has an identifier, its ref.
+    JSON.stringify({
+      CFDocument: { title: "T" },
+      CFItems: items.map((it, i) => ({ identifier: `i${i}`, ...it })),
+    }),
   );
   const out = await run(["list"], dir, LIST_BOUND_MS);
   const stdout = new TextDecoder().decode(out.stdout);
@@ -3152,7 +3371,7 @@ Deno.test(
     const { code, stderr, files } = await runIn("difficulty", {
       ...difficultyBuild(),
       "build/3b_tagged_deduped.tsv": [
-        "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics",
+        "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
         ...S.map(([id, , tags, top]) =>
           [
             id,
@@ -3162,6 +3381,7 @@ Deno.test(
             tags,
             "",
             top,
+            "",
           ].join("\t")
         ),
       ].join("\n") + "\n",
@@ -3330,7 +3550,7 @@ Deno.test(
     const report: Record<string, { "0": number }> = JSON.parse(stdout);
     assertEquals(
       Object.keys(report).filter((n) => report[n]["0"] < 1),
-      Object.keys(report).filter(waits),
+      [],
       stderr,
     );
     assertEquals(

@@ -76,6 +76,10 @@ build files.
 - A source that gives both A → B and B → A loses both, as does a course pair
   inside a seed cycle (`contested-order`): expert sources outrank course
   catalogs.
+- Each ESCO skill and skill group is one row (`spineApart`, `lib.ts`). A stage
+  that drops a source item writes its ref to its rejection table with a reason
+  (`1n_rejected.tsv`, `7_rejected.tsv`); a merge moves the refs to the surviving
+  row.
 - Two groups whose `grade:*` tags share no grade never merge: they are two steps
   of a progression.
 - `pipeline.ts` generates `skills.tsv`, `skills.tsv.gz`, and `build/`. Git

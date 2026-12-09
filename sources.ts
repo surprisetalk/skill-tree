@@ -3,14 +3,18 @@ import { TextLineStream } from "@std/streams/text-line-stream";
 import {
   ALIASES,
   BUILD,
+  certatlasRef,
   cleanDef,
   col,
   decodeEntities,
   embeddingFallback,
+  ESCO_GROUP,
+  escoRef,
   gunzipText,
   heldOut,
   LC_EXTRACT,
   LC_IDS,
+  LIST_REJECTED,
   loadTsvCache,
   readCoursePairs,
   readCsv,
@@ -26,12 +30,15 @@ import {
   skillIndex,
   slugBase,
   slugify,
+  spineApart,
+  spineKind,
   STOPWORDS,
   stronglyConnected,
   TAGGED_DEDUPED,
   TOPIC_REFS,
   writeStats,
   writeTable,
+  writeTables,
 } from "./lib.ts";
 
 // ---------- stage list ----------
@@ -658,6 +665,8 @@ export function oakJudgedPairs(
 
 type SeItem = {
   text: string;
+  // The standard's code and the statement's id: ST0001/K1.
+  ref: string;
   occupation: string;
   // The standard's level, 2 (GCSE) to 7 (master's).
   level: number;
@@ -743,6 +752,7 @@ function readSkillsEngland(): { items: SeItem[]; empty: number } {
         }
       }
       const occupation = occupations[i];
+      const stdCode = str(o.stdCode, `${w} stdCode`);
       const level = int(o.level, `${w} level`);
       if (level < 2 || level > 7) {
         bodyFail(`${w} level`, "a level of 2-7", level);
@@ -752,7 +762,10 @@ function readSkillsEngland(): { items: SeItem[]; empty: number } {
         if (!(key in o)) continue;
         for (const [j, x] of arr(o[key], `${w} ${key}`).entries()) {
           const dw = `${w} ${key}[${j}].detail`;
+          const idKey = key === "skills" ? "skillId" : "knowledgeId";
+          const sid = str(obj(x, dw)[idKey], `${w} ${key}[${j}].${idKey}`);
           items.push({
+            ref: `${stdCode}/${sid}`,
             level,
             // "Core - " and "Option 2 - " name the part of the standard. The
             // source writes "manufacturer™s" for "manufacturer's" 13 times.
@@ -1114,24 +1127,54 @@ export function stageList() {
     `[list] caches: infill=${infill.size} summarize=${summarize.size} onet_desc=${onetDesc.size} opensalt_desc=${opensaltDesc.size}`,
   );
   const raw: Skill[] = [];
+  // Each source item this stage drops, with the reason (LIST_REJECTED).
+  const rejected = new Map<string, string>();
+  const reject = (refs: string[], reason: string) => {
+    for (const r of refs) {
+      const old = rejected.get(r);
+      if (old !== undefined) {
+        throw new Error(
+          `list: expected each source ref once, received ${r} rejected twice (${old}, then ${reason}). The source repeats an item id; give the repeat its own ref in stageList.`,
+        );
+      }
+      rejected.set(r, reason);
+    }
+  };
 
   // ESCO
   {
-    const rows = readCsv("data/esco/skills_en.csv");
-    const iLabel = col(rows, "preferredLabel", "data/esco/skills_en.csv"),
-      iDesc = col(rows, "description", "data/esco/skills_en.csv"),
-      iDef = col(rows, "definition", "data/esco/skills_en.csv"),
-      iType = col(rows, "skillType", "data/esco/skills_en.csv");
-    let n = 0;
+    const path = "data/esco/skills_en.csv";
+    const rows = readCsv(path);
+    const iLabel = col(rows, "preferredLabel", path),
+      iUri = col(rows, "conceptUri", path),
+      iDesc = col(rows, "description", path),
+      iDef = col(rows, "definition", path),
+      iType = col(rows, "skillType", path),
+      iModified = col(rows, "modifiedDate", path);
+    // The export lists 21 concepts twice, with two modifiedDate values: the
+    // later row is the concept.
+    const latest = new Map<string, number>();
     for (let i = 1; i < rows.length; i++) {
+      const old = latest.get(rows[i][iUri]);
+      if (old === undefined || rows[old][iModified] < rows[i][iModified]) {
+        latest.set(rows[i][iUri], i);
+      }
+    }
+    let n = 0;
+    for (const i of [...latest.values()].sort((a, b) => a - b)) {
       const r = rows[i];
-      if (!r[iLabel]) continue;
+      const refs = [escoRef(r[iUri], `${path}:${i + 1}`)];
+      if (!r[iLabel]) {
+        reject(refs, "no-label");
+        continue;
+      }
       raw.push({
         id: "",
         title: sentenceCase(r[iLabel].trim()),
         description: (r[iDesc] || r[iDef] || "").trim(),
         sources: ["esco"],
         tags: r[iType] ? [`esco:${r[iType]}`] : ["esco"],
+        refs,
       });
       n++;
     }
@@ -1186,6 +1229,7 @@ export function stageList() {
           description: m.desc.trim(),
           sources: ["onet"],
           tags: [tag],
+          refs: [`onet:${eid}`],
         });
         n++;
       }
@@ -1195,32 +1239,43 @@ export function stageList() {
 
   // O*NET Tasks
   {
-    const rows = readTsv("data/onet/Task Statements.txt");
-    const iTask = col(rows, "Task", "data/onet/Task Statements.txt"),
-      iType = col(rows, "Task Type", "data/onet/Task Statements.txt");
-    const seen = new Set<string>();
+    const path = "data/onet/Task Statements.txt";
+    const rows = readTsv(path);
+    const iTask = col(rows, "Task", path),
+      iId = col(rows, "Task ID", path),
+      iType = col(rows, "Task Type", path);
+    const seen = new Map<string, Skill>();
     let n = 0, dup = 0, naDropped = 0;
     for (let i = 1; i < rows.length; i++) {
+      const refs = [`onet:${rows[i][iId]}`];
       const task = rows[i][iTask]?.trim();
-      if (!task) continue;
+      if (!task) {
+        reject(refs, "no-text");
+        continue;
+      }
       const taskType = rows[i][iType]?.trim() || "";
       if (!taskType) {
+        reject(refs, "no-task-type");
         naDropped++;
         continue;
       }
       const key = task.toLowerCase();
-      if (seen.has(key)) {
+      const old = seen.get(key);
+      if (old) {
+        old.refs.push(...refs);
         dup++;
         continue;
       }
-      seen.add(key);
-      raw.push({
+      const skill: Skill = {
         id: "",
         title: task,
         description: "",
         sources: ["onet"],
         tags: ["onet:task", `onet:${taskType.toLowerCase()}`],
-      });
+        refs,
+      };
+      seen.set(key, skill);
+      raw.push(skill);
       n++;
     }
     console.log(`  onet tasks: ${n} (dup=${dup}, n/a=${naDropped})`);
@@ -1228,23 +1283,35 @@ export function stageList() {
 
   // O*NET DWAs
   {
-    const rows = readTsv("data/onet/DWA Reference.txt");
-    const iTitle = col(rows, "DWA Title", "data/onet/DWA Reference.txt");
-    const seen = new Set<string>();
+    const path = "data/onet/DWA Reference.txt";
+    const rows = readTsv(path);
+    const iTitle = col(rows, "DWA Title", path),
+      iId = col(rows, "DWA ID", path);
+    const seen = new Map<string, Skill>();
     let n = 0;
     for (let i = 1; i < rows.length; i++) {
+      const refs = [`onet:${rows[i][iId]}`];
       const title = rows[i][iTitle]?.trim();
-      if (!title) continue;
+      if (!title) {
+        reject(refs, "no-text");
+        continue;
+      }
       const k = title.toLowerCase();
-      if (seen.has(k)) continue;
-      seen.add(k);
-      raw.push({
+      const old = seen.get(k);
+      if (old) {
+        old.refs.push(...refs);
+        continue;
+      }
+      const skill: Skill = {
         id: "",
         title,
         description: "",
         sources: ["onet"],
         tags: ["onet:dwa"],
-      });
+        refs,
+      };
+      seen.set(k, skill);
+      raw.push(skill);
       n++;
     }
     console.log(`  onet dwas: ${n}`);
@@ -1289,6 +1356,8 @@ export function stageList() {
         description: desc ? `${orig} — ${desc}` : "",
         sources: ["onet"],
         tags: ["onet:tech", ...(desc ? [`onet:tech:${slugify(desc)}`] : [])],
+        // An O*NET technology example has no id: a name and a commodity code.
+        refs: [],
       });
       n++;
     }
@@ -1322,7 +1391,16 @@ export function stageList() {
       const id = slugify(title);
       const typeName = s.type?.name ?? "";
       const category = s.category?.name ?? s.subcategory?.name ?? "";
+      if (typeof s.id !== "string" || !/^\w+$/.test(s.id)) {
+        throw new Error(
+          `${path}: expected every skill to have an id of letters and digits, received ${
+            JSON.stringify(s).slice(0, 120)
+          }. Re-download the file.`,
+        );
+      }
+      const refs = [`lightcast:${s.id}`];
       if (typeName === "Certification") {
+        reject(refs, "certification");
         certsDropped++;
         continue;
       }
@@ -1344,6 +1422,7 @@ export function stageList() {
         description: desc,
         sources: ["lightcast"],
         tags,
+        refs,
       });
       n++;
     }
@@ -1372,6 +1451,8 @@ export function stageList() {
           `foundation:${fd.id}`,
           ...[...grades].map(gradeTag),
         ],
+        // A foundation is this project's own row, not a source item.
+        refs: [],
       });
     }
     console.log(`  foundations: ${f.foundations.length}`);
@@ -1423,8 +1504,22 @@ export function stageList() {
         );
       }
       const items = j.CFItems;
+      // deno-lint-ignore no-explicit-any -- CASE items, read field by field
+      const refOf = (it: any) => {
+        if (
+          typeof it?.identifier !== "string" || !/^[\w-]+$/.test(it.identifier)
+        ) {
+          throw new Error(
+            `${path}: expected each CFItem to have an identifier of letters, digits, and hyphens, received ${
+              JSON.stringify(it?.identifier)
+            }. Re-download it: deno run -A data/download.ts`,
+          );
+        }
+        return [`opensalt:${it.identifier}`];
+      };
       const docSlug = slugify(j.CFDocument?.title || "opensalt");
       if (FRAMEWORK_BLOCKLIST.has(docSlug)) {
+        for (const it of items) reject(refOf(it), "blocklisted-framework");
         frameDropped += items.length;
         continue;
       }
@@ -1493,9 +1588,11 @@ export function stageList() {
         !items.some((it: any) =>
           Array.isArray(it.educationLevel) && it.educationLevel.length
         );
-      const seenInFrame = new Set<string>();
+      const seenInFrame = new Map<string, Skill>();
       for (const it of items) {
+        const refs = refOf(it);
         if (it.CFItemType && SCAFFOLDING_TYPES.has(it.CFItemType)) {
+          reject(refs, "scaffolding-type");
           scaffType++;
           continue;
         }
@@ -1507,10 +1604,12 @@ export function stageList() {
           Boolean(it.CFItemType),
         );
         if (cleaned === "scaffPat") {
+          reject(refs, "scaffolding-pattern");
           scaffPat++;
           continue;
         }
         if (cleaned === "pureVerb") {
+          reject(refs, "pure-verb");
           pureVerb++;
           continue;
         }
@@ -1518,11 +1617,12 @@ export function stageList() {
         if (cleaned.stuPrefix) stuPrefix++;
         if (cleaned.truncated) truncated++;
         const localKey = title.toLowerCase();
-        if (seenInFrame.has(localKey)) {
+        const twin = seenInFrame.get(localKey);
+        if (twin) {
+          twin.refs.push(...refs);
           perFrameDup++;
           continue;
         }
-        seenInFrame.add(localKey);
 
         // Stage prereq keeps sced:catalog entries out of candidate pools.
         const tags: string[] = ["opensalt"];
@@ -1549,7 +1649,16 @@ export function stageList() {
         const khan = (it.notes || "").match(/khanacademy\.org\/e\/([\w.-]+)/);
         if (khan) tags.push(`khan:${khan[1]}`);
 
-        raw.push({ id: "", title, description, sources: ["opensalt"], tags });
+        const skill: Skill = {
+          id: "",
+          title,
+          description,
+          sources: ["opensalt"],
+          tags,
+          refs,
+        };
+        seenInFrame.set(localKey, skill);
+        raw.push(skill);
         n++;
       }
     }
@@ -1572,9 +1681,22 @@ export function stageList() {
           `grade:${g}`
         )
         : [];
-      const seen = new Set<string>();
+      const seen = new Map<string, Skill>();
       for (const st of set.leaves) {
+        if (typeof st.id !== "string" || !/^\w+$/.test(st.id)) {
+          throw new Error(
+            `CSP set ${set.id}: expected each standard to have an id of letters and digits, received ${
+              JSON.stringify(st.id)
+            }. Re-download data/csp: deno run -A data/download.ts`,
+          );
+        }
+        // NOTE: A CSP ref names the set and the standard: 9 pairs of current
+        // sets share 454 standard ids, and 134 of those differ in text.
+        // Alternative: the standard id alone, and skip a repeat. It drops the
+        // later set's edited statements.
+        const refs = [`csp:${set.id}/${st.id}`];
         if (st.statementLabel && SCAFFOLDING_TYPES.has(st.statementLabel)) {
+          reject(refs, "scaffolding-type");
           scaff++;
           continue;
         }
@@ -1608,15 +1730,20 @@ export function stageList() {
           Boolean(st.statementLabel),
         );
         if (cleaned === "scaffPat" || cleaned === "pureVerb") {
+          reject(
+            refs,
+            cleaned === "scaffPat" ? "scaffolding-pattern" : "pure-verb",
+          );
           scaff++;
           continue;
         }
         const key = cleaned.title.toLowerCase();
-        if (seen.has(key)) {
+        const twin = seen.get(key);
+        if (twin) {
+          twin.refs.push(...refs);
           dup++;
           continue;
         }
-        seen.add(key);
         const tags = ["csp", ...grades];
         // A notation can list several codes ("6.EE.B.6, MS-ESS3-1"): no tag.
         const code = String(st.statementNotation ?? "").trim();
@@ -1625,13 +1752,16 @@ export function stageList() {
           const t = code && codeTag(code);
           if (t) tags.push(t);
         }
-        raw.push({
+        const skill: Skill = {
           id: "",
           title: cleaned.title,
           description: cleaned.description,
           sources: ["csp"],
           tags,
-        });
+          refs,
+        };
+        seen.set(key, skill);
+        raw.push(skill);
         n++;
       }
     });
@@ -1641,8 +1771,7 @@ export function stageList() {
   }
 
   // Learning Commons: learning components and the standards of current
-  // frameworks. One skill per distinct statement; lcNodes keeps every node id.
-  const lcNodes = new Map<Skill, string[]>();
+  // frameworks. One skill per distinct statement; its refs hold every node id.
   {
     const lc = readLearningCommons();
     const gradeTags = (grades: string[]) =>
@@ -1666,9 +1795,9 @@ export function stageList() {
           "learningcommons:component",
           ...(c.grades.length <= 4 ? gradeTags(c.grades) : []),
         ],
+        refs: [`learningcommons:${c.id}`],
       };
       raw.push(skill);
-      lcNodes.set(skill, [c.id]);
     }
     // A buildsTowards endpoint skips the long-title drop below, so its
     // seed edge can resolve. Alternative: keep the drop and let stage enrich
@@ -1682,7 +1811,9 @@ export function stageList() {
     const byText = new Map<string, Skill>();
     let scaffType = 0, scaffPat = 0, pureVerb = 0, nStd = 0;
     for (const it of lc.items) {
+      const refs = [`learningcommons:${it.id}`];
       if (it.type && SCAFFOLDING_TYPES.has(it.type)) {
+        reject(refs, "scaffolding-type");
         scaffType++;
         continue;
       }
@@ -1692,10 +1823,12 @@ export function stageList() {
         ? "scaffPat"
         : cleanStandard(text, "", "", Boolean(it.type));
       if (cleaned === "scaffPat") {
+        reject(refs, "scaffolding-pattern");
         scaffPat++;
         continue;
       }
       if (cleaned === "pureVerb") {
+        reject(refs, "pure-verb");
         pureVerb++;
         continue;
       }
@@ -1710,7 +1843,7 @@ export function stageList() {
       ];
       const seen = byText.get(cleaned.title);
       if (seen) {
-        lcNodes.get(seen)!.push(it.id);
+        seen.refs.push(...refs);
         for (const t of tags) if (!seen.tags.includes(t)) seen.tags.push(t);
         continue;
       }
@@ -1720,9 +1853,9 @@ export function stageList() {
         description: cleaned.description,
         sources: ["learningcommons"],
         tags,
+        refs,
       };
       byText.set(cleaned.title, skill);
-      lcNodes.set(skill, [it.id]);
       raw.push(skill);
       nStd++;
     }
@@ -1791,6 +1924,7 @@ export function stageList() {
           `digcomp:competence:${slugify(comp)}`,
           `digcomp:level:${slugify(level)}`,
         ],
+        refs: [`digcomp:${str(n, "@id")}`],
       });
       nDig++;
     }
@@ -1841,6 +1975,7 @@ export function stageList() {
       const id = text(field(e, "id", w), `${w} id`);
       const x = `exam ${id}`;
       return {
+        id,
         name: text(field(e, "name", x), `${x} name`),
         body: text(field(e, "body", x), `${x} body`),
         domains: list(field(e, "domains", x), `${x} domains`).map((d, j) => {
@@ -1863,11 +1998,16 @@ export function stageList() {
     });
     let nCert = 0, nNonLatin = 0;
     for (const e of exams) {
+      // An objective's ref is its exam id and its index among the exam's
+      // objectives, counted across domains in file order.
+      let k = 0;
       for (const d of e.domains) {
         for (const o of d.objectives) {
+          const refs = [certatlasRef(e.id, k++)];
           // The stage drops titles with no Latin letter (empty key). One
           // Oracle exam ships a Japanese copy, so count them here, in the log.
           if (!/[a-z]/i.test(o.title)) {
+            reject(refs, "no-latin-letter");
             nNonLatin++;
             continue;
           }
@@ -1879,6 +2019,7 @@ export function stageList() {
             }`,
             sources: ["certatlas"],
             tags: [],
+            refs,
           });
           nCert++;
         }
@@ -1917,6 +2058,7 @@ export function stageList() {
           ...r.grades.map((g) => `grade:${g}`),
           `code:${r.code}`,
         ],
+        refs: [`bncc:${r.code}`],
       });
     }
     console.log(`  bncc: ${rows.length} objectives`);
@@ -1935,6 +2077,7 @@ export function stageList() {
         description: u.description,
         sources: ["oak"],
         tags: [`oak:${u.slug}`, `grade:${grade}`],
+        refs: [`oak:${u.slug}`],
       });
     }
     console.log(`  oak: ${units.length} units`);
@@ -1959,11 +2102,48 @@ export function stageList() {
           `occupation:${slugify(it.occupation)}`,
           `skillsengland:level:${it.level}`,
         ],
+        refs: [`skillsengland:${it.ref}`],
       });
     }
     console.log(
       `  skillsengland: ${items.length} statements (${empty} occupations list none)`,
     );
+  }
+
+  // ESCO skill groups: one row each, so that every ESCO skill has a chain of
+  // `parent` rows up to a root (stage finalize). They come last, so a group
+  // whose slug an older row holds takes the -N suffix, and no older row
+  // changes its id.
+  // NOTE: Read skillGroups_en.csv, one row per group. It holds the same 640
+  // groups as skillsHierarchy_en.csv (levels 0-3). Alternative: the
+  // hierarchy file. Its rows are ragged (a root row has 11 of 14 fields), and
+  // it repeats each group once per descendant path.
+  {
+    const path = "data/esco/skillGroups_en.csv";
+    const rows = readCsv(path);
+    const [iUri, iLabel, iDesc] = [
+      "conceptUri",
+      "preferredLabel",
+      "description",
+    ]
+      .map((c) => col(rows, c, path));
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const refs = [escoRef(r[iUri], `${path}:${i + 1}`)];
+      if (!r[iLabel]) {
+        reject(refs, "no-label");
+        continue;
+      }
+      raw.push({
+        id: "",
+        title: sentenceCase(r[iLabel].trim()),
+        description: r[iDesc].trim(),
+        sources: ["esco"],
+        tags: [ESCO_GROUP],
+        refs,
+      });
+    }
+    console.log(`  esco groups: ${rows.length - 1}`);
   }
 
   // Normalize + denoise
@@ -2055,6 +2235,7 @@ export function stageList() {
   const survivors: Skill[] = [];
   for (const s of raw) {
     if (/^DEPRECATED\b/i.test(s.title)) {
+      reject(s.refs, "deprecated");
       longTitleDropped++;
       continue;
     }
@@ -2068,12 +2249,14 @@ export function stageList() {
       (fromOpensalt || fromOnetTask) && !exempt &&
       (wc > 12 || s.title.length > 100)
     ) {
+      reject(s.refs, "long-title");
       longTitleDropped++;
       continue;
     }
     if (fromOpensalt && !exempt) {
       if (slugBase(s.title).length > 80) {
         // Still overflows post-summarize: summarization didn't fire or didn't help.
+        reject(s.refs, "slug-overflow");
         slugOverflowDropped++;
         continue;
       }
@@ -2096,16 +2279,31 @@ export function stageList() {
       );
   const TAG_CAP = 20;
   const byKey = new Map<string, Skill>();
-  const keyNodes = new Map<string, string[]>();
-  let collisions = 0, emptyKey = 0, emptySlug = 0;
+  let collisions = 0, emptyKey = 0, emptySlug = 0, escoApart = 0;
   for (const s of raw) {
-    const k = fuzzyKey(s.title);
+    let k = fuzzyKey(s.title);
     if (!k) {
+      reject(s.refs, "empty-key");
       emptyKey++;
       continue;
     }
-    const nodes = lcNodes.get(s);
-    if (nodes) keyNodes.set(k, [...keyNodes.get(k) ?? [], ...nodes]);
+    // Two ESCO concepts never merge, and a skill group merges with nothing
+    // (spineApart): the later one keeps its own row under a numbered key.
+    for (
+      let n = 2;
+      byKey.has(k) && spineApart(spineKind(byKey.get(k)!), spineKind(s));
+      n++
+    ) {
+      if (n > 1000) {
+        throw new Error(
+          `list: expected under 1000 ESCO concepts with the key "${
+            fuzzyKey(s.title)
+          }", received more. A loop bound; check the ESCO files.`,
+        );
+      }
+      k = `${fuzzyKey(s.title)}\t${n}`;
+      escoApart++;
+    }
     const existing = byKey.get(k);
     if (existing) {
       collisions++;
@@ -2116,20 +2314,22 @@ export function stageList() {
         if (existing.tags.length >= TAG_CAP) break;
         if (!existing.tags.includes(t)) existing.tags.push(t);
       }
+      existing.refs.push(...s.refs);
       if (s.description && s.description.length > existing.description.length) {
         existing.description = s.description;
       }
     } else {
       const slug = slugify(s.title);
       if (!slug) {
+        reject(s.refs, "empty-slug");
         emptySlug++;
         continue;
       }
-      byKey.set(k, { ...s, id: slug });
+      byKey.set(k, { ...s, id: slug, refs: [...s.refs] });
     }
   }
   console.log(
-    `[list] dropped ${emptyKey} titles with an empty key and ${emptySlug} with an empty slug; merged ${collisions} duplicates by key`,
+    `[list] dropped ${emptyKey} titles with an empty key and ${emptySlug} with an empty slug; merged ${collisions} duplicates by key; kept ${escoApart} ESCO concepts apart`,
   );
   if (emptyKey + emptySlug > raw.length * 0.01) {
     throw new Error(
@@ -2157,15 +2357,12 @@ export function stageList() {
   }
 
   const out = [...byKey.values()];
-  // Stage list writes the node-to-skill map, because the tag cap (20)
-  // would lose most of the ids of a statement that fifty states repeat.
-  // Alternative: a lc:<id> tag per node. It needs no file but loses nodes past
-  // the cap, and buildsTowards seed pairs then fail to resolve.
-  const lcRows: string[][] = [];
-  for (const [k, nodes] of keyNodes) {
-    const skill = byKey.get(k);
-    if (skill) { for (const n of nodes) lcRows.push([n, skill.id]); }
-  }
+  const lcRows = out.flatMap((s) =>
+    s.refs.filter((r) => r.startsWith("learningcommons:")).map((r) => [
+      r.slice("learningcommons:".length),
+      s.id,
+    ])
+  );
   const ids = new Set<string>();
   for (const s of out) {
     if (!s.id || ids.has(s.id)) {
@@ -2206,7 +2403,7 @@ export function stageList() {
       `list: expected at least 20000 skills, received ${out.length}. Check the per-source counts above.`,
     );
   }
-  writeTable(LC_IDS, lcRows);
+  writeTables([[LC_IDS, lcRows], [LIST_REJECTED, [...rejected]]]);
   // The tags column joins tags with commas: a comma would split a tag.
   for (const s of out) {
     const t = s.tags.find((t) => t.includes(","));
@@ -2233,6 +2430,7 @@ export function stageList() {
       clean(s.description),
       s.sources.join(","),
       s.tags.join(","),
+      s.refs.join(","),
     ]),
   );
 

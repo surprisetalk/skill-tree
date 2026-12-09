@@ -14,6 +14,8 @@ export type Skill = {
   description: string;
   sources: string[];
   tags: string[];
+  // The persistent id of each source item the skill holds (REF_SOURCES).
+  refs: string[];
 };
 
 // ---------- util ----------
@@ -70,6 +72,8 @@ const STAGE_OF: Record<string, string> = {
   [`${BUILD}/1_skills.tsv`]: "list",
   [`${BUILD}/1e_seed_edges.tsv`]: "seed-edges",
   [`${BUILD}/1m_lc_ids.tsv`]: "list",
+  [`${BUILD}/1n_rejected.tsv`]: "list",
+  [`${BUILD}/7_rejected.tsv`]: "finalize",
   [`${BUILD}/1j_lcsh_tree.tsv`]: "trees",
   [`${BUILD}/1k_dbpedia_tree.tsv`]: "trees",
   [`${BUILD}/1l_topic_refs.tsv`]: "trees",
@@ -1343,14 +1347,73 @@ type Row<C extends Columns> = {
 };
 const table = <C extends Columns>(s: Schema<C>) => s;
 
+// The sources whose items carry a persistent id, as the prefix of a ref:
+// `esco:<uuid>`, `onet:2.A.1.a`, `skillsengland:ST0001/K1`.
+export const REF_SOURCES = [
+  "bncc",
+  "certatlas",
+  "csp",
+  "digcomp",
+  "esco",
+  "learningcommons",
+  "lightcast",
+  "oak",
+  "onet",
+  "opensalt",
+  "skillsengland",
+];
+const REF_RE = new RegExp(`^(${REF_SOURCES.join("|")}):[^\\s,]+$`);
+const REF: Cell<string> = {
+  as: `a ref: one of ${
+    REF_SOURCES.join(", ")
+  }, a colon, and an id with no comma or space`,
+  parse: (s) => REF_RE.test(s) ? s : undefined,
+};
+const refList: Cell<string[]> = {
+  as: "distinct refs joined by commas, or empty",
+  parse: (s) => {
+    if (s === "") return [];
+    const xs = s.split(",");
+    return new Set(xs).size === xs.length &&
+        xs.every((x) => REF.parse(x) !== undefined)
+      ? xs
+      : undefined;
+  },
+};
+// The ref of an ESCO concept URI: the uuid of a skill or skill group, or the
+// path of an ISCED-F group (`esco:isced-f/00`).
+export function escoRef(uri: string, where: string): string {
+  const m = uri.match(
+    /^http:\/\/data\.europa\.eu\/esco\/(?:skill\/([0-9a-f-]{36})|(isced-f\/\d+))$/,
+  );
+  if (!m) {
+    throw new Error(
+      `${where}: expected an ESCO skill URI (http://data.europa.eu/esco/skill/<uuid> or .../isced-f/<code>), received ${
+        JSON.stringify(uri)
+      }. The ESCO export changed its URIs; update escoRef in lib.ts.`,
+    );
+  }
+  return `esco:${m[1] ?? m[2]}`;
+}
+
 const LIST_COLUMNS = {
   id: SLUG,
   title: filled,
   description: text,
   sources: filled,
   tags: text,
+  refs: refList,
 };
-const TAGGED_COLUMNS = { ...LIST_COLUMNS, occupations: text, topics: text };
+const TAGGED_COLUMNS = {
+  id: SLUG,
+  title: filled,
+  description: text,
+  sources: filled,
+  tags: text,
+  occupations: text,
+  topics: text,
+  refs: refList,
+};
 // NOTE: skills.tsv names the sources of each skill, and this map gives the
 // licence and the credit of each source. A source outside the map fails
 // writeTable, so a new source needs an entry first. Alternative: drop every
@@ -1402,6 +1465,11 @@ const SKILLS_COLUMNS = {
   grade_start: grade,
   grade_end: grade,
   sources: sourceList,
+  parent: {
+    as: "a slug or empty",
+    parse: (s: string) => s === "" ? "" : SLUG.parse(s),
+  },
+  refs: refList,
 };
 export const PREREQ_CACHE = `${BUILD}/5_prereqs.tsv.gz`;
 
@@ -1433,6 +1501,26 @@ export function listDefects(
     ).map((r) => r.title),
   };
 }
+// NOTE: A source item that a stage drops lands here with a reason, so the
+// coverage conditions of stage status count it as landed. Each stage that
+// drops items writes its own table: stage list (parse filters) and stage
+// finalize (class area or other, orphan cruft). A dedupe merge drops no item:
+// the surviving row takes the refs of each row it absorbs. Alternative: one
+// table that each stage appends to. A rerun of a stage must then strip its own
+// old rows first.
+const REJECTED_COLUMNS = { ref: REF, reason: filled };
+export const LIST_REJECTED = table({
+  path: `${BUILD}/1n_rejected.tsv`,
+  key: "ref",
+  empty: true,
+  columns: REJECTED_COLUMNS,
+});
+export const FINAL_REJECTED = table({
+  path: `${BUILD}/7_rejected.tsv`,
+  key: "ref",
+  empty: true,
+  columns: REJECTED_COLUMNS,
+});
 export const TAGGED_RAW = table({
   path: `${BUILD}/3_tagged.tsv`,
   key: "id",
@@ -1567,13 +1655,47 @@ export const TESTABLE = table({
     },
   },
 });
-// The skills that stage finalize turns into topics.
-export const topicClassIds = (): Set<string> =>
-  new Set(
-    readTable(TESTABLE).flatMap((r) =>
+// The skills that stage finalize turns into topics: Claude's class area or
+// other, and each ESCO skill group (tag esco:group).
+// NOTE: An ESCO skill group is class area by construction, with no prompt: a
+// group bundles many skills ("languages"). Alternative: let Claude classify
+// it. That pays 640 prompts for a known answer, and a group that Claude calls
+// knowledge becomes a prereq candidate.
+export const topicClassIds = (rows: { id: string; tags: string }[]): Set<
+  string
+> =>
+  new Set([
+    ...readTable(TESTABLE).flatMap((r) =>
       r.class === "area" || r.class === "other" ? [r.skill] : []
     ),
-  );
+    ...rows.flatMap((r) =>
+      r.tags.split(",").includes(ESCO_GROUP) ? [r.id] : []
+    ),
+  ]);
+export const ESCO_GROUP = "esco:group";
+
+// NOTE: Each ESCO concept stays one row. Two rows that both hold an ESCO ref
+// never merge (stage list's key merge, stage dedupe), and an ESCO skill group
+// merges with no row. A non-ESCO item may merge into an ESCO skill. So each
+// row holds at most one ESCO concept, and `parent` follows that concept's
+// broader link. Alternative: let dedupe merge ESCO near-twins ("financial
+// statements", "prepare financial statements"). One row then holds two
+// concepts, with two broader chains, and a non-ESCO item that merges into a
+// group turns from a skill into a topic.
+export type SpineKind = "group" | "esco" | "";
+export const spineKind = (s: { tags: string[]; refs: string[] }): SpineKind =>
+  s.tags.includes(ESCO_GROUP)
+    ? "group"
+    : s.refs.some((r) => r.startsWith("esco:"))
+    ? "esco"
+    : "";
+export const spineApart = (a: SpineKind, b: SpineKind): boolean =>
+  a === "group" || b === "group" || (a === "esco" && b === "esco");
+
+// The ref of a Cert Atlas objective: its exam id and its index among the
+// exam's objectives, counted across domains in file order.
+export const certatlasRef = (exam: string, k: number) =>
+  `certatlas:${exam}/${k}`;
 export const SKILLS_OUT = table({
   path: "skills.tsv",
   key: "id",

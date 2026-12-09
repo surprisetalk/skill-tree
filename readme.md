@@ -128,7 +128,10 @@ EU taxonomy of skills linked to occupations. Key files:
 - **broaderRelationsSkillPillar_en.csv** —
   `conceptType, conceptUri, conceptLabel, broaderType, broaderUri, broaderLabel`.
   Skill hierarchy
-- **skillGroups_en.csv** — ISCED-F skill groupings with `code` field
+- **skillGroups_en.csv** — the 640 skill groups (skillsHierarchy levels 0–3,
+  ISCED-F groups among them) with `code` field
+- **skillsHierarchy_en.csv** — one row per path from a root group (levels 0–3);
+  its rows are ragged, so no stage reads it
 - **onet_crosswalk.tsv.gz** — the ESCO–O\*NET occupation crosswalk (version 1,
   Sep 2022), slimmed by `data/download.ts` to
   `O*NET Id, ESCO or ISCO URI, Type of Match`. Stage `status` reads it.
@@ -407,6 +410,12 @@ smoothing), ranks prerequisites via Claude Haiku 5.5, breaks cycles, and emits
 
 **Parsers**:
 
+- Stage `list` gives each row the `refs` of the source items it holds, and
+  writes each item it drops to `build/1n_rejected.tsv` with a reason. Each ESCO
+  skill and skill group is one row: two rows that hold an ESCO concept never
+  merge, and a group merges with no row (`spineApart`, `lib.ts`). A group row
+  has tag `esco:group` and is class area without a prompt. Of a concept that
+  `skills_en.csv` lists twice, the row with the later `modifiedDate` counts.
 - Stage `list`: ESCO, O\*NET (Skills/Knowledge/Abilities/Tasks/DWAs/Tech),
   Lightcast, OpenSALT, Learning Commons, DigComp, Cert Atlas, BNCC, CSP, Oak,
   Skills England, and the hubs in `data/_foundations.json`. Each Oak unit is one
@@ -481,9 +490,10 @@ or a pick no easier than its skill, drops, and its prompt goes out again.
 Jaccard+cosine merge + code candidates (a Learning Commons or CSP row and an
 OpenSALT row that share a `code:*` tag, cosine ≥ 0.90; a `hasStandardAlignment`
 pair, cosine ≥ 0.96). Two groups whose `grade:*` tags share no grade never
-merge: they are two steps of a progression. Canonical ID = shortest title.
-Dropped IDs become aliases in `3b_aliases.tsv`; stages `postproc` and `finalize`
-remap edges through it.
+merge: they are two steps of a progression. Two rows that hold an ESCO concept
+never merge, and an ESCO group merges with no row. Canonical ID = shortest
+title; the canonical row holds the refs of its group. Dropped IDs become aliases
+in `3b_aliases.tsv`; stages `postproc` and `finalize` remap edges through it.
 
 ### data/download.ts — Dataset Downloader
 
@@ -523,7 +533,7 @@ Claude caches in `build/` that `.gitignore` lists.
 ### skills.tsv / skills.tsv.gz — Unified Skill Table
 
 Columns:
-`id, title, display_title, description, difficulty, prereqs, occupations, topics, grade_start, grade_end, sources`
+`id, title, display_title, description, difficulty, prereqs, occupations, topics, grade_start, grade_end, sources, parent, refs`
 
 - `id` — slugified title: NFKD-folded to ASCII, lowercase, single hyphens with
   none at the edges, ≤80 chars (hex-hashed suffix for overflow, `-N` for a
@@ -561,6 +571,20 @@ Columns:
   (`5d_testable.tsv.gz`), which is not a row.
 - `grade_start` / `grade_end` — integer grade (PK=-1, K=0, 1-12): the lowest and
   highest of the skill's `grade:*` tags, empty with no grade tag.
+- `parent` — the id of the row of the broader ESCO concept
+  (`broaderRelationsSkillPillar_en.csv`), or empty: a root group, or a row with
+  no ESCO concept. A concept with several broader concepts takes the one whose
+  parent chain holds the most of the others, then a skill over a group, then the
+  smallest URI (`escoParents`, `prereq.ts`). Each ESCO skill and group is one
+  row; stage finalize keeps an ESCO row of class area or other.
+- `refs` — comma-joined persistent ids of the source items the row holds:
+  `esco:<uuid>` (or `esco:isced-f/<code>`), `onet:<element, DWA, or task id>`,
+  `lightcast:<id>`, `certatlas:<exam id>/<objective index>`,
+  `csp:<set id>/<standard id>`, `learningcommons:<node id>`,
+  `opensalt:<CFItem identifier>`, `oak:<unit slug>`, `bncc:<code>`,
+  `skillsengland:<stdCode>/<K or S id>`, `digcomp:<@id>`. O\*NET technology
+  examples and foundations have none. An item that no row holds sits in
+  `build/1n_rejected.tsv` or `build/7_rejected.tsv` with a reason.
 - `sources` — comma-joined source names, each a key of `SOURCE_LICENCE`
   (`lib.ts`): its licence and credit. See Attributions.
 
@@ -570,6 +594,9 @@ Caches for per-stage resumption. Key files:
 
 - `1_skills.tsv` — post-parse, post-dedupe skill list (id, title, description,
   sources, tags). `1_stats.json` — its per-source counts.
+- `1n_rejected.tsv` — each source item that stage list drops (`ref, reason`):
+  long-title, scaffolding-type, certification, and so on. `7_rejected.tsv` — the
+  same for stage finalize: `class-area`, `class-other`, `orphan-cruft`.
 - `1m_lc_ids.tsv` — Learning Commons node id to skill id (`node_id, skill_id`),
   written by stage `list`.
 - `1b_infill.tsv`, `1c_summarize.tsv`, `1d_onet_desc.tsv`,
@@ -633,6 +660,14 @@ Evidence for each note: `research.md`.
   recalled 42% of the 50 expert positives it reached against 12%, but held 17%
   of the negatives against 1%.
 
+- NOTE: ESCO `essential` skill–skill relations (`skillSkillRelations_en.csv`) do
+  not enter as candidate prereqs: research.md's ESCO-PrereqSkill rejection
+  applies. Of 189 pairs, 107 end on a knowledge topic, and the skill pairs are
+  lateral ("check the production schedule" needs "work efficiently").
+  Alternative: add each pair to its skill's candidate pool. Claude would judge
+  them, but each pool hash changes and its paid pick asks again, for pairs that
+  are mostly not learning order.
+
 ## TODO
 
 - TODO: You build skill-tree from an ESCO spine: O\*NET, Lightcast, and Cert
@@ -663,25 +698,36 @@ Evidence for each note: `research.md`.
        trades, offices, and school subjects.
   3. Score the current build on the evals and record the scores as the baseline.
      Baseline (8 Dec): the build before `heldOut`, so its held-out pairs are 20%
-     of every source, and AL-CPL and Metacademy were 80% seeds. Each line is the
-     measure, then the pass grade:
-     - `parent` forest, refs on one row, ESCO hierarchy, crosswalk importance,
-       and coverage of ESCO, O\*NET, Lightcast, Cert Atlas, and standards: 0,
-       waiting for `parent` or `refs`.
-     - Job zone: Spearman ρ −0.08 over 11,594 skills with a zoned occupation;
-       pass 0.3. Sanity: 12 of 23 skills in their band; pass 80%.
-     - Held-out pairs: 24.7% are prereq paths, pass 50%; 0.5% run backwards,
-       pass under 2%.
-     - Grade order: 0.2% of graded edges start in a later grade; pass 0.
-     - Cross-curriculum: 8,551 of 25,371 (33.7%) Learning Commons alignments on
-       one row; pass 95%.
-     - Downward reach: 98.8% of sampled occupational skills reach a K–12 skill;
-       pass 95%.
-     - Hand gold: 23 of 82 (28%) positives are prereq paths, pass 90%; 0 of 75
-       negatives, pass under 10%.
-  4. ESCO spine: one row per ESCO skill, `parent` from the ESCO hierarchy, a
-     `refs` column of source URIs, and ESCO `essential` skill relations as
-     candidate prereqs.
+     of every source, and AL-CPL and Metacademy were 80% seeds. After step 4:
+     the SKIP_LLM build of 8 Dec with the ESCO spine, graded after the paid
+     caches were restored. Coverage: ESCO, O\*NET, Lightcast, Cert Atlas, and
+     standards. LC: Learning Commons alignments on one row, or a parent and its
+     child.
+
+     | Measure                  | Baseline       | After step 4          | Pass      |
+     | ------------------------ | -------------- | --------------------- | --------- |
+     | `parent` forest defects  | waiting        | 0                     | 0         |
+     | Refs on two rows         | waiting        | 0                     | 0         |
+     | Coverage of each source  | waiting        | 100% each             | 100%      |
+     | ESCO broader pairs kept  | waiting        | 15,974/20,819 (76.7%) | 100%      |
+     | Crosswalk importance 3+  | waiting        | 410/477 (86.0%)       | 80%       |
+     | Job zone ρ               | −0.08 (11,594) | −0.11 (12,969)        | 0.3       |
+     | Sanity skills in band    | 12/23          | 12/23                 | 80%       |
+     | Held-out pairs as paths  | 24.7%          | 17.3%                 | 50%       |
+     | Held-out pairs backwards | 0.5%           | 2.0%                  | under 2%  |
+     | Edges from a later grade | 0.2%           | 0.2%                  | 0         |
+     | LC alignments joined     | 8,551/25,371   | 8,551/25,371 (33.7%)  | 95%       |
+     | Reach a K–12 skill       | 98.8%          | 93.5%                 | 95%       |
+     | Gold positives as paths  | 23/82 (28%)    | 23/82 (28%)           | 90%       |
+     | Gold negatives as paths  | 0/75           | 0/75                  | under 10% |
+  4. ESCO spine: one row per ESCO skill and skill group, `parent` from the ESCO
+     hierarchy, and a `refs` column are done; ESCO `essential` relations stay
+     out (architecture NOTE). Left: TODO: You: decide how the ESCO hierarchy
+     condition can pass. ESCO gives 4,759 concepts two or more broader concepts,
+     and `parent` holds one, so 4,845 broader pairs are no ancestor pairs
+     (76.7%, pass 100%). Options: a `parents` column with every broader concept
+     (`parent` then stops being a forest), or a pass grade over the chosen pairs
+     only.
   5. O\*NET: crosswalk occupations first. Map each DWA and task onto an ESCO
      skill by embedding top-k and a Claude judge; a Skill or Knowledge element
      becomes a parent node. NOTE: The occupation crosswalk scores the mapping.

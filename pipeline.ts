@@ -14,17 +14,21 @@ import {
   ancestorsOf,
   BUILD,
   CACHE_PATH,
+  certatlasRef,
   col,
   DIFFICULTY,
   easier,
   EDGES,
   EMBED_DIM,
   embeddingFallback,
+  escoRef,
   type ExpertPair,
   expertScores,
+  FINAL_REJECTED,
   isJunkTopic,
   LC_EXTRACT,
   LC_IDS,
+  LIST_REJECTED,
   listDefects,
   loadAliasesCollapsed,
   loadRawEmbeddings,
@@ -55,6 +59,8 @@ import {
   writeAtomic,
 } from "./lib.ts";
 import {
+  ESCO_BROADER,
+  escoBroader,
   langTokenOf,
   stageFinalize,
   stagePostproc,
@@ -92,6 +98,8 @@ type StatusSkill = {
   topics: string[];
   grade_start: number | null;
   grade_end: number | null;
+  parent: string;
+  refs: string[];
 };
 
 function readSkillsTsv(): StatusSkill[] {
@@ -104,12 +112,21 @@ function readSkillsTsv(): StatusSkill[] {
     topics: r.topics,
     grade_start: r.grade_start,
     grade_end: r.grade_end,
+    parent: r.parent,
+    refs: r.refs,
   }));
 }
 
 // The named columns of each data row of a TSV file.
 function readTsvCols(path: string, names: string[]): string[][] {
   const rows = readTsv(path);
+  const idx = names.map((c) => col(rows, c, path));
+  return rows.slice(1).map((r) => idx.map((i) => r[i]));
+}
+
+// The named columns of each data row of a CSV file.
+function readCsvCols(path: string, names: string[]): string[][] {
+  const rows = readCsv(path);
   const idx = names.map((c) => col(rows, c, path));
   return rows.slice(1).map((r) => idx.map((i) => r[i]));
 }
@@ -146,6 +163,17 @@ const CROSSWALK_HEADER = "O*NET Id\tESCO or ISCO URI\tType of Match";
 const JOB_ZONES = "data/onet/Job Zones.txt";
 const ONET_OCCUPATIONS = "data/onet/Occupation Data.txt";
 const ESCO_OCCUPATIONS = "data/esco/occupations_en.csv";
+const ESCO_SKILLS = "data/esco/skills_en.csv";
+const ESCO_OCC_SKILLS = "data/esco/occupationSkillRelations_en.csv";
+// O*NET's rated elements: importance (scale IM) per occupation.
+const ONET_RATED = [
+  "data/onet/Skills.txt",
+  "data/onet/Knowledge.txt",
+  "data/onet/Abilities.txt",
+];
+const ONET_DWAS = "data/onet/DWA Reference.txt";
+const LIGHTCAST = "data/lightcast/skills.json";
+const CERTATLAS = "data/certatlas/exams.json.gz";
 
 const ANOMALOUS_HUB_RE =
   /retell-stories-related-to.*-day|^sced-|language-immersion-prior|understand-object-naming-and-naming-conventions|^(leadership|assisted-reading|corrective-reading|study-hall)$/;
@@ -162,6 +190,7 @@ const EXPERT_RECALL_FLOOR = 0.05;
 const EXPERT_MIN_POSITIVES = 3;
 
 const listTable = () => readTable(SKILL_LIST);
+const readTagged = () => readTable(TAGGED_DEDUPED);
 
 // NOTE: Stage status grades the build at the end of each build (chain.sh) and
 // stores its report here. `deno task status` (printStatus) prints the report
@@ -224,6 +253,13 @@ function statusInputs(): Fingerprint {
       JOB_ZONES,
       ONET_OCCUPATIONS,
       ESCO_OCCUPATIONS,
+      ESCO_SKILLS,
+      ESCO_OCC_SKILLS,
+      ESCO_BROADER,
+      ...ONET_RATED,
+      ONET_DWAS,
+      LIGHTCAST,
+      CERTATLAS,
       LC_EXTRACT,
     ]
   ) add(f);
@@ -321,16 +357,39 @@ async function stageStatus() {
     aboveFn ??= ancestorsOf(new Map(skills().map((s) => [s.id, s.prereqs])));
   // The topics stage postproc filtered by, not the ones finalize adds.
   let areaEdgeFn: ((dep: string, pre: string) => boolean) | undefined;
+  let taggedCached: ReturnType<typeof readTagged> | undefined;
+  const tagged = () => taggedCached ??= readTagged();
   const areaEdge = () =>
     areaEdgeFn ??= subjectAreaEdge(
-      readTable(TAGGED_DEDUPED).map((r) => ({
+      tagged().map((r) => ({
         id: r.id,
         topics: r.topics.split(",").filter(Boolean),
       })),
     );
   // Skills of class "area" or "other": stage finalize turns them into topics.
   let topicIdsCached: Set<string> | undefined;
-  const topicIds = () => topicIdsCached ??= topicClassIds();
+  const topicIds = () => topicIdsCached ??= topicClassIds(tagged());
+  // The refs that stages list and finalize rejected with a reason.
+  let rejectedCached: string[] | undefined;
+  const rejected = () =>
+    rejectedCached ??= [
+      ...readTable(LIST_REJECTED).map((r) => r.ref),
+      ...readTable(FINAL_REJECTED).map((r) => r.ref),
+    ];
+  let landedCached: Set<string> | undefined;
+  const landed = () =>
+    landedCached ??= new Set([
+      ...skills().flatMap((s) => s.refs),
+      ...rejected(),
+    ]);
+  // The row of each ESCO concept.
+  let escoRowCached: Map<string, string> | undefined;
+  const escoRow = () =>
+    escoRowCached ??= new Map(
+      skills().flatMap((s) =>
+        s.refs.filter((r) => r.startsWith("esco:")).map((r) => [r, s.id])
+      ),
+    );
   const stat = (key: string, file = "4_stats.json"): number => {
     const path = `${BUILD}/${file}`;
     const v = (readJson(need(path)) as Record<string, unknown>)[key];
@@ -691,7 +750,7 @@ async function stageStatus() {
         const diff = readTable(DIFFICULTY);
         const idx = new Map(diff.map((r, i) => [r.id, i]));
         const tags = new Map(
-          readTable(TAGGED_DEDUPED).map((r) => [r.id, r.tags]),
+          tagged().map((r) => [r.id, r.tags]),
         );
         const fixed = diff.map((r) => r.anchored ? r.difficulty : 0);
         const top = diff.map((r, i) => {
@@ -996,42 +1055,189 @@ async function stageStatus() {
       },
     ],
     // ---------- ESCO spine evals (readme TODO, step 2) ----------
-    // A condition whose name says "waits for" needs a skills.tsv column that
-    // the ESCO spine adds (readme TODO, step 4). It scores 0 until then.
     // NOTE: The parent links form a forest: no row is its own ancestor, and
     // every parent names a row. Pass at 0 defects: a cycle breaks every
     // ancestor walk, so no share of them is safe.
-    ["`parent` forms a forest (waits for `parent`).", () => 0],
+    ["`parent` forms a forest.", () => {
+      const m = byId();
+      const bad = skills().filter((s) => {
+        const seen = new Set([s.id]);
+        for (let p = s.parent; p; p = m.get(p)!.parent) {
+          if (!m.has(p) || seen.has(p)) return true;
+          seen.add(p);
+        }
+        return false;
+      });
+      if (bad.length) {
+        console.error(
+          `parent: ${bad.length} rows reach a missing row or a cycle, first ${
+            bad[0].id
+          }`,
+        );
+      }
+      return grade(bad.length / skills().length, 0, 1);
+    }],
     // NOTE: Pass at 0 refs on two rows: a ref on two rows means two rows hold
-    // one source item, so a merge failed.
-    ["Each source ref sits on one row (waits for `refs`).", () => 0],
+    // one source item, so a merge failed. A ref on a row and on a rejection
+    // counts too.
+    ["Each source ref sits on one row.", () => {
+      const n = new Map<string, number>();
+      for (const r of [...skills().flatMap((s) => s.refs), ...rejected()]) {
+        n.set(r, (n.get(r) ?? 0) + 1);
+      }
+      const twice = [...n].filter(([, k]) => k > 1);
+      if (twice.length) {
+        console.error(
+          `refs: ${twice.length} refs sit on two rows or rejections, first ${
+            twice[0][0]
+          }`,
+        );
+      }
+      return grade(twice.length / n.size, 0, 1);
+    }],
     // NOTE: Pass at 100%: a rejection with a reason counts as landed, so
-    // nothing excuses an item that vanishes.
-    ...[
-      "ESCO skills",
-      "O*NET elements and DWAs",
-      "Lightcast skills",
-      "Cert Atlas objectives",
-      "K–12 standards",
-    ].map((what): [string, () => number] => [
-      `Every one of the ${what} lands on a row or on a rejection with a reason (waits for \`refs\`).`,
-      () => 0,
+    // nothing excuses an item that vanishes. The standards are the items that
+    // stage list read: refs of 1_skills.tsv and its rejections. Alternative:
+    // read each standard from data/. CSP alone takes most of a minute to
+    // gunzip, past the 30 s limit of this stage.
+    ...([
+      ["ESCO skills", () =>
+        readCsvCols(ESCO_SKILLS, ["conceptUri"]).map(
+          ([u], k) => escoRef(u, `${ESCO_SKILLS}:${k + 2}`),
+        )],
+      ["O*NET elements and DWAs", () => [
+        ...new Set(
+          ONET_RATED.flatMap((f) =>
+            readTsvCols(f, ["Element ID"]).map(([e]) => `onet:${e}`)
+          ),
+        ),
+        ...readTsvCols(ONET_DWAS, ["DWA ID"]).map(([d]) => `onet:${d}`),
+      ]],
+      ["Lightcast skills", () => {
+        const j = readJson(LIGHTCAST) as { data?: { id?: unknown }[] };
+        if (!Array.isArray(j?.data)) {
+          throw new Error(
+            `${LIGHTCAST}: expected {"data": [skill, …]}, received keys ${
+              JSON.stringify(Object.keys(j ?? {}))
+            }. Re-download it: deno run -A data/download.ts`,
+          );
+        }
+        return j.data.map((x) => `lightcast:${x.id}`);
+      }],
+      ["Cert Atlas objectives", () => {
+        const exams = JSON.parse(readText(CERTATLAS)) as {
+          id: string;
+          domains: { objectives: unknown[] }[];
+        }[];
+        return exams.flatMap((e) =>
+          e.domains.flatMap((d) => d.objectives).map((_, k) =>
+            certatlasRef(e.id, k)
+          )
+        );
+      }],
+      [
+        "standards (CSP, Learning Commons, OpenSALT, Oak, BNCC, Skills England)",
+        () =>
+          [
+            ...listRows().flatMap((r) => r.refs),
+            ...readTable(LIST_REJECTED).map((r) => r.ref),
+          ].filter((r) =>
+            /^(csp|learningcommons|opensalt|oak|bncc|skillsengland):/.test(r)
+          ),
+      ],
+    ] as [string, () => string[]][]).map((
+      [what, universe],
+    ): [string, () => number] => [
+      `Every one of the ${what} lands on a row or on a rejection with a reason.`,
+      () => {
+        const all = new Set(universe());
+        const lost = [...all].filter((r) => !landed().has(r));
+        if (lost.length) {
+          console.error(
+            `${what}: ${lost.length} of ${all.size} land nowhere, first ${
+              lost.slice(0, 3).join(", ")
+            }`,
+          );
+        }
+        return grade(1 - lost.length / all.size, 1, 0);
+      },
     ]),
     // NOTE: Pass at 100%: the spine takes `parent` from this very hierarchy,
-    // so a lost pair is a bug, not noise.
-    [
-      "Each ESCO broader pair stays an ancestor pair (waits for `parent`).",
-      () => 0,
-    ],
+    // so a lost pair is a bug, not noise. A concept with two broader concepts
+    // keeps only one as its parent, so its other pair holds only when that
+    // concept is an ancestor of the parent (escoParents, prereq.ts).
+    ["Each ESCO broader pair stays an ancestor pair.", () => {
+      const m = byId();
+      let pairs = 0, kept = 0;
+      for (const [c, bs] of escoBroader()) {
+        for (const b of bs) {
+          pairs++;
+          const rc = escoRow().get(c), rb = escoRow().get(b.ref);
+          if (!rc || !rb) continue;
+          for (let p = m.get(rc)!.parent, k = 0; p && k < 100; k++) {
+            if (p === rb) {
+              kept++;
+              break;
+            }
+            p = m.get(p)?.parent ?? "";
+          }
+        }
+      }
+      console.error(`ESCO broader: ${kept}/${pairs} pairs are ancestor pairs`);
+      return grade(kept / pairs, 1, 0);
+    }],
     // NOTE: Pass at 80% of (crosswalk pair, essential ESCO skill): the O*NET
     // element of the skill rates importance 3 or more. Not 100%: a broadMatch
     // pair joins a wider O*NET occupation, and ESCO and O*NET rate different
-    // labour markets. It reads the crosswalk now, so a broken file shows.
+    // labour markets. Only a skill whose row holds a rated O*NET element
+    // counts: the share of ESCO skills that map to an element is step 5 of
+    // the readme TODO, not this grade. No such skill scores 0.
     [
-      "The O*NET element of each essential ESCO skill rates importance 3+ for 80% of crosswalk occupation pairs (waits for `refs`).",
+      "The O*NET element of each essential ESCO skill rates importance 3+ for 80% of crosswalk occupation pairs.",
       () => {
-        console.error(`${CROSSWALK}: ${crosswalk().size} ESCO URIs`);
-        return 0;
+        const im = new Map<string, number>();
+        for (const f of ONET_RATED) {
+          for (
+            const [code, el, scale, v] of readTsvCols(f, [
+              "O*NET-SOC Code",
+              "Element ID",
+              "Scale ID",
+              "Data Value",
+            ])
+          ) if (scale === "IM") im.set(`${code}\t${el}`, Number(v));
+        }
+        const rated = new Set([...im.keys()].map((k) => k.split("\t")[1]));
+        const m = byId();
+        const essential = new Map<string, string[]>();
+        for (
+          const [occ, rel, skill] of readCsvCols(ESCO_OCC_SKILLS, [
+            "occupationUri",
+            "relationType",
+            "skillUri",
+          ])
+        ) {
+          if (rel !== "essential") continue;
+          (essential.get(occ) ?? essential.set(occ, []).get(occ)!).push(skill);
+        }
+        let n = 0, hits = 0;
+        for (const [occ, codes] of crosswalk()) {
+          for (const skill of essential.get(occ) ?? []) {
+            const row = escoRow().get(escoRef(skill, ESCO_OCC_SKILLS));
+            const els = (row ? m.get(row)!.refs : []).flatMap((r) =>
+              r.startsWith("onet:") && rated.has(r.slice(5)) ? [r.slice(5)] : []
+            );
+            for (const code of codes) {
+              const vs = els.flatMap((e) => im.get(`${code}\t${e}`) ?? []);
+              if (!vs.length) continue;
+              n++;
+              if (Math.max(...vs) >= 3) hits++;
+            }
+          }
+        }
+        console.error(
+          `crosswalk: ${crosswalk().size} ESCO URIs; ${hits}/${n} (pair, essential skill) with a rated O*NET element rate 3+`,
+        );
+        return n ? grade(hits / n, 0.8, 0) : 0;
       },
     ],
     // NOTE: Pass at Spearman ρ 0.3, a medium effect. Job zone measures the
@@ -1132,10 +1338,9 @@ async function stageStatus() {
     ],
     // NOTE: Pass at 95%: an alignment says two states' standards teach one
     // thing, so they belong on one row, or on a parent and its child. 5%
-    // covers alignments between standards of different grain that only
-    // `parent` can join.
+    // covers alignments between standards of different grain.
     [
-      "At least 95% of Learning Commons standard alignments land on one row (the parent-and-child case waits for `parent`).",
+      "At least 95% of Learning Commons standard alignments land on one row, or on a parent and its child.",
       () => {
         const alias = loadAliasesCollapsed();
         const node = new Map(
@@ -1149,11 +1354,13 @@ async function stageStatus() {
           e.rel === "hasStandardAlignment"
         );
         const one = pairs.filter((e) => {
-          const a = node.get(e.from);
-          return !!a && a === node.get(e.to) && m.has(a);
+          const a = node.get(e.from), b = node.get(e.to);
+          const ra = a ? m.get(a) : undefined, rb = b ? m.get(b) : undefined;
+          return !!ra && !!rb &&
+            (a === b || ra.parent === b || rb.parent === a);
         });
         console.error(
-          `Learning Commons: ${one.length}/${pairs.length} alignments on one row`,
+          `Learning Commons: ${one.length}/${pairs.length} alignments on one row or a parent and child`,
         );
         return grade(one.length / pairs.length, 0.95, 0);
       },

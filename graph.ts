@@ -25,6 +25,8 @@ import {
   SKILL_LIST,
   skillIndex,
   slugify,
+  spineApart,
+  spineKind,
   STOPWORDS,
   stronglyConnected,
   TAGGED,
@@ -638,6 +640,7 @@ export async function stageTag() {
       s.tags,
       occSlugs.join(","),
       topicSlugs.join(","),
+      s.refs.join(","),
     ]);
   }
   // A stale deduped file would let later stages skip the new tags.
@@ -751,10 +754,18 @@ export function stageDedupe() {
   // 20", grade 1; "within 100", grade 2), not one skill: the merge would anchor
   // both at the lower grade, since a band starts at the lowest grade.
   const lowest = rows.map((r) => Math.min(...tagGrades(r.tags)));
-  let gradeBlocked = 0;
+  // Each group's ESCO kind: a group holds at most one ESCO concept.
+  const spine = rows.map((r) =>
+    spineKind({ tags: r.tags.split(","), refs: r.refs })
+  );
+  let gradeBlocked = 0, spineBlocked = 0;
   function union(a: number, b: number): boolean {
     const ra = find(a), rb = find(b);
     if (ra === rb) return false;
+    if (spineApart(spine[ra], spine[rb])) {
+      spineBlocked++;
+      return false;
+    }
     if (antonymClash(rows[ra].title, rows[rb].title)) return false;
     const la = lowest[ra], lb = lowest[rb];
     if (Number.isFinite(la) && Number.isFinite(lb) && la !== lb) {
@@ -789,6 +800,7 @@ export function stageDedupe() {
     }
     parent[keep === ra ? rb : ra] = keep;
     lowest[keep] = Math.min(lowest[ra], lowest[rb]);
+    spine[keep] = spine[ra] || spine[rb];
     return true;
   }
 
@@ -1022,7 +1034,7 @@ export function stageDedupe() {
     }
   }
   console.log(
-    `[dedupe] survivors=${survivors}, dropped=${dropped}, blocked ${gradeBlocked} by lowest grade`,
+    `[dedupe] survivors=${survivors}, dropped=${dropped}, blocked ${gradeBlocked} by lowest grade, ${spineBlocked} by the ESCO spine`,
   );
 
   const groupBy = new Map<number, number[]>();
@@ -1038,6 +1050,7 @@ export function stageDedupe() {
     topics: string[];
     allTags: string[];
     sources: string[];
+    refs: string[];
   };
   const canons: Canon[] = [];
   for (const [cIdx, gIdxs] of groupBy) {
@@ -1045,7 +1058,10 @@ export function stageDedupe() {
     const occs = new Set<string>(), topics = new Set<string>();
     const allTags = new Set<string>(canonical.tags.split(",").filter(Boolean));
     const sources = new Set<string>();
+    // The canonical's refs first, then each absorbed row's.
+    const refs = new Set<string>(canonical.refs);
     for (const i of gIdxs) {
+      for (const r of rows[i].refs) refs.add(r);
       for (const s of rows[i].sources.split(",")) sources.add(s);
       for (const o of rows[i].occupations.split(",").filter(Boolean)) {
         occs.add(o);
@@ -1059,6 +1075,7 @@ export function stageDedupe() {
       topics: [...topics].slice(0, 3),
       allTags: [...allTags],
       sources: [...sources].sort(),
+      refs: [...refs],
     });
   }
 
@@ -1185,6 +1202,7 @@ export function stageDedupe() {
           c.allTags.join(","),
           c.occs.join(","),
           c.topics.join(","),
+          c.refs.join(","),
         ];
       }),
     ],

@@ -2,13 +2,17 @@ import {
   ALIASES,
   appendRows,
   BUILD,
+  col,
   DIFFICULTY,
   dot,
   easier,
   EDGES,
   EMBED_DIM,
   embedBatch,
+  ESCO_GROUP,
+  escoRef,
   EXPAND,
+  FINAL_REJECTED,
   inWorkers,
   isJunkTopic,
   type Ivf,
@@ -24,6 +28,7 @@ import {
   PREREQ_CACHE,
   PREREQ_POOLS,
   PREREQS,
+  readCsv,
   readDifficulty,
   readSeeds,
   readTable,
@@ -38,6 +43,7 @@ import {
   SKILLS_OUT,
   slugify,
   SNAP,
+  spineKind,
   STOPWORDS,
   stronglyConnected,
   TAGGED_DEDUPED,
@@ -47,6 +53,7 @@ import {
   topicClassIds,
   topoOrder,
   writeTable,
+  writeTables,
 } from "./lib.ts";
 import type { Columns, Schema } from "./lib.ts";
 import { oakPriorNames } from "./sources.ts";
@@ -212,7 +219,7 @@ export function candidateShare(
   // in finalize. Its cached rows stay in PREREQS: finalize counts their ends
   // as linked, not orphans. Alternative: prompt it as a dependent. It costs a
   // prompt for each of its 43,677 cached rows, for edges that finalize drops.
-  const topicClass = topicClassIds();
+  const topicClass = topicClassIds(skills);
   // TODO: Stage prereq reaches more expert prereq pairs in its candidate
   // pool, and classifies with Cloudflare Clef where Clef beats Haiku 5.5.
   // Facts: `@cf/cloudflare/clef-flash` (9B), `noul` yes/no questions, 1–64 per
@@ -632,7 +639,8 @@ export async function stagePrereq() {
   await resumableClaude(
     "prereq:testable",
     TESTABLE.path,
-    skills,
+    // An ESCO skill group is class area without a prompt (topicClassIds).
+    skills.filter((s) => !s.tags.split(",").includes(ESCO_GROUP)),
     (s) =>
       `${TESTABLE_PROMPT}\n\nItem: ${s.title}${
         s.description ? `\nDescription: ${s.description.slice(0, 500)}` : ""
@@ -671,7 +679,7 @@ export async function stagePrereq() {
   // them with picks, until they were restored from the cache before it.
   // The prune below runs before resumableClaude's key check: resumableClaude
   // counts its todo from the cache, and a run with nothing to ask needs no key.
-  const topic = topicClassIds();
+  const topic = topicClassIds(skills);
   const pools: string[][] = [];
   for (const s of skills) {
     if (topic.has(s.id)) continue;
@@ -785,7 +793,7 @@ export async function stageSnap() {
   // The prune runs before resumableClaude's key check, as in stage prereq: a
   // keyless run rewrites the cache and then stops. `jj restore` brings the
   // rows back (claude.md).
-  const topic = topicClassIds();
+  const topic = topicClassIds(skills);
   prune(
     SNAP,
     (_, m) => !topic.has(alias.get(m) ?? m),
@@ -1497,7 +1505,7 @@ export function stagePostproc() {
   // its dependents. A broad skill then hands its many loose prereqs to each
   // dependent (finalize's NOTE).
   {
-    const topic = topicClassIds();
+    const topic = topicClassIds(tagged);
     // An alias can fold two picks into one edge. A repeat would mark itself redundant.
     final = [...new Map(final.map((e) => [`${e[0]}\t${e[1]}`, e])).values()];
     const ids = [...new Set(final.flat())];
@@ -1612,7 +1620,7 @@ export function stageFinalize() {
   // becomes a topic of each dependent. Each edge through it drops; its prereqs
   // do not reconnect to its dependents. Alternative: reconnect them. A broad
   // skill then hands its many loose prereqs to each dependent.
-  const topicIds = topicClassIds();
+  const topicIds = topicClassIds(skills);
   const testable = readTable(TESTABLE);
   testable.forEach(({ skill }, i) => {
     if (!skillIdSet.has(skill)) {
@@ -1630,10 +1638,11 @@ export function stageFinalize() {
   // Nov build has 31 refusals; a bound of 100 leaves room, and a missed prereq
   // run exceeds it. Alternative: stop on any unclassified skill. Then
   // finalize could never run.
-  const classified = new Set(testable.map((r) => r.skill));
-  const unclassified = skills.filter((s) => !classified.has(s.id)).map((s) =>
-    s.id
-  );
+  const classOf = new Map(testable.map((r) => [r.skill, r.class]));
+  // An ESCO skill group has no class: it is class area by construction.
+  const unclassified = skills.filter((s) =>
+    !classOf.has(s.id) && !s.tags.split(",").includes(ESCO_GROUP)
+  ).map((s) => s.id);
   const firstIds = unclassified.slice(0, 5).join(", ");
   if (unclassified.length > 100) {
     throw new Error(
@@ -1695,7 +1704,21 @@ export function stageFinalize() {
     if (!arr.includes(p)) arr.push(p);
     prereqs.set(s, arr);
   });
-  const nodes = skills.filter((s) => !topicIds.has(s.id));
+  // NOTE: An ESCO row of class area or other (each skill group, by
+  // construction) stays a row, so that the spine keeps every ESCO concept and
+  // its `parent` chain. Its edges drop and its id becomes a topic of each
+  // dependent, as for any area skill. Alternative: drop it as any area skill.
+  // Then the children of 640 groups and of each area skill lose their parent.
+  const spine = (s: { tags: string; refs: string[] }) =>
+    spineKind({ tags: s.tags.split(","), refs: s.refs }) !== "";
+  const finalRejected: string[][] = [];
+  const nodes = skills.filter((s) => {
+    if (!topicIds.has(s.id) || spine(s)) return true;
+    for (const r of s.refs) {
+      finalRejected.push([r, `class-${classOf.get(s.id)}`]);
+    }
+    return false;
+  });
   console.log(
     `[finalize] ${
       skills.length - nodes.length
@@ -1792,9 +1815,14 @@ export function stageFinalize() {
     (prereqs.get(id) || []).length === 0 &&
     (childCount.get(id) ?? 0) === 0 && !topicLinked.has(id);
   const isCruft = (
-    s: { id: string; title: string; description: string; topics: string },
+    s: Parameters<typeof spine>[0] & {
+      id: string;
+      title: string;
+      description: string;
+      topics: string;
+    },
   ) => {
-    if (aliasCanonicals.has(s.id)) return false;
+    if (aliasCanonicals.has(s.id) || spine(s)) return false;
     const desc = (s.description || "").trim();
     const topics = (s.topics || "").split(",").filter(Boolean);
     if (!desc && !topics.length) return true;
@@ -1849,12 +1877,14 @@ export function stageFinalize() {
     gStart: string;
     gEnd: string;
     sources: string;
+    refs: string[];
   };
   const pending: Row[] = [];
   let cruft = 0;
   const TOPIC_CAP = 5;
   for (const s of nodes) {
     if (isOrphanLeaf(s.id) && isCruft(s)) {
+      for (const r of s.refs) finalRejected.push([r, "orphan-cruft"]);
       cruft++;
       continue;
     }
@@ -1919,6 +1949,7 @@ export function stageFinalize() {
       gStart: grades.length ? Math.min(...grades).toString() : "",
       gEnd: grades.length ? Math.max(...grades).toString() : "",
       sources: s.sources,
+      refs: s.refs,
     });
   }
 
@@ -2018,6 +2049,7 @@ export function stageFinalize() {
     ];
   }
 
+  const parentOf = escoParents(pending);
   const rows: string[][] = [];
   for (const r of pending) {
     rows.push([
@@ -2032,6 +2064,8 @@ export function stageFinalize() {
       r.gStart,
       r.gEnd,
       r.sources,
+      parentOf.get(r.id) ?? "",
+      r.refs.join(","),
     ]);
   }
   if (!pending.length) {
@@ -2040,7 +2074,7 @@ export function stageFinalize() {
     );
   }
 
-  writeTable(SKILLS_OUT, rows);
+  writeTables([[FINAL_REJECTED, finalRejected], [SKILLS_OUT, rows]]);
   const gz = new Deno.Command("gzip", { args: ["-kf", "skills.tsv"] })
     .outputSync();
   if (!gz.success) {
@@ -2055,6 +2089,90 @@ export function stageFinalize() {
       [...prereqs.values()].reduce((s, a) => s + a.length, 0)
     } edges; ${cruft} orphan cruft skills drop`,
   );
+}
+
+// The `parent` of each row that holds an ESCO concept: the row of the concept's
+// broader concept (data/esco/broaderRelationsSkillPillar_en.csv). A root has
+// none, and so has each row with no ESCO concept.
+// NOTE: A concept with several broader concepts takes the one whose own parent
+// chain holds the most of the others, so the most broader pairs stay ancestor
+// pairs; then a skill over a skill group (the finer step); then the smallest
+// URI. Alternative: the first in file order. The export may reorder its rows.
+export const ESCO_BROADER = "data/esco/broaderRelationsSkillPillar_en.csv";
+export function escoBroader(): Map<string, { ref: string; skill: boolean }[]> {
+  const rows = readCsv(ESCO_BROADER);
+  const [iUri, iBroader, iType] = ["conceptUri", "broaderUri", "broaderType"]
+    .map((c) => col(rows, c, ESCO_BROADER));
+  const out = new Map<string, { ref: string; skill: boolean }[]>();
+  rows.slice(1).forEach((r, k) => {
+    const where = `${ESCO_BROADER}:${k + 2}`;
+    if (!["KnowledgeSkillCompetence", "SkillGroup"].includes(r[iType])) {
+      throw new Error(
+        `${where}: expected broaderType KnowledgeSkillCompetence or SkillGroup, received ${
+          JSON.stringify(r[iType])
+        }. Re-download ESCO: deno run -A data/download.ts`,
+      );
+    }
+    const c = escoRef(r[iUri], where);
+    (out.get(c) ?? out.set(c, []).get(c)!).push({
+      ref: escoRef(r[iBroader], where),
+      skill: r[iType] === "KnowledgeSkillCompetence",
+    });
+  });
+  return out;
+}
+
+function escoParents(
+  rows: { id: string; refs: string[] }[],
+): Map<string, string> {
+  const broader = escoBroader();
+  const rowOf = new Map<string, string>();
+  for (const r of rows) {
+    for (const ref of r.refs) if (ref.startsWith("esco:")) rowOf.set(ref, r.id);
+  }
+  // The chosen broader concept of each concept, and its chain to a root.
+  const chosen = new Map<string, string | null>();
+  const chain = (c: string, depth: number): string[] => {
+    // ESCO's hierarchy runs under 10 deep; 50 means a broader cycle.
+    if (depth > 50) {
+      throw new Error(
+        `${ESCO_BROADER}: expected broader chains under 50 deep, received one through ${c}. The export has a broader cycle; fix it or re-download ESCO.`,
+      );
+    }
+    const p = pick(c, depth);
+    return p === null ? [] : [p, ...chain(p, depth + 1)];
+  };
+  const pick = (c: string, depth: number): string | null => {
+    const memo = chosen.get(c);
+    if (memo !== undefined) return memo;
+    const bs = broader.get(c) ?? [];
+    let best: { ref: string; held: number; skill: boolean } | null = null;
+    for (const b of bs) {
+      const up = new Set(chain(b.ref, depth + 1));
+      const held = bs.filter((o) => up.has(o.ref)).length;
+      if (
+        !best || held > best.held ||
+        (held === best.held &&
+          (b.skill > best.skill ||
+            (b.skill === best.skill && b.ref < best.ref)))
+      ) best = { ref: b.ref, held, skill: b.skill };
+    }
+    chosen.set(c, best?.ref ?? null);
+    return best?.ref ?? null;
+  };
+  const out = new Map<string, string>();
+  for (const [ref, id] of rowOf) {
+    const p = pick(ref, 0);
+    if (p === null) continue;
+    const pid = rowOf.get(p);
+    if (pid === undefined) {
+      throw new Error(
+        `${ESCO_BROADER}: expected a skills.tsv row for ${p}, the broader concept of ${ref} (row ${id}), received none. Stage list or finalize dropped an ESCO concept; each ESCO concept stays one row (spineApart, lib.ts).`,
+      );
+    }
+    out.set(id, pid);
+  }
+  return out;
 }
 
 // ---------- expand and snap prompts ----------
