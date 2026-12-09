@@ -538,16 +538,23 @@ export async function stageTag() {
     let occs: Picked[] = [];
 
     // TODO: A topic holds skills on one subject, in a size a learner can
-    // finish. Fact (25 Nov): `differential-equations-numerical-solutions` has
-    // 5,131 skills, `image-processing-digital-techniques` 4,649, and `colors`
-    // 3,417; 50,615 skills have no topic. Only 3,400 of 7,118 topics hold 10
-    // to 100 skills, and they cover 20% of the skills. Badges (readme TODO)
-    // need this first.
-    //   1. Read 50 skills of each of the three topics above. Print how many
-    //      belong, and the cosine of the ones that do not.
-    //   2. Find why the ref wins: a vague label, a missing frequency cap, or
-    //      TOPIC_TH.
-    //   3. Fix that cause, then print the topic size deciles before and after.
+    // finish. Badges (readme TODO) need this first. Fact (8 Dec): 3,262 of
+    // 6,965 topics hold 10 to 100 skills, and they cover 20.7% of skills;
+    // deciles p50 22, p90 274, max 10,348 (`problem-solving`, class other,
+    // whitelisted past the finalize cap). In 50-skill samples, about 2 of
+    // `differential-equations-numerical-solutions`, 10 of
+    // `image-processing-digital-techniques`, and 20 of `colors` belong. The
+    // ref "Differential equations--Numerical solutions" matches any "solve …
+    // equations" skill at 0.62–0.67, just over TOPIC_TH 0.62. IDF_MAX (about
+    // 6.5k hits) and finalize MAX_FREQ (about 4.7k) are far above 100. The
+    // dedupe backfill no longer cascades (8 Dec); offline that cut the max to
+    // 4,888 but left the 10–100 share at 21%. Scripts:
+    // /private/tmp/claude-501/s/821236311158/scratchpad/topics/ (may be gone).
+    //   1. Cap the hits of each topic ref near 100 in pruneMask, or raise
+    //      TOPIC_TH. Rerun oversamplePass (432k skills × 9.9k refs) offline,
+    //      and print the deciles, the 10–100 share, and skills with no topic.
+    //   2. Keep the variant that raises the 10–100 share most without adding
+    //      more than 20k skills with no topic.
     let topics: Picked[] = topicPass.out[i]
       .filter((r) => topicMask[r.idx])
       .map((r) => ({ slug: slugify(topicRefs[r.idx]), score: r.score }))
@@ -1088,6 +1095,10 @@ export function stageDedupe() {
   let bfTopics = 0, bfLcsh = 0;
   const BF_SIM = 0.6;
   const BF_SIM_ZZ = 0.55;
+  // Neighbours vote with their topics from before the backfill. A vote from a
+  // backfilled topic spread `differential-equations-numerical-solutions` along
+  // chains of title tokens to 4,067 skills, 3,145 of them backfilled.
+  const tagTopics = canons.map((c) => c.topics);
   for (let k = 0; k < canons.length; k++) {
     const c = canons[k];
     if (c.topics.length) continue;
@@ -1111,7 +1122,7 @@ export function stageDedupe() {
     for (const i of pool) {
       const other = canons[i];
       // A neighbour with no topics cannot vote.
-      if (other.topics.length === 0) continue;
+      if (tagTopics[i].length === 0) continue;
       let sc = 0;
       const oOff = other.idx * EMBED_DIM;
       for (let d = 0; d < EMBED_DIM; d++) sc += vecs[qOff + d] * vecs[oOff + d];
@@ -1122,7 +1133,7 @@ export function stageDedupe() {
     const top = scored.slice(0, 10);
     const topicVotes = new Map<string, number>();
     for (const [i, w] of top) {
-      for (const t of canons[i].topics) {
+      for (const t of tagTopics[i]) {
         topicVotes.set(t, (topicVotes.get(t) ?? 0) + w);
       }
     }
