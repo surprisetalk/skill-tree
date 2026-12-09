@@ -548,8 +548,7 @@ export async function stageTag() {
     // equations" skill at 0.62–0.67, just over TOPIC_TH 0.62. IDF_MAX (about
     // 6.5k hits) and finalize MAX_FREQ (about 4.7k) are far above 100. The
     // dedupe backfill no longer cascades (8 Dec); offline that cut the max to
-    // 4,888 but left the 10–100 share at 21%. Scripts:
-    // /private/tmp/claude-501/s/821236311158/scratchpad/topics/ (may be gone).
+    // 4,888 but left the 10–100 share at 21%.
     //   1. Cap the hits of each topic ref near 100 in pruneMask, or raise
     //      TOPIC_TH. Rerun oversamplePass (432k skills × 9.9k refs) offline,
     //      and print the deciles, the 10–100 share, and skills with no topic.
