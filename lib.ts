@@ -84,6 +84,8 @@ const STAGE_OF: Record<string, string> = {
   [`${BUILD}/3_tagged.tsv`]: "tag",
   [`${BUILD}/3b_tagged_deduped.tsv`]: "dedupe",
   [`${BUILD}/3b_aliases.tsv`]: "dedupe",
+  [`${BUILD}/3c_onet_map.tsv.gz`]: "onet",
+  [`${BUILD}/3d_onet_links.tsv`]: "onet",
   [`${BUILD}/4_difficulty.tsv`]: "difficulty",
   [`${BUILD}/4_stats.json`]: "difficulty",
   [`${BUILD}/5_prereqs.tsv.gz`]: "prereq",
@@ -1692,6 +1694,129 @@ export const spineKind = (s: { tags: string[]; refs: string[] }): SpineKind =>
     : "";
 export const spineApart = (a: SpineKind, b: SpineKind): boolean =>
   a === "group" || b === "group" || (a === "esco" && b === "esco");
+
+// An O*NET item: an element, a DWA, a task, a tool, or a technology. It merges
+// with no other row in stage list or stage dedupe; stage onet maps it onto the
+// spine, and stage dedupe applies each "same" link.
+export const onetItem = (refs: string[]): boolean =>
+  refs.some((r) => r.startsWith("onet:"));
+// A technology example has no id, so its ref is its lowercase name, escaped
+// so that a space or a comma cannot break the refs column.
+export const onetTechRef = (lowercaseName: string) =>
+  `onet:tech/${encodeURIComponent(lowercaseName)}`;
+
+// Claude's answer for each O*NET DWA, task, tool, and technology ref (stage
+// onet): the same skill as an ESCO concept, a child of one, or none.
+export type OnetAnswer =
+  | { label: "same" | "child"; esco: string }
+  | { label: "none" };
+export const ONET_MAP = table({
+  path: `${BUILD}/3c_onet_map.tsv.gz`,
+  key: "ref",
+  headerless: true,
+  columns: {
+    ref: REF,
+    answer: {
+      as: '"none", or "same" or "child", a space, and an ESCO ref',
+      parse: (v: string): OnetAnswer | undefined => {
+        if (v === "none") return { label: "none" };
+        const m = v.match(/^(same|child) (esco:\S+)$/);
+        return m && REF.parse(m[2])
+          ? { label: m[1] as "same" | "child", esco: m[2] }
+          : undefined;
+      },
+    },
+  },
+});
+// What stage onet decided for later stages. `same`, `child`: target is the
+// ESCO ref. `none`: the item keeps its own row. `rare`: a tool or technology
+// with no match that under ONET_RARE_MIN occupations list; stage dedupe drops
+// its row, and the ref counts as rejected. `topic`: ref is an ESCO concept,
+// and target an O*NET element that becomes a topic of its row.
+export const ONET_LINKS = table({
+  path: `${BUILD}/3d_onet_links.tsv`,
+  empty: true,
+  columns: {
+    ref: REF,
+    link: {
+      as: "same, child, none, rare, or topic",
+      parse: (v: string) =>
+        ["same", "child", "none", "rare", "topic"].includes(v)
+          ? v as "same" | "child" | "none" | "rare" | "topic"
+          : undefined,
+    },
+    target: {
+      as: "a ref or empty",
+      parse: (v: string) => v === "" ? "" : REF.parse(v),
+    },
+  },
+});
+// The links by kind; throws on a row whose target does not fit its link, or
+// an O*NET ref with two links.
+export function readOnetLinks(): {
+  of: Map<string, { link: "same" | "child" | "none" | "rare"; target: string }>;
+  topics: Map<string, string[]>;
+} {
+  const of = new Map<
+    string,
+    { link: "same" | "child" | "none" | "rare"; target: string }
+  >();
+  const topics = new Map<string, string[]>();
+  readTable(ONET_LINKS).forEach(({ ref, link, target }, k) => {
+    const where = `${ONET_LINKS.path}:${k + 2}`;
+    const ok = link === "topic"
+      ? ref.startsWith("esco:") && target.startsWith("onet:")
+      : link === "same" || link === "child"
+      ? ref.startsWith("onet:") && target.startsWith("esco:")
+      : ref.startsWith("onet:") && target === "";
+    if (!ok || (link !== "topic" && of.has(ref))) {
+      throw new Error(
+        `${where}: expected an O*NET ref once with "same" or "child" and an ESCO target, "none" or "rare" and no target, or an ESCO ref with "topic" and an O*NET target, received ${
+          JSON.stringify([ref, link, target])
+        }. ${rerun(ONET_LINKS.path)}`,
+      );
+    }
+    if (link === "topic") {
+      (topics.get(ref) ?? topics.set(ref, []).get(ref)!).push(target);
+    } else of.set(ref, { link, target });
+  });
+  return { of, topics };
+}
+
+// Written by data/download.ts (escoOnet).
+export const CROSSWALK = "data/esco/onet_crosswalk.tsv.gz";
+const CROSSWALK_HEADER = "O*NET Id\tESCO or ISCO URI\tType of Match";
+// ESCO–O*NET occupation crosswalk: ESCO occupation URI → O*NET-SOC codes.
+export function readCrosswalk(): Map<string, string[]> {
+  const fix = "Re-download it: deno run -A data/download.ts";
+  const lines = readText(CROSSWALK).split("\n");
+  if (lines.pop() !== "" || lines[0] !== CROSSWALK_HEADER) {
+    throw new Error(
+      `${CROSSWALK}: expected header "${CROSSWALK_HEADER}" and a final newline, received "${
+        lines[0]
+      }". ${fix}`,
+    );
+  }
+  const m = new Map<string, string[]>();
+  lines.slice(1).forEach((l, k) => {
+    const [code, uri, match, extra] = l.split("\t");
+    if (
+      !/^\d\d-\d{4}\.\d\d$/.test(code) || !uri?.startsWith("http") ||
+      !match || extra !== undefined
+    ) {
+      throw new Error(
+        `${CROSSWALK}:${
+          k + 2
+        }: expected an O*NET-SOC code, a URI, and a match type, received "${l}". ${fix}`,
+      );
+    }
+    (m.get(uri) ?? m.set(uri, []).get(uri)!).push(code);
+  });
+  if (!m.size) {
+    throw new Error(`${CROSSWALK}: expected pairs, received none. ${fix}`);
+  }
+  return m;
+}
 
 // The ref of a Cert Atlas objective: its exam id and its index among the
 // exam's objectives, counted across domains in file order.

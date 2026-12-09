@@ -391,15 +391,15 @@ Florida, etc.), plus specialty frameworks (CASEL, 21st Century Skills, AP CS).
 ### pipeline.ts — Unified Skill Extraction Pipeline
 
 `deno run -A pipeline.ts [stage]` runs one stage, or every stage in order:
-`list`, `enrich`, `trees`, `embed`, `tag`, `dedupe`, `seed-edges`, `difficulty`,
-`prereq`, `snap`, `postproc`, `finalize`, `status`.
+`list`, `enrich`, `trees`, `embed`, `tag`, `onet`, `dedupe`, `seed-edges`,
+`difficulty`, `prereq`, `snap`, `postproc`, `finalize`, `status`.
 
 | File          | Holds                                                                  |
 | ------------- | ---------------------------------------------------------------------- |
 | `pipeline.ts` | Entry point: stage dispatch, stage `status`, and its `report`.         |
 | `lib.ts`      | Names that two files share: text cleanup, TSV/CSV, Claude, embeddings. |
 | `sources.ts`  | Stages `list`, `enrich`, `trees`, `seed-edges`.                        |
-| `graph.ts`    | Stages `embed`, `tag`, `dedupe`, `difficulty`.                         |
+| `graph.ts`    | Stages `embed`, `tag`, `onet`, `dedupe`, `difficulty`.                 |
 | `prereq.ts`   | Stages `prereq`, `snap`, `postproc`, `finalize`.                       |
 | `worker.ts`   | One core's share of the prereq candidate or nearest-skill search.      |
 
@@ -416,7 +416,10 @@ smoothing), ranks prerequisites via Claude Haiku 5.5, breaks cycles, and emits
   merge, and a group merges with no row (`spineApart`, `lib.ts`). A group row
   has tag `esco:group` and is class area without a prompt. Of a concept that
   `skills_en.csv` lists twice, the row with the later `modifiedDate` counts.
-- Stage `list`: ESCO, O\*NET (Skills/Knowledge/Abilities/Tasks/DWAs/Tech),
+- Stage `list`: each O\*NET element, DWA, task, tool commodity, and technology
+  example is its own row, which merges with no other row (`onetItem`, `lib.ts`);
+  a supplemental task is rejected.
+- Stage `list`: ESCO, O\*NET (Skills/Knowledge/Abilities/Tasks/DWAs/Tools/Tech),
   Lightcast, OpenSALT, Learning Commons, DigComp, Cert Atlas, BNCC, CSP, Oak,
   Skills England, and the hubs in `data/_foundations.json`. Each Oak unit is one
   skill with source `oak`, tags `oak:<unitSlug>` and `grade:*` (Year N is grade
@@ -486,14 +489,25 @@ easier-than check, and the chain lift orders its bands. One across two languages
 drops. Resumable via the three caches; a row that names an id outside the build,
 or a pick no easier than its skill, drops, and its prompt goes out again.
 
+**O\*NET mapping** (stage `onet`): Claude Haiku 5.5 judges each DWA, tool, and
+technology, then each task, against 10 ESCO skills by embedding: first the ESCO
+concepts its DWAs map onto and their narrower concepts (tasks only), then the
+skills of the ESCO occupations crosswalked to its O\*NET occupations, then the
+whole spine. The answer is `same`, `child`, or `none`
+(`build/3c_onet_map.tsv.gz`, a paid cache keyed by ref). The stage writes
+`build/3d_onet_links.tsv`: stage `dedupe` merges each `same` row into its ESCO
+row and drops each `rare` row; stage `finalize` sets the `parent` of each
+`child` row, and adds each `topic` element as a topic of its ESCO row.
+
 **Merge step** (stage `dedupe`): token-sort signature merge + per-topic
 Jaccard+cosine merge + code candidates (a Learning Commons or CSP row and an
 OpenSALT row that share a `code:*` tag, cosine ≥ 0.90; a `hasStandardAlignment`
 pair, cosine ≥ 0.96). Two groups whose `grade:*` tags share no grade never
 merge: they are two steps of a progression. Two rows that hold an ESCO concept
-never merge, and an ESCO group merges with no row. Canonical ID = shortest
-title; the canonical row holds the refs of its group. Dropped IDs become aliases
-in `3b_aliases.tsv`; stages `postproc` and `finalize` remap edges through it.
+never merge, an ESCO group merges with no row, and an O\*NET item merges only
+through its `same` link. Canonical ID = shortest title; the canonical row holds
+the refs of its group. Dropped IDs become aliases in `3b_aliases.tsv`; stages
+`postproc` and `finalize` remap edges through it.
 
 ### data/download.ts — Dataset Downloader
 
@@ -581,12 +595,14 @@ Columns:
   row; stage finalize keeps an ESCO row of class area or other.
 - `refs` — comma-joined persistent ids of the source items the row holds:
   `esco:<uuid>` (or `esco:isced-f/<code>`), `onet:<element, DWA, or task id>`,
+  `onet:tool/<UNSPSC commodity code>`, `onet:tech/<escaped lowercase example>`,
   `lightcast:<id>`, `certatlas:<exam id>/<objective index>`,
   `csp:<set id>/<standard id>`, `learningcommons:<node id>`,
   `opensalt:<CFItem identifier>`, `oak:<unit slug>`, `bncc:<code>`,
-  `skillsengland:<stdCode>/<K or S id>`, `digcomp:<@id>`. O\*NET technology
-  examples and foundations have none. An item that no row holds sits in
-  `build/1n_rejected.tsv` or `build/7_rejected.tsv` with a reason.
+  `skillsengland:<stdCode>/<K or S id>`, `digcomp:<@id>`. Foundations have none.
+  An item that no row holds sits in `build/1n_rejected.tsv` or
+  `build/7_rejected.tsv` with a reason, or is `rare` in
+  `build/3d_onet_links.tsv`.
 - `sources` — comma-joined source names, each a key of `SOURCE_LICENCE`
   (`lib.ts`): its licence and credit. See Attributions.
 
@@ -615,6 +631,10 @@ Caches for per-stage resumption. Key files:
 - `2_embeddings.bin` (float32 × 768 × N), `2_ids.tsv`, `2_pathological.tsv` (ids
   whose vectors collide), `2_cache.bin` (SHA256 → vector).
 - `3_tagged.tsv`, then `3b_tagged_deduped.tsv` and `3b_aliases.tsv`.
+- `3c_onet_map.tsv.gz` — Claude's O\*NET answers, `ref<TAB>same <esco ref>`,
+  `ref<TAB>child <esco ref>`, or `ref<TAB>none`; git tracks it with the paid
+  caches. `3d_onet_links.tsv` — `ref, link, target`: links `same`, `child`,
+  `none`, `rare`, and `topic` (an ESCO ref and its O\*NET element).
 - `4_difficulty.tsv` (id, band, raw, anchored), `4_stats.json` (anchor agreement
   and seed counts, read by stage `status`). `raw` ignores seeds; only `band`
   holds the seed order, and `skills.tsv` adds the chain lift.
@@ -714,6 +734,7 @@ Evidence for each note: `research.md`.
      | Coverage of each source  | waiting        | 100% each            | 100%      |
      | ESCO broader pairs kept  | waiting        | 20,819/20,819 (100%) | 100%      |
      | Crosswalk importance 3+  | waiting        | 410/477 (86.0%)      | 80%       |
+     | DWAs on an ESCO concept  | waiting        | waiting              | 90%       |
      | Job zone ρ               | −0.08 (11,594) | −0.11 (12,969)       | 0.3       |
      | Sanity skills in band    | 12/23          | 12/23                | 80%       |
      | Held-out pairs as paths  | 24.7%          | 17.3%                | 50%       |
@@ -730,10 +751,21 @@ Evidence for each note: `research.md`.
      is no ancestor through `parent` becomes a topic of the row. Alternative: a
      multi-parent column. It ends the forest that the forest condition and a
      tree UI need.
-  5. O\*NET: crosswalk occupations first. Map each DWA and task onto an ESCO
-     skill by embedding top-k and a Claude judge; a Skill or Knowledge element
-     becomes a parent node. NOTE: The occupation crosswalk scores the mapping.
-     Alternative: an LLM judge of each mapping. It grades itself.
+  5. O\*NET: stage `onet` is built (code and fixture tests); the crosswalk
+     condition now grades the element topics that the mapping picks, and a new
+     condition grades the share of DWAs on an ESCO concept. A SKIP_LLM build
+     stops at stage `onet` until the paid run. NOTE: The occupation crosswalk
+     scores the mapping. Alternative: an LLM judge of each mapping. It grades
+     itself.
+     - TODO: You: run stage onet (`sh chain.sh onet`); 22,415 prompts (2,087
+       DWAs, 4,127 tool commodities, 8,785 technologies, then 7,416 core and
+       unrated task rows), about $0.80 at Haiku 5.5 batch prices ($0.05 in,
+       $0.25 out per MTok): about 2,500 characters, so about 620 input tokens,
+       and about 20 output tokens per prompt. Then restore no cache: the run
+       adds rows to `build/3c_onet_map.tsv.gz`, and every later stage reruns.
+       The DWA tier saves no prompt: every task still gets one. With every DWA
+       unmapped, 146 task prompts search the whole spine; the paid run logs how
+       many of them its DWA answers spare.
   6. Lightcast: same match, then same-as, child-of, or new. A new skill gets a
      parent.
   7. Cert Atlas: each objective tags the skills it tests (`refs`), and adds no

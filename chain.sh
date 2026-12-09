@@ -1,7 +1,7 @@
 #!/bin/sh
 # Full build: enrich through status, skipping trees (its caches do not depend
 # on skills). Each stage logs to build/chain/<stage>.log; build/chain/chain.log
-# has the steps. Stages enrich and prereq call Claude and need ANTHROPIC_API_KEY.
+# has the steps. Stages enrich, onet, and prereq call Claude and need ANTHROPIC_API_KEY.
 # The last stage, status, stores its grades in build/status.json, and
 # `deno task status` prints them. Rerun from a stage: sh chain.sh <stage>
 set -u
@@ -24,8 +24,8 @@ run() {
 }
 FROM=${1:-enrich}
 go=0
-# A Claude batch can take 24 h, so enrich and prereq get 26 h.
-for s in enrich:26h list:30m embed:4h tag:4h dedupe:4h seed-edges:4h \
+# A Claude batch can take 24 h, so enrich, onet, and prereq get 26 h.
+for s in enrich:26h list:30m embed:4h tag:4h onet:26h dedupe:4h seed-edges:4h \
   difficulty:2h prereq:26h snap:26h postproc:12h finalize:4h status:4h; do
   name=${s%%:*}
   [ "$name" = "$FROM" ] && go=1

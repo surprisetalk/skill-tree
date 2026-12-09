@@ -8,6 +8,7 @@ import {
   stageDedupe,
   stageDifficulty,
   stageEmbed,
+  stageOnet,
   stageTag,
 } from "./graph.ts";
 import {
@@ -16,6 +17,7 @@ import {
   CACHE_PATH,
   certatlasRef,
   col,
+  CROSSWALK,
   DIFFICULTY,
   easier,
   EDGES,
@@ -33,7 +35,9 @@ import {
   loadAliasesCollapsed,
   loadRawEmbeddings,
   need,
+  ONET_LINKS,
   PREREQS,
+  readCrosswalk,
   readCsv,
   readDifficulty,
   readJson,
@@ -157,9 +161,6 @@ function spearman(xs: number[], ys: number[]): number {
 }
 
 const GOLD = "data/_gold_edges.tsv";
-// Written by data/download.ts (escoOnet).
-const CROSSWALK = "data/esco/onet_crosswalk.tsv.gz";
-const CROSSWALK_HEADER = "O*NET Id\tESCO or ISCO URI\tType of Match";
 const JOB_ZONES = "data/onet/Job Zones.txt";
 const ONET_OCCUPATIONS = "data/onet/Occupation Data.txt";
 const ESCO_OCCUPATIONS = "data/esco/occupations_en.csv";
@@ -375,6 +376,8 @@ async function stageStatus() {
     rejectedCached ??= [
       ...readTable(LIST_REJECTED).map((r) => r.ref),
       ...readTable(FINAL_REJECTED).map((r) => r.ref),
+      // A rare tool or technology: stage dedupe drops its row.
+      ...readTable(ONET_LINKS).flatMap((r) => r.link === "rare" ? [r.ref] : []),
     ];
   let landedCached: Set<string> | undefined;
   const landed = () =>
@@ -532,41 +535,8 @@ async function stageStatus() {
       return out;
     })();
 
-  // ESCO–O*NET occupation crosswalk: ESCO occupation URI → O*NET-SOC codes.
   let crosswalkCached: Map<string, string[]> | undefined;
-  const crosswalk = () =>
-    crosswalkCached ??= (() => {
-      const fix = "Re-download it: deno run -A data/download.ts";
-      const lines = readText(CROSSWALK).split("\n");
-      if (lines.pop() !== "" || lines[0] !== CROSSWALK_HEADER) {
-        throw new Error(
-          `${CROSSWALK}: expected header "${CROSSWALK_HEADER}" and a final newline, received "${
-            lines[0]
-          }". ${fix}`,
-        );
-      }
-      const m = new Map<string, string[]>();
-      lines.slice(1).forEach((l, k) => {
-        const [code, uri, match, extra] = l.split("\t");
-        if (
-          !/^\d\d-\d{4}\.\d\d$/.test(code) || !uri?.startsWith("http") ||
-          !match || extra !== undefined
-        ) {
-          throw new Error(
-            `${CROSSWALK}:${
-              k + 2
-            }: expected an O*NET-SOC code, a URI, and a match type, received "${l}". ${fix}`,
-          );
-        }
-        (m.get(uri) ?? m.set(uri, []).get(uri)!).push(code);
-      });
-      if (!m.size) {
-        throw new Error(
-          `${CROSSWALK}: expected pairs, received none. ${fix}`,
-        );
-      }
-      return m;
-    })();
+  const crosswalk = () => crosswalkCached ??= readCrosswalk();
 
   // Every 45th skill with an occupation at band 11 or above, so that
   // `above()` stays inside the 30 s limit.
@@ -1209,14 +1179,16 @@ async function stageStatus() {
       );
       return grade(kept / pairs, 1, 0);
     }],
-    // NOTE: Pass at 80% of (crosswalk pair, essential ESCO skill): the O*NET
-    // element of the skill rates importance 3 or more. Not 100%: a broadMatch
-    // pair joins a wider O*NET occupation, and ESCO and O*NET rate different
-    // labour markets. Only a skill whose row holds a rated O*NET element
-    // counts: the share of ESCO skills that map to an element is step 5 of
-    // the readme TODO, not this grade. No such skill scores 0.
+    // NOTE: Pass at 80% of (crosswalk pair, essential ESCO skill): an O*NET
+    // element topic of the skill's row rates importance 3 or more. Not 100%: a
+    // broadMatch pair joins a wider O*NET occupation, and ESCO and O*NET rate
+    // different labour markets. Stage onet picks the topics from the O*NET
+    // occupations whose DWAs, tasks, tools, and technologies map onto the
+    // skill, and never reads the crosswalk's ratings, so this grades the
+    // mapping. Only a skill with an element topic counts; no such skill
+    // scores 0.
     [
-      "The O*NET element of each essential ESCO skill rates importance 3+ for 80% of crosswalk occupation pairs.",
+      "An O*NET element topic of each essential ESCO skill rates importance 3+ for 80% of crosswalk occupation pairs.",
       () => {
         const im = new Map<string, number>();
         for (const f of ONET_RATED) {
@@ -1231,6 +1203,11 @@ async function stageStatus() {
         }
         const rated = new Set([...im.keys()].map((k) => k.split("\t")[1]));
         const m = byId();
+        // The rated O*NET elements of each row.
+        const elementsOf = (id: string) =>
+          (m.get(id)?.refs ?? []).flatMap((r) =>
+            r.startsWith("onet:") && rated.has(r.slice(5)) ? [r.slice(5)] : []
+          );
         const essential = new Map<string, string[]>();
         for (
           const [occ, rel, skill] of readCsvCols(ESCO_OCC_SKILLS, [
@@ -1246,9 +1223,7 @@ async function stageStatus() {
         for (const [occ, codes] of crosswalk()) {
           for (const skill of essential.get(occ) ?? []) {
             const row = escoRow().get(escoRef(skill, ESCO_OCC_SKILLS));
-            const els = (row ? m.get(row)!.refs : []).flatMap((r) =>
-              r.startsWith("onet:") && rated.has(r.slice(5)) ? [r.slice(5)] : []
-            );
+            const els = (row ? m.get(row)!.topics : []).flatMap(elementsOf);
             for (const code of codes) {
               const vs = els.flatMap((e) => im.get(`${code}\t${e}`) ?? []);
               if (!vs.length) continue;
@@ -1258,9 +1233,36 @@ async function stageStatus() {
           }
         }
         console.error(
-          `crosswalk: ${crosswalk().size} ESCO URIs; ${hits}/${n} (pair, essential skill) with a rated O*NET element rate 3+`,
+          `crosswalk: ${crosswalk().size} ESCO URIs; ${hits}/${n} (pair, essential skill) with a rated O*NET element topic rate 3+`,
         );
         return n ? grade(hits / n, 0.8, 0) : 0;
+      },
+    ],
+    // NOTE: Pass at 90% of O*NET DWAs on an ESCO row (same) or on a row whose
+    // parent is an ESCO row (child), fail at 50%. ESCO's skills pillar spans
+    // the work of every occupation, and "child" takes any narrower activity,
+    // so a DWA with no ESCO place points at a retrieval miss or a wrong
+    // judge. The 10% leaves room for US work that ESCO leaves out.
+    // Alternative: 100%, as for coverage. Then one DWA outside ESCO's scope
+    // fails the build.
+    [
+      "At least 90% of O*NET DWAs map onto an ESCO concept (same or child).",
+      () => {
+        const m = byId();
+        const esco = (id: string) =>
+          m.get(id)?.refs.some((r) => r.startsWith("esco:")) ?? false;
+        const rowOf = new Map(
+          skills().flatMap((s) => s.refs.map((r) => [r, s] as const)),
+        );
+        const dwas = readTsvCols(ONET_DWAS, ["DWA ID"]).map(([d]) =>
+          `onet:${d}`
+        );
+        const mapped = dwas.filter((d) => {
+          const s = rowOf.get(d);
+          return s !== undefined && (esco(s.id) || esco(s.parent));
+        });
+        console.error(`DWAs: ${mapped.length}/${dwas.length} map onto ESCO`);
+        return grade(mapped.length / dwas.length, 0.9, 0.5);
       },
     ],
     // NOTE: Pass at Spearman ρ 0.3, a medium effect. Job zone measures the
@@ -1512,6 +1514,8 @@ const stages: Record<string, () => void | Promise<void>> = {
   trees: stageTrees,
   embed: stageEmbed,
   tag: stageTag,
+  // Reads the list and the embeddings; stage dedupe applies its links.
+  onet: stageOnet,
   dedupe: stageDedupe,
   // Reads the deduped ids and the embeddings, so it runs after dedupe.
   "seed-edges": stageSeedEdges,

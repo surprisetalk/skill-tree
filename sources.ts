@@ -16,6 +16,8 @@ import {
   LC_IDS,
   LIST_REJECTED,
   loadTsvCache,
+  onetItem,
+  onetTechRef,
   readCoursePairs,
   readCsv,
   readJson,
@@ -1247,7 +1249,7 @@ export function stageList() {
       iId = col(rows, "Task ID", path),
       iType = col(rows, "Task Type", path);
     const seen = new Map<string, Skill>();
-    let n = 0, dup = 0, naDropped = 0;
+    let n = 0, dup = 0, naDropped = 0, supplemental = 0;
     for (let i = 1; i < rows.length; i++) {
       const refs = [`onet:${rows[i][iId]}`];
       const task = rows[i][iTask]?.trim();
@@ -1259,6 +1261,16 @@ export function stageList() {
       if (!taskType) {
         reject(refs, "no-task-type");
         naDropped++;
+        continue;
+      }
+      // NOTE: A supplemental task does not map: O*NET marks a task
+      // supplemental when the occupation's workers rate it of low relevance or
+      // importance, and its skill mostly repeats a core task or a DWA.
+      // Alternative: map it as a core task. It costs 4,308 more prompts, and
+      // adds rows that few workers of the occupation do.
+      if (taskType === "Supplemental") {
+        reject(refs, "supplemental-task");
+        supplemental++;
         continue;
       }
       const key = task.toLowerCase();
@@ -1280,7 +1292,9 @@ export function stageList() {
       raw.push(skill);
       n++;
     }
-    console.log(`  onet tasks: ${n} (dup=${dup}, n/a=${naDropped})`);
+    console.log(
+      `  onet tasks: ${n} (dup=${dup}, n/a=${naDropped}, supplemental=${supplemental})`,
+    );
   }
 
   // O*NET DWAs
@@ -1319,53 +1333,78 @@ export function stageList() {
     console.log(`  onet dwas: ${n}`);
   }
 
-  // O*NET Tech
+  // O*NET tools, one item per UNSPSC commodity, and technologies, one item per
+  // example: a technology commodity is too broad ("Analytical or scientific
+  // software"). Stage onet maps each one onto the spine.
+  // NOTE: A tool takes the onet:tech tag too, so the tech filter of stage
+  // postproc covers it. Alternative: a filter of its own. It repeats the tech
+  // filter line for line.
   {
-    const BRAND_RE =
-      /^[!\d]|\b(Inc|LLC|Corp|Corporation|Ltd|GmbH|Co\.)\b|\bSoftware\s+\d/;
-    const rows = readTsv("data/onet/Technology Skills.txt");
-    const iEx = col(rows, "Example", "data/onet/Technology Skills.txt"),
-      iCat = col(rows, "Commodity Title", "data/onet/Technology Skills.txt"),
-      iHot = col(rows, "Hot Technology", "data/onet/Technology Skills.txt");
-    const seen = new Map<
-      string,
-      { orig: string; desc: string; hot: boolean }
-    >();
+    const path = "data/onet/Tools Used.txt";
+    const rows = readTsv(path);
+    const [iEx, iCode, iTitle] = [
+      "Example",
+      "Commodity Code",
+      "Commodity Title",
+    ]
+      .map((c) => col(rows, c, path));
+    const tools = new Map<string, { title: string; examples: string[] }>();
+    for (let i = 1; i < rows.length; i++) {
+      const [ex, code, title] = [iEx, iCode, iTitle].map((j) =>
+        rows[i][j]?.trim() ?? ""
+      );
+      if (!/^\d{8}$/.test(code) || !title) {
+        throw new Error(
+          `${path}:${
+            i + 1
+          }: expected an 8-digit commodity code and a title, received ${
+            JSON.stringify([code, title])
+          }. Re-download O*NET: deno run -A data/download.ts`,
+        );
+      }
+      const t = tools.get(code) ?? tools.set(code, { title, examples: [] })
+        .get(code)!;
+      if (ex && !t.examples.includes(ex)) t.examples.push(ex);
+    }
+    for (const [code, { title, examples }] of tools) {
+      raw.push({
+        id: "",
+        title,
+        description: examples.length
+          ? `${title}, for example ${examples.slice(0, 3).join("; ")}`
+          : "",
+        sources: ["onet"],
+        tags: ["onet:tool", "onet:tech"],
+        refs: [`onet:tool/${code}`],
+      });
+    }
+    console.log(`  onet tools: ${tools.size}`);
+  }
+  {
+    const path = "data/onet/Technology Skills.txt";
+    const rows = readTsv(path);
+    const iEx = col(rows, "Example", path),
+      iCat = col(rows, "Commodity Title", path);
+    const seen = new Map<string, { orig: string; desc: string }>();
     for (let i = 1; i < rows.length; i++) {
       const ex = rows[i][iEx]?.trim();
       if (!ex) continue;
-      const cat = rows[i][iCat]?.trim() || "";
-      const hot = rows[i][iHot] === "Y";
       const key = ex.toLowerCase();
-      const prev = seen.get(key);
-      if (!prev || (hot && !prev.hot)) {
-        seen.set(key, { orig: ex, desc: cat, hot });
+      if (!seen.has(key)) {
+        seen.set(key, { orig: ex, desc: rows[i][iCat]?.trim() || "" });
       }
     }
-    let n = 0, notHot = 0, brandDropped = 0;
-    for (const { orig, desc, hot } of seen.values()) {
-      if (!hot) {
-        notHot++;
-        continue;
-      }
-      if (BRAND_RE.test(orig)) {
-        brandDropped++;
-        continue;
-      }
+    for (const [key, { orig, desc }] of seen) {
       raw.push({
         id: "",
         title: orig,
         description: desc ? `${orig} — ${desc}` : "",
         sources: ["onet"],
         tags: ["onet:tech", ...(desc ? [`onet:tech:${slugify(desc)}`] : [])],
-        // An O*NET technology example has no id: a name and a commodity code.
-        refs: [],
+        refs: [onetTechRef(key)],
       });
-      n++;
     }
-    console.log(
-      `  onet tech: ${n} (not_hot=${notHot}, brand_dropped=${brandDropped})`,
-    );
+    console.log(`  onet tech: ${seen.size}`);
   }
 
   // Lightcast
@@ -2289,16 +2328,18 @@ export function stageList() {
       emptyKey++;
       continue;
     }
-    // Two ESCO concepts never merge, and a skill group merges with nothing
-    // (spineApart): the later one keeps its own row under a numbered key.
+    // Two ESCO concepts never merge, and a skill group or an O*NET item merges
+    // with nothing (spineApart, onetItem): the later one keeps its own row
+    // under a numbered key.
     for (
       let n = 2;
-      byKey.has(k) && spineApart(spineKind(byKey.get(k)!), spineKind(s));
+      byKey.has(k) && (spineApart(spineKind(byKey.get(k)!), spineKind(s)) ||
+        onetItem(byKey.get(k)!.refs) || onetItem(s.refs));
       n++
     ) {
       if (n > 1000) {
         throw new Error(
-          `list: expected under 1000 ESCO concepts with the key "${
+          `list: expected under 1000 ESCO concepts or O*NET items with the key "${
             fuzzyKey(s.title)
           }", received more. A loop bound; check the ESCO files.`,
         );
@@ -2347,15 +2388,32 @@ export function stageList() {
     bySlug.set(s.id, arr);
   }
   let slugCollisions = 0;
+  // A suffix skips each id that a title already takes ("Modula" -2 meets
+  // "Modula-2").
+  const taken = new Set(bySlug.keys());
   for (const arr of bySlug.values()) {
     if (arr.length === 1) continue;
     slugCollisions += arr.length - 1;
-    arr.forEach((s, i) => {
-      if (i > 0) {
-        const suffix = `-${i + 1}`;
-        s.id = s.id.slice(0, 80 - suffix.length).replace(/-$/, "") + suffix;
+    let n = 2;
+    for (const s of arr.slice(1)) {
+      const base = s.id;
+      for (;; n++) {
+        if (n > arr.length + 1000) {
+          throw new Error(
+            `list: expected a free -N suffix for "${base}" within ${
+              arr.length + 1000
+            } tries, received none. A loop bound; check the titles that slug to "${base}".`,
+          );
+        }
+        const suffix = `-${n}`;
+        const id = base.slice(0, 80 - suffix.length).replace(/-$/, "") + suffix;
+        if (!taken.has(id)) {
+          s.id = id;
+          taken.add(id);
+          break;
+        }
       }
-    });
+    }
   }
 
   const out = [...byKey.values()];

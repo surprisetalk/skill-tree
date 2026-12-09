@@ -56,6 +56,7 @@ import {
   writeTables,
 } from "./lib.ts";
 import type { Columns, Schema } from "./lib.ts";
+import { ONET_LINKS, readOnetLinks } from "./lib.ts";
 import { oakPriorNames } from "./sources.ts";
 
 // ---------- stage prereq ----------
@@ -587,7 +588,7 @@ function parsePrereqResponse(text: string, n: number): number[] | null {
 
 // Rewrites a cache without its stale rows, so their prompts go out again. A
 // repeated key (a torn append) keeps one row, as loadTsvCache reads it.
-function prune<C extends Columns>(
+export function prune<C extends Columns>(
   t: Schema<C>,
   keep: (key: string, value: string) => boolean,
   why: string,
@@ -601,7 +602,7 @@ function prune<C extends Columns>(
   if (fresh.length) writeTable(t, fresh);
   else Deno.removeSync(t.path);
   console.log(
-    `[prereq] dropped ${
+    `[prune] dropped ${
       lines - fresh.length
     } of ${lines} rows of ${t.path}: ${why}, or a repeated key`,
   );
@@ -1709,8 +1710,18 @@ export function stageFinalize() {
   // its `parent` chain. Its edges drop and its id becomes a topic of each
   // dependent, as for any area skill. Alternative: drop it as any area skill.
   // Then the children of 640 groups and of each area skill lose their parent.
+  // NOTE: An O*NET element row stays too, as the ESCO rows do: it is a topic
+  // of the ESCO rows that stage onet links to it, a second hierarchy beside
+  // `parent`. Alternative: let it drop as any area skill. Its topic then
+  // names no row.
   const spine = (s: { tags: string; refs: string[] }) =>
-    spineKind({ tags: s.tags.split(","), refs: s.refs }) !== "";
+    spineKind({ tags: s.tags.split(","), refs: s.refs }) !== "" ||
+    /(^|,)onet:(skill|knowledge|ability)(,|$)/.test(s.tags);
+  const { of: onetLinks, topics: onetTopics } = readOnetLinks();
+  // A row that stage onet puts under an ESCO concept hangs in the tree, so it
+  // is no orphan.
+  const onetChild = (s: { refs: string[] }) =>
+    s.refs.some((r) => onetLinks.get(r)?.link === "child");
   const finalRejected: string[][] = [];
   const nodes = skills.filter((s) => {
     if (!topicIds.has(s.id) || spine(s)) return true;
@@ -1822,7 +1833,7 @@ export function stageFinalize() {
       topics: string;
     },
   ) => {
-    if (aliasCanonicals.has(s.id) || spine(s)) return false;
+    if (aliasCanonicals.has(s.id) || spine(s) || onetChild(s)) return false;
     const desc = (s.description || "").trim();
     const topics = (s.topics || "").split(",").filter(Boolean);
     if (!desc && !topics.length) return true;
@@ -2050,6 +2061,34 @@ export function stageFinalize() {
   }
 
   const { parentOf, extraOf } = escoParents(pending);
+  const rowOfRef = new Map(
+    pending.flatMap((r) => r.refs.map((x) => [x, r.id] as const)),
+  );
+  const rowOf = (ref: string, why: string) => {
+    const id = rowOfRef.get(ref);
+    if (id === undefined) {
+      throw new Error(
+        `${ONET_LINKS.path}: expected a skills.tsv row for ${ref}, ${why}, received none. Stage finalize keeps each ESCO and O*NET element row; the files come from different runs: ${
+          rerun(ONET_LINKS.path)
+        }`,
+      );
+    }
+    return id;
+  };
+  for (const [ref, { link, target }] of onetLinks) {
+    if (link !== "child") continue;
+    const id = rowOfRef.get(ref);
+    // A row of class area or other drops, and its refs land on a rejection.
+    if (id === undefined) continue;
+    parentOf.set(id, rowOf(target, `the ESCO parent of ${ref}`));
+  }
+  for (const [x, els] of onetTopics) {
+    const id = rowOf(x, "an ESCO concept with O*NET element topics");
+    extraOf.set(id, [
+      ...extraOf.get(id) ?? [],
+      ...els.map((e) => rowOf(e, `an O*NET element topic of ${x}`)),
+    ]);
+  }
   const rows: string[][] = [];
   for (const r of pending) {
     rows.push([

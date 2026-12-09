@@ -1,4 +1,5 @@
 import { assert, assertEquals, assertGreater } from "@std/assert";
+import { onetAnswer } from "./graph.ts";
 import {
   cleanDef,
   expertScores,
@@ -458,7 +459,7 @@ const junyiFixture = (
 };
 const goodBuild = (): Fixture => {
   const skills: [string, number, string, string, string][] = [
-    ["counting", 1, "", "", ""],
+    ["counting", 1, "", "", "cell-division"],
     ["addition", 2, "counting", "", ""],
     ["multiplication", 4, "addition", "", ""],
     ["calculus", 15, "multiplication", "", ""],
@@ -496,10 +497,13 @@ const goodBuild = (): Fixture => {
   // concept B is no ancestor, so B's row is a topic of it.
   const spine: Record<string, [string, string]> = {
     calculus: ["", `esco:${ESCO_G}`],
-    counting: ["calculus", `esco:${ESCO_A},onet:2.A.1.e`],
+    counting: ["calculus", `esco:${ESCO_A}`],
     addition: ["counting", `esco:${ESCO_B},csp:set1/s1`],
-    multiplication: ["", "onet:4.A.1.a.1.I01.D01"],
-    "cell-division": ["", "lightcast:KS1"],
+    // A DWA that stage onet put under B (child).
+    multiplication: ["addition", "onet:4.A.1.a.1.I01.D01"],
+    // The O*NET element Mathematics shares a row with KS1 here, and it is a
+    // topic of counting (A).
+    "cell-division": ["", "lightcast:KS1,onet:2.A.1.e"],
     "calculate-derivatives": ["calculus", `esco:${ESCO_D},certatlas:x/0`],
   };
   return {
@@ -530,6 +534,7 @@ const goodBuild = (): Fixture => {
     "build/1n_rejected.tsv":
       "ref\treason\nopensalt:i1\tpure-verb\ncertatlas:x/1\tno-latin-letter\n",
     "build/7_rejected.tsv": "ref\treason\n",
+    "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
     "data/esco/skills_en.csv": `conceptType,conceptUri,preferredLabel\n${
       [ESCO_A, ESCO_B].map((u) => `KnowledgeSkillCompetence,${ESCO}${u},x\n`)
         .join("")
@@ -737,8 +742,9 @@ Deno.test(
     ]);
     build["build/1m_lc_ids.tsv"] += "n4\tcounting\nn5\tcalculus\n";
     // ESCO: a third skill C lands nowhere; addition (B) loses its parent, so
-    // its two broader pairs break, and multiplication's parent names no row.
-    // A's O*NET element rates 2 for Mathematicians. KS1 also sits on
+    // its two broader pairs break, and multiplication's parent names no row,
+    // so its DWA maps onto no ESCO concept.
+    // A's O*NET element topic rates 2 for Mathematicians. KS1 also sits on
     // calculus. The CSP standard of addition lands nowhere.
     build["data/esco/skills_en.csv"] +=
       `KnowledgeSkillCompetence,${ESCO}00000000-0000-0000-0000-00000000000d,x\n`;
@@ -746,7 +752,7 @@ Deno.test(
     build["skills.tsv"] = (build["skills.tsv"] as string)
       .replace("\tcounting\tesco:", "\t\tesco:")
       .replace(",csp:set1/s1", "")
-      .replace("\t\tonet:4.A", "\tghost\tonet:4.A")
+      .replace("\taddition\tonet:4.A", "\tghost\tonet:4.A")
       .replace(`\tesco:${ESCO_G}`, `\tesco:${ESCO_G},lightcast:KS1`);
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1, stderr);
@@ -791,7 +797,12 @@ Deno.test(
       // D's pairs hold: G through `parent`, B as a topic.
       ["Each ESCO broader pair stays an ancestor pair or a topic.", 3 / 5],
       [
-        "The O*NET element of each essential ESCO skill rates importance 3+ for 80% of crosswalk occupation pairs.",
+        "An O*NET element topic of each essential ESCO skill rates importance 3+ for 80% of crosswalk occupation pairs.",
+        0,
+      ],
+      // The one DWA's parent is a ghost, no ESCO row.
+      [
+        "At least 90% of O*NET DWAs map onto an ESCO concept (same or child).",
         0,
       ],
     ];
@@ -1237,6 +1248,7 @@ const finalBuild = (): Fixture => {
     "build/5d_testable.tsv.gz": ids.map((id) => `${id}\ttask\n`).join(""),
     "data/oak/index.json.gz": OAK_EMPTY,
     "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
+    "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
   };
 };
 
@@ -1245,7 +1257,7 @@ const finalBuild = (): Fixture => {
 // B's broader concepts are A and G, and D's are A and H. accounting-records
 // is class other, and cruft-x is an orphan with no description or topic.
 Deno.test(
-  "finalize: each ESCO row stays and takes its parent; a dropped row's refs land on a rejection",
+  "finalize: each ESCO row stays and takes its parent; an O*NET child row takes its ESCO parent; an O*NET element row stays as a topic of its ESCO row; a dropped row's refs land on a rejection",
   early(async () => {
     const build = finalBuild();
     const rows: [string, string, string, string][] = [
@@ -1256,6 +1268,10 @@ Deno.test(
       ["literacy", "esco:group", "", `esco:${ESCO_H}`],
       ["accounting-records", "", "arithmetic", "oak:acc"],
       ["cruft-x", "", "", "bncc:EF01"],
+      // A DWA that stage onet put under A, and the O*NET element Mathematics,
+      // a topic of A: both stay, though neither has a description.
+      ["maintain-records", "onet:dwa", "", "onet:4.A.3.b.6.I01.D01"],
+      ["mathematics", "onet:knowledge", "", "onet:2.C.4.a"],
     ];
     build["build/3b_tagged_deduped.tsv"] = [
       "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
@@ -1263,7 +1279,9 @@ Deno.test(
         [
           id,
           id,
-          id === "cruft-x" ? "" : `The skill ${id}.`,
+          ["cruft-x", "maintain-records", "mathematics"].includes(id)
+            ? ""
+            : `The skill ${id}.`,
           "esco",
           tags,
           "",
@@ -1273,9 +1291,11 @@ Deno.test(
       ),
     ].join("\n") + "\n";
     build["build/4_difficulty.tsv"] +=
-      "numeracy\t1\t1\t0\nliteracy\t1\t1\t0\naccounting-records\t1\t1\t0\ncruft-x\t1\t1\t0\n";
+      "numeracy\t1\t1\t0\nliteracy\t1\t1\t0\naccounting-records\t1\t1\t0\ncruft-x\t1\t1\t0\nmaintain-records\t1\t1\t0\nmathematics\t1\t1\t0\n";
     build["build/5d_testable.tsv.gz"] =
-      "counting\ttask\naddition\tarea\nmultiplication\ttask\naccounting-records\tother\ncruft-x\ttask\n";
+      "counting\ttask\naddition\tarea\nmultiplication\ttask\naccounting-records\tother\ncruft-x\ttask\nmaintain-records\ttask\nmathematics\tarea\n";
+    build["build/3d_onet_links.tsv"] +=
+      `onet:4.A.3.b.6.I01.D01\tchild\tesco:${ESCO_A}\nesco:${ESCO_A}\ttopic\tonet:2.C.4.a\n`;
     build["data/esco/broaderRelationsSkillPillar_en.csv"] = escoBroaderCsv([
       [ESCO_A, ESCO_G, "SkillGroup"],
       [ESCO_B, ESCO_G, "SkillGroup"],
@@ -1294,11 +1314,13 @@ Deno.test(
       ).map((c) => `${c[0]} [${c[5]}] [${c[7]}] [${c[11]}] [${c[12]}]`),
       // D takes skill A as parent over group H, and H becomes its topic.
       [
-        `counting [] [] [numeracy] [esco:${ESCO_A}]`,
+        `counting [] [mathematics] [numeracy] [esco:${ESCO_A}]`,
         `addition [] [] [counting] [esco:${ESCO_B}]`,
         `multiplication [] [addition,literacy] [counting] [esco:${ESCO_D}]`,
         `numeracy [] [] [] [esco:${ESCO_G}]`,
         `literacy [] [] [] [esco:${ESCO_H}]`,
+        "maintain-records [] [] [counting] [onet:4.A.3.b.6.I01.D01]",
+        "mathematics [] [] [] [onet:2.C.4.a]",
       ],
     );
     assertEquals(
@@ -2773,6 +2795,11 @@ Deno.test(
       ["sql-2", "SQL", "esco", "", 11],
       ["languages", "Languages", "esco", "esco:group", 12],
       ["languages-2", "Languages", "onet", "", 12],
+      // An O*NET DWA with the title and vector of an ESCO skill, linked
+      // "none": the two stay apart. A rare tool drops.
+      ["review-art", "Review art", "esco", "", 13],
+      ["review-art-2", "Review art", "onet", "onet:dwa", 13],
+      ["gizmos", "Gizmos", "onet", "onet:tool,onet:tech", 14],
     ];
     const refsOf: Record<string, string> = {
       "operate-forklifts": `esco:${ESCO_A}`,
@@ -2780,6 +2807,9 @@ Deno.test(
       sql: `esco:${ESCO_B}`,
       "sql-2": `esco:${ESCO_G}`,
       languages: "esco:isced-f/02",
+      "review-art": `esco:${ESCO_D}`,
+      "review-art-2": "onet:4.A.1.a.1.I01.D01",
+      gizmos: "onet:tool/11111111",
     };
     const emb = new Float32Array(skills.length * 768);
     skills.forEach(([, , , , axis], i) => emb[i * 768 + axis] = 1);
@@ -2794,6 +2824,9 @@ Deno.test(
       "build/2_embeddings.bin": new Uint8Array(emb.buffer),
       "build/1j_lcsh_tree.tsv": "",
       "build/1k_dbpedia_tree.tsv": "",
+      // The forklift title of O*NET is the same skill as ESCO's A.
+      "build/3d_onet_links.tsv":
+        `ref\tlink\ttarget\nonet:9.9\tsame\tesco:${ESCO_A}\nonet:4.A.1.a.1.I01.D01\tnone\t\nonet:tool/11111111\trare\t\n`,
       "build/1m_lc_ids.tsv": "node_id\tskill_id\nm-a\tlc-a\nm-b\tlc-b\n",
       "data/learningcommons/graph.jsonl.gz": await lcExtract([
         lcItem("m-a", "Sketch a bar model of a story"),
@@ -2822,6 +2855,157 @@ Deno.test(
       "esco,onet",
       `esco:${ESCO_A},onet:9.9`,
     ]]);
+    const ids = files["build/3b_tagged_deduped.tsv"].split("\n").map((l) =>
+      l.split("\t")[0]
+    );
+    assert(ids.includes("review-art") && ids.includes("review-art-2"), stderr);
+    assert(!ids.includes("gizmos"), "a rare tool keeps its row");
+  }),
+);
+
+Deno.test("onetAnswer: a label and a listed candidate, or none and none; anything else is rejected", () => {
+  const c = [`esco:${ESCO_A}`, `esco:${ESCO_B}`];
+  const a = (o: unknown) => onetAnswer(JSON.stringify(o), c);
+  assertEquals(a({ label: "same", candidate: "2" }), `same esco:${ESCO_B}`);
+  assertEquals(a({ label: "child", candidate: "1" }), `child esco:${ESCO_A}`);
+  assertEquals(a({ label: "none", candidate: "none" }), "none");
+  for (
+    const bad of [
+      { label: "same", candidate: "3" },
+      { label: "same", candidate: "none" },
+      { label: "none", candidate: "1" },
+      { label: "parent", candidate: "1" },
+      { label: "same", candidate: "1", why: "x" },
+    ]
+  ) assertEquals(a(bad), "", JSON.stringify(bad));
+  assertEquals(onetAnswer("same 1", c), "");
+});
+
+// Stage onet on a bookkeeping clerk: ESCO skills A (keep records), B (use
+// spreadsheets), and D (record sales, narrower than A); a DWA, a task linked
+// to it, a technology, and a tool that one occupation lists. The cache is
+// hand-filled, and SKIP_LLM=1 asks nothing.
+const onetBuild = (): Fixture => {
+  const rows: [string, string, string, string][] = [
+    ["keep-records", "Keep records", "esco:skill/competence", `esco:${ESCO_A}`],
+    [
+      "use-spreadsheets-software",
+      "Use spreadsheets software",
+      "esco:skill/competence",
+      `esco:${ESCO_B}`,
+    ],
+    ["record-sales", "Record sales", "esco:skill/competence", `esco:${ESCO_D}`],
+    [
+      "maintain-records",
+      "Maintain financial records",
+      "onet:dwa",
+      "onet:4.A.3.b.6.I01.D01",
+    ],
+    [
+      "record-daily-sales",
+      "Record daily sales",
+      "onet:task,onet:core",
+      "onet:100",
+    ],
+    [
+      "microsoft-excel",
+      "Microsoft Excel",
+      "onet:tech",
+      "onet:tech/microsoft%20excel",
+    ],
+    ["gizmos", "Gizmos", "onet:tool,onet:tech", "onet:tool/11111111"],
+  ];
+  const emb = new Float32Array(rows.length * 768);
+  rows.forEach((_, i) => emb[i * 768 + i] = 1);
+  const bk = "http://data.europa.eu/esco/occupation/bk";
+  const rated = (lines: string) =>
+    "O*NET-SOC Code\tElement ID\tElement Name\tScale ID\tData Value\n" + lines;
+  return {
+    "build/1_skills.tsv": [
+      "id\ttitle\tdescription\tsources\ttags\trefs",
+      ...rows.map(([id, title, tags, refs]) =>
+        [id, title, "", refs.split(":")[0], tags, refs].join("\t")
+      ),
+      "mathematics\tMathematics\t\tonet\tonet:knowledge\tonet:2.C.4.a",
+    ].join("\n") + "\n",
+    "build/2_ids.tsv": rows.map(([id]) => id).join("\n") + "\n",
+    "build/2_embeddings.bin": new Uint8Array(emb.buffer),
+    // A gone ref's row drops from the cache.
+    "build/3c_onet_map.tsv.gz": [
+      `onet:4.A.3.b.6.I01.D01\tchild esco:${ESCO_A}`,
+      `onet:100\tsame esco:${ESCO_D}`,
+      `onet:tech/microsoft%20excel\tchild esco:${ESCO_B}`,
+      "onet:tool/11111111\tnone",
+      "onet:999\tnone",
+    ].join("\n") + "\n",
+    "data/onet/Task Statements.txt":
+      "O*NET-SOC Code\tTask ID\tTask\tTask Type\n43-3031.00\t100\tRecord daily sales.\tCore\n",
+    "data/onet/Tasks to DWAs.txt":
+      "O*NET-SOC Code\tTask ID\tDWA ID\n43-3031.00\t100\t4.A.3.b.6.I01.D01\n",
+    "data/onet/Tools Used.txt":
+      "O*NET-SOC Code\tExample\tCommodity Code\tCommodity Title\n43-3031.00\tGizmo\t11111111\tGizmos\n",
+    "data/onet/Technology Skills.txt":
+      "O*NET-SOC Code\tExample\tCommodity Code\tCommodity Title\n43-3031.00\tMicrosoft Excel\t43232110\tSpreadsheet software\n",
+    "data/onet/Occupation Data.txt":
+      "O*NET-SOC Code\tTitle\tDescription\n43-3031.00\tBookkeeping Clerks\tx\n11-1011.00\tChief Executives\tx\n",
+    // Mathematics rates 4 for clerks and 2 for executives: it lifts 1 above
+    // its mean. Reading rates 3.5 for both, and lifts 0.
+    "data/onet/Knowledge.txt": rated(
+      "43-3031.00\t2.C.4.a\tMathematics\tIM\t4.00\n11-1011.00\t2.C.4.a\tMathematics\tIM\t2.00\n43-3031.00\t2.C.1.a\tReading\tIM\t3.50\n11-1011.00\t2.C.1.a\tReading\tIM\t3.50\n",
+    ),
+    "data/onet/Skills.txt": rated(""),
+    "data/onet/Abilities.txt": rated(""),
+    "data/esco/onet_crosswalk.tsv.gz":
+      `O*NET Id\tESCO or ISCO URI\tType of Match\n43-3031.00\t${bk}\texactMatch\n`,
+    "data/esco/occupationSkillRelations_en.csv":
+      `occupationUri,relationType,skillUri\n${bk},essential,${ESCO}${ESCO_A}\n${bk},optional,${ESCO}${ESCO_B}\n`,
+    "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([
+      [ESCO_D, ESCO_A, "KnowledgeSkillCompetence"],
+    ]),
+  };
+};
+
+Deno.test(
+  "onet: the cached answers become links, a rare tool, and element topics; a gone ref's answer drops",
+  early(async () => {
+    const { code, stderr, stdout, files } = await runIn(
+      "onet",
+      onetBuild(),
+      ["build/3d_onet_links.tsv", "build/3c_onet_map.tsv.gz"],
+      { SKIP_LLM: "1" },
+    );
+    assertEquals(code, 0, stderr);
+    assertEquals(
+      files["build/3d_onet_links.tsv"],
+      [
+        "ref\tlink\ttarget",
+        `onet:4.A.3.b.6.I01.D01\tchild\tesco:${ESCO_A}`,
+        `onet:100\tsame\tesco:${ESCO_D}`,
+        `onet:tech/microsoft%20excel\tchild\tesco:${ESCO_B}`,
+        "onet:tool/11111111\trare\t",
+        `esco:${ESCO_A}\ttopic\tonet:2.C.4.a`,
+        `esco:${ESCO_B}\ttopic\tonet:2.C.4.a`,
+        `esco:${ESCO_D}\ttopic\tonet:2.C.4.a`,
+      ].join("\n") + "\n",
+    );
+    assert(!files["build/3c_onet_map.tsv.gz"].includes("onet:999"), stdout);
+    assert(stdout.includes("task: 1 prompts for 1 refs"), stdout);
+  }),
+);
+
+Deno.test(
+  "onet: under SKIP_LLM=1, a ref with no cached answer stops the stage with the count",
+  early(async () => {
+    const build = onetBuild();
+    build["build/3c_onet_map.tsv.gz"] =
+      (build["build/3c_onet_map.tsv.gz"] as string)
+        .replace(`onet:100\tsame esco:${ESCO_D}\n`, "");
+    const { code, stderr } = await runIn("onet", build, [], { SKIP_LLM: "1" });
+    assertEquals(code, 1, stderr);
+    assert(
+      stderr.includes("received none for 1 (1 task), first task onet:100"),
+      stderr,
+    );
   }),
 );
 

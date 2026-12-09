@@ -4,23 +4,36 @@ import {
   CACHE_PATH,
   col,
   DIFFICULTY,
+  dot,
   EMBED_DIM,
   embedBatch,
+  escoRef,
   IDS,
   isJunkTopic,
+  ivfIndex,
+  ivfTop,
   LC_IDS,
+  loadTsvCache,
   need,
   normalize,
   normalizedEmbeddingsForSkills,
+  ONET_LINKS,
+  ONET_MAP,
+  type OnetAnswer,
+  onetItem,
+  onetTechRef,
   PATHOLOGICAL,
+  readCrosswalk,
   readCsv,
   readLearningCommons,
+  readOnetLinks,
   readSeeds,
   readTable,
   readTree,
   readTsv,
   rerun,
   resolveConcept,
+  resumableClaude,
   SIG_STOP,
   SKILL_LIST,
   skillIndex,
@@ -40,6 +53,7 @@ import {
   writeTable,
   writeTables,
 } from "./lib.ts";
+import { escoBroader, prune } from "./prereq.ts";
 
 // ---------- stage embed ----------
 
@@ -653,10 +667,501 @@ export async function stageTag() {
   writeTable(TAGGED_RAW, rows);
 }
 
+// ---------- stage onet ----------
+
+// NOTE: Each O*NET DWA, task, tool, and technology gets ONET_K candidate ESCO
+// skills by embedding, in tiers: for a task, the ESCO concepts its DWAs map
+// onto and their narrower concepts (at most ONET_DWA_K); then the skills of
+// the ESCO occupations that the crosswalk joins to the item's O*NET
+// occupations; then the whole spine, only when the tiers above fill fewer
+// than ONET_K. Alternative: the whole spine for every item. It loses the
+// occupational context that tells "maintain records" in nursing from the same
+// words in accounting. Alternative: always reserve slots for the whole spine.
+// Then every prompt pays for spine candidates that an occupation pool already
+// beats.
+const ONET_K = 10;
+const ONET_DWA_K = 4;
+// Context lines of a prompt: occupation titles, and the tool and software
+// commodities of a task's occupations.
+const ONET_OCCS_SHOWN = 3;
+const ONET_TOOLS_SHOWN = 15;
+// NOTE: A tool or technology that matches no ESCO concept becomes a row only
+// when ONET_RARE_MIN or more occupations list it: one or two listings name a
+// niche product ("AdSense Tracker"), not a skill a learner plans for. 1,252
+// of 8,785 technologies and 2,358 of 4,127 tool commodities reach 3.
+// Alternative: a row for every one. It adds about 9,000 rows that each pay
+// for prompts in stage prereq.
+export const ONET_RARE_MIN = 3;
+// NOTE: Importance 3 of 5 ("important") is the bar of an element's topic, as
+// in the crosswalk condition of stage status.
+const ONET_IMPORTANT = 3;
+
+type OnetKind = "dwa" | "task" | "tool" | "tech";
+const ONET_KIND_NAME: Record<OnetKind, string> = {
+  dwa: "detailed work activity",
+  task: "occupational task",
+  tool: "tool",
+  tech: "software or technology",
+};
+
+const ONET_PROMPT =
+  `You map an item from O*NET, the US occupational database, onto ESCO, the European skills taxonomy. Choose the one candidate that fits best, and label the relation:
+- same: the candidate names the same skill, knowledge, or tool use, at the same scope.
+- child: the item is a narrower part or a specific case of the candidate, or a specific tool or product that the candidate's skill uses.
+- none: no candidate is the same as the item or broader than it. Answer candidate "none".`;
+
+const ONET_SCHEMA = {
+  type: "object",
+  properties: {
+    label: { type: "string", enum: ["same", "child", "none"] },
+    candidate: {
+      type: "string",
+      enum: ["none", ...Array.from({ length: ONET_K }, (_, i) => `${i + 1}`)],
+    },
+  },
+  required: ["label", "candidate"],
+  additionalProperties: false,
+};
+
+// The cache value of a reply: "same <esco ref>", "child <esco ref>", or
+// "none". "" rejects any other reply, and resumableClaude asks again on the
+// next run.
+export function onetAnswer(raw: string, cands: string[]): string {
+  let r: unknown;
+  try {
+    r = JSON.parse(raw);
+  } catch {
+    return "";
+  }
+  if (typeof r !== "object" || r === null || Object.keys(r).length !== 2) {
+    return "";
+  }
+  const { label, candidate } = r as Record<string, unknown>;
+  if (label === "none") return candidate === "none" ? "none" : "";
+  if (label !== "same" && label !== "child") return "";
+  if (typeof candidate !== "string" || !/^[1-9]\d?$/.test(candidate)) return "";
+  const esco = cands[Number(candidate) - 1];
+  return esco ? `${label} ${esco}` : "";
+}
+
+// Maps each O*NET DWA, task, tool, and technology onto the ESCO spine with a
+// Claude judge (ONET_MAP), DWAs first, then writes what later stages apply
+// (ONET_LINKS): the same/child/none links, the rare drops, and the O*NET
+// element topics of each ESCO concept.
+export async function stageOnet() {
+  const skip = Deno.env.get("SKIP_LLM") === "1";
+  const list = readTable(SKILL_LIST);
+  const esco = list.flatMap((r) =>
+    spineKind({ tags: r.tags.split(","), refs: r.refs }) === "esco"
+      ? [{ ...r, ref: r.refs.find((x) => x.startsWith("esco:"))! }]
+      : []
+  );
+  const kindOf = (tags: string[]): OnetKind | null =>
+    tags.includes("onet:dwa")
+      ? "dwa"
+      : tags.includes("onet:task")
+      ? "task"
+      : tags.includes("onet:tool")
+      ? "tool"
+      : tags.includes("onet:tech")
+      ? "tech"
+      : null;
+  const items = list.flatMap((r) => {
+    const kind = kindOf(r.tags.split(","));
+    return kind && onetItem(r.refs) ? [{ ...r, kind }] : [];
+  });
+
+  // O*NET occupations of each item, and each occupation's tools.
+  const tsv = (path: string, cols: string[]) => {
+    const rows = readTsv(path);
+    const is = cols.map((c) => col(rows, c, path));
+    return rows.slice(1).map((r) => is.map((i) => r[i]?.trim() ?? ""));
+  };
+  const add = <K, V>(m: Map<K, V[]>, k: K, v: V) =>
+    (m.get(k) ?? m.set(k, []).get(k)!).push(v);
+  const occsOf = new Map<string, string[]>(); // O*NET id → SOC codes
+  const dwasOfTask = new Map<string, string[]>();
+  for (
+    const [code, id] of tsv("data/onet/Task Statements.txt", [
+      "O*NET-SOC Code",
+      "Task ID",
+    ])
+  ) {
+    add(occsOf, id, code);
+  }
+  for (
+    const [code, task, dwa] of tsv("data/onet/Tasks to DWAs.txt", [
+      "O*NET-SOC Code",
+      "Task ID",
+      "DWA ID",
+    ])
+  ) {
+    add(occsOf, dwa, code);
+    add(dwasOfTask, task, dwa);
+  }
+  const toolsOf = new Map<string, string[]>(); // SOC code → commodity titles
+  for (
+    const [code, commodity, title] of tsv("data/onet/Tools Used.txt", [
+      "O*NET-SOC Code",
+      "Commodity Code",
+      "Commodity Title",
+    ])
+  ) {
+    add(occsOf, `tool/${commodity}`, code);
+    add(toolsOf, code, title);
+  }
+  for (
+    const [code, ex, title] of tsv("data/onet/Technology Skills.txt", [
+      "O*NET-SOC Code",
+      "Example",
+      "Commodity Title",
+    ])
+  ) {
+    add(occsOf, onetTechRef(ex.toLowerCase()).slice(5), code);
+    add(toolsOf, code, title);
+  }
+  const occTitle = new Map(
+    tsv("data/onet/Occupation Data.txt", ["O*NET-SOC Code", "Title"]) as [
+      string,
+      string,
+    ][],
+  );
+  const codesOf = (it: (typeof items)[number]) => {
+    const out = new Set<string>();
+    for (const ref of it.refs) {
+      const codes = occsOf.get(ref.slice(5));
+      // A DWA that no task links has no occupation.
+      if (!codes && it.kind !== "dwa") {
+        throw new Error(
+          `${SKILL_LIST.path}: expected the O*NET ${it.kind} ${ref} (row ${it.id}) in data/onet, received none. The list and data/onet come from two O*NET releases. ${
+            rerun(SKILL_LIST.path)
+          }`,
+        );
+      }
+      for (const c of codes ?? []) out.add(c);
+    }
+    return [...out].sort();
+  };
+
+  // The ESCO skills of the ESCO occupations crosswalked to each SOC code.
+  const escoIdx = new Map(esco.map((e, i) => [e.ref, i]));
+  const escoOccsOf = new Map<string, string[]>();
+  for (const [occ, codes] of readCrosswalk()) {
+    for (const c of codes) add(escoOccsOf, c, occ);
+  }
+  const skillsOfOcc = new Map<string, number[]>();
+  {
+    const path = "data/esco/occupationSkillRelations_en.csv";
+    const rows = readCsv(path);
+    const [iOcc, iSkill] = ["occupationUri", "skillUri"].map((c) =>
+      col(rows, c, path)
+    );
+    rows.slice(1).forEach((r, k) => {
+      const i = escoIdx.get(escoRef(r[iSkill], `${path}:${k + 2}`));
+      if (i !== undefined) add(skillsOfOcc, r[iOcc], i);
+    });
+  }
+  // The narrower ESCO skills of each ESCO concept.
+  const narrower = new Map<number, number[]>();
+  for (const [c, bs] of escoBroader()) {
+    const ci = escoIdx.get(c);
+    if (ci === undefined) continue;
+    for (const b of bs) {
+      const bi = escoIdx.get(b.ref);
+      if (bi !== undefined) add(narrower, bi, ci);
+    }
+  }
+
+  const nE = esco.length;
+  const vecs = normalizedEmbeddingsForSkills([
+    ...esco.map((e) => e.id),
+    ...items.map((it) => it.id),
+  ]);
+  const ivf = ivfIndex(vecs, nE);
+  const rank = (q: number, xs: Iterable<number>) =>
+    [...new Set(xs)].map((j) => ({
+      j,
+      sc: dot(vecs, q * EMBED_DIM, vecs, j * EMBED_DIM),
+    })).sort((a, b) => b.sc - a.sc || a.j - b.j).map((c) => c.j);
+  // Candidate rows of item i, best tier first, and whether the whole spine
+  // filled any slot.
+  const candidates = (i: number, codes: string[], first: number[]) => {
+    const q = nE + i;
+    const out: number[] = [];
+    const take = (xs: number[], upTo: number) => {
+      for (const x of xs) {
+        if (out.length >= upTo) return;
+        if (!out.includes(x)) out.push(x);
+      }
+    };
+    take(rank(q, first), ONET_DWA_K);
+    take(
+      rank(
+        q,
+        codes.flatMap((c) =>
+          (escoOccsOf.get(c) ?? []).flatMap((o) => skillsOfOcc.get(o) ?? [])
+        ),
+      ),
+      ONET_K,
+    );
+    const spine = out.length < ONET_K;
+    if (spine) {
+      take(
+        ivfTop(
+          ivf,
+          vecs,
+          vecs.subarray(q * EMBED_DIM, (q + 1) * EMBED_DIM),
+          ONET_K + out.length,
+          () => true,
+        ).map((c) => c.idx),
+        ONET_K,
+      );
+    }
+    return { cands: out, spine };
+  };
+  const prompt = (
+    it: (typeof items)[number],
+    codes: string[],
+    cands: number[],
+  ) => {
+    const titles = codes.slice(0, ONET_OCCS_SHOWN).map((c) =>
+      occTitle.get(c) ?? c
+    );
+    const more = codes.length - titles.length;
+    const tools = it.kind === "task"
+      ? [...new Set(codes.flatMap((c) => toolsOf.get(c) ?? []))].slice(
+        0,
+        ONET_TOOLS_SHOWN,
+      )
+      : [];
+    return `${ONET_PROMPT}\n\nItem (${ONET_KIND_NAME[it.kind]}): ${it.title}${
+      it.description ? `\nDescription: ${it.description.slice(0, 300)}` : ""
+    }${
+      titles.length
+        ? `\nOccupations: ${titles.join("; ")}${
+          more ? ` and ${more} more` : ""
+        }`
+        : ""
+    }${
+      tools.length
+        ? `\nTools and software of these occupations: ${tools.join("; ")}`
+        : ""
+    }\n\nCandidates:\n${
+      cands.map((c, k) =>
+        `${k + 1}. ${esco[c].title}${
+          esco[c].description ? ` — ${esco[c].description.slice(0, 150)}` : ""
+        }`
+      ).join("\n")
+    }`;
+  };
+
+  // A cached answer is stale when its O*NET ref or its ESCO concept is gone.
+  const refsNow = new Set(items.flatMap((it) => it.refs));
+  prune(
+    ONET_MAP,
+    (ref, v) =>
+      refsNow.has(ref) && (v === "none" || escoIdx.has(v.split(" ")[1])),
+    "a gone O*NET ref or ESCO concept",
+  );
+  const answers = (): Map<string, OnetAnswer> => {
+    if (!loadTsvCache(ONET_MAP.path).size) return new Map();
+    return new Map(readTable(ONET_MAP).map((r) => [r.ref, r.answer]));
+  };
+  const ask = async (kinds: OnetKind[], firstOf: (i: number) => number[]) => {
+    const jobs = items.flatMap((it, i) => {
+      if (!kinds.includes(it.kind)) return [];
+      const codes = codesOf(it);
+      const c = candidates(i, codes, firstOf(i));
+      return [{
+        it,
+        spine: c.spine,
+        cands: c.cands.map((j) => esco[j].ref),
+        text: prompt(it, codes, c.cands),
+      }];
+    });
+    const chars = jobs.reduce((n, j) => n + j.text.length, 0);
+    console.log(
+      `[onet] ${kinds.join(", ")}: ${jobs.length} prompts for ${
+        jobs.reduce((n, j) => n + j.it.refs.length, 0)
+      } refs, ${
+        Math.round(chars / Math.max(1, jobs.length))
+      } characters each on average; ${
+        jobs.filter((j) => j.spine).length
+      } search the whole spine`,
+    );
+    if (skip) console.log("[onet] SKIP_LLM=1: using the existing cache only");
+    else {
+      await resumableClaude(
+        `onet:${kinds.join("+")}`,
+        ONET_MAP.path,
+        jobs.flatMap((j) => j.it.refs.map((id) => ({ ...j, id }))),
+        (t) => t.text,
+        {
+          numPredict: 30,
+          schema: ONET_SCHEMA,
+          parse: (raw, t) => onetAnswer(raw, t.cands),
+        },
+      );
+    }
+    const a = answers();
+    const missing = jobs.flatMap((j) =>
+      j.it.refs.filter((r) => !a.has(r)).map((r) => `${j.it.kind} ${r}`)
+    );
+    if (missing.length) {
+      const n = new Map<string, number>();
+      for (const m of missing) {
+        const k = m.split(" ")[0];
+        n.set(k, (n.get(k) ?? 0) + 1);
+      }
+      throw new Error(
+        `${ONET_MAP.path}: expected an answer for each O*NET ${
+          kinds.join(", ")
+        } ref, received none for ${missing.length} (${
+          [...n].map(([k, v]) => `${v} ${k}`).join(", ")
+        }), first ${missing[0]}. ${
+          skip
+            ? "SKIP_LLM=1 asks no prompt: run stage onet without it (it pays for the prompts), or restore the cache: jj restore " +
+              ONET_MAP.path
+            : "Claude rejected these answers: rerun stage onet, and it asks again."
+        }`,
+      );
+    }
+    return jobs;
+  };
+
+  await ask(["dwa", "tool", "tech"], () => []);
+  const a1 = answers();
+  const viaDwas = (i: number) =>
+    items[i].refs.flatMap((ref) =>
+      (dwasOfTask.get(ref.slice(5)) ?? []).flatMap((d) => {
+        const ans = a1.get(`onet:${d}`);
+        const x = ans && ans.label !== "none"
+          ? escoIdx.get(ans.esco)
+          : undefined;
+        return x === undefined ? [] : [x, ...narrower.get(x) ?? []];
+      })
+    );
+  const tasks = await ask(["task"], viaDwas);
+  const unaided =
+    tasks.filter((j) =>
+      candidates(items.indexOf(j.it), codesOf(j.it), []).spine
+    ).length;
+  console.log(
+    `[onet] tasks: ${unaided} would search the whole spine without their DWAs, ${
+      tasks.filter((j) => j.spine).length
+    } do`,
+  );
+
+  // Links, and the occupations behind each ESCO concept that items map onto.
+  const a = answers();
+  const links: string[][] = [];
+  const occsOfEsco = new Map<string, Set<string>>();
+  for (const it of items) {
+    const codes = codesOf(it);
+    for (const ref of it.refs) {
+      const ans = a.get(ref)!;
+      if (ans.label === "none") {
+        const rare = (it.kind === "tool" || it.kind === "tech") &&
+          codes.length < ONET_RARE_MIN;
+        links.push([ref, rare ? "rare" : "none", ""]);
+        continue;
+      }
+      links.push([ref, ans.label, ans.esco]);
+      const s = occsOfEsco.get(ans.esco) ??
+        occsOfEsco.set(ans.esco, new Set()).get(ans.esco)!;
+      for (const c of codes) s.add(c);
+    }
+  }
+  // NOTE: Each ESCO concept takes as topics, from each of the O*NET Skills,
+  // Knowledge, and Abilities files, the element whose mean importance over
+  // the occupations of the items mapped onto it most exceeds its mean over
+  // every occupation, when that mean reaches ONET_IMPORTANT. So the element
+  // rows form a second hierarchy beside `parent`. Alternative: the element of
+  // highest mean importance. Reading Comprehension and Speaking then top most
+  // concepts, and the topics tell nothing apart. Alternative: rate through the
+  // crosswalk's occupations. Then the crosswalk condition of stage status
+  // grades its own input.
+  for (
+    const path of [
+      "data/onet/Skills.txt",
+      "data/onet/Knowledge.txt",
+      "data/onet/Abilities.txt",
+    ]
+  ) {
+    const im = new Map<string, Map<string, number>>(); // element → code → IM
+    for (
+      const [code, el, scale, v] of tsv(path, [
+        "O*NET-SOC Code",
+        "Element ID",
+        "Scale ID",
+        "Data Value",
+      ])
+    ) {
+      if (scale !== "IM") continue;
+      const x = Number(v);
+      if (!(x >= 1 && x <= 5)) {
+        throw new Error(
+          `${path}: expected importance 1 to 5 for ${code} ${el}, received "${v}". Re-download O*NET: deno run -A data/download.ts`,
+        );
+      }
+      (im.get(el) ?? im.set(el, new Map()).get(el)!).set(code, x);
+    }
+    const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
+    const overall = new Map(
+      [...im].map(([el, byCode]) => [el, mean([...byCode.values()])]),
+    );
+    for (const [x, codes] of [...occsOfEsco].sort()) {
+      let best: { el: string; lift: number } | null = null;
+      for (const [el, byCode] of im) {
+        const vs = [...codes].flatMap((c) => byCode.get(c) ?? []);
+        if (!vs.length || mean(vs) < ONET_IMPORTANT) continue;
+        const lift = mean(vs) - overall.get(el)!;
+        if (!best || lift > best.lift || (lift === best.lift && el < best.el)) {
+          best = { el, lift };
+        }
+      }
+      if (best) links.push([x, "topic", `onet:${best.el}`]);
+    }
+  }
+  writeTable(ONET_LINKS, links);
+  const count = (l: string) => links.filter((r) => r[1] === l).length;
+  console.log(
+    `[onet] links: same=${count("same")} child=${count("child")} none=${
+      count("none")
+    } rare=${count("rare")} topics=${count("topic")} → ${ONET_LINKS.path}`,
+  );
+}
+
 // ---------- stage dedupe ----------
 
 export function stageDedupe() {
-  const rows = readTable(TAGGED_RAW);
+  const tagged = readTable(TAGGED_RAW);
+  const links = readOnetLinks().of;
+  // A tool or technology that matched nothing and that few occupations list
+  // drops here, before any stage pays for its row (ONET_RARE_MIN).
+  // An element row is no mapped item: it becomes a topic (stage onet).
+  const element = (tags: string) =>
+    /(^|,)onet:(skill|knowledge|ability)(,|$)/.test(tags);
+  const unlinked = tagged.flatMap((r) =>
+    element(r.tags)
+      ? []
+      : r.refs.filter((x) => x.startsWith("onet:") && !links.has(x))
+  );
+  if (unlinked.length) {
+    throw new Error(
+      `${ONET_LINKS.path}: expected a link for each O*NET DWA, task, tool, and technology ref of ${TAGGED_RAW.path}, received none for ${unlinked.length}, first ${
+        unlinked[0]
+      }. The files come from different runs: ${rerun(ONET_LINKS.path)}`,
+    );
+  }
+  const rows = tagged.filter((r) =>
+    !(r.refs.length && r.refs.every((x) => links.get(x)?.link === "rare"))
+  );
+  console.log(
+    `[dedupe] ${
+      tagged.length - rows.length
+    } rare O*NET tools and technologies drop`,
+  );
   const vecs = normalizedEmbeddingsForSkills(rows.map((r) => r.id));
   const DEDUPE_COSINE = 0.96;
 
@@ -758,10 +1263,16 @@ export function stageDedupe() {
   const spine = rows.map((r) =>
     spineKind({ tags: r.tags.split(","), refs: r.refs })
   );
-  let gradeBlocked = 0, spineBlocked = 0;
+  let gradeBlocked = 0, spineBlocked = 0, onetBlocked = 0;
+  // An O*NET item merges only through its "same" link, at the end.
+  const onet = rows.map((r) => onetItem(r.refs));
   function union(a: number, b: number): boolean {
     const ra = find(a), rb = find(b);
     if (ra === rb) return false;
+    if (onet[ra] || onet[rb]) {
+      onetBlocked++;
+      return false;
+    }
     if (spineApart(spine[ra], spine[rb])) {
       spineBlocked++;
       return false;
@@ -1020,6 +1531,37 @@ export function stageDedupe() {
     }
     console.log(
       `[dedupe] learning commons candidates: ${candidates.size}, merged ${lcMerged} (blocked ${lcBlocked} antonym)`,
+    );
+  }
+
+  // Each "same" link moves its O*NET row into the group of its ESCO row. The
+  // judge decided, so the grade and antonym guards of union do not apply.
+  {
+    const rowOfRef = new Map<string, number>();
+    rows.forEach((r, i) => r.refs.forEach((x) => rowOfRef.set(x, i)));
+    let same = 0;
+    for (const [ref, { link, target }] of links) {
+      if (link !== "same") continue;
+      const o = rowOfRef.get(ref), e = rowOfRef.get(target);
+      if (o === undefined || e === undefined) {
+        throw new Error(
+          `${ONET_LINKS.path}: expected rows in ${TAGGED_RAW.path} for ${ref} and its ESCO concept ${target}, received ${
+            o === undefined ? "none" : "one"
+          } for the O*NET ref and ${
+            e === undefined ? "none" : "one"
+          } for the ESCO ref. The files come from different runs: ${
+            rerun(ONET_LINKS.path)
+          }`,
+        );
+      }
+      const ro = find(o), re = find(e);
+      if (ro === re) continue;
+      parent[ro] = re;
+      lowest[re] = Math.min(lowest[re], lowest[ro]);
+      same++;
+    }
+    console.log(
+      `[dedupe] ${same} O*NET items merge into their ESCO concept (same); ${onetBlocked} other merges of O*NET items blocked`,
     );
   }
 

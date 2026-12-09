@@ -23,6 +23,7 @@ build/*
 !build/1h_csp_english.tsv
 !build/1i_csp_translate.tsv
 !build/3b_aliases.tsv
+!build/3c_onet_map.tsv.gz
 !build/5_prereqs.tsv.gz
 !build/5_prereq_pools.tsv.gz
 !build/5b_expand.tsv.gz
