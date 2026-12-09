@@ -30,7 +30,9 @@ build files.
   `lightcast`, and `prereq` send prompts through the Claude Batches API
   (`resumableClaude`, `lib.ts`) and need `ANTHROPIC_API_KEY`. Each in-flight
   batch id sits in `<cache>.batches`, so a rerun collects it instead of paying
-  again.
+  again. A judge prompt (stages `onet`, `lightcast`) that Claude refuses on both
+  rounds of one run caches `refused`; stage `dedupe` rejects its row
+  (`claude-refused`).
 - Errors: a missing build file names the stage that writes it. A missing cache
   reads as empty. Any other read error, a ragged TSV or CSV row, or an Ollama or
   Claude call that fails twice stops the stage.

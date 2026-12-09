@@ -19,6 +19,7 @@ import {
   certatlasRef,
   col,
   CROSSWALK,
+  DEDUPE_REJECTED,
   DIFFICULTY,
   easier,
   EDGES,
@@ -32,12 +33,14 @@ import {
   LC_EXTRACT,
   LC_IDS,
   LIGHTCAST_LINKS,
+  LIGHTCAST_MAP,
   LIST_REJECTED,
   listDefects,
   loadAliasesCollapsed,
   loadRawEmbeddings,
   need,
   ONET_LINKS,
+  ONET_MAP,
   onetTechRef,
   PREREQS,
   readCrosswalk,
@@ -52,6 +55,7 @@ import {
   readTable,
   readText,
   readTsv,
+  REFUSED,
   rerun,
   resolveConcept,
   SEEDS,
@@ -459,15 +463,14 @@ async function stageStatus() {
   // Skills of class "area" or "other": stage finalize turns them into topics.
   let topicIdsCached: Set<string> | undefined;
   const topicIds = () => topicIdsCached ??= topicClassIds(tagged());
-  // The refs that stage list rejected with a reason, and the rare O*NET tools
-  // and technologies whose rows stage dedupe drops. Stage finalize moves the
-  // refs of each row it drops to its own rejections (FINAL_REJECTED), so a ref
-  // on a spine row lands either way.
+  // The refs that stage list and stage dedupe rejected with a reason. Stage
+  // finalize moves the refs of each row it drops to its own rejections
+  // (FINAL_REJECTED), so a ref on a spine row lands either way.
   let rejectedCached: string[] | undefined;
   const rejected = () =>
     rejectedCached ??= [
       ...readTable(LIST_REJECTED).map((r) => r.ref),
-      ...readTable(ONET_LINKS).flatMap((r) => r.link === "rare" ? [r.ref] : []),
+      ...readTable(DEDUPE_REJECTED).map((r) => r.ref),
     ];
   // The refs on the rows and rejections of stage list, and their count by
   // source.
@@ -1502,11 +1505,17 @@ async function stageStatus() {
     // skill groups and ISCED-F fields in every prompt, and some group holds any
     // skill, so a skill with no place points at a retrieval miss, a wrong
     // judge, or a name that is no skill. The 5% leaves room for those names.
-    // Alternative: 90%, as for DWAs. Their prompts offer no groups.
+    // Alternative: 90%, as for DWAs. Their prompts offer no groups. A ref
+    // that Claude refused drops with its row (DEDUPE_REJECTED) and counts as
+    // not mapped.
     [
       "At least 95% of Lightcast skills map onto the spine (same or child).",
       () => {
-        let n = 0, mapped = 0;
+        let n =
+          readTable(DEDUPE_REJECTED).filter((r) =>
+            r.reason === "claude-refused" && r.ref.startsWith("lightcast:")
+          ).length;
+        let mapped = 0;
         for (const s of spine()) {
           const k = s.refs.filter((r) => r.startsWith("lightcast:")).length;
           n += k;
@@ -1517,6 +1526,32 @@ async function stageStatus() {
         console.error(`Lightcast: ${mapped}/${n} refs map onto the spine`);
         return grade(mapped / n, 0.95, 0.5);
       },
+    ],
+    // NOTE: Pass when Claude refused under 0.1% of the prompts of each judge
+    // (stages onet and lightcast), fail at 1%. A refusal names a skill that
+    // no build maps: its row drops in stage dedupe, and no rerun asks again
+    // (JUDGE_REFUSAL_ASKS). Lightcast refused 1 of 28,865 (8 Dec).
+    // Alternative: 0 refusals. Then one prompt that Claude will never answer
+    // fails the build for good.
+    [
+      "Claude refused under 0.1% of judge prompts.",
+      () =>
+        Math.min(
+          ...[ONET_MAP, LIGHTCAST_MAP].map((map) => {
+            const answers = readTable(map);
+            const refused = answers.filter((r) =>
+              r.answer.label === REFUSED
+            ).length;
+            if (refused) {
+              console.error(
+                `${map.path}: Claude refused ${refused} of ${answers.length} prompts of stage ${
+                  STAGE_OF[map.path]
+                }`,
+              );
+            }
+            return grade(refused / answers.length, 0.001, 0.01);
+          }),
+        ),
     ],
     // NOTE: Pass at 85% agreement on relation and ESCO target, an estimate of
     // how often a second labeller would agree with the first: ESCO's
@@ -1571,7 +1606,7 @@ async function stageStatus() {
         const got = (ref: string) => {
           const a = links.get(ref);
           if (!a) return undefined;
-          if (a.label === "none") return "none";
+          if (!("target" in a)) return a.label;
           if (!a.target.startsWith("onet:")) return `${a.label} ${a.target}`;
           const o = onet.get(a.target);
           if (o?.link !== "child") {

@@ -497,8 +497,11 @@ skills of the ESCO occupations crosswalked to its O\*NET occupations, then the
 whole spine. The answer is `same`, `child`, or `none`
 (`build/3c_onet_map.tsv.gz`, a paid cache keyed by ref). The stage writes
 `build/3d_onet_links.tsv`: stage `dedupe` merges each `same` row into its ESCO
-row and drops each `rare` row; stage `finalize` sets the `parent` of each
-`child` row, and adds each `topic` element as a topic of its ESCO row.
+row and drops each `rare` or `refused` row; stage `finalize` sets the `parent`
+of each `child` row, and adds each `topic` element as a topic of its ESCO row. A
+prompt that Claude refuses on both rounds of one run caches `refused`
+(`JUDGE_REFUSAL_ASKS`, `lib.ts`) in both judge caches; stage `dedupe` drops its
+row with reason `claude-refused`.
 
 **Lightcast mapping** (stage `lightcast`): each Lightcast skill that no ESCO row
 holds by name is one prompt to Claude Haiku 5.5, with 10 ESCO skills by
@@ -612,9 +615,8 @@ Columns:
   `csp:<set id>/<standard id>`, `learningcommons:<node id>`,
   `opensalt:<CFItem identifier>`, `oak:<unit slug>`, `bncc:<code>`,
   `skillsengland:<stdCode>/<K or S id>`, `digcomp:<@id>`. Foundations have none.
-  An item that no row holds sits in `build/1n_rejected.tsv` or
-  `build/7_rejected.tsv` with a reason, or is `rare` in
-  `build/3d_onet_links.tsv`.
+  An item that no row holds sits in `build/1n_rejected.tsv`,
+  `build/3b_rejected.tsv`, or `build/7_rejected.tsv` with a reason.
 - `sources` — comma-joined source names, each a key of `SOURCE_LICENCE`
   (`lib.ts`): its licence and credit. See Attributions.
 
@@ -627,6 +629,7 @@ Caches for per-stage resumption. Key files:
 - `1n_rejected.tsv` — each source item that stage list drops (`ref, reason`):
   long-title, scaffolding-type, certification, and so on. `7_rejected.tsv` — the
   same for stage finalize: `class-area`, `class-other`, `orphan-cruft`.
+  `3b_rejected.tsv` — the same for stage dedupe: `onet-rare`, `claude-refused`.
 - `1m_lc_ids.tsv` — Learning Commons node id to skill id (`node_id, skill_id`),
   written by stage `list`.
 - `1b_infill.tsv`, `1c_summarize.tsv`, `1d_onet_desc.tsv`,
@@ -644,9 +647,10 @@ Caches for per-stage resumption. Key files:
   whose vectors collide), `2_cache.bin` (SHA256 → vector).
 - `3_tagged.tsv`, then `3b_tagged_deduped.tsv` and `3b_aliases.tsv`.
 - `3c_onet_map.tsv.gz` — Claude's O\*NET answers, `ref<TAB>same <esco ref>`,
-  `ref<TAB>child <esco ref>`, or `ref<TAB>none`; git tracks it with the paid
-  caches. `3d_onet_links.tsv` — `ref, link, target`: links `same`, `child`,
-  `none`, `rare`, and `topic` (an ESCO ref and its O\*NET element).
+  `ref<TAB>child <esco ref>`, `ref<TAB>none`, or `ref<TAB>refused`; git tracks
+  it with the paid caches. `3d_onet_links.tsv` — `ref, link, target`: links
+  `same`, `child`, `none`, `rare`, `refused`, and `topic` (an ESCO ref and its
+  O\*NET element).
 - `3e_lightcast_map.tsv.gz` — Claude's Lightcast answers, in the form of
   `3c_onet_map.tsv.gz`; git tracks it with the paid caches.
   `3f_lightcast_links.tsv` — `ref, answer`: the answer of each Lightcast ref.

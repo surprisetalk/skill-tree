@@ -3,6 +3,7 @@ import {
   BUILD,
   CACHE_PATH,
   col,
+  DEDUPE_REJECTED,
   DIFFICULTY,
   dot,
   EMBED_DIM,
@@ -34,6 +35,7 @@ import {
   readTable,
   readTree,
   readTsv,
+  REFUSED,
   rerun,
   resolveConcept,
   resumableClaude,
@@ -775,7 +777,7 @@ function rowAnswers(
     readTable(map).map((r) => [r.ref, r.answer]),
   );
   const show = (a: JudgeAnswer) =>
-    a.label === "none" ? "none" : `${a.label} ${a.target}`;
+    "target" in a ? `${a.label} ${a.target}` : a.label;
   const out = new Map<string, JudgeAnswer>();
   for (const it of items) {
     const got = it.refs.flatMap((r) => {
@@ -822,6 +824,7 @@ async function judge(
       numPredict: 30,
       schema: judgeSchema(options),
       parse: (raw, t) => judgeAnswer(raw, t.options),
+      recordRefusal: true,
     });
   }
   const a = rowAnswers(map, items, stage);
@@ -1111,9 +1114,7 @@ export async function stageOnet() {
     items[i].refs.flatMap((ref) =>
       (dwasOfTask.get(ref.slice(5)) ?? []).flatMap((d) => {
         const ans = a1.get(`onet:${d}`);
-        const x = ans && ans.label !== "none"
-          ? escoIdx.get(ans.target)
-          : undefined;
+        const x = ans && "target" in ans ? escoIdx.get(ans.target) : undefined;
         return x === undefined ? [] : [x, ...narrower.get(x) ?? []];
       })
     );
@@ -1135,10 +1136,14 @@ export async function stageOnet() {
     const codes = codesOf(it);
     for (const ref of it.refs) {
       const ans = a.get(ref)!;
-      if (ans.label === "none") {
+      if (!("target" in ans)) {
         const rare = (it.kind === "tool" || it.kind === "tech") &&
           codes.length < ONET_RARE_MIN;
-        links.push([ref, rare ? "rare" : "none", ""]);
+        links.push([
+          ref,
+          ans.label === REFUSED ? REFUSED : rare ? "rare" : "none",
+          "",
+        ]);
         continue;
       }
       links.push([ref, ans.label, ans.target]);
@@ -1203,7 +1208,9 @@ export async function stageOnet() {
   console.log(
     `[onet] links: same=${count("same")} child=${count("child")} none=${
       count("none")
-    } rare=${count("rare")} topics=${count("topic")} → ${ONET_LINKS.path}`,
+    } rare=${count("rare")} ${REFUSED}=${count(REFUSED)} topics=${
+      count("topic")
+    } → ${ONET_LINKS.path}`,
   );
 }
 
@@ -1367,7 +1374,7 @@ export async function stageLightcast() {
     (ref, v) => {
       const a = LIGHTCAST_MAP.columns.answer.parse(v);
       return refsNow.has(ref) && a !== undefined &&
-        (a.label === "none" || skillRefs.has(a.target) ||
+        (!("target" in a) || skillRefs.has(a.target) ||
           onetRefs.has(a.target) ||
           (a.label === "child" && groupRefs.has(a.target)));
     },
@@ -1401,10 +1408,7 @@ export async function stageLightcast() {
     lightcastRefs(r).map((ref) => {
       if (!lightcastItem(r.refs)) return [ref, `same ${escoOf(r)}`];
       const ans = a.get(ref)!;
-      return [
-        ref,
-        ans.label === "none" ? "none" : `${ans.label} ${ans.target}`,
-      ];
+      return [ref, "target" in ans ? `${ans.label} ${ans.target}` : ans.label];
     })
   );
   writeTable(LIGHTCAST_LINKS, links);
@@ -1412,7 +1416,7 @@ export async function stageLightcast() {
   console.log(
     `[lightcast] links: same=${count("same")} child=${count("child")} none=${
       count("none")
-    } → ${LIGHTCAST_LINKS.path}`,
+    } ${REFUSED}=${count(REFUSED)} → ${LIGHTCAST_LINKS.path}`,
   );
 }
 
@@ -1455,7 +1459,7 @@ export function stageDedupe() {
   // ESCO concept (stage lightcast).
   for (const [ref, a] of lcLinks) {
     if (
-      a.label !== "none" && a.target.startsWith("onet:") &&
+      "target" in a && a.target.startsWith("onet:") &&
       links.get(a.target)?.link !== "child"
     ) {
       throw new Error(
@@ -1475,18 +1479,32 @@ export function stageDedupe() {
         : []
     ),
     ...[...lcLinks].flatMap(([ref, a]) =>
-      a.label === "none"
-        ? []
-        : [{ ref, link: a.label, target: a.target, path: LIGHTCAST_LINKS.path }]
+      "target" in a
+        ? [{ ref, link: a.label, target: a.target, path: LIGHTCAST_LINKS.path }]
+        : []
     ),
   ];
-  const rows = tagged.filter((r) =>
-    !(r.refs.length && r.refs.every((x) => links.get(x)?.link === "rare"))
+  // A row drops when each of its refs is a rare O*NET tool or technology, or
+  // names a prompt that Claude refused (JUDGE_REFUSAL_ASKS). Its refs land in
+  // DEDUPE_REJECTED with the reason.
+  const dropReason = (x: string) =>
+    links.get(x)?.link === "rare"
+      ? "onet-rare"
+      : links.get(x)?.link === REFUSED || lcLinks.get(x)?.label === REFUSED
+      ? "claude-refused"
+      : undefined;
+  const dropsRow = (r: { refs: string[] }) =>
+    r.refs.length > 0 && r.refs.every((x) => dropReason(x) !== undefined);
+  const rows = tagged.filter((r) => !dropsRow(r));
+  const rejectedRows = tagged.filter(dropsRow).flatMap((r) =>
+    r.refs.map((x) => [x, dropReason(x)!])
   );
   console.log(
-    `[dedupe] ${
-      tagged.length - rows.length
-    } rare O*NET tools and technologies drop`,
+    `[dedupe] ${tagged.length - rows.length} rows drop: ${
+      rejectedRows.filter((r) => r[1] === "onet-rare").length
+    } rare O*NET tools and technologies, ${
+      rejectedRows.filter((r) => r[1] === "claude-refused").length
+    } refs that Claude refused`,
   );
   const vecs = normalizedEmbeddingsForSkills(rows.map((r) => r.id));
   const DEDUPE_COSINE = 0.96;
@@ -2122,6 +2140,7 @@ export function stageDedupe() {
   // TAGGED_DEDUPED marks the stage complete, so it goes last.
   writeTables([
     [ALIASES, [...alias].map(([drop, keep]) => [drop, keep])],
+    [DEDUPE_REJECTED, rejectedRows],
     [
       TAGGED_DEDUPED,
       canons.map((c) => {

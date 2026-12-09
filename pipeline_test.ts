@@ -547,6 +547,13 @@ const goodBuild = (): Fixture => {
     // A tool and a technology that few occupations list drop as rare.
     "build/3d_onet_links.tsv":
       `ref\tlink\ttarget\nonet:tool/11111111\trare\t\nonet:tech/microsoft%20excel\trare\t\nonet:4.A.1.a.1.I01.D01\tchild\tesco:${ESCO_B}\n`,
+    "build/3b_rejected.tsv":
+      "ref\treason\nonet:tool/11111111\tonet-rare\nonet:tech/microsoft%20excel\tonet-rare\n",
+    // The judge caches: Claude answered every prompt.
+    "build/3c_onet_map.tsv.gz":
+      `onet:4.A.1.a.1.I01.D01\tchild esco:${ESCO_B}\n`,
+    "build/3e_lightcast_map.tsv.gz":
+      "lightcast:L0\tsame onet:4.A.1.a.1.I01.D01\n",
     // KS1 by name; L0 same as the DWA under B, so child of B; L1 to L99
     // child of A.
     "build/3f_lightcast_links.tsv": [
@@ -830,6 +837,9 @@ Deno.test(
     // Every link but KS1's is gone: the 100 gold rows find none.
     build["build/3f_lightcast_links.tsv"] =
       `ref\tanswer\nlightcast:KS1\tsame esco:${ESCO_A}\n`;
+    // Claude refused KS3, 1 of the 2 Lightcast prompts; its row dropped.
+    build["build/3e_lightcast_map.tsv.gz"] += "lightcast:KS3\trefused\n";
+    build["build/3b_rejected.tsv"] += "lightcast:KS3\tclaude-refused\n";
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1, stderr);
     const expected: [string, number][] = [
@@ -860,13 +870,15 @@ Deno.test(
       ],
       // 7 rows: multiplication's parent is a ghost.
       ["`parent` forms a forest.", 1 - 1 / 7],
-      // 15 distinct refs: lightcast:KS1 sits on two rows.
-      ["Each source ref sits on one row.", 1 - 1 / 15],
-      // KS1 twice on ESCO rows, KS2 on a row with no parent: 2 of 3.
+      // 16 distinct refs: lightcast:KS1 sits on two rows.
+      ["Each source ref sits on one row.", 1 - 1 / 16],
+      // KS1 twice on ESCO rows, KS2 on a row with no parent, KS3 refused: 2
+      // of 4.
       [
         "At least 95% of Lightcast skills map onto the spine (same or child).",
-        (2 / 3 - 0.5) / (0.95 - 0.5),
+        0,
       ],
+      ["Claude refused under 0.1% of judge prompts.", 0],
       [
         "At least 85% of the hand-labelled Lightcast mappings (data/_gold_lightcast.tsv) agree with the build on relation and ESCO target.",
         0,
@@ -1708,18 +1720,64 @@ Deno.test("prereq: no area or other skill is a candidate or a dependent", async 
   );
 });
 
-// A local stand-in for the Batches API. It keeps each request body and
-// answers 400, so the stage stops before any batch exists.
-const fakeClaude = () => {
+// A local stand-in for the Batches API. It keeps each request body. With no
+// `reply`, it answers 400, so the stage stops before any batch exists. With
+// one, each batch ends at once, and `reply` gives the stop reason and text of
+// the k-th ask of a prompt.
+const fakeClaude = (
+  reply?: (k: number) => { stop_reason: "end_turn" | "refusal"; text: string },
+) => {
   const bodies: string[] = [];
+  const asks = new Map<string, number>();
+  const results: string[] = [];
   const server = Deno.serve(
     { hostname: "127.0.0.1", port: 0, onListen: () => {} },
     async (req) => {
-      bodies.push(await req.text());
-      return Response.json({
-        type: "error",
-        error: { type: "invalid_request_error", message: "fixture" },
-      }, { status: 400 });
+      const url = new URL(req.url);
+      const batch = (id: string) =>
+        Response.json({
+          id,
+          type: "message_batch",
+          processing_status: "ended",
+          results_url: `${url.origin}/v1/messages/batches/${id}/results`,
+        });
+      if (req.method === "POST") {
+        const body = await req.text();
+        bodies.push(body);
+        if (!reply) {
+          return Response.json({
+            type: "error",
+            error: { type: "invalid_request_error", message: "fixture" },
+          }, { status: 400 });
+        }
+        const { requests } = JSON.parse(body) as {
+          requests: { custom_id: string }[];
+        };
+        results.push(
+          requests.map(({ custom_id }) => {
+            const k = (asks.get(custom_id) ?? 0) + 1;
+            asks.set(custom_id, k);
+            const { stop_reason, text } = reply(k);
+            return JSON.stringify({
+              custom_id,
+              result: {
+                type: "succeeded",
+                message: {
+                  stop_reason,
+                  content: text ? [{ type: "text", text }] : [],
+                  usage: { input_tokens: 1, output_tokens: 1 },
+                },
+              },
+            }) + "\n";
+          }).join(""),
+        );
+        return batch(`b${results.length - 1}`);
+      }
+      const m = url.pathname.match(
+        /^\/v1\/messages\/batches\/b(\d+)(\/results)?$/,
+      );
+      if (!m) return new Response("fixture: no such route", { status: 404 });
+      return m[2] ? new Response(results[Number(m[1])]) : batch(`b${m[1]}`);
     },
   );
   return {
@@ -3104,10 +3162,12 @@ Deno.test(
       ["mathematics", "Mathematics", "onet", "onet:knowledge", 15],
       // Lightcast: the same as the DWA row, which it joins; a child of G with
       // the title and vector of an ESCO skill, which it does not join; and a
-      // "none" skill with no parent.
+      // "none" skill with no parent. Claude refused the prompt of a fourth,
+      // which drops.
       ["art-critique", "Art critique", "lightcast", "", 16],
       ["review-art-3", "Review art", "lightcast", "", 13],
       ["gadgetry", "Gadgetry", "lightcast", "", 17],
+      ["biological-toxins", "Biological toxins", "lightcast", "", 18],
     ];
     const refsOf: Record<string, string> = {
       "operate-forklifts": `esco:${ESCO_A}`,
@@ -3123,6 +3183,7 @@ Deno.test(
       "art-critique": "lightcast:LC1",
       "review-art-3": "lightcast:LC2",
       gadgetry: "lightcast:LC3",
+      "biological-toxins": "lightcast:LC5",
     };
     const emb = new Float32Array(skills.length * 768);
     skills.forEach(([, , , , axis], i) => emb[i * 768 + axis] = 1);
@@ -3141,7 +3202,7 @@ Deno.test(
       "build/3d_onet_links.tsv":
         `ref\tlink\ttarget\nonet:9.9\tsame\tesco:${ESCO_A}\nonet:4.A.1.a.1.I01.D01\tchild\tesco:${ESCO_D}\nonet:tool/11111111\trare\t\nesco:${ESCO_A}\ttopic\tonet:2.C.4.a\n`,
       "build/3f_lightcast_links.tsv":
-        `ref\tanswer\nlightcast:LC1\tsame onet:4.A.1.a.1.I01.D01\nlightcast:LC2\tchild esco:${ESCO_G}\nlightcast:LC3\tnone\nlightcast:LC4\tsame esco:${ESCO_B}\n`,
+        `ref\tanswer\nlightcast:LC1\tsame onet:4.A.1.a.1.I01.D01\nlightcast:LC2\tchild esco:${ESCO_G}\nlightcast:LC3\tnone\nlightcast:LC4\tsame esco:${ESCO_B}\nlightcast:LC5\trefused\n`,
       // B (sql) has broader concepts A and G, so it takes G, the smaller URI,
       // and A becomes a spine topic. D (review-art) has broader G.
       "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([
@@ -3155,8 +3216,16 @@ Deno.test(
         lcItem("m-b", "Draw tape diagrams for word problems"),
         { k: "edge", rel: "hasStandardAlignment", from: "m-a", to: "m-b" },
       ]),
-    }, ["build/3b_aliases.tsv", "build/3b_tagged_deduped.tsv"]);
+    }, [
+      "build/3b_aliases.tsv",
+      "build/3b_tagged_deduped.tsv",
+      "build/3b_rejected.tsv",
+    ]);
     assertEquals(code, 0, stderr);
+    assertEquals(
+      files["build/3b_rejected.tsv"],
+      "ref\treason\nonet:tool/11111111\tonet-rare\nlightcast:LC5\tclaude-refused\n",
+    );
     // The code pair and the alignment pair merge. The pair with a far vector and
     // the unaligned pair with one vector stay apart, and so does the code pair
     // of grades 1–2 and grade 2: they share grade 2 but start apart.
@@ -3183,6 +3252,7 @@ Deno.test(
     );
     assert(ids.includes("review-art") && ids.includes("review-art-2"), stderr);
     assert(!ids.includes("gizmos"), "a rare tool keeps its row");
+    assert(!ids.includes("biological-toxins"), "a refused skill keeps its row");
     const spine = files["build/3b_tagged_deduped.tsv"].split("\n").slice(1)
       .map((l) => l.split("\t")).filter((r) => r[8] || r[9])
       .map((r) => `${r[0]} [${r[8]}] [${r[9]}]`);
@@ -3620,6 +3690,59 @@ Deno.test("lightcast: a prompt offers ESCO skills, the O*NET rows under them, an
       options.includes(o)
     ) && !options.includes("child 11") && !options.includes("same A"),
     JSON.stringify(options),
+  );
+});
+
+// The row of LC2 has no cached answer, and Claude refuses its prompt on the
+// first ask; `second` is the second ask.
+const lightcastRefusalP = (second: "end_turn" | "refusal") =>
+  early(async () => {
+    const build = lightcastBuild();
+    build["build/3e_lightcast_map.tsv.gz"] =
+      (build["build/3e_lightcast_map.tsv.gz"] as string).replace(
+        `lightcast:LC2\tchild esco:${ESCO_B}\n`,
+        "",
+      );
+    const claude = fakeClaude((k) =>
+      k === 1 || second === "refusal"
+        ? { stop_reason: "refusal", text: "" }
+        : { stop_reason: "end_turn", text: '{"answer":"child 2"}' }
+    );
+    try {
+      const out = await runIn("lightcast", build, [
+        "build/3e_lightcast_map.tsv.gz",
+        "build/3f_lightcast_links.tsv",
+      ], claude.env);
+      return { ...out, bodies: claude.bodies };
+    } finally {
+      await claude.server.shutdown();
+    }
+  });
+const lightcastRefusedOnceP = lightcastRefusalP("end_turn");
+const lightcastRefusedTwiceP = lightcastRefusalP("refusal");
+Deno.test("lightcast: a refused prompt stays open, and the second ask answers it", async () => {
+  const { code, stderr, files, bodies } = await lightcastRefusedOnceP();
+  assertEquals(code, 0, stderr);
+  assertEquals(bodies.length, 2, stderr);
+  assert(stderr.includes("refused lightcast:LC2 (ask 1 of 2)"), stderr);
+  assert(
+    files["build/3e_lightcast_map.tsv.gz"].includes(
+      `lightcast:LC2\tchild esco:${ESCO_A}\n`,
+    ),
+    stderr,
+  );
+});
+Deno.test("lightcast: a prompt refused twice caches refused, and its ref links refused", async () => {
+  const { code, stderr, files, bodies } = await lightcastRefusedTwiceP();
+  assertEquals(code, 0, stderr);
+  assertEquals(bodies.length, 2, stderr);
+  assert(
+    files["build/3e_lightcast_map.tsv.gz"].includes("lightcast:LC2\trefused\n"),
+    stderr,
+  );
+  assert(
+    files["build/3f_lightcast_links.tsv"].includes("lightcast:LC2\trefused\n"),
+    stderr,
   );
 });
 

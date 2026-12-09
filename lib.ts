@@ -84,6 +84,7 @@ export const STAGE_OF: Record<string, string> = {
   [`${BUILD}/3_tagged.tsv`]: "tag",
   [`${BUILD}/3b_tagged_deduped.tsv`]: "dedupe",
   [`${BUILD}/3b_aliases.tsv`]: "dedupe",
+  [`${BUILD}/3b_rejected.tsv`]: "dedupe",
   [`${BUILD}/3c_onet_map.tsv.gz`]: "onet",
   [`${BUILD}/3d_onet_links.tsv`]: "onet",
   [`${BUILD}/3e_lightcast_map.tsv.gz`]: "lightcast",
@@ -362,6 +363,17 @@ const BATCH_SIZE = 2_000;
 const BATCH_WAIT_MS = 25 * 3600_000;
 const BATCH_POLL_MS = 30_000;
 const RESULT_IDLE_MS = 5 * 60_000;
+// Round 1 sends every uncached prompt; round 2 resends the ones that errored,
+// expired, or (opts.recordRefusal) Claude refused.
+const ROUNDS = 2;
+// NOTE: A judge prompt that Claude refuses on JUDGE_REFUSAL_ASKS asks in one
+// run caches REFUSED, so no rerun pays for it. A prompt refused once in a run
+// stays open, and the next run asks again. The count lives in memory, one ask
+// per round. Alternative: count the asks per key across runs. It needs a new
+// store, or a cache value that means "refused once", which every cache reader
+// must then skip. Lightcast "Biological Toxins" refused on two runs (8 Dec).
+export const JUDGE_REFUSAL_ASKS = ROUNDS;
+export const REFUSED = "refused";
 export const CACHE_PATH = `${BUILD}/2_cache.bin`;
 const CACHE_RECORD_BYTES = 32 + EMBED_DIM * 4;
 
@@ -496,6 +508,9 @@ export async function resumableClaude<T extends { id: string }>(
       schema?: Record<string, unknown>;
       // Adaptive thinking at effort "low"; else thinking off.
       think?: true;
+      // Cache REFUSED for a prompt refused JUDGE_REFUSAL_ASKS times; else a
+      // refused prompt stays uncached.
+      recordRefusal?: true;
     }
     & (
       // A text cleaner keeps a clean answer as it is, so each run cleans the
@@ -572,6 +587,9 @@ export async function resumableClaude<T extends { id: string }>(
   let firstRejected = "", firstInvalid = "";
   const failed: string[] = [];
   const invalid: string[] = [];
+  // Refusals of each prompt hash in this run, and the hashes to ask again.
+  const refusals = new Map<string, number>();
+  const refusedOnce: string[] = [];
 
   const collect = async (batchId: string) => {
     for (let polls = 0;; polls++) {
@@ -628,6 +646,24 @@ export async function resumableClaude<T extends { id: string }>(
         const m = r.result.message;
         inTok += m.usage.input_tokens;
         outTok += m.usage.output_tokens;
+        if (opts.recordRefusal && m.stop_reason === "refusal") {
+          const k = (refusals.get(r.custom_id) ?? 0) + 1;
+          refusals.set(r.custom_id, k);
+          if (k < JUDGE_REFUSAL_ASKS) refusedOnce.push(r.custom_id);
+          for (const item of items) {
+            if (cached.has(item.id)) continue;
+            done++;
+            rejected++;
+            firstRejected ||= "refusal: ";
+            if (k >= JUDGE_REFUSAL_ASKS) rows.push(`${item.id}\t${REFUSED}\n`);
+            console.warn(
+              `[${label}] refused ${item.id} (ask ${k} of ${JUDGE_REFUSAL_ASKS}${
+                k >= JUDGE_REFUSAL_ASKS ? `: cached "${REFUSED}"` : ""
+              })`,
+            );
+          }
+          continue;
+        }
         // A refusal or a reply cut at max_tokens is not an answer. A rejected
         // prompt stays uncached, so the next run sends it again.
         const raw = m.stop_reason === "end_turn"
@@ -708,12 +744,13 @@ export async function resumableClaude<T extends { id: string }>(
     }
   };
 
-  // Round 1 sends every uncached prompt; round 2 resends the ones that errored
-  // or expired, once.
-  for (let round = 1; round <= 2; round++) {
+  for (let round = 1; round <= ROUNDS; round++) {
     await collectAll();
-    // Round 1's todo already holds what a crashed run's batches failed.
-    const send = round === 1 ? (failed.length = 0, todo()) : failed.splice(0);
+    // Round 1's todo already holds what a crashed run's batches failed or
+    // refused.
+    const send = round === 1
+      ? (failed.length = 0, refusedOnce.length = 0, todo())
+      : [...failed.splice(0), ...refusedOnce.splice(0)];
     if (!send.length) break;
     for (let i = 0; i < send.length; i += BATCH_SIZE) {
       const b = await client.messages.batches.create({
@@ -1509,14 +1546,21 @@ export function listDefects(
 }
 // NOTE: A source item that a stage drops lands here with a reason, so the
 // coverage conditions of stage status count it as landed. Each stage that
-// drops items writes its own table: stage list (parse filters) and stage
-// finalize (class area or other, orphan cruft). A dedupe merge drops no item:
-// the surviving row takes the refs of each row it absorbs. Alternative: one
+// drops items writes its own table: stage list (parse filters), stage dedupe
+// (rare O*NET tools, refused judge prompts), and stage finalize (class area or
+// other, orphan cruft). A dedupe merge drops no item: the surviving row takes
+// the refs of each row it absorbs. Alternative: one
 // table that each stage appends to. A rerun of a stage must then strip its own
 // old rows first.
 const REJECTED_COLUMNS = { ref: REF, reason: filled };
 export const LIST_REJECTED = table({
   path: `${BUILD}/1n_rejected.tsv`,
+  key: "ref",
+  empty: true,
+  columns: REJECTED_COLUMNS,
+});
+export const DEDUPE_REJECTED = table({
+  path: `${BUILD}/3b_rejected.tsv`,
   key: "ref",
   empty: true,
   columns: REJECTED_COLUMNS,
@@ -1725,19 +1769,20 @@ export const lightcastItem = (refs: string[]): boolean =>
   !refs.some((r) => r.startsWith("esco:"));
 
 // A Claude judge's answer for one item (stages onet and lightcast): the same
-// skill as a target row, a child of one, or none.
+// skill as a target row, a child of one, or none; or REFUSED, when Claude
+// refused the prompt (JUDGE_REFUSAL_ASKS).
 export type JudgeAnswer =
   | { label: "same" | "child"; target: string }
-  | { label: "none" };
-// The cache value of an answer: "none", or the label, a space, and a target
-// ref that `fits` allows.
+  | { label: "none" | typeof REFUSED };
+// The cache value of an answer: "none", REFUSED, or the label, a space, and a
+// target ref that `fits` allows.
 const judgeAnswerCell = (
   as: string,
   fits: (label: "same" | "child", target: string) => boolean,
 ): Cell<JudgeAnswer> => ({
-  as,
+  as: `${as}, or "${REFUSED}"`,
   parse: (v) => {
-    if (v === "none") return { label: "none" };
+    if (v === "none" || v === REFUSED) return { label: v };
     const m = v.match(/^(same|child) (\S+)$/);
     if (!m || REF.parse(m[2]) === undefined) return undefined;
     const label = m[1] as "same" | "child";
@@ -1790,18 +1835,20 @@ export const LIGHTCAST_LINKS = table({
 // What stage onet decided for later stages. `same`, `child`: target is the
 // ESCO ref. `none`: the item keeps its own row. `rare`: a tool or technology
 // with no match that under ONET_RARE_MIN occupations list; stage dedupe drops
-// its row, and the ref counts as rejected. `topic`: ref is an ESCO concept,
+// its row (DEDUPE_REJECTED). `refused`: Claude refused the prompt; stage
+// dedupe drops its row (DEDUPE_REJECTED). `topic`: ref is an ESCO concept,
 // and target an O*NET element that becomes a topic of its row.
+type OnetLink = "same" | "child" | "none" | "rare" | typeof REFUSED;
 export const ONET_LINKS = table({
   path: `${BUILD}/3d_onet_links.tsv`,
   empty: true,
   columns: {
     ref: REF,
     link: {
-      as: "same, child, none, rare, or topic",
+      as: `same, child, none, rare, ${REFUSED}, or topic`,
       parse: (v: string) =>
-        ["same", "child", "none", "rare", "topic"].includes(v)
-          ? v as "same" | "child" | "none" | "rare" | "topic"
+        ["same", "child", "none", "rare", REFUSED, "topic"].includes(v)
+          ? v as OnetLink | "topic"
           : undefined,
     },
     target: {
@@ -1813,13 +1860,10 @@ export const ONET_LINKS = table({
 // The links by kind; throws on a row whose target does not fit its link, or
 // an O*NET ref with two links.
 export function readOnetLinks(): {
-  of: Map<string, { link: "same" | "child" | "none" | "rare"; target: string }>;
+  of: Map<string, { link: OnetLink; target: string }>;
   topics: Map<string, string[]>;
 } {
-  const of = new Map<
-    string,
-    { link: "same" | "child" | "none" | "rare"; target: string }
-  >();
+  const of = new Map<string, { link: OnetLink; target: string }>();
   const topics = new Map<string, string[]>();
   readTable(ONET_LINKS).forEach(({ ref, link, target }, k) => {
     const where = `${ONET_LINKS.path}:${k + 2}`;
@@ -1830,7 +1874,7 @@ export function readOnetLinks(): {
       : ref.startsWith("onet:") && target === "";
     if (!ok || (link !== "topic" && of.has(ref))) {
       throw new Error(
-        `${where}: expected an O*NET ref once with "same" or "child" and an ESCO target, "none" or "rare" and no target, or an ESCO ref with "topic" and an O*NET target, received ${
+        `${where}: expected an O*NET ref once with "same" or "child" and an ESCO target, "none", "rare", or "${REFUSED}" and no target, or an ESCO ref with "topic" and an O*NET target, received ${
           JSON.stringify([ref, link, target])
         }. ${rerun(ONET_LINKS.path)}`,
       );
