@@ -8,6 +8,7 @@ import {
   stageDedupe,
   stageDifficulty,
   stageEmbed,
+  stageLightcast,
   stageOnet,
   stageTag,
 } from "./graph.ts";
@@ -30,6 +31,7 @@ import {
   isJunkTopic,
   LC_EXTRACT,
   LC_IDS,
+  LIGHTCAST_LINKS,
   LIST_REJECTED,
   listDefects,
   loadAliasesCollapsed,
@@ -45,6 +47,7 @@ import {
   readJunyi,
   readLearningCommons,
   readLectureBank,
+  readOnetLinks,
   readSeeds,
   readTable,
   readText,
@@ -164,6 +167,15 @@ function spearman(xs: number[], ys: number[]): number {
 }
 
 const GOLD = "data/_gold_edges.tsv";
+// Hand labels of the Lightcast mapping: the user fills it, with
+// data/_gold_lightcast_sample.tsv as the list of skills and candidates.
+const GOLD_LIGHTCAST = "data/_gold_lightcast.tsv";
+// NOTE: The Lightcast gold condition grades from 100 labelled rows: at a true
+// agreement of 85%, the 95% interval of 100 rows spans about ±7 points, so the
+// grade tells a passing judge from a failing one. Under 100 it scores 0.
+// Alternative: grade any count. Then a handful of rows passes or fails the
+// build by chance.
+const GOLD_LIGHTCAST_MIN = 100;
 const JOB_ZONES = "data/onet/Job Zones.txt";
 const ONET_OCCUPATIONS = "data/onet/Occupation Data.txt";
 const ESCO_OCCUPATIONS = "data/esco/occupations_en.csv";
@@ -267,6 +279,7 @@ function statusInputs(): Fingerprint {
   }
   add(SKILLS_OUT.path);
   add("data/_sanity.tsv");
+  add(GOLD_LIGHTCAST);
   for (
     const f of [
       GOLD,
@@ -399,6 +412,7 @@ async function stageStatus() {
         SKILL_LIST.path,
         LIST_REJECTED.path,
         ONET_LINKS.path,
+        LIGHTCAST_LINKS.path,
       ]);
       return tagged().map((r) => ({
         id: r.id,
@@ -414,6 +428,7 @@ async function stageStatus() {
       current(SKILLS_OUT.path, [
         SKILL_LIST.path,
         ONET_LINKS.path,
+        LIGHTCAST_LINKS.path,
         TAGGED_DEDUPED.path,
       ]);
       return readSkillsTsv();
@@ -1481,6 +1496,106 @@ async function stageStatus() {
         return grade(mapped.length / dwas.length, 0.9, 0.5);
       },
     ],
+    // NOTE: Pass at 95% of the Lightcast refs on the spine on an ESCO row
+    // (same) or on a row with a parent (child, or same as an O*NET row that
+    // stage onet put under ESCO), fail at 50%. Stage lightcast offers ESCO
+    // skill groups and ISCED-F fields in every prompt, and some group holds any
+    // skill, so a skill with no place points at a retrieval miss, a wrong
+    // judge, or a name that is no skill. The 5% leaves room for those names.
+    // Alternative: 90%, as for DWAs. Their prompts offer no groups.
+    [
+      "At least 95% of Lightcast skills map onto the spine (same or child).",
+      () => {
+        let n = 0, mapped = 0;
+        for (const s of spine()) {
+          const k = s.refs.filter((r) => r.startsWith("lightcast:")).length;
+          n += k;
+          if (s.parent || s.refs.some((r) => r.startsWith("esco:"))) {
+            mapped += k;
+          }
+        }
+        console.error(`Lightcast: ${mapped}/${n} refs map onto the spine`);
+        return grade(mapped / n, 0.95, 0.5);
+      },
+    ],
+    // NOTE: Pass at 85% agreement on relation and ESCO target, an estimate of
+    // how often a second labeller would agree with the first: ESCO's
+    // near-twins ("use spreadsheets software", "spreadsheet software") and the
+    // line between "same" and "child" leave room for two right answers.
+    // Alternative: 95%. Then the bar asks more of the judge than of a second
+    // labeller. A link to an O*NET row
+    // counts as "child" of that row's ESCO concept: the labeller sees ESCO
+    // only.
+    [
+      `At least 85% of the hand-labelled Lightcast mappings (${GOLD_LIGHTCAST}) agree with the build on relation and ESCO target.`,
+      () => {
+        const seen = new Set<string>();
+        const gold = readTsvCols(GOLD_LIGHTCAST, [
+          "lightcast_id",
+          "esco_uri_or_none",
+          "relation",
+        ]).map(([id, uri, rel], k) => {
+          const where = `${GOLD_LIGHTCAST}:${k + 2}`;
+          const ok = /^\w+$/.test(id) && !seen.has(id) &&
+            (rel === "none"
+              ? uri === "none"
+              : (rel === "same" || rel === "child") && uri !== "none");
+          if (!ok) {
+            throw new Error(
+              `${where}: expected a Lightcast id once, then "none" and relation "none", or an ESCO URI and relation "same" or "child", received ${
+                JSON.stringify([id, uri, rel])
+              }. Fix the row.`,
+            );
+          }
+          seen.add(id);
+          return {
+            ref: `lightcast:${id}`,
+            want: rel === "none" ? "none" : `${rel} ${escoRef(uri, where)}`,
+          };
+        });
+        if (gold.length < GOLD_LIGHTCAST_MIN) {
+          console.error(
+            gold.length
+              ? `${GOLD_LIGHTCAST}: ${gold.length} labelled rows, under the ${GOLD_LIGHTCAST_MIN} it needs to grade`
+              : `${GOLD_LIGHTCAST}: no labelled rows yet`,
+          );
+          return 0;
+        }
+        current(LIGHTCAST_LINKS.path, [SKILL_LIST.path, ONET_LINKS.path]);
+        const links = new Map(
+          readTable(LIGHTCAST_LINKS).map((r) => [r.ref, r.answer]),
+        );
+        const onet = readOnetLinks().of;
+        // The build's answer as ESCO relation and target, or undefined for a
+        // ref that stage list rejected.
+        const got = (ref: string) => {
+          const a = links.get(ref);
+          if (!a) return undefined;
+          if (a.label === "none") return "none";
+          if (!a.target.startsWith("onet:")) return `${a.label} ${a.target}`;
+          const o = onet.get(a.target);
+          if (o?.link !== "child") {
+            throw new Error(
+              `${LIGHTCAST_LINKS.path}: expected the O*NET target of ${ref} (${a.label} ${a.target}) to have a "child" link in ${ONET_LINKS.path}, received ${
+                o?.link ?? "none"
+              }. ${rerun(LIGHTCAST_LINKS.path)}`,
+            );
+          }
+          return `child ${o.target}`;
+        };
+        const off = gold.filter((g) => got(g.ref) !== g.want);
+        if (off.length) {
+          console.error(
+            `${GOLD_LIGHTCAST}: ${off.length} of ${gold.length} disagree, first ${
+              off.slice(0, 3).map((g) =>
+                `${g.ref} want ${g.want}, got ${got(g.ref) ?? "no link"}`
+              ).join("; ")
+            }`,
+          );
+        }
+        return grade(1 - off.length / gold.length, 0.85, 0);
+      },
+    ],
     // NOTE: Pass at Spearman ρ 0.3, a medium effect. Job zone measures the
     // preparation an occupation needs, not each skill's: a surgeon's skills
     // include "communicate with patients". So the link is real but loose, and
@@ -1743,6 +1858,9 @@ const stages: Record<string, () => void | Promise<void>> = {
   tag: stageTag,
   // Reads the list and the embeddings; stage dedupe applies its links.
   onet: stageOnet,
+  // Reads the list, the embeddings, and the O*NET links; stage dedupe applies
+  // its links.
+  lightcast: stageLightcast,
   dedupe: stageDedupe,
   // Reads the deduped ids and the embeddings, so it runs after dedupe.
   "seed-edges": stageSeedEdges,

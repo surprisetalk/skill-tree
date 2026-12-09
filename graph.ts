@@ -12,14 +12,17 @@ import {
   isJunkTopic,
   ivfIndex,
   ivfTop,
+  type JudgeAnswer,
   LC_IDS,
+  LIGHTCAST_LINKS,
+  LIGHTCAST_MAP,
+  lightcastItem,
   loadTsvCache,
   need,
   normalize,
   normalizedEmbeddingsForSkills,
   ONET_LINKS,
   ONET_MAP,
-  type OnetAnswer,
   onetItem,
   onetTechRef,
   PATHOLOGICAL,
@@ -711,30 +714,33 @@ const ONET_PROMPT =
 - none: no candidate is the same as the item or broader than it.
 Answer "same N" or "child N", where N is the candidate's number, or "none".`;
 
+// "same N" and "child N" for candidate N.
+const numbered = (labels: string[], from: number, to: number) =>
+  labels.flatMap((l) =>
+    Array.from({ length: to - from + 1 }, (_, i) => `${l} ${from + i}`)
+  );
+
+// ---------- Claude judge (stages onet and lightcast) ----------
+
 // NOTE: One field holds the label and the candidate, so a reply cannot pair
 // "none" with a candidate or "child" with none. Alternative: two fields. Claude
-// paired them wrongly in 24 of 14,999 replies, and 13 again on a rerun.
-const ONET_SCHEMA = {
+// paired them wrongly in 24 of 14,999 O*NET replies, and 13 again on a rerun.
+const judgeSchema = (options: string[]) => ({
   type: "object",
   properties: {
-    answer: {
-      type: "string",
-      enum: [
-        "none",
-        ...["same", "child"].flatMap((l) =>
-          Array.from({ length: ONET_K }, (_, i) => `${l} ${i + 1}`)
-        ),
-      ],
-    },
+    answer: { type: "string", enum: ["none", ...options] },
   },
   required: ["answer"],
   additionalProperties: false,
-};
+});
 
-// The cache value of a reply: "same <esco ref>", "child <esco ref>", or
-// "none". "" rejects any other reply, and resumableClaude asks again on the
-// next run.
-export function onetAnswer(raw: string, cands: string[]): string {
+// The cache value of a reply: "none", or the value of its option in `options`
+// ("same 2" → "same esco:…"). "" rejects any other reply, and resumableClaude
+// asks again on the next run.
+export function judgeAnswer(
+  raw: string,
+  options: Record<string, string>,
+): string {
   let r: unknown;
   try {
     r = JSON.parse(raw);
@@ -746,11 +752,99 @@ export function onetAnswer(raw: string, cands: string[]): string {
   }
   const { answer } = r as Record<string, unknown>;
   if (answer === "none") return "none";
-  const m = typeof answer === "string" &&
-    /^(same|child) ([1-9]\d?)$/.exec(answer);
-  if (!m) return "";
-  const esco = cands[Number(m[2]) - 1];
-  return esco ? `${m[1]} ${esco}` : "";
+  return typeof answer === "string" && Object.hasOwn(options, answer)
+    ? options[answer]
+    : "";
+}
+
+type JudgeMap = typeof ONET_MAP | typeof LIGHTCAST_MAP;
+type JudgeItem = { id: string; refs: string[] };
+
+// NOTE: A judge asks once per row of 1_skills.tsv, and each ref of the row
+// takes that answer. Stage list folds items of one text into one row, so its
+// refs name one skill. Alternative: ask once per ref. Two refs of a row can
+// then get two answers, and stage dedupe merges two ESCO concepts or rewrites
+// the parent of an ESCO row.
+function rowAnswers(
+  map: JudgeMap,
+  items: JudgeItem[],
+  stage: string,
+): Map<string, JudgeAnswer> {
+  if (!loadTsvCache(map.path).size) return new Map();
+  const cached = new Map(
+    readTable(map).map((r) => [r.ref, r.answer]),
+  );
+  const show = (a: JudgeAnswer) =>
+    a.label === "none" ? "none" : `${a.label} ${a.target}`;
+  const out = new Map<string, JudgeAnswer>();
+  for (const it of items) {
+    const got = it.refs.flatMap((r) => {
+      const a = cached.get(r);
+      return a ? [{ r, a }] : [];
+    });
+    if (new Set(got.map((g) => show(g.a))).size > 1) {
+      throw new Error(
+        `${map.path}: expected one answer for the refs of row ${it.id}, received ${
+          got.map((g) => `${g.r} ${show(g.a)}`).join("; ")
+        }. Stage ${stage} asks once per row. Delete the cache rows of the refs whose answer is wrong, then rerun stage ${stage}.`,
+      );
+    }
+    if (got.length) { for (const r of it.refs) out.set(r, got[0].a); }
+  }
+  return out;
+}
+
+// Asks Claude the jobs whose row has no cached answer, unless SKIP_LLM=1, and
+// returns the answer of each ref of `items`. Throws when a job's row still has
+// none. `what` names the refs in the error.
+async function judge(
+  stage: string,
+  label: string,
+  map: JudgeMap,
+  items: JudgeItem[],
+  jobs: {
+    it: JudgeItem;
+    kind: string;
+    text: string;
+    options: Record<string, string>;
+  }[],
+  options: string[],
+  what: string,
+): Promise<Map<string, JudgeAnswer>> {
+  const skip = Deno.env.get("SKIP_LLM") === "1";
+  const known = rowAnswers(map, items, stage);
+  const asked = jobs.flatMap((j) =>
+    known.has(j.it.refs[0]) ? [] : [{ ...j, id: j.it.refs[0] }]
+  );
+  if (skip) console.log(`[${stage}] SKIP_LLM=1: using the existing cache only`);
+  else if (asked.length) {
+    await resumableClaude(label, map.path, asked, (t) => t.text, {
+      numPredict: 30,
+      schema: judgeSchema(options),
+      parse: (raw, t) => judgeAnswer(raw, t.options),
+    });
+  }
+  const a = rowAnswers(map, items, stage);
+  const missing = jobs.flatMap((j) =>
+    a.has(j.it.refs[0]) ? [] : [`${j.kind} ${j.it.refs[0]}`]
+  );
+  if (missing.length) {
+    const n = new Map<string, number>();
+    for (const m of missing) {
+      const k = m.split(" ")[0];
+      n.set(k, (n.get(k) ?? 0) + 1);
+    }
+    throw new Error(
+      `${map.path}: expected an answer for each row of ${what} refs, received none for ${missing.length} (${
+        [...n].map(([k, v]) => `${v} ${k}`).join(", ")
+      }), first ${missing[0]}. ${
+        skip
+          ? `SKIP_LLM=1 asks no prompt: run stage ${stage} without it (it pays for the prompts), or restore the cache: jj restore ${map.path}`
+          : `Claude rejected these answers: rerun stage ${stage}, and it asks again.`
+      }`,
+    );
+  }
+  return a;
 }
 
 // Maps each O*NET DWA, task, tool, and technology onto the ESCO spine with a
@@ -758,7 +852,6 @@ export function onetAnswer(raw: string, cands: string[]): string {
 // (ONET_LINKS): the same/child/none links, the rare drops, and the O*NET
 // element topics of each ESCO concept.
 export async function stageOnet() {
-  const skip = Deno.env.get("SKIP_LLM") === "1";
   const list = readTable(SKILL_LIST);
   const esco = list.flatMap((r) =>
     spineKind({ tags: r.tags.split(","), refs: r.refs }) === "esco"
@@ -972,33 +1065,6 @@ export async function stageOnet() {
       refsNow.has(ref) && (v === "none" || escoIdx.has(v.split(" ")[1])),
     "a gone O*NET ref or ESCO concept",
   );
-  // NOTE: Stage onet asks once per row of 1_skills.tsv, and each ref of the
-  // row takes that answer. Stage list folds O*NET items of one text into one
-  // row, so its refs name one skill. Alternative: ask once per ref. Two refs
-  // of a row can then get two answers, and stage dedupe merges two ESCO
-  // concepts or rewrites the parent of an ESCO row.
-  const show = (a: OnetAnswer) =>
-    a.label === "none" ? "none" : `${a.label} ${a.esco}`;
-  const answers = (): Map<string, OnetAnswer> => {
-    if (!loadTsvCache(ONET_MAP.path).size) return new Map();
-    const cached = new Map(readTable(ONET_MAP).map((r) => [r.ref, r.answer]));
-    const out = new Map<string, OnetAnswer>();
-    for (const it of items) {
-      const got = it.refs.flatMap((r) => {
-        const a = cached.get(r);
-        return a ? [{ r, a }] : [];
-      });
-      if (new Set(got.map((g) => show(g.a))).size > 1) {
-        throw new Error(
-          `${ONET_MAP.path}: expected one answer for the refs of row ${it.id}, received ${
-            got.map((g) => `${g.r} ${show(g.a)}`).join("; ")
-          }. Stage onet asks once per row. Delete the cache rows of the refs whose answer is wrong, then rerun stage onet.`,
-        );
-      }
-      if (got.length) { for (const r of it.refs) out.set(r, got[0].a); }
-    }
-    return out;
-  };
   const ask = async (kinds: OnetKind[], firstOf: (i: number) => number[]) => {
     const jobs = items.flatMap((it, i) => {
       if (!kinds.includes(it.kind)) return [];
@@ -1006,8 +1072,15 @@ export async function stageOnet() {
       const c = candidates(i, codes, firstOf(i));
       return [{
         it,
+        kind: it.kind,
         spine: c.spine,
-        cands: c.cands.map((j) => esco[j].ref),
+        options: Object.fromEntries(
+          c.cands.flatMap((j, k) =>
+            ["same", "child"].map((
+              l,
+            ) => [`${l} ${k + 1}`, `${l} ${esco[j].ref}`])
+          ),
+        ),
         text: prompt(it, codes, c.cands),
       }];
     });
@@ -1021,63 +1094,30 @@ export async function stageOnet() {
         jobs.filter((j) => j.spine).length
       } search the whole spine`,
     );
-    const known = answers();
-    const asked = jobs.flatMap((j) =>
-      known.has(j.it.refs[0]) ? [] : [{ ...j, id: j.it.refs[0] }]
+    const answers = await judge(
+      "onet",
+      `onet:${kinds.join("+")}`,
+      ONET_MAP,
+      items,
+      jobs,
+      numbered(["same", "child"], 1, ONET_K),
+      `O*NET ${kinds.join(", ")}`,
     );
-    if (skip) console.log("[onet] SKIP_LLM=1: using the existing cache only");
-    else if (asked.length) {
-      await resumableClaude(
-        `onet:${kinds.join("+")}`,
-        ONET_MAP.path,
-        asked,
-        (t) => t.text,
-        {
-          numPredict: 30,
-          schema: ONET_SCHEMA,
-          parse: (raw, t) => onetAnswer(raw, t.cands),
-        },
-      );
-    }
-    const a = answers();
-    const missing = jobs.flatMap((j) =>
-      a.has(j.it.refs[0]) ? [] : [`${j.it.kind} ${j.it.refs[0]}`]
-    );
-    if (missing.length) {
-      const n = new Map<string, number>();
-      for (const m of missing) {
-        const k = m.split(" ")[0];
-        n.set(k, (n.get(k) ?? 0) + 1);
-      }
-      throw new Error(
-        `${ONET_MAP.path}: expected an answer for each row of O*NET ${
-          kinds.join(", ")
-        } refs, received none for ${missing.length} (${
-          [...n].map(([k, v]) => `${v} ${k}`).join(", ")
-        }), first ${missing[0]}. ${
-          skip
-            ? "SKIP_LLM=1 asks no prompt: run stage onet without it (it pays for the prompts), or restore the cache: jj restore " +
-              ONET_MAP.path
-            : "Claude rejected these answers: rerun stage onet, and it asks again."
-        }`,
-      );
-    }
-    return jobs;
+    return { jobs, answers };
   };
 
-  await ask(["dwa", "tool", "tech"], () => []);
-  const a1 = answers();
+  const { answers: a1 } = await ask(["dwa", "tool", "tech"], () => []);
   const viaDwas = (i: number) =>
     items[i].refs.flatMap((ref) =>
       (dwasOfTask.get(ref.slice(5)) ?? []).flatMap((d) => {
         const ans = a1.get(`onet:${d}`);
         const x = ans && ans.label !== "none"
-          ? escoIdx.get(ans.esco)
+          ? escoIdx.get(ans.target)
           : undefined;
         return x === undefined ? [] : [x, ...narrower.get(x) ?? []];
       })
     );
-  const tasks = await ask(["task"], viaDwas);
+  const { jobs: tasks, answers: a } = await ask(["task"], viaDwas);
   const unaided =
     tasks.filter((j) =>
       candidates(items.indexOf(j.it), codesOf(j.it), []).spine
@@ -1089,7 +1129,6 @@ export async function stageOnet() {
   );
 
   // Links, and the occupations behind each ESCO concept that items map onto.
-  const a = answers();
   const links: string[][] = [];
   const occsOfEsco = new Map<string, Set<string>>();
   for (const it of items) {
@@ -1102,9 +1141,9 @@ export async function stageOnet() {
         links.push([ref, rare ? "rare" : "none", ""]);
         continue;
       }
-      links.push([ref, ans.label, ans.esco]);
-      const s = occsOfEsco.get(ans.esco) ??
-        occsOfEsco.set(ans.esco, new Set()).get(ans.esco)!;
+      links.push([ref, ans.label, ans.target]);
+      const s = occsOfEsco.get(ans.target) ??
+        occsOfEsco.set(ans.target, new Set()).get(ans.target)!;
       for (const c of codes) s.add(c);
     }
   }
@@ -1168,6 +1207,215 @@ export async function stageOnet() {
   );
 }
 
+// ---------- stage lightcast ----------
+
+// NOTE: Each Lightcast skill gets three kinds of candidate: the LIGHTCAST_K
+// ESCO skills nearest it by embedding over the whole spine; the
+// LIGHTCAST_ONET_K nearest O*NET rows that stage onet put under those ESCO
+// skills (child); and the ESCO skill groups nearest it, ISCED-F fields
+// included (LIGHTCAST_GROUPS). Lightcast names no occupation, so no tier of
+// occupation context comes first, as in stage onet.
+const LIGHTCAST_K = 10;
+const LIGHTCAST_ONET_K = 5;
+// NOTE: A Lightcast skill may be the same as an O*NET row, and no child of
+// one. Lightcast and the O*NET technology examples often name one product
+// ("Microsoft Excel"), and stage dedupe merges neither by embedding, so
+// without "same" two rows hold one skill. Alternative: a child of an O*NET row
+// too. Then a third tree level hangs on a row that stage finalize can drop as
+// class area, and finalize must keep every row that is a parent.
+// NOTE: Skill groups sit in every prompt, as candidates for "child" only, so a
+// skill that no ESCO skill holds still gets a parent in the same prompt: each
+// skill falls in one of ESCO's 420 skill groups or 220 ISCED-F fields. So
+// "none" means that not even a group holds the skill, and the row keeps no
+// parent, as any row outside the spine: most such names are no skill a
+// learner plans for (a bare product code, a mislabel). The share condition
+// of stage status counts each "none", so a retrieval miss or a strict judge
+// shows there. Alternative: a second pass, against groups only,
+// for each "none" skill. It pays a second prompt for each one. Alternative:
+// the nearest candidate by embedding as the parent of a "none" skill. It
+// overrules the judge, which found no candidate that holds the skill.
+const LIGHTCAST_GROUPS = ["A", "B", "C"];
+const LIGHTCAST_OPTIONS = [
+  ...numbered(["same", "child"], 1, LIGHTCAST_K),
+  ...numbered(["same"], LIGHTCAST_K + 1, LIGHTCAST_K + LIGHTCAST_ONET_K),
+  ...LIGHTCAST_GROUPS.map((g) => `child ${g}`),
+];
+
+const LIGHTCAST_PROMPT =
+  `You map a skill from Lightcast, a taxonomy of the skills that US job postings name, onto ESCO, the European skills taxonomy. Choose the one candidate that fits best, and label the relation:
+- same: the candidate names the same skill, knowledge, or tool, at the same scope.
+- child: the skill is a narrower part or a specific case of the candidate, or a specific tool or product that the candidate's skill uses. Choose the narrowest candidate that holds the skill, and a skill group only when no ESCO skill holds it.
+- none: no candidate is the same as the skill or broader than it.
+Answer "same N" or "child N" for ESCO skill N, "same N" for O*NET item N, "child X" for skill group X, or "none".`;
+
+// Maps each Lightcast skill that no ESCO concept holds onto the spine with a
+// Claude judge (LIGHTCAST_MAP), then writes the link of each Lightcast ref of
+// a list row for stage dedupe (LIGHTCAST_LINKS).
+export async function stageLightcast() {
+  const list = readTable(SKILL_LIST);
+  const kind = (r: { tags: string; refs: string[] }) =>
+    spineKind({ tags: r.tags.split(","), refs: r.refs });
+  const escoOf = (r: { refs: string[] }) =>
+    r.refs.find((x) => x.startsWith("esco:"))!;
+  const esco = list.filter((r) => kind(r) === "esco");
+  const groups = list.filter((r) => kind(r) === "group");
+  const items = list.filter((r) => lightcastItem(r.refs));
+
+  // The O*NET rows under each ESCO skill, one candidate per row.
+  const rowOfRef = new Map(
+    list.flatMap((r) => r.refs.map((x) => [x, r] as const)),
+  );
+  const onetRows: { row: (typeof list)[number]; ref: string; under: string }[] =
+    [];
+  const onetRefs = new Set<string>();
+  const onetSeen = new Set<string>();
+  const onetUnder = new Map<string, number[]>();
+  for (const [ref, { link, target }] of readOnetLinks().of) {
+    if (link !== "child") continue;
+    const row = rowOfRef.get(ref);
+    if (!row) {
+      throw new Error(
+        `${ONET_LINKS.path}: expected a row of ${SKILL_LIST.path} for ${ref}, received none. The files come from different runs: ${
+          rerun(ONET_LINKS.path)
+        }`,
+      );
+    }
+    onetRefs.add(ref);
+    if (onetSeen.has(row.id)) continue;
+    onetSeen.add(row.id);
+    (onetUnder.get(target) ?? onetUnder.set(target, []).get(target)!)
+      .push(onetRows.length);
+    onetRows.push({ row, ref, under: target });
+  }
+
+  const nE = esco.length, nG = groups.length, nO = onetRows.length;
+  const vecs = normalizedEmbeddingsForSkills([
+    ...esco.map((r) => r.id),
+    ...groups.map((r) => r.id),
+    ...onetRows.map((o) => o.row.id),
+    ...items.map((r) => r.id),
+  ]);
+  const ivf = ivfIndex(vecs, nE);
+  const near = (q: number, xs: number[], k: number) =>
+    xs.map((j) => ({ j, sc: dot(vecs, q * EMBED_DIM, vecs, j * EMBED_DIM) }))
+      .sort((a, b) => b.sc - a.sc || a.j - b.j).slice(0, k).map((c) => c.j);
+  const jobs = items.map((it, i) => {
+    const q = nE + nG + nO + i;
+    const skills = ivfTop(
+      ivf,
+      vecs,
+      vecs.subarray(q * EMBED_DIM, (q + 1) * EMBED_DIM),
+      LIGHTCAST_K,
+      () => true,
+    ).map((c) => c.idx);
+    const onet = near(
+      q,
+      skills.flatMap((s) =>
+        (onetUnder.get(escoOf(esco[s])) ?? []).map((o) => nE + nG + o)
+      ),
+      LIGHTCAST_ONET_K,
+    ).map((j) => j - nE - nG);
+    const grps = near(q, groups.map((_, g) => nE + g), LIGHTCAST_GROUPS.length)
+      .map((j) => j - nE);
+    const options: Record<string, string> = {};
+    skills.forEach((s, k) => {
+      for (const l of ["same", "child"]) {
+        options[`${l} ${k + 1}`] = `${l} ${escoOf(esco[s])}`;
+      }
+    });
+    onet.forEach((o, k) => {
+      options[`same ${LIGHTCAST_K + 1 + k}`] = `same ${onetRows[o].ref}`;
+    });
+    grps.forEach((g, k) => {
+      options[`child ${LIGHTCAST_GROUPS[k]}`] = `child ${escoOf(groups[g])}`;
+    });
+    const type = it.tags.split(",").find((t) => t.startsWith("lightcast:"))
+      ?.slice(10).toLowerCase() ?? "skill";
+    const desc = (d: string, n: number) => d ? ` — ${d.slice(0, n)}` : "";
+    const text = `${LIGHTCAST_PROMPT}\n\nSkill (${type}): ${it.title}${
+      it.description ? `\nDescription: ${it.description.slice(0, 300)}` : ""
+    }\n\nESCO skills:\n${
+      skills.map((s, k) =>
+        `${k + 1}. ${esco[s].title}${desc(esco[s].description, 150)}`
+      ).join("\n")
+    }${
+      onet.length
+        ? `\n\nO*NET items filed under these ESCO skills:\n${
+          onet.map((o, k) =>
+            `${LIGHTCAST_K + 1 + k}. ${onetRows[o].row.title} (under ${
+              skills.findIndex((s) => escoOf(esco[s]) === onetRows[o].under) +
+              1
+            })`
+          ).join("\n")
+        }`
+        : ""
+    }\n\nSkill groups:\n${
+      grps.map((g, k) => `${LIGHTCAST_GROUPS[k]}. ${groups[g].title}`).join(
+        "\n",
+      )
+    }`;
+    return { it, kind: "skill", options, text };
+  });
+
+  // A cached answer is stale when its Lightcast ref or its target is gone, or
+  // when stage onet no longer puts its O*NET target under an ESCO skill.
+  const refsNow = new Set(items.flatMap((it) => it.refs));
+  const skillRefs = new Set(esco.map(escoOf));
+  const groupRefs = new Set(groups.map(escoOf));
+  prune(
+    LIGHTCAST_MAP,
+    (ref, v) => {
+      const a = LIGHTCAST_MAP.columns.answer.parse(v);
+      return refsNow.has(ref) && a !== undefined &&
+        (a.label === "none" || skillRefs.has(a.target) ||
+          onetRefs.has(a.target) ||
+          (a.label === "child" && groupRefs.has(a.target)));
+    },
+    "a gone Lightcast ref, ESCO concept, or O*NET child row",
+  );
+  const chars = jobs.reduce((n, j) => n + j.text.length, 0);
+  const lightcastRefs = (r: { refs: string[] }) =>
+    r.refs.filter((x) => x.startsWith("lightcast:"));
+  console.log(
+    `[lightcast] ${jobs.length} prompts for ${
+      items.reduce((n, it) => n + lightcastRefs(it).length, 0)
+    } refs, ${
+      Math.round(chars / Math.max(1, jobs.length))
+    } characters each on average; ${
+      list.reduce(
+        (n, r) => n + (lightcastItem(r.refs) ? 0 : lightcastRefs(r).length),
+        0,
+      )
+    } refs sit on an ESCO row by name (stage list)`,
+  );
+  const a = await judge(
+    "lightcast",
+    "lightcast",
+    LIGHTCAST_MAP,
+    items,
+    jobs,
+    LIGHTCAST_OPTIONS,
+    "Lightcast",
+  );
+  const links = list.flatMap((r) =>
+    lightcastRefs(r).map((ref) => {
+      if (!lightcastItem(r.refs)) return [ref, `same ${escoOf(r)}`];
+      const ans = a.get(ref)!;
+      return [
+        ref,
+        ans.label === "none" ? "none" : `${ans.label} ${ans.target}`,
+      ];
+    })
+  );
+  writeTable(LIGHTCAST_LINKS, links);
+  const count = (l: string) => links.filter((r) => r[1].startsWith(l)).length;
+  console.log(
+    `[lightcast] links: same=${count("same")} child=${count("child")} none=${
+      count("none")
+    } → ${LIGHTCAST_LINKS.path}`,
+  );
+}
+
 // ---------- stage dedupe ----------
 
 export function stageDedupe() {
@@ -1190,6 +1438,48 @@ export function stageDedupe() {
       }. The files come from different runs: ${rerun(ONET_LINKS.path)}`,
     );
   }
+  const lcLinks = new Map(
+    readTable(LIGHTCAST_LINKS).map((r) => [r.ref, r.answer]),
+  );
+  const lcUnlinked = tagged.flatMap((r) =>
+    r.refs.filter((x) => x.startsWith("lightcast:") && !lcLinks.has(x))
+  );
+  if (lcUnlinked.length) {
+    throw new Error(
+      `${LIGHTCAST_LINKS.path}: expected a link for each Lightcast ref of ${TAGGED_RAW.path}, received none for ${lcUnlinked.length}, first ${
+        lcUnlinked[0]
+      }. The files come from different runs: ${rerun(LIGHTCAST_LINKS.path)}`,
+    );
+  }
+  // A Lightcast link to an O*NET ref names a row that stage onet put under an
+  // ESCO concept (stage lightcast).
+  for (const [ref, a] of lcLinks) {
+    if (
+      a.label !== "none" && a.target.startsWith("onet:") &&
+      links.get(a.target)?.link !== "child"
+    ) {
+      throw new Error(
+        `${LIGHTCAST_LINKS.path}: expected the O*NET target of ${ref} (${a.label} ${a.target}) to have a "child" link in ${ONET_LINKS.path}, received ${
+          links.get(a.target)?.link ?? "none"
+        }. Stage onet ran after stage lightcast: ${
+          rerun(LIGHTCAST_LINKS.path)
+        }`,
+      );
+    }
+  }
+  // The same and child links of both judges, each with the file it came from.
+  const judged = [
+    ...[...links].flatMap(([ref, { link, target }]) =>
+      link === "same" || link === "child"
+        ? [{ ref, link, target, path: ONET_LINKS.path }]
+        : []
+    ),
+    ...[...lcLinks].flatMap(([ref, a]) =>
+      a.label === "none"
+        ? []
+        : [{ ref, link: a.label, target: a.target, path: LIGHTCAST_LINKS.path }]
+    ),
+  ];
   const rows = tagged.filter((r) =>
     !(r.refs.length && r.refs.every((x) => links.get(x)?.link === "rare"))
   );
@@ -1299,14 +1589,14 @@ export function stageDedupe() {
   const spine = rows.map((r) =>
     spineKind({ tags: r.tags.split(","), refs: r.refs })
   );
-  let gradeBlocked = 0, spineBlocked = 0, onetBlocked = 0;
-  // An O*NET item merges only through its "same" link, at the end.
-  const onet = rows.map((r) => onetItem(r.refs));
+  let gradeBlocked = 0, spineBlocked = 0, judgedBlocked = 0;
+  // An O*NET or Lightcast item merges only through its "same" link, at the end.
+  const judgedItem = rows.map((r) => onetItem(r.refs) || lightcastItem(r.refs));
   function union(a: number, b: number): boolean {
     const ra = find(a), rb = find(b);
     if (ra === rb) return false;
-    if (onet[ra] || onet[rb]) {
-      onetBlocked++;
+    if (judgedItem[ra] || judgedItem[rb]) {
+      judgedBlocked++;
       return false;
     }
     if (spineApart(spine[ra], spine[rb])) {
@@ -1570,8 +1860,9 @@ export function stageDedupe() {
     );
   }
 
-  // Each "same" link moves its O*NET row into the group of its ESCO row. The
-  // judge decided, so the grade and antonym guards of union do not apply.
+  // Each "same" link moves its O*NET or Lightcast row into the group of its
+  // target row. The judge decided, so the grade and antonym guards of union do
+  // not apply.
   {
     const rowOfRef = new Map<string, number>();
     rows.forEach((r, i) => r.refs.forEach((x) => rowOfRef.set(x, i)));
@@ -1583,18 +1874,16 @@ export function stageDedupe() {
       if (x) escoOf.set(find(i), x);
     });
     let same = 0;
-    for (const [ref, { link, target }] of links) {
+    for (const { ref, link, target, path } of judged) {
       if (link !== "same") continue;
       const o = rowOfRef.get(ref), e = rowOfRef.get(target);
       if (o === undefined || e === undefined) {
         throw new Error(
-          `${ONET_LINKS.path}: expected rows in ${TAGGED_RAW.path} for ${ref} and its ESCO concept ${target}, received ${
+          `${path}: expected rows in ${TAGGED_RAW.path} for ${ref} and its target ${target}, received ${
             o === undefined ? "none" : "one"
-          } for the O*NET ref and ${
+          } for the ref and ${
             e === undefined ? "none" : "one"
-          } for the ESCO ref. The files come from different runs: ${
-            rerun(ONET_LINKS.path)
-          }`,
+          } for the target. The files come from different runs: ${rerun(path)}`,
         );
       }
       const ro = find(o), re = find(e);
@@ -1604,10 +1893,10 @@ export function stageDedupe() {
       const held = escoOf.get(ro);
       if (held !== undefined) {
         throw new Error(
-          `${ONET_LINKS.path}: expected one ESCO concept per merged group, received ${ref} same ${target} on row ${
+          `${path}: expected one ESCO concept per merged group, received ${ref} same ${target} on row ${
             rows[o].id
-          }, whose group already holds ${held}. Stage onet gives each ref of a row one answer: ${
-            rerun(ONET_LINKS.path)
+          }, whose group already holds ${held}. Each judge gives each ref of a row one answer: ${
+            rerun(path)
           }`,
         );
       }
@@ -1616,7 +1905,7 @@ export function stageDedupe() {
       same++;
     }
     console.log(
-      `[dedupe] ${same} O*NET items merge into their ESCO concept (same); ${onetBlocked} other merges of O*NET items blocked`,
+      `[dedupe] ${same} O*NET and Lightcast items merge into their target (same); ${judgedBlocked} other merges of O*NET and Lightcast items blocked`,
     );
   }
 
@@ -1784,43 +2073,49 @@ export function stageDedupe() {
     `[dedupe] backfill: topics+=${bfTopics}, lcsh-topics+=${bfLcsh}`,
   );
 
-  // The spine: the parent of each ESCO row and of each O*NET "child" row, and
-  // the spine topics (TAGGED_DEDUPED).
+  // The spine: the parent of each ESCO row and of each O*NET or Lightcast
+  // "child" row, and the spine topics (TAGGED_DEDUPED).
   const kept = canons.map((c) => ({ id: rows[c.idx].id, refs: c.refs }));
   const { parentOf, extraOf } = escoParents(kept);
   const rowOfRef = new Map(
     kept.flatMap((r) => r.refs.map((x) => [x, r.id] as const)),
   );
-  const rowOf = (ref: string, why: string) => {
+  const rowOf = (ref: string, why: string, path: string) => {
     const id = rowOfRef.get(ref);
     if (id === undefined) {
       throw new Error(
-        `${ONET_LINKS.path}: expected a row for ${ref}, ${why}, received none. Stage dedupe drops only rare tools and technologies; the files come from different runs: ${
-          rerun(ONET_LINKS.path)
+        `${path}: expected a row for ${ref}, ${why}, received none. Stage dedupe drops only rare tools and technologies; the files come from different runs: ${
+          rerun(path)
         }`,
       );
     }
     return id;
   };
-  for (const [ref, { link, target }] of links) {
+  for (const { ref, link, target, path } of judged) {
     if (link !== "child") continue;
-    const id = rowOf(ref, `an O*NET item with a "child" link`);
-    const p = rowOf(target, `the ESCO parent of ${ref}`);
+    const id = rowOf(ref, `an item with a "child" link`, path);
+    const p = rowOf(target, `the ESCO parent of ${ref}`, path);
     const old = parentOf.get(id);
     if (old !== undefined && old !== p) {
       throw new Error(
-        `${ONET_LINKS.path}: expected one parent for row ${id}, received ${old}, then ${p} from ${ref} child ${target}. Stage onet gives each ref of a row one answer: ${
-          rerun(ONET_LINKS.path)
+        `${path}: expected one parent for row ${id}, received ${old}, then ${p} from ${ref} child ${target}. Each judge gives each ref of a row one answer: ${
+          rerun(path)
         }`,
       );
     }
     parentOf.set(id, p);
   }
   for (const [x, els] of onetTopics) {
-    const id = rowOf(x, "an ESCO concept with O*NET element topics");
+    const id = rowOf(
+      x,
+      "an ESCO concept with O*NET element topics",
+      ONET_LINKS.path,
+    );
     extraOf.set(id, [
       ...extraOf.get(id) ?? [],
-      ...els.map((e) => rowOf(e, `an O*NET element topic of ${x}`)),
+      ...els.map((e) =>
+        rowOf(e, `an O*NET element topic of ${x}`, ONET_LINKS.path)
+      ),
     ]);
   }
 

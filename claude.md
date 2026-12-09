@@ -26,10 +26,11 @@ build files.
 
 ## Rules
 
-- Ollama runs at `localhost:11434` for embeddings. Stages `enrich`, `onet`, and
-  `prereq` send prompts through the Claude Batches API (`resumableClaude`,
-  `lib.ts`) and need `ANTHROPIC_API_KEY`. Each in-flight batch id sits in
-  `<cache>.batches`, so a rerun collects it instead of paying again.
+- Ollama runs at `localhost:11434` for embeddings. Stages `enrich`, `onet`,
+  `lightcast`, and `prereq` send prompts through the Claude Batches API
+  (`resumableClaude`, `lib.ts`) and need `ANTHROPIC_API_KEY`. Each in-flight
+  batch id sits in `<cache>.batches`, so a rerun collects it instead of paying
+  again.
 - Errors: a missing build file names the stage that writes it. A missing cache
   reads as empty. Any other read error, a ragged TSV or CSV row, or an Ollama or
   Claude call that fails twice stops the stage.
@@ -40,13 +41,13 @@ build files.
   `3b_tagged_deduped.tsv`. A new build table gets a schema; a new id goes
   through `slugify`.
 - `SKIP_LLM=1` reuses the caches, less the stale rows, for a regression build
-  without the generator. It rewrites the five caches without the stale rows;
+  without the generator. It rewrites the six caches without the stale rows;
   before a commit, restore the paid rows with
-  `jj restore build/3c_onet_map.tsv.gz build/5_prereqs.tsv.gz build/5b_expand.tsv.gz build/5c_snap.tsv.gz build/5d_testable.tsv.gz build/5_prereq_pools.tsv.gz`.
-  Stage `onet` under `SKIP_LLM=1` throws on an O\*NET ref with no cached answer,
-  with the count per kind. It keeps a pick row whose candidate pool changed:
-  only a paid run computes the pools (`5_prereq_pools.tsv.gz`) and drops such
-  rows.
+  `jj restore build/3c_onet_map.tsv.gz build/3e_lightcast_map.tsv.gz build/5_prereqs.tsv.gz build/5b_expand.tsv.gz build/5c_snap.tsv.gz build/5d_testable.tsv.gz build/5_prereq_pools.tsv.gz`.
+  Stages `onet` and `lightcast` under `SKIP_LLM=1` throw on a ref with no cached
+  answer, with the count per kind. It keeps a pick row whose candidate pool
+  changed: only a paid run computes the pools (`5_prereq_pools.tsv.gz`) and
+  drops such rows.
 - The version sits in one constant, `LC_VERSION`, in `data/download.ts`.
 - Git tracks the gzips, because jj refuses a new file over 1 MiB. (BNCC.) A new
   gzip over 1 MiB needs

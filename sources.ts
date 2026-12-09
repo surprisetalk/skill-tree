@@ -1439,6 +1439,12 @@ export function stageList() {
         );
       }
       const refs = [`lightcast:${s.id}`];
+      // NOTE: A Lightcast certification (type ST3) becomes no row: a
+      // certification is a credential that tests skills, not a skill, so it
+      // belongs with Cert Atlas, whose objectives tag the skills they test
+      // (readme TODO, ESCO spine step 7). Alternative: a row under the spine.
+      // Then stage lightcast pays to place 3,411 credentials that teach
+      // nothing, and stage prereq pays again for their edges.
       if (typeName === "Certification") {
         reject(refs, "certification");
         certsDropped++;

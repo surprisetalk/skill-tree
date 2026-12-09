@@ -391,15 +391,15 @@ Florida, etc.), plus specialty frameworks (CASEL, 21st Century Skills, AP CS).
 ### pipeline.ts — Unified Skill Extraction Pipeline
 
 `deno run -A pipeline.ts [stage]` runs one stage, or every stage in order:
-`list`, `enrich`, `trees`, `embed`, `tag`, `onet`, `dedupe`, `seed-edges`,
-`difficulty`, `prereq`, `snap`, `postproc`, `finalize`, `status`.
+`list`, `enrich`, `trees`, `embed`, `tag`, `onet`, `lightcast`, `dedupe`,
+`seed-edges`, `difficulty`, `prereq`, `snap`, `postproc`, `finalize`, `status`.
 
 | File          | Holds                                                                  |
 | ------------- | ---------------------------------------------------------------------- |
 | `pipeline.ts` | Entry point: stage dispatch, stage `status`, and its `report`.         |
 | `lib.ts`      | Names that two files share: text cleanup, TSV/CSV, Claude, embeddings. |
 | `sources.ts`  | Stages `list`, `enrich`, `trees`, `seed-edges`.                        |
-| `graph.ts`    | Stages `embed`, `tag`, `onet`, `dedupe`, `difficulty`.                 |
+| `graph.ts`    | Stages `embed`, `tag`, `onet`, `lightcast`, `dedupe`, `difficulty`.    |
 | `prereq.ts`   | Stages `prereq`, `snap`, `postproc`, `finalize`.                       |
 | `worker.ts`   | One core's share of the prereq candidate or nearest-skill search.      |
 
@@ -418,7 +418,8 @@ smoothing), ranks prerequisites via Claude Haiku 5.5, breaks cycles, and emits
   `skills_en.csv` lists twice, the row with the later `modifiedDate` counts.
 - Stage `list`: each O\*NET element, DWA, task, tool commodity, and technology
   example is its own row, which merges with no other row (`onetItem`, `lib.ts`);
-  a supplemental task is rejected.
+  a supplemental task is rejected. A Lightcast skill merges with a row of the
+  same name, an ESCO row included; a Lightcast certification is rejected.
 - Stage `list`: ESCO, O\*NET (Skills/Knowledge/Abilities/Tasks/DWAs/Tools/Tech),
   Lightcast, OpenSALT, Learning Commons, DigComp, Cert Atlas, BNCC, CSP, Oak,
   Skills England, and the hubs in `data/_foundations.json`. Each Oak unit is one
@@ -499,15 +500,26 @@ whole spine. The answer is `same`, `child`, or `none`
 row and drops each `rare` row; stage `finalize` sets the `parent` of each
 `child` row, and adds each `topic` element as a topic of its ESCO row.
 
+**Lightcast mapping** (stage `lightcast`): each Lightcast skill that no ESCO row
+holds by name is one prompt to Claude Haiku 5.5, with 10 ESCO skills by
+embedding, the 5 nearest O\*NET rows that stage `onet` put under them, and the 3
+nearest ESCO skill groups. The answer is `same` (an ESCO skill or one of the
+O\*NET rows), `child` (an ESCO skill or group), or `none`
+(`build/3e_lightcast_map.tsv.gz`, a paid cache keyed by ref). The stage writes
+`build/3f_lightcast_links.tsv`, a link for each Lightcast ref of a list row: a
+ref on an ESCO row is `same` that row. Stage `dedupe` merges each `same` row
+into its target row and sets the `parent` of each `child` row; a `none` row
+keeps no parent.
+
 **Merge step** (stage `dedupe`): token-sort signature merge + per-topic
 Jaccard+cosine merge + code candidates (a Learning Commons or CSP row and an
 OpenSALT row that share a `code:*` tag, cosine ≥ 0.90; a `hasStandardAlignment`
 pair, cosine ≥ 0.96). Two groups whose `grade:*` tags share no grade never
 merge: they are two steps of a progression. Two rows that hold an ESCO concept
-never merge, an ESCO group merges with no row, and an O\*NET item merges only
-through its `same` link. Canonical ID = shortest title; the canonical row holds
-the refs of its group. Dropped IDs become aliases in `3b_aliases.tsv`; stages
-`postproc` and `finalize` remap edges through it.
+never merge, an ESCO group merges with no row, and an O\*NET or Lightcast item
+merges only through its `same` link. Canonical ID = shortest title; the
+canonical row holds the refs of its group. Dropped IDs become aliases in
+`3b_aliases.tsv`; stages `postproc` and `finalize` remap edges through it.
 
 ### data/download.ts — Dataset Downloader
 
@@ -635,6 +647,9 @@ Caches for per-stage resumption. Key files:
   `ref<TAB>child <esco ref>`, or `ref<TAB>none`; git tracks it with the paid
   caches. `3d_onet_links.tsv` — `ref, link, target`: links `same`, `child`,
   `none`, `rare`, and `topic` (an ESCO ref and its O\*NET element).
+- `3e_lightcast_map.tsv.gz` — Claude's Lightcast answers, in the form of
+  `3c_onet_map.tsv.gz`; git tracks it with the paid caches.
+  `3f_lightcast_links.tsv` — `ref, answer`: the answer of each Lightcast ref.
 - `4_difficulty.tsv` (id, band, raw, anchored), `4_stats.json` (anchor agreement
   and seed counts, read by stage `status`). `raw` ignores seeds; only `band`
   holds the seed order, and `skills.tsv` adds the chain lift.
@@ -770,8 +785,23 @@ Evidence for each note: `research.md`.
      occupations have no crosswalked ESCO occupation, and the DWA tier fills at
      most ONET_DWA_K of the ONET_K slots. It still puts the task's DWA answers
      first.
-  6. Lightcast: same match, then same-as, child-of, or new. A new skill gets a
-     parent.
+  6. Lightcast: stage `lightcast` is built (code and fixture tests): the same
+     match by name in stage list, then a Claude judge of `same`, `child`, or
+     `none` against ESCO skills, the O\*NET rows under them, and ESCO skill
+     groups (NOTEs at `LIGHTCAST_K`, `graph.ts`). Stage status grades the share
+     of Lightcast skills on the spine, and agreement with
+     `data/_gold_lightcast.tsv`. Until stage `lightcast` runs paid, a build has
+     no `3f_lightcast_links.tsv`, and each spine eval scores 0.
+     - TODO: You: run stage `lightcast` without `SKIP_LLM`: 28,865 prompts at
+       about 1,230 input tokens each (2,903 characters on average, scaled by the
+       O\*NET run's 1,050 tokens for a char/4 estimate of 620) and about 10
+       output tokens. At Haiku 5.5 batch rates ($0.05 in, $0.25 out per MTok)
+       that is about $1.85. Then `sh chain.sh dedupe`.
+     - TODO: You: label at least 100 rows of `data/_gold_lightcast.tsv`
+       (`lightcast_id, esco_uri_or_none, relation, why`). Take the ids from
+       `data/_gold_lightcast_sample.tsv`: 200 Lightcast skills (180 ST1, 20 ST2,
+       in order of the SHA-256 of their id), each with its 3 nearest ESCO skills
+       by embedding. The gold condition scores 0 until 100 rows exist.
   7. Cert Atlas: each objective tags the skills it tests (`refs`), and adds no
      row.
   8. Education, downward: map each occupational skill onto standards by

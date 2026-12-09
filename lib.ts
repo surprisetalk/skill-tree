@@ -86,6 +86,8 @@ export const STAGE_OF: Record<string, string> = {
   [`${BUILD}/3b_aliases.tsv`]: "dedupe",
   [`${BUILD}/3c_onet_map.tsv.gz`]: "onet",
   [`${BUILD}/3d_onet_links.tsv`]: "onet",
+  [`${BUILD}/3e_lightcast_map.tsv.gz`]: "lightcast",
+  [`${BUILD}/3f_lightcast_links.tsv`]: "lightcast",
   [`${BUILD}/4_difficulty.tsv`]: "difficulty",
   [`${BUILD}/4_stats.json`]: "difficulty",
   [`${BUILD}/5_prereqs.tsv.gz`]: "prereq",
@@ -1714,28 +1716,76 @@ export const onetItem = (refs: string[]): boolean =>
 export const onetTechRef = (lowercaseName: string) =>
   `onet:tech/${encodeURIComponent(lowercaseName)}`;
 
+// A Lightcast skill that no ESCO concept holds. Like an O*NET item, it merges
+// with no other row in stage dedupe; stage lightcast maps it onto the spine,
+// and stage dedupe applies its links. Stage list still merges it with a row of
+// the same name (the "same match"), an ESCO row included.
+export const lightcastItem = (refs: string[]): boolean =>
+  refs.some((r) => r.startsWith("lightcast:")) &&
+  !refs.some((r) => r.startsWith("esco:"));
+
+// A Claude judge's answer for one item (stages onet and lightcast): the same
+// skill as a target row, a child of one, or none.
+export type JudgeAnswer =
+  | { label: "same" | "child"; target: string }
+  | { label: "none" };
+// The cache value of an answer: "none", or the label, a space, and a target
+// ref that `fits` allows.
+const judgeAnswerCell = (
+  as: string,
+  fits: (label: "same" | "child", target: string) => boolean,
+): Cell<JudgeAnswer> => ({
+  as,
+  parse: (v) => {
+    if (v === "none") return { label: "none" };
+    const m = v.match(/^(same|child) (\S+)$/);
+    if (!m || REF.parse(m[2]) === undefined) return undefined;
+    const label = m[1] as "same" | "child";
+    return fits(label, m[2]) ? { label, target: m[2] } : undefined;
+  },
+});
+
 // Claude's answer for each O*NET DWA, task, tool, and technology ref (stage
 // onet): the same skill as an ESCO concept, a child of one, or none.
-export type OnetAnswer =
-  | { label: "same" | "child"; esco: string }
-  | { label: "none" };
 export const ONET_MAP = table({
   path: `${BUILD}/3c_onet_map.tsv.gz`,
   key: "ref",
   headerless: true,
   columns: {
     ref: REF,
-    answer: {
-      as: '"none", or "same" or "child", a space, and an ESCO ref',
-      parse: (v: string): OnetAnswer | undefined => {
-        if (v === "none") return { label: "none" };
-        const m = v.match(/^(same|child) (esco:\S+)$/);
-        return m && REF.parse(m[2])
-          ? { label: m[1] as "same" | "child", esco: m[2] }
-          : undefined;
-      },
-    },
+    answer: judgeAnswerCell(
+      '"none", or "same" or "child", a space, and an ESCO ref',
+      (_, t) => t.startsWith("esco:"),
+    ),
   },
+});
+
+// Claude's answer for the first Lightcast ref of each list row that no ESCO
+// concept holds (stage lightcast): the same skill as an ESCO skill or as an
+// O*NET row that stage onet put under one, a child of an ESCO skill or skill
+// group, or none.
+const lightcastAnswer = judgeAnswerCell(
+  '"none", "same" and an ESCO or O*NET ref, or "child" and an ESCO ref',
+  (l, t) => t.startsWith("esco:") || (l === "same" && t.startsWith("onet:")),
+);
+const lightcastRef: Cell<string> = {
+  as: "a lightcast: ref",
+  parse: (s) => s.startsWith("lightcast:") ? REF.parse(s) : undefined,
+};
+export const LIGHTCAST_MAP = table({
+  path: `${BUILD}/3e_lightcast_map.tsv.gz`,
+  key: "ref",
+  headerless: true,
+  columns: { ref: lightcastRef, answer: lightcastAnswer },
+});
+// What stage lightcast decided for stage dedupe: the answer of each Lightcast
+// ref of a list row. A ref on an ESCO row (stage list's same match) is "same"
+// that row's ESCO ref.
+export const LIGHTCAST_LINKS = table({
+  path: `${BUILD}/3f_lightcast_links.tsv`,
+  key: "ref",
+  empty: true,
+  columns: { ref: lightcastRef, answer: lightcastAnswer },
 });
 // What stage onet decided for later stages. `same`, `child`: target is the
 // ESCO ref. `none`: the item keeps its own row. `rare`: a tool or technology

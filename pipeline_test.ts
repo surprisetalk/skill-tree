@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertGreater } from "@std/assert";
-import { onetAnswer } from "./graph.ts";
+import { judgeAnswer } from "./graph.ts";
 import { unseenHeld } from "./sources.ts";
 import {
   cleanDef,
@@ -499,13 +499,13 @@ const goodBuild = (): Fixture => {
   // The spine topics: the other broader concepts and the O*NET element topics.
   const spine: Record<string, [string, string, string]> = {
     calculus: ["", `esco:${ESCO_G}`, ""],
-    counting: ["calculus", `esco:${ESCO_A}`, "cell-division"],
+    // Lightcast KS1 sits on A's row: stage list matched its name.
+    counting: ["calculus", `esco:${ESCO_A},lightcast:KS1`, "cell-division"],
     addition: ["counting", `esco:${ESCO_B},csp:set1/s1`, ""],
     // A DWA that stage onet put under B (child).
     multiplication: ["addition", "onet:4.A.1.a.1.I01.D01", ""],
-    // The O*NET element Mathematics shares a row with KS1 here, and it is a
-    // topic of counting (A).
-    "cell-division": ["", "lightcast:KS1,onet:2.A.1.e", ""],
+    // The O*NET element Mathematics, a topic of counting (A).
+    "cell-division": ["", "onet:2.A.1.e", ""],
     "calculate-derivatives": [
       "calculus",
       `esco:${ESCO_D},certatlas:x/0`,
@@ -546,7 +546,18 @@ const goodBuild = (): Fixture => {
     "build/7_rejected.tsv": "ref\treason\n",
     // A tool and a technology that few occupations list drop as rare.
     "build/3d_onet_links.tsv":
-      "ref\tlink\ttarget\nonet:tool/11111111\trare\t\nonet:tech/microsoft%20excel\trare\t\n",
+      `ref\tlink\ttarget\nonet:tool/11111111\trare\t\nonet:tech/microsoft%20excel\trare\t\nonet:4.A.1.a.1.I01.D01\tchild\tesco:${ESCO_B}\n`,
+    // KS1 by name; L0 same as the DWA under B, so child of B; L1 to L99
+    // child of A.
+    "build/3f_lightcast_links.tsv": [
+      "ref\tanswer",
+      `lightcast:KS1\tsame esco:${ESCO_A}`,
+      "lightcast:L0\tsame onet:4.A.1.a.1.I01.D01",
+      ...Array.from(
+        { length: 99 },
+        (_, i) => `lightcast:L${i + 1}\tchild esco:${ESCO_A}`,
+      ),
+    ].join("\n") + "\n",
     "data/esco/skillGroups_en.csv":
       `conceptType,conceptUri,preferredLabel\nSkillGroup,${ESCO}${ESCO_G},g\n`,
     "data/onet/Task Statements.txt":
@@ -647,6 +658,14 @@ const goodBuild = (): Fixture => {
     "data/onet/Occupation Data.txt":
       "O*NET-SOC Code\tTitle\tDescription\n15-1252.00\tSoftware Developers\tx\n19-4021.00\tBiological Technicians\tx\n15-2021.00\tMathematicians\tx\n",
     "data/onet/Job Zones.txt": jobZones([4, 3, 5]),
+    // 100 labelled rows, each agreeing with the build.
+    "data/_gold_lightcast.tsv": [
+      "lightcast_id\tesco_uri_or_none\trelation\twhy",
+      ...Array.from(
+        { length: 100 },
+        (_, i) => `L${i}\t${ESCO}${i ? ESCO_A : ESCO_B}\tchild\tx`,
+      ),
+    ].join("\n") + "\n",
     // Two state standards that align, held by one skill.
     "build/1m_lc_ids.tsv": "node_id\tskill_id\nn1\taddition\nn2\taddition\n",
     "data/learningcommons/graph.jsonl.gz": lcAligned([["n1", "n2"]]),
@@ -805,7 +824,12 @@ Deno.test(
           "\tonet:4.A.1.a.1.I01.D01\taddition\t",
           "\tonet:4.A.1.a.1.I01.D01\tghost\t",
         )
-        .replace(`\tesco:${ESCO_G}\t`, `\tesco:${ESCO_G},lightcast:KS1\t`);
+        .replace(`\tesco:${ESCO_G}\t`, `\tesco:${ESCO_G},lightcast:KS1\t`)
+        // KS2 sits on a row with no parent and no ESCO concept.
+        .replace("\tonet:2.A.1.e\t", "\tlightcast:KS2,onet:2.A.1.e\t");
+    // Every link but KS1's is gone: the 100 gold rows find none.
+    build["build/3f_lightcast_links.tsv"] =
+      `ref\tanswer\nlightcast:KS1\tsame esco:${ESCO_A}\n`;
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1, stderr);
     const expected: [string, number][] = [
@@ -836,8 +860,17 @@ Deno.test(
       ],
       // 7 rows: multiplication's parent is a ghost.
       ["`parent` forms a forest.", 1 - 1 / 7],
-      // 14 distinct refs: lightcast:KS1 sits on two rows.
-      ["Each source ref sits on one row.", 1 - 1 / 14],
+      // 15 distinct refs: lightcast:KS1 sits on two rows.
+      ["Each source ref sits on one row.", 1 - 1 / 15],
+      // KS1 twice on ESCO rows, KS2 on a row with no parent: 2 of 3.
+      [
+        "At least 95% of Lightcast skills map onto the spine (same or child).",
+        (2 / 3 - 0.5) / (0.95 - 0.5),
+      ],
+      [
+        "At least 85% of the hand-labelled Lightcast mappings (data/_gold_lightcast.tsv) agree with the build on relation and ESCO target.",
+        0,
+      ],
       [
         "Every one of the ESCO skills lands on a row or on a rejection with a reason.",
         2 / 3,
@@ -902,6 +935,9 @@ Deno.test(
     build["data/onet/Tools Used.txt"] +=
       "15-2021.00\tSlide rule\t22222222\tSlide rules\n";
     build["data/digcomp/digcomp3.jsonld"] = digcompOutcomes(["lo1", "lo2"]);
+    // No Lightcast row is labelled yet.
+    build["data/_gold_lightcast.tsv"] =
+      "lightcast_id\tesco_uri_or_none\trelation\twhy\n";
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1, stderr);
     const expected: [string, number][] = [
@@ -934,6 +970,10 @@ Deno.test(
         "Every one of the DigComp outcomes lands on a row or on a rejection with a reason.",
         1 / 2,
       ],
+      [
+        "At least 85% of the hand-labelled Lightcast mappings (data/_gold_lightcast.tsv) agree with the build on relation and ESCO target.",
+        0,
+      ],
     ];
     for (const [name, want] of expected) {
       const got = score(name);
@@ -946,6 +986,10 @@ Deno.test(
       stderr.includes(
         "crosswalk: 1 of 3 (crosswalk pair, essential ESCO skill) grade, under the floor of 50%",
       ),
+      stderr,
+    );
+    assert(
+      stderr.includes("data/_gold_lightcast.tsv: no labelled rows yet"),
       stderr,
     );
   }),
@@ -966,6 +1010,7 @@ Deno.test(
       const f of [
         "build/1_skills.tsv",
         "build/3d_onet_links.tsv",
+        "build/3f_lightcast_links.tsv",
         "build/3b_tagged_deduped.tsv",
       ]
     ) Deno.utimeSync(`${dir}/${f}`, hourAgo, hourAgo);
@@ -2972,7 +3017,7 @@ Deno.test("readCoursePairs: a truncated gzip names the file to delete, because t
 
 // Embeddings: one orthogonal axis per group, so a group of rows shares a vector.
 Deno.test(
-  "dedupe: a shared code:* tag across OpenSALT and Learning Commons or CSP, or an alignment edge, makes a candidate that the cosine test decides; standards that start at different grades never merge; two ESCO concepts, or an ESCO group and any row, never merge; a merged skill names every source and ref of its group; each ESCO row and each O*NET child row takes its parent, and the other broader concepts and O*NET element topics become spine topics",
+  "dedupe: a shared code:* tag across OpenSALT and Learning Commons or CSP, or an alignment edge, makes a candidate that the cosine test decides; standards that start at different grades never merge; two ESCO concepts, or an ESCO group and any row, never merge; a merged skill names every source and ref of its group; a Lightcast item merges only through its same link; each ESCO row and each O*NET or Lightcast child row takes its parent, and the other broader concepts and O*NET element topics become spine topics",
   early(async () => {
     const skills: [string, string, string, string, number][] = [
       // id, title, sources, tags, vector axis
@@ -3057,17 +3102,27 @@ Deno.test(
       ["gizmos", "Gizmos", "onet", "onet:tool,onet:tech", 14],
       // The O*NET element Mathematics, a topic of A.
       ["mathematics", "Mathematics", "onet", "onet:knowledge", 15],
+      // Lightcast: the same as the DWA row, which it joins; a child of G with
+      // the title and vector of an ESCO skill, which it does not join; and a
+      // "none" skill with no parent.
+      ["art-critique", "Art critique", "lightcast", "", 16],
+      ["review-art-3", "Review art", "lightcast", "", 13],
+      ["gadgetry", "Gadgetry", "lightcast", "", 17],
     ];
     const refsOf: Record<string, string> = {
       "operate-forklifts": `esco:${ESCO_A}`,
       "forklifts-operate": "onet:9.9",
-      sql: `esco:${ESCO_B}`,
+      // Stage list matched Lightcast LC4 to B by name.
+      sql: `esco:${ESCO_B},lightcast:LC4`,
       "sql-2": `esco:${ESCO_G}`,
       languages: "esco:isced-f/02",
       "review-art": `esco:${ESCO_D}`,
       "review-art-2": "onet:4.A.1.a.1.I01.D01",
       gizmos: "onet:tool/11111111",
       mathematics: "onet:2.C.4.a",
+      "art-critique": "lightcast:LC1",
+      "review-art-3": "lightcast:LC2",
+      gadgetry: "lightcast:LC3",
     };
     const emb = new Float32Array(skills.length * 768);
     skills.forEach(([, , , , axis], i) => emb[i * 768 + axis] = 1);
@@ -3085,6 +3140,8 @@ Deno.test(
       // The forklift title of O*NET is the same skill as ESCO's A.
       "build/3d_onet_links.tsv":
         `ref\tlink\ttarget\nonet:9.9\tsame\tesco:${ESCO_A}\nonet:4.A.1.a.1.I01.D01\tchild\tesco:${ESCO_D}\nonet:tool/11111111\trare\t\nesco:${ESCO_A}\ttopic\tonet:2.C.4.a\n`,
+      "build/3f_lightcast_links.tsv":
+        `ref\tanswer\nlightcast:LC1\tsame onet:4.A.1.a.1.I01.D01\nlightcast:LC2\tchild esco:${ESCO_G}\nlightcast:LC3\tnone\nlightcast:LC4\tsame esco:${ESCO_B}\n`,
       // B (sql) has broader concepts A and G, so it takes G, the smaller URI,
       // and A becomes a spine topic. D (review-art) has broader G.
       "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([
@@ -3106,6 +3163,7 @@ Deno.test(
     const pairs = files["build/3b_aliases.tsv"].split("\n").slice(1)
       .filter((l) => l).map((l) => l.split("\t").sort().join("+")).sort();
     assertEquals(pairs, [
+      "art-critique+review-art-2",
       "csp-skip+os-skip",
       "forklifts-operate+operate-forklifts",
       "lc-a+lc-b",
@@ -3133,6 +3191,7 @@ Deno.test(
       `sql [sql-2] [${forklift[0][0]}]`,
       "review-art [sql-2] []",
       "review-art-2 [review-art] []",
+      "review-art-3 [sql-2] []",
     ]);
   }),
 );
@@ -3157,6 +3216,7 @@ const dedupeBuild = async (
     "build/1j_lcsh_tree.tsv": "",
     "build/1k_dbpedia_tree.tsv": "",
     "build/3d_onet_links.tsv": `ref\tlink\ttarget\n${links}`,
+    "build/3f_lightcast_links.tsv": "ref\tanswer\n",
     "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv(broader),
     "build/1m_lc_ids.tsv": `node_id\tskill_id\nm\t${rows[0][0]}\n`,
     "data/learningcommons/graph.jsonl.gz": await lcExtract([]),
@@ -3219,23 +3279,27 @@ Deno.test(
   }),
 );
 
-Deno.test("onetAnswer: same or child and a listed candidate, or none; anything else is rejected", () => {
-  const c = [`esco:${ESCO_A}`, `esco:${ESCO_B}`];
-  const a = (o: unknown) => onetAnswer(JSON.stringify(o), c);
-  assertEquals(a({ answer: "same 2" }), `same esco:${ESCO_B}`);
-  assertEquals(a({ answer: "child 1" }), `child esco:${ESCO_A}`);
+Deno.test("judgeAnswer: a listed option or none; anything else is rejected", () => {
+  const c = {
+    "same 1": `same esco:${ESCO_A}`,
+    "child 1": `child esco:${ESCO_A}`,
+    "child A": `child esco:${ESCO_G}`,
+  };
+  const a = (o: unknown) => judgeAnswer(JSON.stringify(o), c);
+  assertEquals(a({ answer: "same 1" }), `same esco:${ESCO_A}`);
+  assertEquals(a({ answer: "child A" }), `child esco:${ESCO_G}`);
   assertEquals(a({ answer: "none" }), "none");
   for (
     const bad of [
-      { answer: "same 3" },
-      { answer: "same none" },
+      { answer: "same 2" },
+      { answer: "same A" },
       { answer: "none 1" },
-      { answer: "parent 1" },
+      { answer: "toString" },
       { answer: "same 1", why: "x" },
       { label: "same", candidate: "1" },
     ]
   ) assertEquals(a(bad), "", JSON.stringify(bad));
-  assertEquals(onetAnswer("same 1", c), "");
+  assertEquals(judgeAnswer("same 1", c), "");
 });
 
 // Stage onet on a bookkeeping clerk: ESCO skills A (keep records), B (use
@@ -3395,6 +3459,169 @@ Deno.test(
     );
   }),
 );
+
+// Stage lightcast: ESCO skills A (keep records) and B (use spreadsheets
+// software), the group isced-f/02 (languages), and the O*NET technology
+// Microsoft Excel under B. Lightcast LC3 sits on A's row by name. LC1 and LC2
+// share B's axis; LC5 and LC6 are one row.
+const lightcastBuild = (): Fixture => {
+  const rows: [string, string, string, string, number][] = [
+    [
+      "keep-records",
+      "Keep records",
+      "esco:skill/competence",
+      `esco:${ESCO_A},lightcast:LC3`,
+      0,
+    ],
+    [
+      "use-spreadsheets-software",
+      "Use spreadsheets software",
+      "esco:skill/competence",
+      `esco:${ESCO_B}`,
+      1,
+    ],
+    ["languages", "Languages", "esco:group", "esco:isced-f/02", 2],
+    [
+      "microsoft-excel",
+      "Microsoft Excel",
+      "onet:tech",
+      "onet:tech/microsoft%20excel",
+      1,
+    ],
+    [
+      "spreadsheets",
+      "Spreadsheets",
+      "lightcast:Specialized Skill",
+      "lightcast:LC1",
+      1,
+    ],
+    [
+      "excel-macros",
+      "Excel Macros",
+      "lightcast:Specialized Skill",
+      "lightcast:LC2",
+      1,
+    ],
+    [
+      "communication",
+      "Communication",
+      "lightcast:Common Skill",
+      "lightcast:LC5,lightcast:LC6",
+      3,
+    ],
+  ];
+  const emb = new Float32Array(rows.length * 768);
+  rows.forEach(([, , , , axis], i) => emb[i * 768 + axis] = 1);
+  return {
+    "build/1_skills.tsv": [
+      "id\ttitle\tdescription\tsources\ttags\trefs",
+      ...rows.map(([id, title, tags, refs]) =>
+        [id, title, "", refs.split(":")[0], tags, refs].join("\t")
+      ),
+    ].join("\n") + "\n",
+    "build/2_ids.tsv": rows.map(([id]) => id).join("\n") + "\n",
+    "build/2_embeddings.bin": new Uint8Array(emb.buffer),
+    "build/3d_onet_links.tsv":
+      `ref\tlink\ttarget\nonet:tech/microsoft%20excel\tchild\tesco:${ESCO_B}\n`,
+    // A gone ref's row drops from the cache.
+    "build/3e_lightcast_map.tsv.gz": [
+      "lightcast:LC1\tsame onet:tech/microsoft%20excel",
+      `lightcast:LC2\tchild esco:${ESCO_B}`,
+      "lightcast:LC5\tchild esco:isced-f/02",
+      "lightcast:GONE\tnone",
+    ].join("\n") + "\n",
+  };
+};
+
+Deno.test(
+  "lightcast: the cached answers become links, a ref on an ESCO row links same by name, each ref of a row takes the row's one answer, and a gone ref's answer drops",
+  early(async () => {
+    const { code, stderr, stdout, files } = await runIn(
+      "lightcast",
+      lightcastBuild(),
+      ["build/3f_lightcast_links.tsv", "build/3e_lightcast_map.tsv.gz"],
+      { SKIP_LLM: "1" },
+    );
+    assertEquals(code, 0, stderr);
+    assertEquals(
+      files["build/3f_lightcast_links.tsv"],
+      [
+        "ref\tanswer",
+        `lightcast:LC3\tsame esco:${ESCO_A}`,
+        "lightcast:LC1\tsame onet:tech/microsoft%20excel",
+        `lightcast:LC2\tchild esco:${ESCO_B}`,
+        "lightcast:LC5\tchild esco:isced-f/02",
+        "lightcast:LC6\tchild esco:isced-f/02",
+      ].join("\n") + "\n",
+    );
+    assert(!files["build/3e_lightcast_map.tsv.gz"].includes("GONE"), stdout);
+    assert(
+      stdout.includes(
+        "[lightcast] 3 prompts for 4 refs, 896 characters each on average; 1 refs sit on an ESCO row by name",
+      ),
+      stdout,
+    );
+  }),
+);
+
+// The row with no cached answer asks Claude with ESCO skills, the O*NET row
+// under one, and the groups; "same" only for the O*NET row, "child" only for a
+// group.
+const lightcastAskP = early(async () => {
+  const build = lightcastBuild();
+  build["build/3e_lightcast_map.tsv.gz"] =
+    (build["build/3e_lightcast_map.tsv.gz"] as string).replace(
+      `lightcast:LC2\tchild esco:${ESCO_B}\n`,
+      "",
+    );
+  const claude = fakeClaude();
+  try {
+    const out = await runIn("lightcast", build, [], claude.env);
+    return { ...out, bodies: claude.bodies };
+  } finally {
+    await claude.server.shutdown();
+  }
+});
+Deno.test("lightcast: a prompt offers ESCO skills, the O*NET rows under them, and skill groups", async () => {
+  const { code, stderr, bodies } = await lightcastAskP();
+  assert(code !== 0, stderr);
+  const reqs = bodies.flatMap((b) =>
+    (JSON.parse(b) as {
+      requests: {
+        params: {
+          messages: { content: string }[];
+          output_config: {
+            format: { schema: { properties: { answer: { enum: string[] } } } };
+          };
+        };
+      }[];
+    }).requests.map((r) => r.params)
+  );
+  assertEquals(reqs.length, 1, stderr);
+  assertEquals(
+    reqs[0].messages[0].content.split("\n\nSkill (")[1],
+    [
+      "specialized skill): Excel Macros",
+      "",
+      "ESCO skills:",
+      "1. Use spreadsheets software",
+      "2. Keep records",
+      "",
+      "O*NET items filed under these ESCO skills:",
+      "11. Microsoft Excel (under 1)",
+      "",
+      "Skill groups:",
+      "A. Languages",
+    ].join("\n"),
+  );
+  const options = reqs[0].output_config.format.schema.properties.answer.enum;
+  assert(
+    ["none", "same 2", "child 2", "same 11", "child A"].every((o) =>
+      options.includes(o)
+    ) && !options.includes("child 11") && !options.includes("same A"),
+    JSON.stringify(options),
+  );
+});
 
 // A tiny difficulty input. Embeddings are orthogonal, so each anchor keeps its
 // own value and an unanchored skill gets the default raw 10.
