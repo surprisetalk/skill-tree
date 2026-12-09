@@ -170,13 +170,16 @@ const cspText = (st: CspStandard): string =>
 
 // Calls `each` with every current set's leaf standards: a standard that
 // parents another is a heading. Each file is one JSON line. `subject` is the
-// set's normalizedSubject ("Math"), or "" when it has none.
+// set's normalizedSubject ("Math"), or "" when it has none. `names` joins its
+// raw subject, document title, and set title with " | " ("CTE (2009-) |
+// Agriculture | Grade 9").
 function forEachCspSet(
   each: (
     set: {
       id: string;
       levels: string[];
       subject: string;
+      names: string;
       leaves: CspStandard[];
     },
   ) => void,
@@ -209,6 +212,16 @@ function forEachCspSet(
           }. Re-download it: deno run -A data/download.ts`,
         );
       }
+      const names = [set.subject, set.document?.title, set.title].map((v) => {
+        if (v !== undefined && v !== null && typeof v !== "string") {
+          throw new Error(
+            `${path}: expected subject, document.title, and title as text or null, received ${
+              JSON.stringify(v)
+            }. Re-download it: deno run -A data/download.ts`,
+          );
+        }
+        return v ?? "";
+      }).join(" | ");
       sets++;
       if (set.document?.publicationStatus === "Deprecated") {
         deprecated++;
@@ -224,6 +237,7 @@ function forEachCspSet(
           ? set.educationLevels.map(String)
           : [],
         subject,
+        names,
         leaves,
       });
     });
@@ -231,13 +245,42 @@ function forEachCspSet(
   return { sets, deprecated, headings };
 }
 
-// The subject of each current CSP set that names one: set id → its
-// normalizedSubject. Stage downward reads it.
-export function cspSubjects(): Map<string, string> {
-  const out = new Map<string, string>();
+// The subject fields of each current CSP set: set id → its normalizedSubject
+// ("" when it has none) and its names (forEachCspSet). Stage downward decodes
+// them.
+export function cspSubjects(): Map<string, { subject: string; names: string }> {
+  const out = new Map<string, { subject: string; names: string }>();
   forEachCspSet((set) => {
-    if (set.subject) out.set(set.id, set.subject);
+    out.set(set.id, { subject: set.subject, names: set.names });
   });
+  return out;
+}
+
+// The title and subjects of each OpenSALT item's framework, joined with
+// " | ": item identifier → "Florida Science Standards - Grade 3 | Science".
+// Stage downward decodes them.
+export function opensaltFrameworks(): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const e of readDirSorted("data/opensalt")) {
+    if (!e.name.endsWith(".json") || e.name === "index.json") continue;
+    const path = `data/opensalt/${e.name}`;
+    // deno-lint-ignore no-explicit-any -- CASE packages, read field by field
+    const j = readJson(path) as any;
+    const subject = j?.CFDocument?.subject ?? [];
+    if (
+      typeof j?.CFDocument?.title !== "string" || !Array.isArray(j.CFItems) ||
+      !Array.isArray(subject) ||
+      !subject.every((x: unknown) => typeof x === "string")
+    ) {
+      throw new Error(
+        `${path}: expected a CASE package with a CFDocument title, CFItems, and subject as an array of text or absent, received keys ${
+          JSON.stringify(Object.keys(j ?? {}))
+        }. Re-download it: deno run -A data/download.ts`,
+      );
+    }
+    const names = [j.CFDocument.title, ...subject].join(" | ");
+    for (const it of j.CFItems) out.set(String(it?.identifier), names);
+  }
   return out;
 }
 

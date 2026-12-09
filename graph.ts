@@ -77,7 +77,7 @@ import {
   writeTables,
 } from "./lib.ts";
 import { escoBroader, escoParents, prune } from "./prereq.ts";
-import { cspSubjects, readOak } from "./sources.ts";
+import { cspSubjects, opensaltFrameworks, readOak } from "./sources.ts";
 
 // ---------- stage embed ----------
 
@@ -1907,40 +1907,220 @@ export async function stageCertatlas() {
 // Alternative: ask for each DWA and child too. It costs 3.6 times the
 // prompts, for rows whose parent already names the skill.
 // NOTE: The candidates come in two tiers, as in stage onet: first the
-// DOWNWARD_SUBJECT_K nearest standards in a subject that the row's O*NET
-// elements bridge to (subjectBridge), then the nearest of the whole graded
-// pool up to DOWNWARD_K. A row with no element of its own takes those of its
+// DOWNWARD_SUBJECT_K nearest standards in an academic subject that the row's
+// O*NET elements bridge to (subjectBridge), then the nearest of the whole pool
+// up to DOWNWARD_K. A row with no element of its own takes those of its
 // nearest ancestor. Alternative: the whole pool alone. Then the subject that
 // an occupation names (Mathematics for a pharmacist) competes with every
 // standard whose words echo the skill's.
+// NOTE: Tier 1 queries with the sum of the skill's and the element's
+// embeddings, one query per bridged element, taken in turn: the embedding of
+// "element title plus skill title" without a new embedding. The skill's own
+// embedding returned siblings ("Count a collection of coins" for "Count
+// money"); the sum leans toward the subject's general standards ("Use
+// linguistic and grammatical knowledge" for "Use word processing software").
+// Alternative: the element alone. Then every row with the element (thousands
+// for Mathematics) sees the same 6 standards. Alternative: embed the joined
+// text. It costs an Ollama call per row and element, and a cache. On the 16
+// hand-gold rows no query shows the gold standard: 7 rows have no element,
+// 4 only soft-skill ones, and the gold standard ranks 196th to 51,595th by
+// the skill's embedding (readme step 8b).
 const DOWNWARD_K = 10;
 const DOWNWARD_SUBJECT_K = 6;
-// NOTE: An O*NET Knowledge or Skills element bridges to a subject label
-// (`csp:math`, `learningcommons:mathematics`) when the label holds at least
-// BRIDGE_MIN of the element's nearest BRIDGE_SHARE of the labelled standards,
-// and BRIDGE_LIFT times its share of all of them. A label is a source and its
-// subject: CSP normalizedSubject, the subject in a Learning Commons
-// framework's attribution, the Oak subject, the BNCC subject. On the 9 Dec
-// data the share is 199 of 89,450 labelled standards. Alternative: map
-// element names to subjects by hand. It holds no evidence, and misses that
-// Persuasion and Negotiation sit in health standards (refusal skills).
-// Alternative: the raw CSP `subject`. Its 2,213 labels ("Mathematics
-// (2021-)") split one subject into many, and no label clears the lift.
+// NOTE: Stage downward decodes the subject of each school standard from its
+// refs: CSP normalizedSubject, else the set's raw subject, document title, and
+// set title (SUBJECT_TEXT); the Learning Commons framework or component
+// attribution; the Oak subject; the BNCC subject; the OpenSALT framework title
+// and subjects. A standard holds each subject that one of its refs decodes.
+// Alternative: CSP normalizedSubject alone. 168,132 of 247,984 CSP standards
+// have none.
+const ACADEMIC = ["math", "ela", "science", "social-studies"] as const;
+type Subject =
+  | (typeof ACADEMIC)[number]
+  | "computing"
+  | "language"
+  | "arts"
+  | "health"
+  | "pe"
+  | "cte";
+// null: a known subject outside the list (religion, life skills). A value
+// outside a map stops the stage: the source added a subject.
+const CSP_SUBJECT: Record<string, Subject | null> = {
+  Math: "math",
+  English: "ela",
+  Science: "science",
+  "Social Studies": "social-studies",
+  "Foreign Language": "language",
+  "The Arts": "arts",
+  Health: "health",
+  "Physical Education": "pe",
+  Technology: "computing",
+  "Career Education": "cte",
+  // NOTE: Personal finance standards ("Maintain financial records, including
+  // pay stubs") restate workplace finance skills, as CTE standards do.
+  // Alternative: social studies (economics). They then lead tier 1 for the
+  // element Economics and Accounting.
+  "Financial Literacy": "cte",
+  "Life Skills": null,
+};
+const OAK_SUBJECT: Record<string, Subject | null> = {
+  maths: "math",
+  english: "ela",
+  science: "science",
+  history: "social-studies",
+  geography: "social-studies",
+  citizenship: "social-studies",
+  computing: "computing",
+  french: "language",
+  german: "language",
+  spanish: "language",
+  art: "arts",
+  music: "arts",
+  "physical-education": "pe",
+  "rshe-pshe": "health",
+  "cooking-nutrition": "health",
+  "design-technology": "cte",
+  "religious-education": null,
+};
+// BNCC subject tags (BNCC_SUBJECTS and BNCC_FIELDS, sources.ts), slugged. In
+// Brazil, English is a foreign language and Portuguese the language arts.
+const BNCC_SUBJECT: Record<string, Subject | null> = {
+  mathematics: "math",
+  "portuguese-language": "ela",
+  languages: "ela",
+  "english-language": "language",
+  science: "science",
+  "natural-sciences": "science",
+  history: "social-studies",
+  geography: "social-studies",
+  "human-and-social-sciences": "social-studies",
+  art: "arts",
+  "physical-education": "pe",
+  "religious-education": null,
+  "listening-speaking-thinking-and-imagination": "ela",
+  "spaces-times-quantities-relations-and-transformations": "math",
+  "body-gestures-and-movement": "pe",
+  "traces-sounds-colors-and-shapes": "arts",
+  "the-self-the-other-and-us": null,
+};
+const LC_SUBJECT: Record<string, Subject> = {
+  Mathematics: "math",
+  "English Language Arts": "ela",
+  Science: "science",
+  "Social Studies": "social-studies",
+};
+// Georgia's statements say "standards are provided by".
+const LC_SUBJECT_RE =
+  /\b(Mathematics|Science|English Language Arts|Social Studies) standards (?:are )?provided by/;
+// Learning components carry no framework. The Achievement Network's 6,596
+// are mathematics ("Solve problem situations for a number sentence involving
+// addition within 1,000"); the ELA Learning Components are language arts.
+const LC_COMPONENT_RE = /(Achievement Network)|(ELA Learning Components)/;
+// The first match names the subject: CTE first, so "Business Mathematics" is
+// CTE, and social studies before science, so "Social Science" is social
+// studies. A name that matches none has no known subject (Religion, Library
+// Media, WIDA Can Do Descriptors).
+const SUBJECT_TEXT: [Subject, RegExp][] = [
+  [
+    "cte",
+    /\b(CTE|CTAE|careers?|vocation|agricultur|agri-?science|business|marketing|family and consumer|consumer sciences?|engineering|manufactur|automotive|construction|hospitality|culinary|health science|cosmetolog|law enforcement|public safety|welding|transportation|architect|skillsusa|practical and applied|applied (studies|design|skills|technology)|workplace|employab|entrepreneur|programs? of study|human services|nursing|occupation|industr|FFA|FCCLA|DECA|financ|information technology|trades?\b|keyboarding|professionnel|work-based|SCED|course codes|affaires|commerce|certifi|exam objectives|accreditation|technology education|technological education|éducation technologique|cybersecurity|\+ )/i,
+  ],
+  [
+    "computing",
+    /\b(computer|computing|coding|programming|digital literacy|information and communication|educational technology)/i,
+  ],
+  [
+    "social-studies",
+    /(social|histor|geograph|civic|economic|government|citizenship|psycholog|sociolog|anthropolog|études sociales|sciences humaines|univers social|humanities)/i,
+  ],
+  [
+    "ela",
+    /\b(english|language arts|ELA\b|LAFS|reading|writing|literacy|communication arts|langue première|lecture|literature|grammar)/i,
+  ],
+  [
+    "math",
+    /\b(math|algebra|geometry|calculus|statistic|arithmetic|numeracy|wiskunde)/i,
+  ],
+  [
+    "science",
+    /\b(scien|biolog|chemi|physics|earth and space|astronomy|ecolog|NGSS|environment|ciencias)/i,
+  ],
+  [
+    "language",
+    /\b(languages?|langues?|français|french|spanish|español|german|chinese|mandarin|latin|japanese|world-readiness|foreign|ASL|sign language|inglés|deutsch)/i,
+  ],
+  [
+    "pe",
+    /\b(physical education|physical activity|éducation physique|kinesi|PE\b)/i,
+  ],
+  ["health", /\b(health|wellness|nutrition|santé|RSHE|PSHE|sexuality)/i],
+  [
+    "arts",
+    /\b(arts?|music|dance|theat|drama|visual|performing|choral|orchestra|artistique)\b/i,
+  ],
+];
+// "College- and Career-Ready Science" names no CTE.
+const subjectOfText = (names: string): Subject | null => {
+  const s = names.replace(/college-?,? and career-? ?read(y|iness)/gi, "");
+  return SUBJECT_TEXT.find(([, re]) => re.test(s))?.[0] ?? null;
+};
+// A closed map's value, or a throw that names the map and the value.
+const closed = (
+  m: Record<string, Subject | null>,
+  k: string,
+  where: string,
+): Subject | null => {
+  if (!(k in m)) {
+    throw new Error(
+      `${where}: expected a subject that stage downward maps (${
+        Object.keys(m).join(", ")
+      }), received ${
+        JSON.stringify(k)
+      }. Add it to the map in stageDownward, graph.ts.`,
+    );
+  }
+  return m[k];
+};
+// NOTE: An O*NET Knowledge or Skills element bridges to an academic subject
+// (ACADEMIC) when the subject holds at least BRIDGE_MIN of the element's
+// nearest BRIDGE_SHARE of the standards with a subject, CTE included, and
+// BRIDGE_LIFT times its share of all of them. Persuasion's nearest standards
+// sit in health (refusal skills) and Coordination's in physical education, so
+// neither bridges. On the 9 Dec data the share is 554 of 249,165 standards.
+// Alternative: bridge to any subject. Then Speaking bridged to health and
+// Coordination to PE, and 46% of the rows with a bridge picked outside it.
+// Alternative: BRIDGE_LIFT 3, as for per-source labels. The ten subjects are
+// coarser, and math (10.5% of standards) then needs 32% of the nearest: Time
+// Management, Systems Analysis, and Engineering and Technology lose theirs.
 const BRIDGE_SHARE = 1 / 450;
 const BRIDGE_MIN = 0.05;
-const BRIDGE_LIFT = 3;
-const LC_SUBJECT_RE =
-  /\b(Mathematics|Science|English Language Arts|Social Studies) standards provided by/;
+const BRIDGE_LIFT = 2;
 const ONET_AREA_RE = /(^|,)onet:(knowledge|skill)(,|$)/;
+// NOTE: The prompt asks for foundations in the four academic subjects, bars a
+// standard that restates the skill or is a part or variant of it, and shows
+// one pick and "none" as normal answers. The paid run of version 1 asked for
+// the highest-grade prerequisite: 78% of its picks started at grade 9–12, 39%
+// restated the skill or a sibling, and 12,907 of 13,939 rows filled all 3
+// slots. Alternative: keep the highest-grade rule, so the seeds carry the lower
+// standards. Only 57 of 21,608 linked standards have a seed chain.
 const DOWNWARD_PROMPT =
-  `You link an occupational skill to the school standards (kindergarten to grade 12) that a learner masters before learning it. The skill comes from ESCO, the European skills taxonomy. Each candidate is a school standard, with its grade.
+  `You link an occupational skill to the school standards (kindergarten to grade 12) that hold foundational knowledge a learner must have before learning the skill: mathematics, reading and writing, science, and social studies. The skill comes from ESCO, the European skills taxonomy. Each candidate is a school standard, with its grade.
+Do not pick a standard that restates the skill, or that is a part, a step, or a variant of it: such a standard teaches the skill itself, not knowledge it builds on.
 Put in ${
     PICK_FIELDS[0]
-  } the number of the candidate that a learner most needs before the skill. Prefer the highest-grade standard that is still a prerequisite: a lower standard comes in through the prerequisites of the standards. Put in ${
+  } the number of the candidate that a learner most needs before the skill. Put in ${
     PICK_FIELDS.slice(1).join(" and ")
-  } the numbers of other candidates that a learner also needs before the skill, or "-". Answer ${
+  } the numbers of other candidates that a learner also needs before the skill, or "-". One pick is a normal answer. Answer ${
     PICK_FIELDS[0]
-  } "none" and "-" for the rest when the skill needs no candidate.`;
+  } "none" and "-" for the rest when no candidate holds foundational knowledge of the skill; that is a normal answer too.
+Example of one pick: for the skill "count money", "Count a collection of coins (grade 2)" restates the skill, and "Add within 100 (grade 2)" is foundational. ${
+    PICK_FIELDS[0]
+  } is the number of "Add within 100", and ${
+    PICK_FIELDS.slice(1).join(" and ")
+  } are "-".
+Example of none: for the skill "tolerate stress", "Identify healthy ways to manage stress (grade 6)" restates the skill, and no candidate holds knowledge it builds on. ${
+    PICK_FIELDS[0]
+  } is "none", and ${PICK_FIELDS.slice(1).join(" and ")} are "-".`;
 
 // The grade of a school row as a prompt shows it: "grade 5", "grade K", or
 // "grades 9–12", from its K–12 grade tags.
@@ -1960,73 +2140,127 @@ export async function stageDownward() {
   const occ = rows.filter((r) =>
     spineKind({ tags: r.tags.split(","), refs: r.refs }) === "esco"
   );
-  // A school row with no ref (a foundation) cannot be a cached target.
-  const school = rows.filter((r) => schoolRow(r) && r.refs.length);
+  // NOTE: A school row with no ref cannot be a cached target, so it stays out
+  // of the pool: on the 9 Dec data 8 rows, each a foundation of
+  // data/_foundations.json (Addition, Counting). Stage seed-edges wires each
+  // foundation to the standards its dependent_pattern names, so a link to such
+  // a standard reaches it through the seed chain. Alternative: a target form
+  // "foundation:<id>" in the paid cache, for 8 rows that no hand-gold row's
+  // nearest 300 standards hold.
+  const graded = rows.filter((r) => schoolRow(r));
+  const school = graded.filter((r) => r.refs.length);
   const elements = rows.filter((r) => ONET_AREA_RE.test(r.tags));
   const isElement = new Set(elements.map((e) => e.id));
 
-  // The subject labels of each school row.
+  // The subjects of each school row.
   const csp = cspSubjects();
   const lc = readLearningCommons();
-  const lcFramework = lc.frameworks.map((f) =>
-    f.match(LC_SUBJECT_RE)?.[1] ?? ""
-  );
+  const lcFramework = lc.frameworks.map((f): Subject | null => {
+    const m = f.match(LC_SUBJECT_RE);
+    if (m) return LC_SUBJECT[m[1]];
+    const c = f.match(LC_COMPONENT_RE);
+    return c ? (c[1] ? "math" : "ela") : null;
+  });
   const lcSubject = new Map(
-    lc.items.map((it) => [it.id, lcFramework[it.framework]]),
+    [...lc.items, ...lc.components].map((it) => [
+      it.id,
+      lcFramework[it.framework],
+    ]),
   );
   const oak = readOak().subjectOf;
-  const labels = school.map((r) => {
-    const out = new Set<string>();
-    const add = (src: string, subject: string | undefined) => {
-      if (subject) out.add(`${src}:${slugify(subject)}`);
-    };
+  const opensalt = opensaltFrameworks();
+  const subjectsOf = (r: (typeof school)[number]): Subject[] => {
+    const out = new Set<Subject | null>();
     for (const ref of r.refs) {
       const id = ref.slice(ref.indexOf(":") + 1);
-      if (ref.startsWith("csp:")) add("csp", csp.get(id.split("/")[0]));
-      else if (ref.startsWith("learningcommons:")) {
-        add("learningcommons", lcSubject.get(id));
-      } else if (ref.startsWith("oak:")) add("oak", oak.get(id));
+      if (ref.startsWith("csp:")) {
+        const set = csp.get(id.split("/")[0]);
+        if (set) {
+          out.add(
+            set.subject
+              ? closed(CSP_SUBJECT, set.subject, `CSP set ${id.split("/")[0]}`)
+              : subjectOfText(set.names),
+          );
+        }
+      } else if (ref.startsWith("learningcommons:")) {
+        out.add(lcSubject.get(id) ?? null);
+      } else if (ref.startsWith("oak:")) {
+        const s = oak.get(id);
+        if (s) out.add(closed(OAK_SUBJECT, s, `Oak unit ${id}`));
+      } else if (ref.startsWith("opensalt:")) {
+        const names = opensalt.get(id);
+        if (names) out.add(subjectOfText(names));
+      }
     }
     for (const t of r.tags.split(",")) {
-      if (t.startsWith("bncc:subject:")) add("bncc", t.slice(13));
+      if (t.startsWith("bncc:subject:")) {
+        out.add(closed(BNCC_SUBJECT, t.slice(13), `BNCC tag ${t}`));
+      }
     }
-    return [...out];
-  });
+    out.delete(null);
+    return [...out as Set<Subject>];
+  };
+  const subjectsAll = school.map(subjectsOf);
+  // NOTE: The pool holds each standard with a subject other than CTE. A CTE
+  // standard restates an occupational skill ("Calculate amount and prepare
+  // medication") and filled 63% of the paid picks of version 1. A standard
+  // with no known subject (Religion, School Library, WIDA, Khan Academy
+  // content) stays out too: no source calls it academic.
+  const inPool = subjectsAll.map((s) => s.some((x) => x !== "cte"));
+  const cteOnly = subjectsAll.filter((s) =>
+    s.length && !s.some((x) => x !== "cte")
+  );
+  // Pool rows first, so the vector index holds them alone; then the CTE rows,
+  // which vote in the bridge.
+  const order = [
+    ...[...school.keys()].filter((j) => inPool[j]),
+    ...[...school.keys()].filter((j) => !inPool[j] && subjectsAll[j].length),
+  ];
+  const std = order.map((j) => school[j]);
+  const subjects = order.map((j) => subjectsAll[j]);
+  const nP = inPool.filter(Boolean).length, nL = order.length;
+  console.log(
+    `[downward] pool: ${nP} of ${graded.length} school standards; out: ${cteOnly.length} CTE only, ${
+      school.length - nL
+    } with no known subject, ${graded.length - school.length} with no ref`,
+  );
 
-  const nS = school.length, nO = occ.length;
+  const nO = occ.length;
   const vecs = normalizedEmbeddingsForSkills([
-    ...school.map((r) => r.id),
+    ...std.map((r) => r.id),
     ...occ.map((r) => r.id),
     ...elements.map((r) => r.id),
   ]);
   const vec = (i: number) => vecs.subarray(i * EMBED_DIM, (i + 1) * EMBED_DIM);
 
-  // The subject bridge: element id → labels.
-  const labelled = labels.flatMap((ls, j) => ls.length ? [j] : []);
-  const count = new Map<string, number>();
-  for (const j of labelled) {
-    for (const l of labels[j]) count.set(l, (count.get(l) ?? 0) + 1);
+  // The subject bridge: element id → its academic subjects.
+  const count = new Map<Subject, number>();
+  for (const ss of subjects) {
+    for (const s of ss) count.set(s, (count.get(s) ?? 0) + 1);
   }
-  const top = Math.ceil(labelled.length * BRIDGE_SHARE);
-  const bridge = new Map<string, Set<string>>();
+  const top = Math.ceil(nL * BRIDGE_SHARE);
+  const bridge = new Map<string, Set<Subject>>();
   elements.forEach((e, k) => {
-    const near = labelled.map((j) => ({
+    const near = subjects.map((_, j) => ({
       j,
-      sc: dot(vecs, (nS + nO + k) * EMBED_DIM, vecs, j * EMBED_DIM),
+      sc: dot(vecs, (nL + nO + k) * EMBED_DIM, vecs, j * EMBED_DIM),
     })).sort((a, b) => b.sc - a.sc || a.j - b.j).slice(0, top);
-    const votes = new Map<string, number>();
+    const votes = new Map<Subject, number>();
     for (const { j } of near) {
-      for (const l of labels[j]) votes.set(l, (votes.get(l) ?? 0) + 1);
+      for (const s of subjects[j]) votes.set(s, (votes.get(s) ?? 0) + 1);
     }
-    const picked = [...votes].filter(([l, n]) =>
-      n >= Math.ceil(BRIDGE_MIN * top) &&
-      n / top >= BRIDGE_LIFT * count.get(l)! / labelled.length
-    ).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
-    if (picked.length) bridge.set(e.id, new Set(picked.map(([l]) => l)));
+    const picked = ACADEMIC.flatMap((s) => {
+      const n = votes.get(s) ?? 0;
+      return n >= Math.ceil(BRIDGE_MIN * top) &&
+          n / top >= BRIDGE_LIFT * count.get(s)! / nL
+        ? [[s, n] as const]
+        : [];
+    }).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    if (picked.length) bridge.set(e.id, new Set(picked.map(([s]) => s)));
     console.log(
       `[downward] bridge: ${e.title} → ${
         picked.length
-          ? picked.map(([l, n]) => `${l} (${n} of ${top})`).join(", ")
+          ? picked.map(([s, n]) => `${s} (${n} of ${top})`).join(", ")
           : "none"
       }`,
     );
@@ -2050,12 +2284,13 @@ export async function stageDownward() {
     }
     return [];
   };
+  const elementIdx = new Map(elements.map((e, k) => [e.id, nL + nO + k]));
 
-  const ivf = ivfIndex(vecs, nS);
+  const ivf = ivfIndex(vecs, nP);
   const rowOfRef = new Map(
-    school.flatMap((r) => r.refs.map((x) => [x, r] as const)),
+    std.slice(0, nP).flatMap((r) => r.refs.map((x) => [x, r] as const)),
   );
-  const schoolIdx = new Map(school.map((r, j) => [r.id, j]));
+  const poolIdx = new Map(std.slice(0, nP).map((r, j) => [r.id, j]));
   const desc = (d: string) => d ? ` — ${d.slice(0, 150)}` : "";
   // NOTE: A prompt shows one candidate per statement: the nearest row of each
   // token signature (tokenSig, the key of stage dedupe's signature merge), or
@@ -2065,41 +2300,61 @@ export async function stageDownward() {
   // 0.95 or more. It also catches a reworded copy ("using either staff paper
   // or …"), at the cost of a threshold choice that can fold two grades of a
   // progression into one slot.
-  const statement = school.map((r) =>
-    tokenSig(r.title) || r.title.toLowerCase()
-  );
+  const statement = std.map((r) => tokenSig(r.title) || r.title.toLowerCase());
   const jobs = await Promise.all(occ.map(async (r, i) => {
     const els = elementsOf(r.id);
-    const bridged = new Set(els.flatMap((e) => [...bridge.get(e) ?? []]));
-    const q = vec(nS + i);
+    const bridgedEls = els.filter((e) => bridge.has(e));
+    const bridged = new Set(bridgedEls.flatMap((e) => [...bridge.get(e)!]));
+    const q = vec(nL + i);
     const cands: number[] = [];
     const seen = new Set<string>();
-    // The list without the collapse, for the log: each tier's first fetch.
-    const raw: number[] = [];
-    // Adds the nearest rows that pass `ok`, one per statement, until `cands`
-    // holds upTo; it fetches twice as many again until the pool runs out.
-    const fill = (upTo: number, ok: (j: number) => boolean) => {
-      for (let k = 2 * upTo;; k *= 2) {
-        const got = ivfTop(ivf, vecs, q, k, ok);
-        if (k === 2 * upTo) {
-          for (const { idx } of got) {
-            if (raw.length < upTo && !raw.includes(idx)) raw.push(idx);
+    // Adds rows to `cands`, one per statement, until it holds upTo: the
+    // nearest row of each query in turn that passes the query's `ok`. A query
+    // fetches twice as many again until the pool runs out.
+    const fill = (
+      upTo: number,
+      qs: { q: Float32Array; ok: (j: number) => boolean }[],
+    ) => {
+      const ls = qs.map(() => ({
+        got: [] as number[],
+        at: 0,
+        k: upTo,
+        end: false,
+      }));
+      const next = (n: number): number | undefined => {
+        const l = ls[n];
+        for (;;) {
+          while (l.at < l.got.length) {
+            const j = l.got[l.at++];
+            if (!seen.has(statement[j])) return j;
           }
+          if (l.end) return undefined;
+          l.k *= 2;
+          const got = ivfTop(ivf, vecs, qs[n].q, l.k, qs[n].ok);
+          [l.got, l.at, l.end] = [got.map((g) => g.idx), 0, got.length < l.k];
         }
-        for (const { idx } of got) {
-          if (cands.length >= upTo) return;
-          if (seen.has(statement[idx])) continue;
-          seen.add(statement[idx]);
-          cands.push(idx);
+      };
+      for (let more = true; more && cands.length < upTo;) {
+        more = false;
+        for (let n = 0; n < qs.length && cands.length < upTo; n++) {
+          const j = next(n);
+          if (j === undefined) continue;
+          more = true;
+          seen.add(statement[j]);
+          cands.push(j);
         }
-        if (got.length < k) return;
       }
     };
-    if (bridged.size) {
-      fill(DOWNWARD_SUBJECT_K, (j) => labels[j].some((l) => bridged.has(l)));
-    }
-    fill(DOWNWARD_K, () => true);
-    const rawDistinct = new Set(raw.map((j) => statement[j])).size;
+    fill(
+      DOWNWARD_SUBJECT_K,
+      bridgedEls.map((e) => {
+        const ev = vec(elementIdx.get(e)!), sum = new Float32Array(EMBED_DIM);
+        for (let d = 0; d < EMBED_DIM; d++) sum[d] = q[d] + ev[d];
+        const to = bridge.get(e)!;
+        return { q: sum, ok: (j) => subjects[j].some((s) => to.has(s)) };
+      }),
+    );
+    fill(DOWNWARD_K, [{ q, ok: () => true }]);
     const areas = els.map((e) => byId.get(e)!.title);
     const text = `${DOWNWARD_PROMPT}\n\nSkill: ${r.title}${
       r.description ? `\nDescription: ${r.description.slice(0, 300)}` : ""
@@ -2107,8 +2362,8 @@ export async function stageDownward() {
       areas.length ? `\nO*NET areas: ${areas.join("; ")}` : ""
     }\n\nCandidates:\n${
       cands.map((c, k) =>
-        `${k + 1}. ${school[c].title} (${gradeLabel(school[c].tags)})${
-          desc(school[c].description)
+        `${k + 1}. ${std[c].title} (${gradeLabel(std[c].tags)})${
+          desc(std[c].description)
         }`
       ).join("\n")
     }`;
@@ -2117,11 +2372,9 @@ export async function stageDownward() {
       kind: "skill",
       bridged,
       options: Object.fromEntries(
-        cands.map((c, k) => [`${k + 1}`, school[c].refs[0]]),
+        cands.map((c, k) => [`${k + 1}`, std[c].refs[0]]),
       ),
       text,
-      rawDistinct,
-      rawLength: raw.length,
       hash: await downwardHash({
         title: r.title,
         description: r.description,
@@ -2131,7 +2384,8 @@ export async function stageDownward() {
   }));
 
   // A cached answer is stale when its row is gone, when the text its prompt
-  // showed changed (downwardHash), or when a pick left the graded pool.
+  // showed or DOWNWARD_VERSION changed (downwardHash), or when a pick left the
+  // pool.
   const hashOf = new Map(
     jobs.map((j) => [j.it.refs.find((x) => x.startsWith("esco:"))!, j.hash]),
   );
@@ -2141,24 +2395,15 @@ export async function stageDownward() {
     (ref, a) =>
       a.hash === hashOf.get(ref) &&
       (a.label !== "tag" || a.targets.every((t) => rowOfRef.has(t))),
-    "a gone or changed skill, or a gone standard",
+    "a gone or changed skill, a new prompt version, or a gone standard",
   );
   const chars = jobs.reduce((n, j) => n + j.text.length, 0);
   console.log(
     `[downward] ${jobs.length} prompts, ${
       jobs.filter((j) => j.bridged.size).length
-    } with a bridged subject, ${
+    } with an academic bridge, ${
       Math.round(chars / Math.max(1, jobs.length))
-    } characters each on average; ${nS} school standards, ${labelled.length} with a subject`,
-  );
-  const mean = (f: (j: (typeof jobs)[number]) => number) =>
-    (jobs.reduce((n, j) => n + f(j), 0) / Math.max(1, jobs.length)).toFixed(2);
-  console.log(
-    `[downward] duplicate statements: ${
-      jobs.filter((j) => j.rawDistinct < j.rawLength).length
-    } of ${jobs.length} prompts had one; distinct candidates per prompt ${
-      mean((j) => j.rawDistinct)
-    } before, ${mean((j) => Object.keys(j.options).length)} after`,
+    } characters each on average`,
   );
   if (jobs.length) console.log(`[downward] first prompt:\n${jobs[0].text}`);
   const a = await judge<PickAnswer, (typeof jobs)[number]>(
@@ -2192,7 +2437,7 @@ export async function stageDownward() {
     }
     const picked = [...new Set(ans.targets.map((t) => rowOfRef.get(t)!.id))];
     const inSubject = picked.some((id) =>
-      labels[schoolIdx.get(id)!].some((l) => j.bridged.has(l))
+      subjects[poolIdx.get(id)!].some((s) => j.bridged.has(s))
     );
     return [
       j.it.id,
@@ -2206,7 +2451,7 @@ export async function stageDownward() {
   console.log(
     `[downward] links: ${n((l) => !!l[1])} rows link to standards (${
       n((l) => l[3] === "in")
-    } in a bridged subject, ${n((l) => l[3] === "out")} outside), ${
+    } in an academic bridge subject, ${n((l) => l[3] === "out")} outside), ${
       n((l) => l[2] === "downward-none")
     } need none, ${
       n((l) => l[2] === "claude-refused")

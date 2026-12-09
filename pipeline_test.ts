@@ -935,7 +935,7 @@ Deno.test(
         3 / 4 / 0.8,
       ],
       [
-        "At least 80% of linked ESCO skills with a bridged subject pick a standard in it.",
+        "At least 80% of linked ESCO skills with an academic bridge pick a standard in its subjects.",
         1 / 2 / 0.8,
       ],
       [
@@ -2940,7 +2940,13 @@ const lcFixture = () => [
   lcItem("n1", "Add fractions with like denominators", "3.NF.A.1"),
   lcItem("n2", "Compare two fractions with the same numerator"),
   lcItem("n3", "Solve word problems about money"),
-  { k: "component", id: "n4", text: "Name a unit fraction", grades: ["3"] },
+  {
+    k: "component",
+    id: "n4",
+    text: "Name a unit fraction",
+    grades: ["3"],
+    attribution: 0,
+  },
   lcItem("n5", "Round whole numbers to the nearest ten"),
   { k: "edge", rel: "buildsTowards", from: "n2", to: "n1" },
   { k: "edge", rel: "buildsTowards", from: "n3", to: "n5" },
@@ -4650,15 +4656,21 @@ Deno.test("certatlas: a child row with no parent row, or a Lightcast skill with 
   );
 });
 
-// Stage downward: four ESCO skills, a group, the O*NET element Mathematics,
-// a Lightcast row under one skill, and school standards. The element's
-// nearest labelled standard is Multiply fractions (CSP Math), so the element
-// bridges to CSP Math. Calculate dosages has the element as a topic, and Keep
-// records inherits it through its parent. The cached answer of Calculate
-// dosages carries an old hash and the one of Tolerate stress names a gone
-// standard, so both ask again; Claude refuses Tolerate stress twice. Play
-// with blocks is pre-K only and Note keeping has an ESCO concept: no
-// candidates. Vectors: [axis, weight] pairs.
+// Stage downward: four ESCO skills, a group, the O*NET elements Mathematics
+// and Persuasion, a Lightcast row under one skill, and school standards. The
+// nearest standard with a subject to Mathematics is Multiply fractions (CSP
+// Math), so Mathematics bridges to math; the nearest to Persuasion is a health
+// standard, so Persuasion bridges to none. Calculate dosages has Mathematics
+// as a topic, and Keep records inherits it through its parent. Give
+// medication safely (CSP Career Education) and Prepare prescriptions (an
+// OpenSALT CTE framework) are CTE; Recite a prayer (CSP subject "Religion")
+// and Count objects (an Oak unit with no subject) have no known subject;
+// Addition has no ref: none is a candidate. The cached answer of Calculate
+// dosages carries an old hash, the one of Keep records the hash of prompt
+// version 1, and the one of Tolerate stress names a gone standard, so the
+// three ask again; Claude refuses Tolerate stress twice. Play with blocks is
+// pre-K only and Note keeping has an ESCO concept: no candidates. Vectors:
+// [axis, weight] pairs; axis 0 is mathematics, axis 1 is medicine.
 const ESCO_N = "00000000-0000-0000-0000-000000000010";
 // tokenSig drops one-digit words, so the fillers differ by a word.
 const FILLERS = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"];
@@ -4675,7 +4687,7 @@ const downwardRows: DownwardRow[] = [
     "esco:skill/competence",
     `esco:${ESCO_A}`,
     "\tmathematics",
-    [[0, 1], [1, 0.5]],
+    [[1, 1], [0, 0.3]],
   ],
   [
     "keep-records",
@@ -4709,6 +4721,10 @@ const downwardRows: DownwardRow[] = [
     0,
     1,
   ]]],
+  ["persuasion", "Persuasion", "", "onet:skill", "onet:2.B.3.a", "\t", [[
+    7,
+    1,
+  ]]],
   [
     "dose-app",
     "Dose app",
@@ -4735,6 +4751,17 @@ const downwardRows: DownwardRow[] = [
     "learningcommons:n1",
     "\t",
     [[0, 1], [1, 0.5]],
+  ],
+  // A math standard that restates the skill: first by the skill's embedding,
+  // third by the sum of the skill's and the element's.
+  [
+    "compute-doses",
+    "Compute medicine doses",
+    "",
+    "csp,grade:07",
+    "csp:SM/m3",
+    "\t",
+    [[0, 0.2], [1, 1]],
   ],
   [
     "count-objects",
@@ -4770,11 +4797,12 @@ const downwardRows: DownwardRow[] = [
     "Multiply the fractions",
     "",
     "csp,grade:05",
-    "csp:SX/m2",
+    "csp:SM/m2",
     "\t",
-    [[0, 1], [1, 0.4]],
+    [[0, 1], [2, 0.3]],
   ],
-  // Six fillers below Pay with coins: the first five fill the 10 slots.
+  // Six fillers in a set with no normalizedSubject, whose subject reads
+  // "English Language Arts": the first five fill the 10 slots.
   ...Array.from({ length: 6 }, (_, n): DownwardRow => [
     `filler-${n + 1}`,
     `Filler ${FILLERS[n]}`,
@@ -4802,6 +4830,46 @@ const downwardRows: DownwardRow[] = [
     "\t",
     [[8, 1], [1, 0.1]],
   ],
+  [
+    "give-medication-safely",
+    "Give medication safely",
+    "",
+    "csp,grade:11",
+    "csp:SC/c1",
+    "\t",
+    [[1, 1]],
+  ],
+  [
+    "prepare-prescriptions",
+    "Prepare prescriptions",
+    "",
+    "opensalt,grade:10",
+    "opensalt:os-1",
+    "\t",
+    [[1, 1], [0, 0.05]],
+  ],
+  [
+    "refuse-peer-pressure",
+    "Refuse peer pressure",
+    "",
+    "csp,grade:06",
+    "csp:SH/h1",
+    "\t",
+    [[7, 1]],
+  ],
+  [
+    "recite-a-prayer",
+    "Recite a prayer",
+    "",
+    "csp,grade:03",
+    "csp:SR/r1",
+    "\t",
+    [[1, 1], [5, 0.05]],
+  ],
+  ["addition", "Addition", "", "foundation,grade:K", "", "\t", [[0, 1], [
+    1,
+    0.3,
+  ]]],
 ];
 const downwardHashOf = (id: string, elements: string[]) => {
   const r = downwardRows.find((x) => x[0] === id)!;
@@ -4812,8 +4880,27 @@ const downwardBuild = async (): Promise<Fixture> => {
   downwardRows.forEach(([, , , , , , v], i) => {
     for (const [axis, w] of v) emb[i * 768 + axis] = w;
   });
-  const set = (id: string, subject: string | null) =>
-    JSON.stringify({ id, normalizedSubject: subject, standards: {} });
+  const set = (id: string, normalizedSubject: string | null, subject = "") =>
+    JSON.stringify({
+      id,
+      normalizedSubject,
+      subject,
+      title: "Grade 5",
+      document: { title: "State standards" },
+      standards: {},
+    });
+  // The hash of prompt version 1: the skill text without DOWNWARD_VERSION.
+  const v1 = Array.from(
+    new Uint8Array(
+      await crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(
+          JSON.stringify(["Keep records", "", ["Mathematics"]]),
+        ),
+      ),
+    ),
+    (b) => b.toString(16).padStart(2, "0"),
+  ).join("").slice(0, 8);
   return {
     "build/3b_tagged_deduped.tsv": [
       TAGGED_HEAD,
@@ -4825,7 +4912,14 @@ const downwardBuild = async (): Promise<Fixture> => {
     "build/2_embeddings.bin": new Uint8Array(emb.buffer),
     "data/csp/SM.json.gz": set("SM", "Math"),
     "data/csp/SE.json.gz": set("SE", "English"),
-    "data/csp/SX.json.gz": set("SX", null),
+    "data/csp/SX.json.gz": set("SX", null, "English Language Arts (2021-)"),
+    "data/csp/SC.json.gz": set("SC", "Career Education"),
+    "data/csp/SH.json.gz": set("SH", "Health"),
+    "data/csp/SR.json.gz": set("SR", null, "Religion"),
+    "data/opensalt/nc.json": JSON.stringify({
+      CFDocument: { title: "North Carolina CTE Standards" },
+      CFItems: [{ identifier: "os-1" }],
+    }),
     "data/learningcommons/graph.jsonl.gz": await lcExtractOf(
       ["Knowledge Graph is provided by Learning Commons under the CC BY-4.0 license. Utah Mathematics standards provided by Utah State Board of Education."],
       [lcItem("n1", "Use ratios")],
@@ -4833,9 +4927,7 @@ const downwardBuild = async (): Promise<Fixture> => {
     "data/oak/index.json.gz": OAK_EMPTY,
     "build/3i_downward_map.tsv.gz": [
       `esco:${ESCO_A}\t00000000 tag csp:SM/m1`,
-      `esco:${ESCO_B}\t${await downwardHashOf("keep-records", [
-        "Mathematics",
-      ])} tag csp:SM/m1`,
+      `esco:${ESCO_B}\t${v1} tag csp:SM/m1`,
       `esco:${ESCO_H}\t${await downwardHashOf("lift-heavy-loads", [])} none`,
       `esco:${ESCO_D}\t${await downwardHashOf(
         "tolerate-stress",
@@ -4863,18 +4955,16 @@ const downwardP = early(async () => {
     await claude.server.shutdown();
   }
 });
-Deno.test("downward: an O*NET element bridges to the subject of its nearest standards; a prompt shows the bridged subject's standards first, then the whole graded pool, each with its grade, one candidate per statement, in 10 full slots; answers to a changed skill or a gone standard ask again; links name the picked rows, and whether one sits in a bridged subject", async () => {
+Deno.test("downward: CTE, unknown-subject, and refless standards leave the pool; an O*NET element bridges to an academic subject of its nearest standards, or to none; tier 1 queries with the skill plus the element, tier 2 with the skill, one candidate per statement, in 10 full slots; a new prompt version, a changed skill, or a gone standard asks again; links name the picked rows, and whether one sits in a bridged subject", async () => {
   const { code, stderr, stdout, bodies, files } = await downwardP();
   assertEquals(code, 0, stderr);
-  assert(stdout.includes("[downward] bridge: Mathematics → csp:math"), stdout);
-  // Before the collapse, the prompt of Calculate dosages repeats Multiply
-  // fractions: 9 distinct statements in its 10 slots.
-  assert(
-    stdout.includes(
-      "[downward] duplicate statements: 1 of 5 prompts had one; distinct candidates per prompt 9.80 before, 10.00 after",
-    ),
-    stdout,
-  );
+  for (
+    const line of [
+      "[downward] pool: 13 of 18 school standards; out: 2 CTE only, 2 with no known subject, 1 with no ref",
+      "[downward] bridge: Mathematics → math (1 of 1)",
+      "[downward] bridge: Persuasion → none",
+    ]
+  ) assert(stdout.includes(line), `${line}\n${stdout}`);
   const reqs = bodies.flatMap((b) =>
     (JSON.parse(b) as {
       requests: {
@@ -4889,38 +4979,46 @@ Deno.test("downward: an O*NET element bridges to the subject of its nearest stan
       }[];
     }).requests.map((r) => r.params)
   );
-  const dosages = reqs.filter((r) =>
-    r.messages[0].content.includes("Skill: Calculate dosages")
-  );
-  assertEquals(dosages.length, 1, stderr);
-  assertEquals(
-    dosages[0].messages[0].content.split("\n\nSkill: ")[1],
+  const prompt = (skill: string) =>
+    reqs.filter((r) => r.messages[0].content.includes(`Skill: ${skill}\n`)).map(
+      (r) => r.messages[0].content.split("\n\nSkill: ")[1],
+    );
+  // Tier 1 by the sum of the skill and Mathematics: Use ratios, Multiply
+  // fractions (Multiply the fractions is its statement), then the sibling
+  // Compute medicine doses, which the skill alone ranks first.
+  assertEquals(prompt("Calculate dosages"), [
     [
       "Calculate dosages",
       "Description: Work out drug doses.",
       "O*NET areas: Mathematics",
       "",
       "Candidates:",
-      "1. Multiply fractions (grade 5)",
-      "2. Use ratios (grade 6) — Compare two quantities.",
-      "3. Write an essay (grades 9–10)",
-      "4. Count objects (grade K)",
-      "5. Pay with coins (grade 3)",
+      "1. Use ratios (grade 6) — Compare two quantities.",
+      "2. Multiply fractions (grade 5)",
+      "3. Compute medicine doses (grade 7)",
+      "4. Pay with coins (grade 3)",
       ...Array.from(
         { length: 5 },
-        (_, n) => `${n + 6}. Filler ${FILLERS[n]} (grade 7)`,
+        (_, n) => `${n + 5}. Filler ${FILLERS[n]} (grade 7)`,
       ),
+      "10. Write an essay (grades 9–10)",
     ].join("\n"),
-  );
-  const props = dosages[0].output_config.format.schema.properties;
+  ]);
+  // Asked again under the new prompt version.
+  assertEquals(prompt("Keep records").length, 1, stderr);
+  const props = reqs[0].output_config.format.schema.properties;
   assertEquals(Object.keys(props), ["tag1", "tag2", "tag3"]);
   assertEquals(props.tag1.enum.slice(0, 2), ["none", "1"]);
-  // Asked: Calculate dosages once, and Tolerate stress on both rounds.
-  assertEquals(reqs.length, 3, stderr);
+  // Asked: Calculate dosages and Keep records once, and Tolerate stress on
+  // both rounds.
+  assertEquals(reqs.length, 4, stderr);
   const map = files["build/3i_downward_map.tsv.gz"];
   for (
     const line of [
       `esco:${ESCO_A}\t${await downwardHashOf("calculate-dosages", [
+        "Mathematics",
+      ])} tag csp:SM/m1 learningcommons:n1\n`,
+      `esco:${ESCO_B}\t${await downwardHashOf("keep-records", [
         "Mathematics",
       ])} tag learningcommons:n1 csp:SM/m1\n`,
       `esco:${ESCO_D}\t${await downwardHashOf(
@@ -4934,8 +5032,8 @@ Deno.test("downward: an O*NET element bridges to the subject of its nearest stan
     files["build/3j_downward_links.tsv"],
     [
       "id\tstandards\treason\tsubject",
-      "calculate-dosages\tuse-ratios,multiply-fractions\t\tin",
-      "keep-records\tmultiply-fractions\t\tin",
+      "calculate-dosages\tmultiply-fractions,use-ratios\t\tin",
+      "keep-records\tuse-ratios,multiply-fractions\t\tin",
       "lift-heavy-loads\t\tdownward-none\t",
       "tolerate-stress\t\tclaude-refused\t",
       "note-keeping\t\tdownward-none\t",

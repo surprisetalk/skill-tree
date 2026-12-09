@@ -1964,17 +1964,25 @@ export const certatlasHash = (
   exam: string,
   o: { title: string; sub: string[] },
 ): Promise<string> => jsonHash([exam, o.title, o.sub]);
-// NOTE: Each answer of DOWNWARD_MAP carries the hash of the skill text that
-// its prompt shows: the title, the description, and the titles of the O*NET
-// elements. Stage dedupe titles a row by its shortest member, so a merge can
+// NOTE: Each answer of DOWNWARD_MAP carries the hash of DOWNWARD_VERSION and
+// of the skill text that its prompt shows: the title, the description, and the
+// titles of the O*NET elements. Stage dedupe titles a row by its shortest member, so a merge can
 // retitle an ESCO row while its ref stays. The candidates stay out of the
 // hash: stage downward drops an answer whose pick left the graded pool.
 // Alternative: hash the whole prompt. Then any change among the 267,048
 // school standards moves some candidate lists, and their paid prompts ask
 // again.
+// NOTE: Raise DOWNWARD_VERSION when the prompt or the candidate rules of stage
+// downward change, so each paid answer asks again. Version 2: an academic pool
+// without CTE standards, an academic bridge, a tier 1 queried with the O*NET
+// element, and a prompt that asks for foundations. Alternative: hash the
+// prompt text. Then a fix of one word re-asks all 13,939 rows, and a change
+// of the candidate rules, outside the text, re-asks none.
+const DOWNWARD_VERSION = 2;
 export const downwardHash = (
   s: { title: string; description: string; elements: string[] },
-): Promise<string> => jsonHash([s.title, s.description, s.elements]);
+): Promise<string> =>
+  jsonHash([DOWNWARD_VERSION, s.title, s.description, s.elements]);
 
 // Written by data/download.ts (certAtlas).
 export const CERTATLAS = "data/certatlas/exams.json.gz";
@@ -2188,9 +2196,9 @@ export const DOWNWARD_MAP = table({
 export const DOWNWARD_REASONS = ["downward-none", "claude-refused"];
 // What stage downward decided, one row per ESCO skill and knowledge row: the
 // ids of its prerequisite standards, best first, or the reason it has none.
-// `subject` says whether a pick sits in a subject that the row's O*NET
-// elements bridge to: "in", "out", or empty when the row has no pick or no
-// bridged subject. Stage status grades it.
+// `subject` says whether a pick sits in an academic subject that the row's
+// O*NET elements bridge to: "in", "out", or empty when the row has no pick or
+// no academic bridge. Stage status grades it.
 export const DOWNWARD_LINKS = table({
   path: `${BUILD}/3j_downward_links.tsv`,
   key: "id",
@@ -2447,7 +2455,13 @@ export function readTree(path: string): Map<string, string[]> {
 type LearningCommons = {
   // One attribution statement per framework (a state and a subject).
   frameworks: string[];
-  components: { id: string; text: string; grades: string[] }[];
+  components: {
+    id: string;
+    text: string;
+    grades: string[];
+    // The index of its attribution in `frameworks`.
+    framework: number;
+  }[];
   items: {
     id: string;
     text: string;
@@ -2556,20 +2570,25 @@ export function readLearningCommons(): LearningCommons {
         );
       }
       ids.add(id);
+      const f = o.attribution;
+      if (
+        typeof f !== "number" || !Number.isInteger(f) || f < 0 ||
+        f >= lc.frameworks.length
+      ) {
+        throw new Error(
+          `${where}: expected attribution as the index of one of the ${lc.frameworks.length} statements of the attributions row, received ${
+            JSON.stringify(f)
+          }. ${fix}`,
+        );
+      }
       if (k === "component") {
-        lc.components.push({ id, text: str("text"), grades: grades() });
+        lc.components.push({
+          id,
+          text: str("text"),
+          grades: grades(),
+          framework: f,
+        });
       } else {
-        const f = o.attribution;
-        if (
-          typeof f !== "number" || !Number.isInteger(f) || f < 0 ||
-          f >= lc.frameworks.length
-        ) {
-          throw new Error(
-            `${where}: expected attribution as the index of one of the ${lc.frameworks.length} statements of the attributions row, received ${
-              JSON.stringify(f)
-            }. ${fix}`,
-          );
-        }
         lc.items.push({
           id,
           text: str("text"),

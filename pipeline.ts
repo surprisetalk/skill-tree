@@ -2026,25 +2026,27 @@ async function stageStatus() {
         return grade(linked / occ.length, 0.8, 0);
       },
     ],
-    // NOTE: Pass when 80% of the linked rows whose O*NET elements bridge to a
-    // subject pick at least one standard in such a subject, fail at 0. The
-    // bridged subject's standards lead each prompt, so a low share means the
-    // judge prefers the rest of the pool: the bridge or the retrieval is off.
-    // Stage downward stores the verdict of each row (`subject`), so the
-    // condition reads no source data. Alternative: grade every pick. A
+    // NOTE: Pass when 80% of the linked rows whose O*NET elements bridge to an
+    // academic subject (math, ELA, science, social studies) pick at least one
+    // standard in such a subject, fail at 0. The bridged subject's standards
+    // lead each prompt, so a low share means the judge prefers the rest of the
+    // pool: the bridge or the retrieval is off. A soft-skill element bridges
+    // to no subject (Persuasion, Coordination), so its rows stay out of the
+    // denominator. Stage downward stores the verdict of each row (`subject`),
+    // so the condition reads no source data. Alternative: grade every pick. A
     // pharmacist's skill may rightly pick reading after fractions.
     [
-      "At least 80% of linked ESCO skills with a bridged subject pick a standard in it.",
+      "At least 80% of linked ESCO skills with an academic bridge pick a standard in its subjects.",
       () => {
         const ls = downward();
         const inside = ls.filter((l) => l.subject === "in").length;
         const n = inside + ls.filter((l) => l.subject === "out").length;
         console.error(
-          `downward: ${inside}/${n} linked rows with a bridged subject pick in it`,
+          `downward: ${inside}/${n} linked rows with an academic bridge pick in its subjects`,
         );
         if (!n) {
           console.error(
-            `downward: no linked row has a bridged subject. Check the bridge in the log of stage downward.`,
+            `downward: no linked row has an academic bridge. Check the bridge in the log of stage downward.`,
           );
           return 0;
         }
@@ -2055,7 +2057,7 @@ async function stageStatus() {
     // (schoolRow) to an ESCO skill or a row under one, fail at 0. A pair
     // counts when the skill links to the standard (readDownwardLinks), or to
     // one whose seed chain (training seeds) holds it: stage downward asks for
-    // the highest-grade prerequisite, and the seeds carry the rest. Each pair
+    // the foundations among its candidates, and the seeds carry the rest. Each pair
     // is a clear case ("fractions" before "dosage calculation"). Names
     // resolve against 3b_tagged_deduped.tsv, so a build that stops before
     // finalize grades it. Alternative: paths in skills.tsv. The hand-gold
