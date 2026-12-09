@@ -972,9 +972,32 @@ export async function stageOnet() {
       refsNow.has(ref) && (v === "none" || escoIdx.has(v.split(" ")[1])),
     "a gone O*NET ref or ESCO concept",
   );
+  // NOTE: Stage onet asks once per row of 1_skills.tsv, and each ref of the
+  // row takes that answer. Stage list folds O*NET items of one text into one
+  // row, so its refs name one skill. Alternative: ask once per ref. Two refs
+  // of a row can then get two answers, and stage dedupe merges two ESCO
+  // concepts or rewrites the parent of an ESCO row.
+  const show = (a: OnetAnswer) =>
+    a.label === "none" ? "none" : `${a.label} ${a.esco}`;
   const answers = (): Map<string, OnetAnswer> => {
     if (!loadTsvCache(ONET_MAP.path).size) return new Map();
-    return new Map(readTable(ONET_MAP).map((r) => [r.ref, r.answer]));
+    const cached = new Map(readTable(ONET_MAP).map((r) => [r.ref, r.answer]));
+    const out = new Map<string, OnetAnswer>();
+    for (const it of items) {
+      const got = it.refs.flatMap((r) => {
+        const a = cached.get(r);
+        return a ? [{ r, a }] : [];
+      });
+      if (new Set(got.map((g) => show(g.a))).size > 1) {
+        throw new Error(
+          `${ONET_MAP.path}: expected one answer for the refs of row ${it.id}, received ${
+            got.map((g) => `${g.r} ${show(g.a)}`).join("; ")
+          }. Stage onet asks once per row. Delete the cache rows of the refs whose answer is wrong, then rerun stage onet.`,
+        );
+      }
+      if (got.length) { for (const r of it.refs) out.set(r, got[0].a); }
+    }
+    return out;
   };
   const ask = async (kinds: OnetKind[], firstOf: (i: number) => number[]) => {
     const jobs = items.flatMap((it, i) => {
@@ -998,12 +1021,16 @@ export async function stageOnet() {
         jobs.filter((j) => j.spine).length
       } search the whole spine`,
     );
+    const known = answers();
+    const asked = jobs.flatMap((j) =>
+      known.has(j.it.refs[0]) ? [] : [{ ...j, id: j.it.refs[0] }]
+    );
     if (skip) console.log("[onet] SKIP_LLM=1: using the existing cache only");
-    else {
+    else if (asked.length) {
       await resumableClaude(
         `onet:${kinds.join("+")}`,
         ONET_MAP.path,
-        jobs.flatMap((j) => j.it.refs.map((id) => ({ ...j, id }))),
+        asked,
         (t) => t.text,
         {
           numPredict: 30,
@@ -1014,7 +1041,7 @@ export async function stageOnet() {
     }
     const a = answers();
     const missing = jobs.flatMap((j) =>
-      j.it.refs.filter((r) => !a.has(r)).map((r) => `${j.it.kind} ${r}`)
+      a.has(j.it.refs[0]) ? [] : [`${j.it.kind} ${j.it.refs[0]}`]
     );
     if (missing.length) {
       const n = new Map<string, number>();
@@ -1023,9 +1050,9 @@ export async function stageOnet() {
         n.set(k, (n.get(k) ?? 0) + 1);
       }
       throw new Error(
-        `${ONET_MAP.path}: expected an answer for each O*NET ${
+        `${ONET_MAP.path}: expected an answer for each row of O*NET ${
           kinds.join(", ")
-        } ref, received none for ${missing.length} (${
+        } refs, received none for ${missing.length} (${
           [...n].map(([k, v]) => `${v} ${k}`).join(", ")
         }), first ${missing[0]}. ${
           skip
@@ -1548,6 +1575,13 @@ export function stageDedupe() {
   {
     const rowOfRef = new Map<string, number>();
     rows.forEach((r, i) => r.refs.forEach((x) => rowOfRef.set(x, i)));
+    // The ESCO concept of each group, by root: a root can be a row of another
+    // source that merged with the ESCO row.
+    const escoOf = new Map<number, string>();
+    rows.forEach((r, i) => {
+      const x = r.refs.find((x) => x.startsWith("esco:"));
+      if (x) escoOf.set(find(i), x);
+    });
     let same = 0;
     for (const [ref, { link, target }] of links) {
       if (link !== "same") continue;
@@ -1565,6 +1599,18 @@ export function stageDedupe() {
       }
       const ro = find(o), re = find(e);
       if (ro === re) continue;
+      // A group holds at most one ESCO concept, so an earlier "same" link of
+      // another ref of this row has already merged it into another one.
+      const held = escoOf.get(ro);
+      if (held !== undefined) {
+        throw new Error(
+          `${ONET_LINKS.path}: expected one ESCO concept per merged group, received ${ref} same ${target} on row ${
+            rows[o].id
+          }, whose group already holds ${held}. Stage onet gives each ref of a row one answer: ${
+            rerun(ONET_LINKS.path)
+          }`,
+        );
+      }
       parent[ro] = re;
       lowest[re] = Math.min(lowest[re], lowest[ro]);
       same++;
@@ -1758,10 +1804,17 @@ export function stageDedupe() {
   };
   for (const [ref, { link, target }] of links) {
     if (link !== "child") continue;
-    parentOf.set(
-      rowOf(ref, `an O*NET item with a "child" link`),
-      rowOf(target, `the ESCO parent of ${ref}`),
-    );
+    const id = rowOf(ref, `an O*NET item with a "child" link`);
+    const p = rowOf(target, `the ESCO parent of ${ref}`);
+    const old = parentOf.get(id);
+    if (old !== undefined && old !== p) {
+      throw new Error(
+        `${ONET_LINKS.path}: expected one parent for row ${id}, received ${old}, then ${p} from ${ref} child ${target}. Stage onet gives each ref of a row one answer: ${
+          rerun(ONET_LINKS.path)
+        }`,
+      );
+    }
+    parentOf.set(id, p);
   }
   for (const [x, els] of onetTopics) {
     const id = rowOf(x, "an ESCO concept with O*NET element topics");

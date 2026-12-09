@@ -1704,21 +1704,9 @@ export function stageFinalize() {
     if (!arr.includes(p)) arr.push(p);
     prereqs.set(s, arr);
   });
-  // NOTE: An ESCO row of class area or other (each skill group, by
-  // construction) stays a row, so that the spine keeps every ESCO concept and
-  // its `parent` chain. Its edges drop and its id becomes a topic of each
-  // dependent, as for any area skill. Alternative: drop it as any area skill.
-  // Then the children of 640 groups and of each area skill lose their parent.
-  // NOTE: An O*NET element row stays too, as the ESCO rows do: it is a topic
-  // of the ESCO rows that stage onet links to it, a second hierarchy beside
-  // `parent`. Alternative: let it drop as any area skill. Its topic then
-  // names no row.
-  const spine = (s: { tags: string; refs: string[] }) =>
-    spineKind({ tags: s.tags.split(","), refs: s.refs }) !== "" ||
-    /(^|,)onet:(skill|knowledge|ability)(,|$)/.test(s.tags);
   const finalRejected: string[][] = [];
   const nodes = skills.filter((s) => {
-    if (!topicIds.has(s.id) || spine(s)) return true;
+    if (!topicIds.has(s.id) || spineRow(s)) return true;
     for (const r of s.refs) {
       finalRejected.push([r, `class-${classOf.get(s.id)}`]);
     }
@@ -1820,7 +1808,7 @@ export function stageFinalize() {
     (prereqs.get(id) || []).length === 0 &&
     (childCount.get(id) ?? 0) === 0 && !topicLinked.has(id);
   const isCruft = (
-    s: Parameters<typeof spine>[0] & {
+    s: Parameters<typeof spineRow>[0] & {
       id: string;
       parent: string;
       title: string;
@@ -1829,7 +1817,7 @@ export function stageFinalize() {
     },
   ) => {
     // A row with a parent hangs in the tree, so it is no orphan.
-    if (aliasCanonicals.has(s.id) || spine(s) || s.parent) return false;
+    if (aliasCanonicals.has(s.id) || spineRow(s) || s.parent) return false;
     const desc = (s.description || "").trim();
     const topics = (s.topics || "").split(",").filter(Boolean);
     if (!desc && !topics.length) return true;
@@ -2145,6 +2133,20 @@ export function escoBroader(): Map<string, { ref: string; skill: boolean }[]> {
   return out;
 }
 
+// The rows that stage finalize keeps whatever their class: the spine.
+// NOTE: An ESCO row of class area or other (each skill group, by
+// construction) stays a row, so that the spine keeps every ESCO concept and
+// its `parent` chain. Its edges drop and its id becomes a topic of each
+// dependent, as for any area skill. Alternative: drop it as any area skill.
+// Then the children of 640 groups and of each area skill lose their parent.
+// NOTE: An O*NET element row stays too, as the ESCO rows do: it is a topic of
+// the ESCO rows that stage onet links to it, a second hierarchy beside
+// `parent`. Alternative: let it drop as any area skill. Its topic then names
+// no row.
+export const spineRow = (s: { tags: string; refs: string[] }) =>
+  spineKind({ tags: s.tags.split(","), refs: s.refs }) !== "" ||
+  /(^|,)onet:(skill|knowledge|ability)(,|$)/.test(s.tags);
+
 // NOTE: Each other broader concept that is no ancestor through `parent`
 // becomes a topic of the row (extraOf), so every ESCO broader pair stays held.
 // Alternative: a multi-parent column. It ends the forest that the forest
@@ -2155,7 +2157,15 @@ export function escoParents(
   const broader = escoBroader();
   const rowOf = new Map<string, string>();
   for (const r of rows) {
-    for (const ref of r.refs) if (ref.startsWith("esco:")) rowOf.set(ref, r.id);
+    const refs = r.refs.filter((x) => x.startsWith("esco:"));
+    if (refs.length > 1) {
+      throw new Error(
+        `escoParents: expected one ESCO concept per row, received ${
+          refs.join(" and ")
+        } on row ${r.id}. Two ESCO concepts never merge (spineApart, lib.ts); an O*NET "same" link or a merge joined them. Rerun from stage dedupe.`,
+      );
+    }
+    for (const ref of refs) rowOf.set(ref, r.id);
   }
   // The chosen broader concept of each concept, and its chain to a root.
   const chosen = new Map<string, string | null>();
@@ -2205,11 +2215,14 @@ export function escoParents(
   const extraOf = new Map<string, string[]>();
   for (const [ref, id] of rowOf) {
     const up = new Set<string>();
-    // Each row holds one ESCO concept, and its chain runs under 50 (chain).
+    // A row holds one ESCO concept (above), so no chain cycles; the check
+    // bounds the walk all the same.
     for (let p = out.get(id); p !== undefined; p = out.get(p)) {
-      if (up.size > 50) {
+      if (up.has(p) || p === id) {
         throw new Error(
-          `${ESCO_BROADER}: expected parent chains under 50 rows deep, received one through row ${id} (${ref}). Two ESCO concepts share a row; each ESCO concept stays one row (spineApart, lib.ts).`,
+          `${ESCO_BROADER}: expected parent chains without a cycle, received ${
+            [id, ...up, p].join(" → ")
+          } (row ${id} holds ${ref}). Each ESCO concept stays one row (spineApart, lib.ts).`,
         );
       }
       up.add(p);

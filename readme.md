@@ -700,9 +700,13 @@ Evidence for each note: `research.md`.
   2. Evals as status conditions, before any new stage. Gold data and checks:
      - Structure: a DAG, every id resolves, `parent` forms a forest, each source
        ref sits on one row.
-     - Coverage per source: the share of ESCO skills, O\*NET elements and DWAs,
-       Lightcast skills, Cert Atlas objectives, and standards that land on a
-       row, or on a rejection with a reason.
+     - Coverage per source: the share of ESCO skills and skill groups, O\*NET
+       elements, DWAs, tasks, tools, and technologies, Lightcast skills, Cert
+       Atlas objectives, DigComp outcomes, and standards that land on a row, or
+       on a rejection with a reason; and the refs that stage list read
+       (`read_refs`, `1_stats.json`) against the refs on its rows and
+       rejections. Each ref of `3b_tagged_deduped.tsv` lands on a `skills.tsv`
+       row or a rejection of stage finalize.
      - ESCO hierarchy: each ESCO broader pair stays an ancestor pair, or the
        broader concept is a topic of the row.
      - Occupation crosswalk: the official ESCO–O\*NET crosswalk. For each

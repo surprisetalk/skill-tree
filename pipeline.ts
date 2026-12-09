@@ -26,6 +26,7 @@ import {
   escoRef,
   type ExpertPair,
   expertScores,
+  FINAL_REJECTED,
   isJunkTopic,
   LC_EXTRACT,
   LC_IDS,
@@ -35,6 +36,7 @@ import {
   loadRawEmbeddings,
   need,
   ONET_LINKS,
+  onetTechRef,
   PREREQS,
   readCrosswalk,
   readCsv,
@@ -66,6 +68,7 @@ import {
   ESCO_BROADER,
   escoBroader,
   langTokenOf,
+  spineRow,
   stageFinalize,
   stagePostproc,
   stagePrereq,
@@ -173,8 +176,25 @@ const ONET_RATED = [
   "data/onet/Abilities.txt",
 ];
 const ONET_DWAS = "data/onet/DWA Reference.txt";
+const ONET_TASKS = "data/onet/Task Statements.txt";
+const ONET_TOOLS = "data/onet/Tools Used.txt";
+const ONET_TECH = "data/onet/Technology Skills.txt";
 const LIGHTCAST = "data/lightcast/skills.json";
 const CERTATLAS = "data/certatlas/exams.json.gz";
+const ESCO_GROUPS = "data/esco/skillGroups_en.csv";
+// The share of all (crosswalk pair, essential ESCO skill) pairs that the
+// crosswalk condition must grade.
+const CROSSWALK_FLOOR = 0.5;
+const DIGCOMP = "data/digcomp/digcomp3.jsonld";
+// The ref prefixes of the standards.
+const STANDARDS = [
+  "csp",
+  "learningcommons",
+  "opensalt",
+  "oak",
+  "bncc",
+  "skillsengland",
+];
 
 const ANOMALOUS_HUB_RE =
   /retell-stories-related-to.*-day|^sced-|language-immersion-prior|understand-object-naming-and-naming-conventions|^(leadership|assisted-reading|corrective-reading|study-hall)$/;
@@ -375,7 +395,11 @@ async function stageStatus() {
     | undefined;
   const spine = () =>
     spineCached ??= (() => {
-      current(TAGGED_DEDUPED.path, [SKILL_LIST.path, ONET_LINKS.path]);
+      current(TAGGED_DEDUPED.path, [
+        SKILL_LIST.path,
+        LIST_REJECTED.path,
+        ONET_LINKS.path,
+      ]);
       return tagged().map((r) => ({
         id: r.id,
         parent: r.parent,
@@ -430,6 +454,41 @@ async function stageStatus() {
       ...readTable(LIST_REJECTED).map((r) => r.ref),
       ...readTable(ONET_LINKS).flatMap((r) => r.link === "rare" ? [r.ref] : []),
     ];
+  // The refs on the rows and rejections of stage list, and their count by
+  // source.
+  let listedCached:
+    | { refs: Set<string>; bySource: Map<string, number> }
+    | undefined;
+  const listed = () =>
+    listedCached ??= (() => {
+      const refs = new Set<string>();
+      for (const r of listRows()) for (const x of r.refs) refs.add(x);
+      for (const r of readTable(LIST_REJECTED)) refs.add(r.ref);
+      const bySource = new Map<string, number>();
+      for (const r of refs) {
+        const src = r.slice(0, r.indexOf(":"));
+        bySource.set(src, (bySource.get(src) ?? 0) + 1);
+      }
+      return { refs, bySource };
+    })();
+  // The refs that stage list read, by source.
+  let readRefsCached: Record<string, number> | undefined;
+  const readRefs = () =>
+    readRefsCached ??= (() => {
+      const path = `${BUILD}/1_stats.json`;
+      const v = (readJson(need(path)) as Record<string, unknown>).read_refs;
+      if (
+        typeof v !== "object" || v === null ||
+        Object.values(v).some((n) => !Number.isInteger(n) || n < 0)
+      ) {
+        throw new Error(
+          `${path}: expected "read_refs" as an object of counts by source, received ${
+            JSON.stringify(v)
+          }. ${rerun(SKILL_LIST.path)}`,
+        );
+      }
+      return v as Record<string, number>;
+    })();
   let landedCached: Set<string> | undefined;
   const landed = () =>
     landedCached ??= new Set([
@@ -609,16 +668,26 @@ async function stageStatus() {
       }
       return grade(bad / edgeCount(), 0, 1);
     }],
-    // NOTE: An ESCO row (an `esco:` ref) of class area or other does not count:
-    // the ESCO spine keeps every ESCO concept, skill groups and area skills
-    // included, as a hierarchy row (stage finalize). Alternative: count every
+    // NOTE: A spine row of class area or other does not count: stage
+    // finalize keeps every ESCO concept, skill groups and area skills
+    // included, and every O*NET element as a hierarchy row (spineRow,
+    // prereq.ts), and this reads the same predicate. Alternative: count every
     // row. It fails each build on the spine by design.
     [
       "No skills.tsv row outside the ESCO spine is a skill of class area or other.",
       () => {
-        const rest = skills().filter((s) =>
-          !s.refs.some((r) => r.startsWith("esco:"))
-        );
+        const rows = new Map(tagged().map((r) => [r.id, r]));
+        const rest = skills().filter((s) => {
+          const r = rows.get(s.id);
+          if (!r) {
+            throw new Error(
+              `${SKILLS_OUT.path}: expected skill "${s.id}" in ${TAGGED_DEDUPED.path}, received none. ${
+                rerun(SKILLS_OUT.path)
+              }`,
+            );
+          }
+          return !spineRow(r);
+        });
         return grade(
           rest.filter((s) => topicIds().has(s.id)).length / rest.length,
           0,
@@ -1136,13 +1205,49 @@ async function stageStatus() {
     // nothing excuses an item that vanishes. The standards are the items that
     // stage list read: refs of 1_skills.tsv and its rejections. Alternative:
     // read each standard from data/. CSP alone takes most of a minute to
-    // gunzip, past the 30 s limit of this stage.
+    // gunzip, past the 30 s limit of this stage. So each condition also
+    // compares, per source, the refs that stage list read (read_refs,
+    // 1_stats.json) with the refs on its rows and rejections: a drop inside
+    // stage list shows there.
     ...([
-      ["ESCO skills", () =>
-        readCsvCols(ESCO_SKILLS, ["conceptUri"]).map(
-          ([u], k) => escoRef(u, `${ESCO_SKILLS}:${k + 2}`),
-        )],
-      ["O*NET elements and DWAs", () => [
+      [
+        "ESCO skills",
+        ["esco"],
+        () =>
+          readCsvCols(ESCO_SKILLS, ["conceptUri"]).map(
+            ([u], k) => escoRef(u, `${ESCO_SKILLS}:${k + 2}`),
+          ),
+      ],
+      [
+        "ESCO skill groups",
+        ["esco"],
+        () =>
+          readCsvCols(ESCO_GROUPS, ["conceptUri"]).map(
+            ([u], k) => escoRef(u, `${ESCO_GROUPS}:${k + 2}`),
+          ),
+      ],
+      ["O*NET tasks, tools, and technologies", ["onet"], () => [
+        ...readTsvCols(ONET_TASKS, ["Task ID"]).map(([t]) => `onet:${t}`),
+        ...readTsvCols(ONET_TOOLS, ["Commodity Code"]).map(([c]) =>
+          `onet:tool/${c}`
+        ),
+        ...readTsvCols(ONET_TECH, ["Example"]).flatMap(([e]) =>
+          e.trim() ? [onetTechRef(e.trim().toLowerCase())] : []
+        ),
+      ]],
+      ["DigComp outcomes", ["digcomp"], () => {
+        const j = readJson(DIGCOMP) as { "@graph"?: Record<string, unknown>[] };
+        if (!Array.isArray(j?.["@graph"])) {
+          throw new Error(
+            `${DIGCOMP}: expected a JSON-LD object with an @graph array, received keys ${
+              JSON.stringify(Object.keys(j ?? {}))
+            }. Re-download it: deno run -A data/download.ts`,
+          );
+        }
+        return j["@graph"].filter((n) => n["@type"] === "LearningOutcome")
+          .map((n) => `digcomp:${n["@id"]}`);
+      }],
+      ["O*NET elements and DWAs", ["onet"], () => [
         ...new Set(
           ONET_RATED.flatMap((f) =>
             readTsvCols(f, ["Element ID"]).map(([e]) => `onet:${e}`)
@@ -1150,7 +1255,7 @@ async function stageStatus() {
         ),
         ...readTsvCols(ONET_DWAS, ["DWA ID"]).map(([d]) => `onet:${d}`),
       ]],
-      ["Lightcast skills", () => {
+      ["Lightcast skills", ["lightcast"], () => {
         const j = readJson(LIGHTCAST) as { data?: { id?: unknown }[] };
         if (!Array.isArray(j?.data)) {
           throw new Error(
@@ -1161,7 +1266,7 @@ async function stageStatus() {
         }
         return j.data.map((x) => `lightcast:${x.id}`);
       }],
-      ["Cert Atlas objectives", () => {
+      ["Cert Atlas objectives", ["certatlas"], () => {
         const exams = JSON.parse(readText(CERTATLAS)) as {
           id: string;
           domains: { objectives: unknown[] }[];
@@ -1174,16 +1279,14 @@ async function stageStatus() {
       }],
       [
         "standards (CSP, Learning Commons, OpenSALT, Oak, BNCC, Skills England)",
+        STANDARDS,
         () =>
-          [
-            ...listRows().flatMap((r) => r.refs),
-            ...readTable(LIST_REJECTED).map((r) => r.ref),
-          ].filter((r) =>
-            /^(csp|learningcommons|opensalt|oak|bncc|skillsengland):/.test(r)
+          [...listed().refs].filter((r) =>
+            STANDARDS.includes(r.slice(0, r.indexOf(":")))
           ),
       ],
-    ] as [string, () => string[]][]).map((
-      [what, universe],
+    ] as [string, string[], () => string[]][]).map((
+      [what, sources, universe],
     ): [string, () => number] => [
       `Every one of the ${what} lands on a row or on a rejection with a reason.`,
       () => {
@@ -1196,9 +1299,59 @@ async function stageStatus() {
             }`,
           );
         }
-        return grade(1 - lost.length / all.size, 1, 0);
+        let read = 0, kept = 0;
+        for (const src of sources) {
+          const r = readRefs()[src];
+          if (r === undefined) {
+            throw new Error(
+              `${BUILD}/1_stats.json: expected read_refs.${src}, the count of ${src} refs that stage list read, received none. ${
+                rerun(SKILL_LIST.path)
+              }`,
+            );
+          }
+          const k = listed().bySource.get(src) ?? 0;
+          if (k > r) {
+            throw new Error(
+              `${SKILL_LIST.path}: expected at most the ${r} ${src} refs that stage list read (read_refs, 1_stats.json) on its rows and rejections, received ${k}. The files come from two runs: ${
+                rerun(SKILL_LIST.path)
+              }`,
+            );
+          }
+          read += r;
+          kept += k;
+        }
+        if (kept < read) {
+          console.error(
+            `${what}: stage list read ${read} refs (read_refs, 1_stats.json), and its rows and rejections hold ${kept}`,
+          );
+        }
+        return Math.min(
+          grade(1 - lost.length / all.size, 1, 0),
+          read ? grade(kept / read, 1, 0) : 1,
+        );
       },
     ]),
+    // NOTE: Pass at 100%: stage finalize keeps a row, or moves its refs to its
+    // rejections with a reason, so a ref that lands on neither is lost.
+    [
+      "Every ref on a 3b_tagged_deduped.tsv row lands on a skills.tsv row or a rejection of stage finalize.",
+      () => {
+        const out = new Set([
+          ...skills().flatMap((s) => s.refs),
+          ...readTable(FINAL_REJECTED).map((r) => r.ref),
+        ]);
+        const all = new Set(tagged().flatMap((r) => r.refs));
+        const lost = [...all].filter((r) => !out.has(r));
+        if (lost.length) {
+          console.error(
+            `finalize: ${lost.length} of ${all.size} refs of ${TAGGED_DEDUPED.path} land nowhere, first ${
+              lost.slice(0, 3).join(", ")
+            }`,
+          );
+        }
+        return grade(1 - lost.length / all.size, 1, 0);
+      },
+    ],
     // NOTE: Pass at 100%: the spine takes `parent` from this very hierarchy,
     // so a lost pair is a bug, not noise. A concept with two broader concepts
     // keeps only one as its parent; its other pair holds when that concept is
@@ -1236,8 +1389,11 @@ async function stageStatus() {
     // different labour markets. Stage onet picks the topics from the O*NET
     // occupations whose DWAs, tasks, tools, and technologies map onto the
     // skill, and never reads the crosswalk's ratings, so this grades the
-    // mapping. Only a skill with an element topic counts; no such skill
-    // scores 0.
+    // mapping. Only a skill with an element topic counts.
+    // NOTE: Score 0 when under CROSSWALK_FLOOR of all (crosswalk pair,
+    // essential ESCO skill) pairs grade: a few graded pairs say nothing of the
+    // mapping. Alternative: no floor. Then a build whose element topics cover
+    // a handful of skills passes on them alone.
     [
       "An O*NET element topic of each essential ESCO skill rates importance 3+ for 80% of crosswalk occupation pairs.",
       () => {
@@ -1270,12 +1426,13 @@ async function stageStatus() {
           if (rel !== "essential") continue;
           (essential.get(occ) ?? essential.set(occ, []).get(occ)!).push(skill);
         }
-        let n = 0, hits = 0;
+        let n = 0, hits = 0, total = 0;
         for (const [occ, codes] of crosswalk()) {
           for (const skill of essential.get(occ) ?? []) {
             const row = escoRow().get(escoRef(skill, ESCO_OCC_SKILLS));
             const els = (row ? m.get(row)!.topics : []).flatMap(elementsOf);
             for (const code of codes) {
+              total++;
               const vs = els.flatMap((e) => im.get(`${code}\t${e}`) ?? []);
               if (!vs.length) continue;
               n++;
@@ -1286,7 +1443,15 @@ async function stageStatus() {
         console.error(
           `crosswalk: ${crosswalk().size} ESCO URIs; ${hits}/${n} (pair, essential skill) with a rated O*NET element topic rate 3+`,
         );
-        return n ? grade(hits / n, 0.8, 0) : 0;
+        if (n < CROSSWALK_FLOOR * total) {
+          console.error(
+            `crosswalk: ${n} of ${total} (crosswalk pair, essential ESCO skill) grade, under the floor of ${
+              CROSSWALK_FLOOR * 100
+            }%: too few essential skills have a rated O*NET element topic. Check stage onet's element topics.`,
+          );
+          return 0;
+        }
+        return grade(hits / n, 0.8, 0);
       },
     ],
     // NOTE: Pass at 90% of O*NET DWAs on an ESCO row (same) or on a row whose

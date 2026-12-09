@@ -38,7 +38,6 @@ import {
   stronglyConnected,
   TAGGED_DEDUPED,
   TOPIC_REFS,
-  writeStats,
   writeTable,
   writeTables,
 } from "./lib.ts";
@@ -2186,6 +2185,17 @@ export function stageList() {
     }
     console.log(`  esco groups: ${rows.length - 1}`);
   }
+  // The refs read, by source. Every later drop rejects its refs, so stage
+  // status checks that each one sits on a row or a rejection (read_refs).
+  const readRefs: Record<string, number> = {};
+  {
+    const refs = new Set(rejected.keys());
+    for (const s of raw) for (const r of s.refs) refs.add(r);
+    for (const r of refs) {
+      const src = r.slice(0, r.indexOf(":"));
+      readRefs[src] = (readRefs[src] ?? 0) + 1;
+    }
+  }
 
   // Normalize + denoise
   let normalized = 0, denoised = 0;
@@ -2463,7 +2473,6 @@ export function stageList() {
       `list: expected at least 20000 skills, received ${out.length}. Check the per-source counts above.`,
     );
   }
-  writeTables([[LC_IDS, lcRows], [LIST_REJECTED, [...rejected]]]);
   // The tags column joins tags with commas: a comma would split a tag.
   for (const s of out) {
     const t = s.tags.find((t) => t.includes(","));
@@ -2482,20 +2491,8 @@ export function stageList() {
       // deno-lint-ignore no-control-regex -- strips C0 controls (tab, newline included) from source text
       .replace(/[\u0000-\u001f\u200b-\u200f\ufeff]/g, "")
       .replace(/\s+/g, " ").trim();
-  writeTable(
-    SKILL_LIST,
-    out.map((s) => [
-      s.id,
-      clean(s.title),
-      clean(s.description),
-      s.sources.join(","),
-      s.tags.join(","),
-      s.refs.join(","),
-    ]),
-  );
-
   const titleLens = out.map((s) => s.title.length);
-  writeStats(1, {
+  const stats = {
     total_rows: out.length,
     raw_rows: raw.length,
     dedupe_collisions: collisions,
@@ -2503,13 +2500,35 @@ export function stageList() {
     empty_slug_drops: emptySlug,
     slug_collisions: slugCollisions,
     per_source: perSource,
+    read_refs: readRefs,
     title_len: {
       p50: pct(titleLens, 0.5),
       p95: pct(titleLens, 0.95),
       max: titleLens.reduce((a, b) => Math.max(a, b), 0),
     },
     empty_description: out.filter((s) => !s.description).length,
-  });
+  };
+  // One write after every check, SKILL_LIST last: it marks the stage done.
+  writeTables([
+    [LC_IDS, lcRows],
+    [LIST_REJECTED, [...rejected]],
+    [
+      `${BUILD}/1_stats.json`,
+      new TextEncoder().encode(JSON.stringify(stats, null, 2)),
+    ],
+    [
+      SKILL_LIST,
+      out.map((s) => [
+        s.id,
+        clean(s.title),
+        clean(s.description),
+        s.sources.join(","),
+        s.tags.join(","),
+        s.refs.join(","),
+      ]),
+    ],
+  ]);
+  console.log(`[stage 1] stats → ${BUILD}/1_stats.json`);
 }
 
 // ---------- stage enrich: Claude translate, judge, summarize, infill, describe ----------
@@ -3007,6 +3026,17 @@ export function digcompSeedEdges(
   }
   return edges;
 }
+
+// NOTE: A held-out pair whose two ids a training seed also joins, from another
+// source or spelling, leaves the held-out set: the eval stays isolated.
+// Alternative: drop the seed from training. That changes what the build learns.
+export const unseenHeld = <E extends { src: string; dst: string }>(
+  held: E[],
+  train: E[],
+): E[] => {
+  const seen = new Set(train.map((e) => `${e.src}\t${e.dst}`));
+  return held.filter((e) => !seen.has(`${e.src}\t${e.dst}`));
+};
 
 export async function stageSeedEdges() {
   console.log("[seed-edges] collecting…");
@@ -3522,9 +3552,10 @@ export async function stageSeedEdges() {
       }\nSource: perSource counts in stage seed-edges. Read the reasons in build/1e_unresolved.tsv for that source. If the drop is intended, lower its floor in SEED_FLOORS.`,
     );
   }
+  const heldKept = unseenHeld([...held.values()], uniq);
   writeTable(
     SEEDS,
-    [...uniq, ...held.values()].map((e) => [
+    [...uniq, ...heldKept].map((e) => [
       e.src,
       e.dst,
       e.source,
@@ -3536,7 +3567,9 @@ export async function stageSeedEdges() {
   console.log(
     `[seed-edges] ${uniq.length} edges (${
       uniq.filter((e) => e.fallback).length
-    } fallback), ${held.size} held out. Resolved/total: ${
+    } fallback), ${heldKept.length} held out (${
+      held.size - heldKept.length
+    } more are training seeds too). Resolved/total: ${
       Object.entries(perSource).map(([src, s]) =>
         `${src} ${s.resolved}/${s.total}`
       ).join(", ")

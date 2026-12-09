@@ -1,5 +1,6 @@
 import { assert, assertEquals, assertGreater } from "@std/assert";
 import { onetAnswer } from "./graph.ts";
+import { unseenHeld } from "./sources.ts";
 import {
   cleanDef,
   expertScores,
@@ -541,9 +542,20 @@ const goodBuild = (): Fixture => {
     "build/1_skills.tsv":
       "id\ttitle\tdescription\tsources\ttags\trefs\naddition\tAddition\t\topensalt\tgrade:1\tcsp:set1/s1\nlicensure\tLicensure\t\topensalt\topensalt:ungraded-framework\t\n",
     "build/1n_rejected.tsv":
-      "ref\treason\nopensalt:i1\tpure-verb\ncertatlas:x/1\tno-latin-letter\n",
+      "ref\treason\nopensalt:i1\tpure-verb\ncertatlas:x/1\tno-latin-letter\nonet:100\tsupplemental-task\ndigcomp:lo1\tno-latin-letter\n",
     "build/7_rejected.tsv": "ref\treason\n",
-    "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
+    // A tool and a technology that few occupations list drop as rare.
+    "build/3d_onet_links.tsv":
+      "ref\tlink\ttarget\nonet:tool/11111111\trare\t\nonet:tech/microsoft%20excel\trare\t\n",
+    "data/esco/skillGroups_en.csv":
+      `conceptType,conceptUri,preferredLabel\nSkillGroup,${ESCO}${ESCO_G},g\n`,
+    "data/onet/Task Statements.txt":
+      "O*NET-SOC Code\tTask ID\tTask\tTask Type\n15-2021.00\t100\tProve theorems.\tSupplemental\n",
+    "data/onet/Tools Used.txt":
+      "O*NET-SOC Code\tExample\tCommodity Code\tCommodity Title\n15-2021.00\tAbacus\t11111111\tAbaci\n",
+    "data/onet/Technology Skills.txt":
+      "O*NET-SOC Code\tExample\tCommodity Code\tCommodity Title\n15-2021.00\tMicrosoft Excel\t43232110\tSpreadsheet software\n",
+    "data/digcomp/digcomp3.jsonld": digcompOutcomes(["lo1"]),
     "data/esco/skills_en.csv": `conceptType,conceptUri,preferredLabel\n${
       [ESCO_A, ESCO_B].map((u) => `KnowledgeSkillCompetence,${ESCO}${u},x\n`)
         .join("")
@@ -600,6 +612,21 @@ const goodBuild = (): Fixture => {
       raw_rows: 1000,
       empty_key_drops: 0,
       empty_slug_drops: 0,
+      // The refs that stage list read, by source: each sits on a list row or
+      // a list rejection above.
+      read_refs: {
+        esco: 0,
+        onet: 1,
+        lightcast: 0,
+        certatlas: 1,
+        csp: 1,
+        learningcommons: 0,
+        opensalt: 1,
+        oak: 0,
+        bncc: 0,
+        skillsengland: 0,
+        digcomp: 1,
+      },
     }),
     "build/5_prereqs.tsv.gz":
       "addition\tcounting\nmultiplication\taddition\ncell-division\tnone\n",
@@ -626,6 +653,14 @@ const goodBuild = (): Fixture => {
     ...tables,
   };
 };
+// Rows of 3b_tagged_deduped.tsv with no tags or refs: stage finalize keeps
+// only rows of that file.
+const taggedRows = (ids: string[]) =>
+  ids.map((id) => `${id}\t${id}\t\ttest\t\t\t\t\t\t\n`).join("");
+const digcompOutcomes = (ids: string[]) =>
+  JSON.stringify({
+    "@graph": ids.map((id) => ({ "@type": "LearningOutcome", "@id": id })),
+  });
 const TAGGED_HEAD =
   "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs\tparent\tspine_topics";
 const ESCO = "http://data.europa.eu/esco/skill/";
@@ -801,8 +836,8 @@ Deno.test(
       ],
       // 7 rows: multiplication's parent is a ghost.
       ["`parent` forms a forest.", 1 - 1 / 7],
-      // 10 distinct refs: lightcast:KS1 sits on two rows.
-      ["Each source ref sits on one row.", 1 - 1 / 10],
+      // 14 distinct refs: lightcast:KS1 sits on two rows.
+      ["Each source ref sits on one row.", 1 - 1 / 14],
       [
         "Every one of the ESCO skills lands on a row or on a rejection with a reason.",
         2 / 3,
@@ -830,6 +865,123 @@ Deno.test(
         `${name}: ${got}, want ${want}\n${stderr}`,
       );
     }
+  }),
+);
+
+Deno.test(
+  "status: coverage that the spine tables cannot show scores below 1",
+  early(async () => {
+    const build = goodBuild();
+    // Stage list read 3 BNCC objectives, and its rows and rejections hold
+    // none of them.
+    build["build/1_stats.json"] = (build["build/1_stats.json"] as string)
+      .replace('"bncc":0', '"bncc":3');
+    // B and D are essential too, and their rows have no O*NET element topic:
+    // 1 of 3 pairs grades.
+    build["data/esco/occupationSkillRelations_en.csv"] += [ESCO_B, ESCO_D]
+      .map((u) =>
+        `http://data.europa.eu/esco/occupation/m,essential,${ESCO}${u}\n`
+      ).join("");
+    // oak:u1 sits on a 3b_tagged_deduped.tsv row, and on no skills.tsv row or
+    // rejection of stage finalize.
+    build["build/3b_tagged_deduped.tsv"] =
+      (build["build/3b_tagged_deduped.tsv"] as string).replace(
+        "\tonet:4.A.1.a.1.I01.D01\t",
+        "\tonet:4.A.1.a.1.I01.D01,oak:u1\t",
+      )
+        // An O*NET element row of class area stays in skills.tsv by design.
+        .replace(
+          "cell-division\tcell-division\t\ttest\t\t",
+          "cell-division\tcell-division\t\ttest\tonet:skill\t",
+        );
+    build["build/5d_testable.tsv.gz"] =
+      (build["build/5d_testable.tsv.gz"] as string)
+        .replace("cell-division\ttask", "cell-division\tarea");
+    // A group H, a tool, and a DigComp outcome land nowhere.
+    build["data/esco/skillGroups_en.csv"] += `SkillGroup,${ESCO}${ESCO_H},h\n`;
+    build["data/onet/Tools Used.txt"] +=
+      "15-2021.00\tSlide rule\t22222222\tSlide rules\n";
+    build["data/digcomp/digcomp3.jsonld"] = digcompOutcomes(["lo1", "lo2"]);
+    const { code, score, stderr } = await runIn("status", build);
+    assertEquals(code, 1, stderr);
+    const expected: [string, number][] = [
+      [
+        "Every one of the standards (CSP, Learning Commons, OpenSALT, Oak, BNCC, Skills England) lands on a row or on a rejection with a reason.",
+        2 / 5,
+      ],
+      [
+        "An O*NET element topic of each essential ESCO skill rates importance 3+ for 80% of crosswalk occupation pairs.",
+        0,
+      ],
+      // 10 distinct refs on 3b_tagged_deduped.tsv rows.
+      [
+        "Every ref on a 3b_tagged_deduped.tsv row lands on a skills.tsv row or a rejection of stage finalize.",
+        1 - 1 / 10,
+      ],
+      [
+        "No skills.tsv row outside the ESCO spine is a skill of class area or other.",
+        1,
+      ],
+      [
+        "Every one of the ESCO skill groups lands on a row or on a rejection with a reason.",
+        1 / 2,
+      ],
+      [
+        "Every one of the O*NET tasks, tools, and technologies lands on a row or on a rejection with a reason.",
+        3 / 4,
+      ],
+      [
+        "Every one of the DigComp outcomes lands on a row or on a rejection with a reason.",
+        1 / 2,
+      ],
+    ];
+    for (const [name, want] of expected) {
+      const got = score(name);
+      assert(
+        Math.abs(got - want) < 1e-9,
+        `${name}: ${got}, want ${want}\n${stderr}`,
+      );
+    }
+    assert(
+      stderr.includes(
+        "crosswalk: 1 of 3 (crosswalk pair, essential ESCO skill) grade, under the floor of 50%",
+      ),
+      stderr,
+    );
+  }),
+);
+
+Deno.test(
+  "status: a list rejection table newer than 3b_tagged_deduped.tsv makes the spine evals stale",
+  early(async () => {
+    const dir = Deno.makeTempDirSync();
+    for (const [path, body] of Object.entries(goodBuild())) {
+      Deno.mkdirSync(`${dir}/${path.slice(0, path.lastIndexOf("/") + 1)}`, {
+        recursive: true,
+      });
+      writeAtomic(`${dir}/${path}`, body);
+    }
+    const hourAgo = new Date(Date.now() - 3_600_000);
+    for (
+      const f of [
+        "build/1_skills.tsv",
+        "build/3d_onet_links.tsv",
+        "build/3b_tagged_deduped.tsv",
+      ]
+    ) Deno.utimeSync(`${dir}/${f}`, hourAgo, hourAgo);
+    const out = await run(["status"], dir, 10_000);
+    Deno.removeSync(dir, { recursive: true });
+    const stderr = new TextDecoder().decode(out.stderr);
+    const report: Record<string, { "0": number }> = JSON.parse(
+      new TextDecoder().decode(out.stdout),
+    );
+    assertEquals(out.code, 1, stderr);
+    assertEquals(report["`parent` forms a forest."], { "0": 0 }, stderr);
+    assert(
+      /build\/3b_tagged_deduped\.tsv: expected a file newer than build\/1n_rejected\.tsv, received one 60\.\d min older: stage list ran after it/
+        .test(stderr),
+      stderr,
+    );
   }),
 );
 
@@ -872,6 +1024,21 @@ Deno.test(
     );
   }),
 );
+
+Deno.test("unseenHeld: a held-out pair that is also a training seed leaves the held-out set", () => {
+  const e = (src: string, dst: string, source: string) => ({
+    src,
+    dst,
+    source,
+  });
+  assertEquals(
+    unseenHeld(
+      [e("a", "b", "metacademy"), e("c", "d", "khan"), e("d", "c", "khan")],
+      [e("a", "b", "courses"), e("c", "e", "khan")],
+    ),
+    [e("c", "d", "khan"), e("d", "c", "khan")],
+  );
+});
 
 Deno.test("heldOut: whole sources, a stable fifth, none, and a throw", () => {
   assert(heldOut("alcpl_geometry", "a,b") && heldOut("metacademy", "a->b"));
@@ -955,6 +1122,7 @@ Deno.test(
         "",
       ].join("\t") + "\n";
       build["build/4_difficulty.tsv"] += "keep-records\t5\t5\t0\n";
+      build["build/3b_tagged_deduped.tsv"] += taggedRows(["keep-records"]);
       const { score } = await runIn("status", build);
       return score(
         "No skill has a hex-overflow id, a junk topic, or a hex-overflow occupation.",
@@ -988,6 +1156,10 @@ Deno.test(
     build["build/4_difficulty.tsv"] += defects.map(([id, band]) =>
       `${id}\t${band}\t${band}\t0\n`
     ).join("") + "welding\t12\t12\t0\n";
+    build["build/3b_tagged_deduped.tsv"] += taggedRows(defects.map(([id]) =>
+      id as string
+    )) +
+      `welding\twelding\t\ttest\t\t\t\tesco:${ESCO_H}\t\t\n`;
     // An occupational skill with no prereq heads the file, so the 1-in-45
     // sample takes it.
     const [head, ...body] = (build["skills.tsv"] as string).split("\n");
@@ -1158,7 +1330,7 @@ Deno.test(
   early(async () => {
     const build = goodBuild();
     build["build/1_stats.json"] = JSON.stringify({
-      raw_rows: 1000,
+      ...JSON.parse(build["build/1_stats.json"] as string),
       empty_key_drops: 5,
       empty_slug_drops: 5,
     });
@@ -2965,6 +3137,88 @@ Deno.test(
   }),
 );
 
+// A minimal dedupe input: rows of [id, tags, refs], each on its own axis.
+const dedupeBuild = async (
+  rows: [string, string, string][],
+  links: string,
+  broader: [string, string, string][],
+): Promise<Fixture> => {
+  const emb = new Float32Array(rows.length * 768);
+  rows.forEach((_, i) => emb[i * 768 + i] = 1);
+  return {
+    "build/3_tagged.tsv": [
+      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
+      ...rows.map(([id, tags, refs]) =>
+        [id, id, "", refs.split(":")[0], tags, "", "", refs].join("\t")
+      ),
+    ].join("\n") + "\n",
+    "build/2_ids.tsv": rows.map(([id]) => id).join("\n") + "\n",
+    "build/2_embeddings.bin": new Uint8Array(emb.buffer),
+    "build/1j_lcsh_tree.tsv": "",
+    "build/1k_dbpedia_tree.tsv": "",
+    "build/3d_onet_links.tsv": `ref\tlink\ttarget\n${links}`,
+    "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv(broader),
+    "build/1m_lc_ids.tsv": `node_id\tskill_id\nm\t${rows[0][0]}\n`,
+    "data/learningcommons/graph.jsonl.gz": await lcExtract([]),
+  };
+};
+
+Deno.test(
+  "dedupe: two refs of one O*NET row linked same to two ESCO concepts stop the stage",
+  early(async () => {
+    const { code, stderr } = await runIn(
+      "dedupe",
+      await dedupeBuild(
+        [
+          ["keep-records", "", `esco:${ESCO_A}`],
+          ["use-spreadsheets", "", `esco:${ESCO_B}`],
+          ["record-sales", "onet:task", "onet:100,onet:101"],
+        ],
+        `onet:100\tsame\tesco:${ESCO_A}\nonet:101\tsame\tesco:${ESCO_B}\n`,
+        [],
+      ),
+      [],
+    );
+    assertEquals(code, 1, stderr);
+    assert(
+      stderr.includes(
+        `build/3d_onet_links.tsv: expected one ESCO concept per merged group, received onet:101 same esco:${ESCO_B} on row record-sales, whose group already holds esco:${ESCO_A}.`,
+      ),
+      stderr,
+    );
+  }),
+);
+
+Deno.test(
+  "dedupe: a row with two ESCO concepts stops escoParents, and so cannot hang it in a parent cycle",
+  early(async () => {
+    // Row x holds A and D; A's broader B sits on row y, and B's broader D on
+    // row x: parent x → y → x.
+    const { code, stderr } = await runIn(
+      "dedupe",
+      await dedupeBuild(
+        [
+          ["x", "", `esco:${ESCO_A},esco:${ESCO_D}`],
+          ["y", "", `esco:${ESCO_B}`],
+        ],
+        "",
+        [
+          [ESCO_A, ESCO_B, "KnowledgeSkillCompetence"],
+          [ESCO_B, ESCO_D, "KnowledgeSkillCompetence"],
+        ],
+      ),
+      [],
+    );
+    assertEquals(code, 1, stderr);
+    assert(
+      stderr.includes(
+        `expected one ESCO concept per row, received esco:${ESCO_A} and esco:${ESCO_D} on row x.`,
+      ),
+      stderr,
+    );
+  }),
+);
+
 Deno.test("onetAnswer: same or child and a listed candidate, or none; anything else is rejected", () => {
   const c = [`esco:${ESCO_A}`, `esco:${ESCO_B}`];
   const a = (o: unknown) => onetAnswer(JSON.stringify(o), c);
@@ -3004,11 +3258,12 @@ const onetBuild = (): Fixture => {
       "onet:dwa",
       "onet:4.A.3.b.6.I01.D01",
     ],
+    // Two tasks of one text: stage list folds them into one row.
     [
       "record-daily-sales",
       "Record daily sales",
       "onet:task,onet:core",
-      "onet:100",
+      "onet:100,onet:101",
     ],
     [
       "microsoft-excel",
@@ -3042,7 +3297,7 @@ const onetBuild = (): Fixture => {
       "onet:999\tnone",
     ].join("\n") + "\n",
     "data/onet/Task Statements.txt":
-      "O*NET-SOC Code\tTask ID\tTask\tTask Type\n43-3031.00\t100\tRecord daily sales.\tCore\n",
+      "O*NET-SOC Code\tTask ID\tTask\tTask Type\n43-3031.00\t100\tRecord daily sales.\tCore\n43-3031.00\t101\tRecord daily sales.\tCore\n",
     "data/onet/Tasks to DWAs.txt":
       "O*NET-SOC Code\tTask ID\tDWA ID\n43-3031.00\t100\t4.A.3.b.6.I01.D01\n",
     "data/onet/Tools Used.txt":
@@ -3068,22 +3323,35 @@ const onetBuild = (): Fixture => {
   };
 };
 
-Deno.test(
-  "onet: the cached answers become links, a rare tool, and element topics; a gone ref's answer drops",
-  early(async () => {
-    const { code, stderr, stdout, files } = await runIn(
+// The row of tasks 100 and 101 has a cached answer for 100 only: 101 takes
+// it, and no prompt goes out.
+const onetP = early(async () => {
+  const claude = fakeClaude();
+  try {
+    const out = await runIn(
       "onet",
       onetBuild(),
       ["build/3d_onet_links.tsv", "build/3c_onet_map.tsv.gz"],
-      { SKIP_LLM: "1" },
+      claude.env,
     );
+    return { ...out, bodies: claude.bodies };
+  } finally {
+    await claude.server.shutdown();
+  }
+});
+Deno.test(
+  "onet: the cached answers become links, a rare tool, and element topics; a gone ref's answer drops; each ref of a row takes the row's one answer, with no prompt",
+  async () => {
+    const { code, stderr, stdout, files, bodies } = await onetP();
     assertEquals(code, 0, stderr);
+    assertEquals(bodies, [], stdout);
     assertEquals(
       files["build/3d_onet_links.tsv"],
       [
         "ref\tlink\ttarget",
         `onet:4.A.3.b.6.I01.D01\tchild\tesco:${ESCO_A}`,
         `onet:100\tsame\tesco:${ESCO_D}`,
+        `onet:101\tsame\tesco:${ESCO_D}`,
         `onet:tech/microsoft%20excel\tchild\tesco:${ESCO_B}`,
         "onet:tool/11111111\trare\t",
         `esco:${ESCO_A}\ttopic\tonet:2.C.4.a`,
@@ -3092,7 +3360,23 @@ Deno.test(
       ].join("\n") + "\n",
     );
     assert(!files["build/3c_onet_map.tsv.gz"].includes("onet:999"), stdout);
-    assert(stdout.includes("task: 1 prompts for 1 refs"), stdout);
+    assert(stdout.includes("task: 1 prompts for 2 refs"), stdout);
+  },
+);
+
+Deno.test(
+  "onet: two refs of one row with two cached answers stop the stage",
+  early(async () => {
+    const build = onetBuild();
+    build["build/3c_onet_map.tsv.gz"] += `onet:101\tchild esco:${ESCO_A}\n`;
+    const { code, stderr } = await runIn("onet", build, [], { SKIP_LLM: "1" });
+    assertEquals(code, 1, stderr);
+    assert(
+      stderr.includes(
+        `build/3c_onet_map.tsv.gz: expected one answer for the refs of row record-daily-sales, received onet:100 same esco:${ESCO_D}; onet:101 child esco:${ESCO_A}.`,
+      ),
+      stderr,
+    );
   }),
 );
 
