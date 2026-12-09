@@ -12409,6 +12409,7 @@ scientific-knowledge-is-based-on-empirical-evidence	science-knowledge-is-based-o
 patterns-in-the-natural-world-can-be-observed	patterns-in-the-natural-and-human-designed-world-can-be-observed
 graphs-and-charts-can-be-used-to-identify-patterns-in-data	graphs-charts-and-images-can-be-used-to-identify-patterns-in-data
 perform-arithmetic-operations-on-complex-numbers	perform-arithmetic-operations-with-complex-numbers
+absolute-value-equations-and-inequalities	absolute-value-equations-inequalities
 print-many-upper-and-lowercase-letters	print-all-upper-and-lowercase-letters
 use-linking-words-and-phrases-to-connect-opinion-and-reasons	link-opinion-and-reasons-using-words-and-phrases
 provide-reasons-that-are-supported-by-facts-and-details	provide-logically-ordered-reasons-that-are-supported-by-facts-and-details
@@ -12531,6 +12532,7 @@ hydraulic-and-pneumatic-systems	know-hydraulic-and-pneumatic-systems
 programmable-logic-controllers-processors-and-microcontrollers	know-programmable-logic-controllers-processors-and-microcontrollers
 mechanical-drafting-and-design	know-mechanical-drafting-and-design
 mechatronics-design-projects	know-mechatronics-design-projects
+applied-design	testing-applied-design
 matter-all-matter-in-the-universe-is-made-of-very-small-particles	all-matter-in-the-universe-is-made-of-very-small-particles
 explain-the-limitations-of-standardized-tests-of-intelligence	explain-the-limits-of-standardized-intelligence-tests
 record-and-organize-information-and-key-ideas-using-a-variety-of-formats	record-and-organize-information-and-key-ideas-using-various-formats
@@ -13715,7 +13717,7 @@ determine-the-purposes-and-meanings-of-media-artworks-considering-their-context	
 choose-ideas-to-create-plans-and-models-for-media-arts-productions	use-ideas-to-create-plans-and-models-for-media-arts-productions
 discover-multiple-ideas-for-media-artworks-through-brainstorming-and-improvising	explore-multiple-ideas-for-media-artworks-through-brainstorming-and-improvising
 explain-results-of-and-improvements-for-presenting-media-artworks	explain-results-of-presenting-media-artworks-and-suggest-improvements
-analyze-results-of-and-improvements-for-presenting-media-artworks	evaluate-results-of-and-improvements-for-presenting-media-artworks
+analyze-results-of-and-improvements-for-presenting-media-artworks	analyze-results-of-presenting-media-artworks-and-suggest-improvements
 share-ideas-in-relating-media-artworks-and-everyday-life	share-ideas-relating-media-artworks-to-everyday-life
 share-memorable-experiences-of-media-artworks	share-memorable-experiences-of-media-art
 use-personal-experiences-and-choices-in-making-media-artworks	use-personal-experiences-and-share-choices-in-making-media-artworks
@@ -14021,6 +14023,7 @@ compare-two-digit-numbers-by-using-the-symbols-and	compare-two-two-digit-numbers
 elements-of-common-texts	know-elements-of-common-texts
 proximal-convoluted-tubule	distal-convoluted-tubule
 smooth-endoplasmic-reticulum	rough-endoplasmic-reticulum
+evaluate-results-of-and-improvements-for-presenting-media-artworks	analyze-results-of-presenting-media-artworks-and-suggest-improvements
 select-primary-and-secondary-sources-as-appropriate	select-primary-and-secondary-sources-as-appropriate-for-a-given-task
 interpersonal-and-consultation-skills-to-interact-with-clients	know-interpersonal-skills-including-ways-to-interact-with-clients
 reclamation-of-used-materials	know-reclamation-of-used-materials
@@ -14056,6 +14059,7 @@ evaluate-the-effectiveness-of-a-business-model	evaluate-the-effectiveness-of-a-b
 determine-ways-to-show-appreciation-for-jobs-of-those-in-local-community	identify-ways-to-show-appreciation-for-jobs-of-those-in-local-community
 draw-pictures-and-write-words-for-a-specific-reason	draw-pictures-and-write-words-for-a-specific-reason-or-audience
 write-by-moving-from-left-to-right-and-from-top-to-bottom	writes-by-moving-from-left-to-right-top-to-bottom
+identify-characters-settings-and-important-events-in-a-story	identify-characters-settings-and-important-events
 recognize-and-name-all-capital-and-lowercase-letters-of-the-alphabet	recognize-and-name-all-upper-and-lowercase-letters-of-the-alphabet
 high-alert-risk-medications-and-look-alike-sound-alike-lasa-medications	identify-high-alert-risk-and-look-alike-sound-alike-lasa-medications
 produce-simple-sentences-when-writing-or-communicating	produce-complete-simple-sentences-when-writing-or-communicating
@@ -16577,7 +16581,6 @@ initiate-a-business-project	design-a-business-project
 analyze-company-s-data-requirements	analyze-company-data-requirements
 operate-a-scanner	operate-scanner
 calculate-gross-and-net-pay	calculate-gross-earnings-and-net-pay
-analyze-ad-performance	analyze-performance
 analyze-the-impact-of-specialization-and-division-of-labor-on-productivity	analyze-impact-of-specialization-and-division-of-labor-on-productivity
 identify-factors-affecting-a-business-profits-revenues-and-expenses	identify-factors-affecting-business-profits-revenues-and-expenses
 identify-business-cycles	identify-and-describe-business-cycles
@@ -16754,6 +16757,7 @@ demonstrate-an-understanding-of-the-functions-of-resumes-and-portfolios	describe
 develop-a-plan-for-a-media-project	create-a-plan-for-a-media-project
 demonstrate-photographic-enhancement-techniques	demonstrate-image-enhancement-techniques
 implement-an-addressing-scheme-including-a-subnetting-chart	develop-an-addressing-scheme-including-a-subnetting-chart
+demonstrate-hard-drive-maintenance-procedures	demonstrate-hard-drive-maintenance-procedures-defrag-scan-2-clear-caches-etc
 identify-priorities-and-interrupts-at-the-system-level	identify-priorities-and-interrupts-at-system-level
 demonstrate-key-constructs-and-commands-specific-to-a-language	demonstrate-knowledge-of-key-constructs-and-commands-specific-to-a-language
 define-the-scope-of-work-to-achieve-individual-and-group-goals	define-scope-of-work-to-achieve-individual-and-group-goals
@@ -17111,7 +17115,6 @@ use-a-variety-of-technologies-for-producing-works-of-art	use-a-variety-of-techno
 categorize-ways-people-harvest-re-distribute-and-use-natural-resources	categorize-ways-people-harvest-redistribute-and-use-natural-resources
 represent-and-solve-problems-involving-addition-and-subtraction-within-100	write-and-solve-problems-involving-addition-and-subtraction-within-100
 compare-object-oriented-and-procedural-programming-paradigms	compare-and-contrast-object-oriented-and-procedural-programming-paradigms
-types-of-software	software-types
 demonstrate-the-ability-to-dimension-drawings-on-the-cad-system	demonstrate-ability-to-dimension-drawings-on-the-cad-system
 the-roles-of-performers-crew-and-audiences-in-a-variety-of-contexts	the-roles-of-performers-crew-and-audience-in-a-variety-of-contexts
 communication-rules	apply-communication-rules
@@ -17472,7 +17475,7 @@ explain-the-purpose-and-functionality-of-a-range-of-utility-software	i-understan
 describe-data-capacity-and-calculate-data-capacity-requirements	data-capacity-and-calculation-of-data-capacity-requirements
 earth-s-surface-is-mostly-covered-by-bodies-of-water	most-of-earth-s-surface-is-covered-with-water
 describe-the-effects-of-the-presence-of-others-on-individual-behavior	describe-the-effects-of-others-presence-on-an-individual-s-behavior
-identifying-characters-settings-and-major-events	identify-characters-settings-and-important-events-in-a-story
+identifying-characters-settings-and-major-events	identify-characters-settings-and-important-events
 analyzes-nuances-in-the-meaning-of-signs-with-similar-denotations	analyze-nuances-in-the-meaning-of-signs-with-similar-denotations
 examine-how-appropriate-health-care-can-promote-personal-health	explain-how-appropriate-health-care-can-promote-personal-health
 determine-strategies-and-skills-needed-to-attain-a-personal-health-goal	apply-strategies-and-skills-needed-to-attain-a-personal-health-goal
@@ -17895,7 +17898,6 @@ identify-the-impact-of-product-life-cycles-on-marketing-decisions	explain-the-im
 determine-ways-of-reinforcing-the-company-s-image-through-employee-performance	determine-ways-of-reinforcing-a-company-s-image-through-employee-performance
 the-square-root-function	taking-the-square-root
 rational-exponents-and-properties-of-exponents	rewriting-radical-and-rational-exponent-expressions-using-exponent-properties
-absolute-value-equations-inequalities	absolute-value-equations-and-inequalities
 demonstrate-the-use-of-basic-computer-procedures-and-file-organization	demonstrate-use-of-basic-computer-operations-and-file-organization
 describe-eating-disorders-their-management-and-impact-on-athletics-participation	describe-eating-disorders-their-management-and-impact-on-athletic-participation
 compare-personal-and-professional-ethics	compare-professional-and-personal-ethics
@@ -18396,7 +18398,6 @@ utilize-accurate-peer-and-societal-norms-to-formulate-a-health-enhancing-message
 identify-the-laws-related-to-reproductive-and-sexual-health-care-services	explain-the-laws-related-to-reproductive-and-sexual-health-care-services
 compare-and-contrast-characteristics-of-healthy-and-unhealthy-relationships	identify-the-characteristics-of-healthy-and-unhealthy-relationships
 determine-when-to-seek-help-for-mental-and-emotional-health-challenges	determine-when-to-seek-help-for-mental-and-emotional-health-problems
-grief-and-loss	grief-loss
 analyze-the-causes-symptoms-and-effects-of-depression	evaluate-causes-symptoms-and-effects-of-depression
 determine-effective-strategies-for-dealing-with-stress-anxiety-and-anger	evaluate-effective-strategies-for-dealing-with-stress-anxiety-and-anger
 assess-grade-level-phonics-and-word-analysis-skills-in-decoding-words	use-grade-level-phonics-and-word-analysis-skills-to-decode-words
@@ -19149,7 +19150,6 @@ the-cult-of-personality-that-glorified-stalin	cult-of-personality-that-glorified
 internal-passports-to-control-people-s-movements	requirement-of-internal-passports-to-control-people-s-movements
 describe-signal-transmission-across-a-myoneural-neuromuscular-junction	describe-signal-transmission-across-a-myoneural-junction
 interpret-muscle-function-by-examining-attachment-to-bone	interpret-muscle-function-based-on-muscle-attachment-to-bone
-no-connectivity	connectivity
 print-to-file	print-a-file
 802-11-a-b-g-n-ac-ax	802-11-a-b-g-n
 maximum-ram	maximum-ram-and-cpu-cores
@@ -19371,7 +19371,7 @@ mathematical-analysis-helps-in-making-financial-decisions	mathematical-analysis-
 use-most-frequently-occurring-prepositions	use-the-most-frequently-occurring-prepositions
 write-letter-or-letters-for-most-consonant-and-short-vowel-sounds-phonemes	write-a-letter-letters-for-most-consonant-and-short-vowel-sounds-phonemes
 recognize-the-front-cover-back-cover-and-title-page-of-a-book	identifying-the-front-cover-back-cover-and-title-page-of-a-book
-identify-characters-settings-and-major-events-in-the-story	identify-characters-settings-and-important-events-in-a-story
+identify-characters-settings-and-major-events-in-the-story	identify-characters-settings-and-important-events
 global-and-inter-cultural-musicians-movements-and-genres	know-global-and-intercultural-musicians-movements-and-genres
 choose-and-interpret-a-theatrical-work-to-reflect-on-personal-beliefs	choose-and-interpret-a-theatre-work-to-reflect-or-question-personal-beliefs
 solve-word-problems-involving-division-of-fractions-by-fractions	solve-word-problems-involving-the-division-of-fractions-by-fractions
@@ -19409,7 +19409,8 @@ constructs-objects-and-models-of-objects-using-a-variety-of-different-materials	
 observe-the-choice-of-costume	observes-the-choice-of-costume
 use-editing-and-proofing-skills-and-check-spelling-when-reviewing-communications	use-editing-and-proof-reading-skills-when-reviewing-communications
 format-communications-for-the-purpsoe-audience-and-medium-media	format-communications-for-the-purpose-audience-and-medium-media
-demonstrate-how-media-artworks-and-ideas-relate-to-everyday-and-cultural-life	explore-how-media-artworks-and-ideas-relate-to-everyday-and-cultural-life
+demonstrate-how-media-artworks-and-ideas-relate-to-everyday-and-cultural-life	research-and-show-how-media-artworks-and-ideas-relate-to-everyday-life
+explore-how-media-artworks-and-ideas-relate-to-everyday-and-cultural-life	research-and-show-how-media-artworks-and-ideas-relate-to-everyday-life
 distinguish-different-ways-of-graphically-representing-ideas-in-design	describe-different-ways-of-visually-representing-ideas-in-design
 inspect-a-c-condenser-for-airflow-restrictions-determine-necessary-action	inspect-air-conditioning-a-c-condenser-for-airflow-restrictions
 perform-charging-circuit-voltage-drop-tests-determine-necessary-action	perform-charging-circuit-voltage-drop-tests-determine-needed-action
@@ -21211,7 +21212,7 @@ demonstrate-tempo-contrasts-with-movements-that-match-the-tempo-of-sound-stimuli
 share-meaningful-experiences-of-media-artworks	share-meaningful-experiences-of-media-art
 explain-the-results-of-and-improvements-for-presenting-media-artworks	explain-results-of-presenting-media-artworks-and-suggest-improvements
 compare-the-results-of-and-improvements-for-presenting-media-artworks	compare-results-of-and-improvements-for-presenting-media-artworks
-analyze-the-results-of-and-improvements-for-presenting-media-artworks	evaluate-results-of-and-improvements-for-presenting-media-artworks
+analyze-the-results-of-and-improvements-for-presenting-media-artworks	analyze-results-of-presenting-media-artworks-and-suggest-improvements
 identify-and-share-roles-in-presenting-media-artworks	identify-meaning-and-share-roles-in-presenting-media-artworks
 apply-personal-peer-or-teacher-feedback-in-refining-personal-musical-ideas	apply-personal-peer-and-teacher-feedback-in-refining-musical-ideas
 create-works-of-art-that-reflect-community-or-cultural-traditions	create-artworks-that-reflect-community-cultural-traditions
@@ -22297,7 +22298,7 @@ outline-the-operation-of-modern-poultry-operations	outline-a-modern-poultry-prod
 describe-the-relative-positions-of-these-objects-using-terms	describe-the-relative-positions-of-objects-using-appropriate-terms
 count-by-tens	count-tens
 compare-and-contrast-the-characters-in-familiar-stories	compare-and-contrast-the-experiences-of-characters-in-familiar-stories
-identify-characters-settings-and-major-events	identify-characters-settings-and-important-events-in-a-story
+identify-characters-settings-and-major-events	identify-characters-settings-and-important-events
 recognize-and-name-upper-and-lower-case-letters-of-the-alphabet	recognize-and-name-all-upper-and-lowercase-letters-of-the-alphabet
 analyze-the-role-of-geological-activities-in-the-origin-of-geological-disasters	analyse-the-role-of-geological-activities-in-causing-geological-disasters
 indicate-awareness-of-own-hunger-and-fullness	indicate-greater-awareness-of-own-hunger-and-fullness
@@ -23733,7 +23734,6 @@ describe-the-components-and-messages-in-media-artworks	identify-and-describe-the
 identify-and-describe-the-experience-of-presenting-media-artworks	identify-describe-and-share-the-experience-of-presenting-media-artworks
 identify-basic-criteria-to-evaluate-media-artworks	identify-and-apply-basic-criteria-to-evaluate-media-artworks
 describe-how-messages-are-created-by-components-in-media-artworks	identify-and-describe-how-messages-are-created-by-components-in-media-artworks
-demonstrate-how-media-artworks-and-ideas-relate-to-everyday-life-and-culture	explore-how-media-artworks-and-ideas-relate-to-everyday-and-cultural-life
 classify-artwork-based-on-reasons-for-preferences	classify-artwork-based-on-criteria-or-personal-preferences
 elaborate-on-artwork-by-adding-details-to-enhance-meaning	elaborate-visual-information-by-adding-details-in-an-artwork-to-enhance-meaning
 revise-artwork-on-the-basis-of-insights-gained-through-discussion	refine-artwork-from-insights-gained-through-discussion
@@ -25367,7 +25367,6 @@ combine-large-motor-movements-with-and-without-the-use-of-equipment	combines-lar
 use-eye-hand-coordination-to-perform-tasks	uses-eye-hand-coordination-to-perform-simple-tasks
 use-strength-and-control-to-accomplish-tasks	use-strength-and-control-to-accomplish-a-variety-of-skilled-tasks
 compare-and-contrast-the-varieties-of-english-used-in-literature	compare-and-contrast-the-varieties-of-english-used-in-texts
-d-institutions	institutions
 the-registre-familier	le-registre-familier
 it-only-varies-in-number	varies-only-in-number
 it-has-no-clearly-stated-antecedent-in-the-context	it-has-a-clearly-stated-antecedent-in-the-context
@@ -25552,7 +25551,6 @@ identify-different-kinds-of-families	identify-different-types-of-families
 an-argument-s-line-of-reasoning-is-organized-based-on-the-argument-s-purpose	a-line-of-reasoning-is-organized-based-on-the-argument-s-purpose
 share-information-and-ideas-speaking-audibly-in-complete-coherent-sentences	share-information-and-ideas-speaking-in-clear-complete-coherent-sentences
 understand-and-follow-one-and-two-step-oral-directions	follow-simple-two-or-three-step-oral-directions
-identify-characters-settings-and-important-events	identify-characters-settings-and-important-events-in-a-story
 connect-to-life-experiences-the-information-and-events-in-texts	connect-the-information-and-events-in-texts-to-life-experiences
 identify-and-produce-rhyming-words-in-response-to-an-oral-prompt	say-rhyming-words-in-response-to-an-oral-prompt
 recreates-and-acts-out-real-life-and-fantasy-experiences-in-pretend-play	represent-fantasy-and-real-life-experiences-through-pretend-play
@@ -25586,6 +25584,7 @@ special-journals	know-special-journals
 relationship-between-debit-and-credit-entries	know-relationship-between-debit-and-credit-entries
 accounting-equation	know-accounting-equation
 accounting-principles	know-accounting-principles
+the-accounting-cycle	know-the-accounting-cycle
 role-of-accounting-in-business	know-role-of-accounting-in-business
 locates-major-industrial-regions-on-a-map-of-the-world	locate-major-industrial-regions-on-a-world-map
 indicates-constraints-imposed-by-unesco-on-heritage-cities	identify-constraints-imposed-by-unesco-on-heritage-cities
@@ -26367,7 +26366,7 @@ with-limited-guidance-identify-the-meanings-of-a-variety-of-media-artworks	deter
 use-identified-ideas-to-form-plans-and-or-models-for-media-arts-productions	use-selected-ideas-to-form-plans-and-models-for-media-arts-productions
 interpret-surface-water-flow-measurements	interpret-surface-water-flow-measurments
 identify-times-places-and-reasons-that-students-make-art-outside-of-school	identify-times-places-and-reasons-they-make-art-outside-of-school
-identify-characters-settings-and-sequence-of-major-events-in-a-story	identify-characters-settings-and-important-events-in-a-story
+identify-characters-settings-and-sequence-of-major-events-in-a-story	identify-characters-settings-and-important-events
 describe-legal-responsibilities-and-implications-of-criminal-and-civil-law	analyze-legal-responsibilities-and-implications-of-criminal-and-civil-law
 test-and-maintain-the-integrity-of-stains-reagents-chemicals-and-mounts	test-and-maintain-the-integrity-of-stains-regents-chemicals-and-mounts
 predict-endothermic-and-exothermic-characteristics-of-a-chemical-reaction	predict-endothermic-and-exothermic-characteristics-of-chemical-reaction
@@ -26466,7 +26465,6 @@ identify-major-structures-and-functions-of-the-urinary-system	know-the-structure
 identify-major-structures-and-functions-of-the-musculoskeletal-system	describe-the-structures-and-functions-of-the-musculoskeletal-system
 identify-major-structures-and-functions-of-the-endocrine-system	identify-and-describe-the-major-structures-and-functions-of-the-endocrine-system
 identify-body-cavities-and-the-organs-within-these-cavities	identify-body-cavities-and-the-organs-located-within-these-cavities
-analyze-results-of-presenting-media-artworks-and-suggest-improvements	evaluate-results-of-and-improvements-for-presenting-media-artworks
 identify-violations-of-copyright-and-trademark	assess-violations-of-copyright-and-trademark
 differentiate-the-ambient-and-diffuse-color-of-an-object	assess-the-ambient-and-diffuse-color-of-an-object
 investigate-how-technology-can-be-used-to-solve-problems	explain-how-technology-can-be-used-to-solve-problems
@@ -28491,7 +28489,6 @@ identifies-real-life-connections-between-words-and-their-use	indentify-real-life
 chooses-fingerspelling-signs-and-phrases-for-effect	choose-fingerspelling-signs-and-phrases-for-effect
 the-big-bang-theory	big-bang-theory
 applications-of-genetics-and-ethical-considerations	applied-genetics-and-ethical-considerations
-the-principles-of-heredity	principles-of-heredity
 the-structure-and-function-of-dna	dna-structure-and-function
 approval-by-the-senate	senate-approval
 categorize-personal-expenses-as-nondiscretionary-or-discretionary	categorize-personal-expenses-as-non-discretionary-or-discretionary
@@ -28673,6 +28670,7 @@ apply-self-reflection-and-feedback-to-original-theatrical-ideas	apply-self-refle
 combine-concepts-principles-and-generalizations-to-generate-a-new-understanding	combine-concepts-and-generalizations-in-order-to-create-a-new-understanding
 explain-the-care-storage-and-use-of-media-hardware-and-software	explain-care-storage-and-use-of-media-hardware-and-software
 use-of-algorithms-protocols-with-transport-encryption	use-algorithms-protocols-with-transport-encryption
+identify-equipment-and-other-production-needs-and-360-cameras	identify-equipment-and-other-production-needs-mirrorless-compact-and-360-cameras
 differentiate-between-vector-and-raster-graphics	differentiate-between-raster-and-vector-graphics
 identify-specific-uses-for-interactive-media-in-each-potential-market	identify-specific-uses-for-interactive-media-in-potential-markets
 recognize-incorrect-usage-of-standard-english-in-one-s-own-writing-and-speaking	recognize-incorrect-usage-of-standard-english-in-others-writing-and-speaking
@@ -29774,7 +29772,6 @@ begins-to-speak-audibly-to-express-thoughts-feelings-and-ideas	speak-audibly-and
 continues-a-conversation-through-multiple-exchanges	continue-a-conversation-through-multiple-exchanges
 identify-state-agencies	identify-local-agencies
 identify-federal-agencies	identify-local-agencies
-active-v-passive-voice	active-passive-voice
 id-sentence-types	sentence-types
 assemble-and-organize-musical-ideas-to-create-expressive-statements	assemble-and-organize-multiple-musical-ideas-to-create-expressive-statements
 pe-k-1-7-a-through-k-1-16-a	pe-k-1-1-a-through-k-1-5-a
@@ -32183,27 +32180,6 @@ recognize-that-people-belong-to-different-groups-and-live-in-different-settings	
 understand-a-fraction-as-a-number-on-the-number-line-by	represent-and-understand-a-fraction-as-a-number-on-a-number-line
 understand-and-represent-fractions-on-a-number-line-diagram	representing-fractions-on-number-line-diagrams
 integrating-and-re-elaborating-digital-complex-content	integrating-and-re-elaborating-complex-digital-content
-incorporation-of-the-bill-of-rights	the-bill-of-rights
-applications-of-the-derivative	derivative-applications
-use-of-language	language-use
-use-of-reference-materials	use-reference-materials
-ethics-in-research	research-ethics
-ports-and-protocols	protocols-and-ports
-collaboration-and-communication	communication-and-collaboration
-task-e-precision-approaches	task-d-non-precision-approaches
-service-and-distribution-and-piping-3	service-and-distribution-piping-5
-implement-environmental-public-health-emergency-response-preparedness-plans	create-environmental-public-health-emergency-response-preparedness-plans
-create-and-use-do-while-loops	create-and-use-while-loops
-information-portfolio	portfolio-information
-d-implementing-hardware-asset-management-in-servicenow	implementing-hardware-asset-management-in-servicenow
-d-contract-and-change-management	contract-and-change-management
-b-it-cost-management	cost-management
-understand-it-cost-management	understand-cost-management
-hr-table-structure	table-structure
-ui-policies	policies
-personas-and-roles	personas-roles
-core-applications-and-plugins	core-plugins-and-applications
-access	access-lists
 name-the-letters-of-the-alphabet-and-recite-them-in-order	name-the-letters-of-the-alphabet-and-recite-them-in-letter-order
 the-circular-economy	circular-economy
 england-scotland-and-wales	england-scotland-wales-and-ireland
@@ -32257,7 +32233,6 @@ inclusion-equity-and-diversity-in-the-workplace	equity-diversity-and-inclusion-i
 comply-with-health-and-safety-regulations-standards-and-guidance	comply-with-health-and-safety-regulations-and-guidance
 identify-and-use-personal-protective-equipment-ppe	use-personal-protection-equipment-ppe-correctly
 fp-construct-moulds	construct-moulds
-sources-of-data	data-sources
 roles-and-responsibilities-of-the-project-life-cycle	project-life-cycle-roles-and-responsibilities
 adapting-communication-methods-for-different-audiences	adapting-communication-methods-to-different-audiences
 applying-testing-activities-across-development-methodologies	applying-testing-activities-per-development-methodologies

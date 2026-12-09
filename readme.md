@@ -847,6 +847,15 @@ Evidence for each note: `research.md`.
      that agree across CSP, Learning Commons, Oak, and BNCC merge into one row.
   9. Prereqs between rows: reuse stage `prereq` on the new rows, then delete the
      old stages that lost.
+     1. Quote the full run from a pool-hash diff against
+        `5_prereq_pools.tsv.gz`, not from the SKIP_LLM drop count: topic changes
+        stale most picks.
+     2. First run a sample: only the skills that the graded pairs name
+        (held-out, hand gold, LectureBank, Junyi), each with its full candidate
+        pool. Grade precision and recall on those pairs alone. NOTE: The sample
+        grades order quality for a few dollars before the full run. Alternative:
+        a random sample. It touches few graded pairs, so it measures nothing.
+     3. Pay for the full run only when the sample beats the baseline in step 3.
 - TODO: Work the audit items in this order, because each one changes the input
   of the next. Each code item holds its own steps.
   1. Low-band duplicates and long edges: two `TODO:` conditions at the end of
