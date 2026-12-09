@@ -4772,17 +4772,54 @@ Deno.test(
   }),
 );
 
-Deno.test("resolveConcept: a plural or -ing form finds its skill, and a fold two skills share finds none", () => {
-  const idx = skillIndex([
-    { id: "hidden-markov-model", title: "Hidden Markov Model" },
-    { id: "order-fractions", title: "Order fractions" },
-    { id: "paint", title: "Paint" },
-    { id: "painting", title: "Painting" },
-  ]);
+Deno.test("resolveConcept: a plural or -ing form finds its skill, a fold two skills share finds none, a hierarchy row yields, and a merged name finds its row", () => {
+  const idx = skillIndex(
+    [
+      { id: "hidden-markov-model", title: "Hidden Markov Model", tags: "" },
+      { id: "order-fractions", title: "Order fractions", tags: "" },
+      { id: "paint", title: "Paint", tags: "" },
+      { id: "painting", title: "Painting", tags: "" },
+      // One title on an O*NET element, an ESCO concept, and an ESCO group.
+      { id: "physics-2", title: "Physics", tags: "onet:knowledge" },
+      { id: "physics", title: "Physics", tags: "esco:knowledge" },
+      { id: "physics-3", title: "Physics", tags: "esco:group" },
+      { id: "drawing-2", title: "Drawing", tags: "onet:ability" },
+      { id: "draw", title: "Draw", tags: "" },
+      { id: "laws", title: "Laws", tags: "esco:group" },
+      { id: "law", title: "Law", tags: "esco:group" },
+      // Stage dedupe merged the Lightcast row "Financial Accounting" into it.
+      { id: "accounting-techniques", title: "Accounting techniques", tags: "" },
+    ],
+    new Map([
+      ["financial-accounting", "accounting-techniques"],
+      ["cost-estimates", "accounting-techniques"],
+      ["gone-canonical", "not-a-row"],
+    ]),
+  );
   assertEquals(
-    ["Hidden Markov Models", "ordering fractions", "Paints", "painted"].map(
-      (l) => resolveConcept(l, idx),
-    ),
-    ["hidden-markov-model", "order-fractions", null, null],
+    [
+      "Hidden Markov Models",
+      "ordering fractions",
+      "Paints",
+      "painted",
+      "Physics",
+      "Draws",
+      "Lawing",
+      "Financial Accounting",
+      "cost estimate",
+      "Gone canonical",
+    ].map((l) => resolveConcept(l, idx)),
+    [
+      "hidden-markov-model",
+      "order-fractions",
+      null,
+      null,
+      "physics",
+      "draw",
+      null,
+      "accounting-techniques",
+      "accounting-techniques",
+      null,
+    ],
   );
 });

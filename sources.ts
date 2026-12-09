@@ -15,6 +15,7 @@ import {
   LC_EXTRACT,
   LC_IDS,
   LIST_REJECTED,
+  loadAliasesCollapsed,
   loadTsvCache,
   onetItem,
   onetTechRef,
@@ -3047,7 +3048,7 @@ export const unseenHeld = <E extends { src: string; dst: string }>(
 export async function stageSeedEdges() {
   console.log("[seed-edges] collecting…");
   const tagged = readTable(TAGGED_DEDUPED);
-  const idx = skillIndex(tagged);
+  const idx = skillIndex(tagged, loadAliasesCollapsed());
   console.log(`[seed-edges] index: ${idx.idSet.size} ids`);
   type RawPair = {
     rawSrc: string;

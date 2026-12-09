@@ -1753,6 +1753,9 @@ export const spineApart = (a: SpineKind, b: SpineKind): boolean =>
 // An O*NET item: an element, a DWA, a task, a tool, or a technology. It merges
 // with no other row in stage list or stage dedupe; stage onet maps it onto the
 // spine, and stage dedupe applies each "same" link.
+// An O*NET skill, knowledge, or ability element: a hierarchy row.
+export const onetElement = (tags: string): boolean =>
+  /(^|,)onet:(skill|knowledge|ability)(,|$)/.test(tags);
 export const onetItem = (refs: string[]): boolean =>
   refs.some((r) => r.startsWith("onet:"));
 // A technology example has no id, so its ref is its lowercase name, escaped
@@ -2276,27 +2279,57 @@ function foldKey(title: string): string {
 // a title's leading verb ("Solve radical equations") and its parenthetical
 // (+64 LB, +33 Junyi pairs), but 2 of 23 checked were wrong, and stage
 // seed-edges shares this resolver, so a wrong match plants a wrong seed edge.
-export function skillIndex(skills: { id: string; title: string }[]): {
+// NOTE: A label that names both a learnable row and a hierarchy row (an ESCO
+// skill group, an O*NET element) resolves to the learnable row. A seed pair
+// names a learnable topic, not a taxonomy node. Alternative: map to the
+// hierarchy row. That puts prereq edges on hierarchy rows.
+// NOTE: Each id that stage dedupe merged away (`aliases`, collapsed) still
+// resolves, by its slug and its fold, to the row that holds it: a Lightcast
+// or O*NET item that merges into an ESCO row loses its title. Alternative:
+// match only the titles of the rows. "Financial Accounting" then names no row.
+export function skillIndex(
+  skills: { id: string; title: string; tags: string }[],
+  aliases: Map<string, string>,
+): {
   idSet: Set<string>;
   titleToId: Map<string, string>;
   slugToId: Map<string, string>;
   foldToId: Map<string, string | null>;
 } {
   const idSet = new Set<string>();
+  const hierarchy = new Set<string>();
   const titleToId = new Map<string, string>();
   const slugToId = new Map<string, string>();
-  const foldToId = new Map<string, string | null>();
-  for (const { id, title } of skills) {
+  const foldIds = new Map<string, Set<string>>();
+  const addFold = (k: string, id: string) => {
+    if (k) foldIds.set(k, (foldIds.get(k) ?? new Set()).add(id));
+  };
+  for (const { id, title, tags } of skills) {
     idSet.add(id);
+    if (tags.split(",").includes(ESCO_GROUP) || onetElement(tags)) {
+      hierarchy.add(id);
+    }
     const t = title.toLowerCase().trim();
-    if (t && !titleToId.has(t)) titleToId.set(t, id);
+    const had = titleToId.get(t);
+    if (t && (had === undefined || hierarchy.has(had) && !hierarchy.has(id))) {
+      titleToId.set(t, id);
+    }
     slugToId.set(id, id);
     const altSlug = slugify(title);
     if (altSlug && !slugToId.has(altSlug)) slugToId.set(altSlug, id);
-    const k = foldKey(title);
-    if (k) {
-      foldToId.set(k, foldToId.has(k) && foldToId.get(k) !== id ? null : id);
-    }
+    addFold(foldKey(title), id);
+  }
+  for (const [dropped, id] of aliases) {
+    // A caller that passes a subset (stage snap, skills.tsv) leaves rows out.
+    if (!idSet.has(id)) continue;
+    if (!slugToId.has(dropped)) slugToId.set(dropped, id);
+    addFold(foldKey(dropped), id);
+  }
+  const foldToId = new Map<string, string | null>();
+  for (const [k, ids] of foldIds) {
+    const learnable = [...ids].filter((id) => !hierarchy.has(id));
+    const pick = ids.size === 1 ? [...ids] : learnable;
+    foldToId.set(k, pick.length === 1 ? pick[0] : null);
   }
   return { idSet, titleToId, slugToId, foldToId };
 }

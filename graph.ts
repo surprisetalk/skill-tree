@@ -18,6 +18,7 @@ import {
   LIGHTCAST_LINKS,
   LIGHTCAST_MAP,
   lightcastItem,
+  loadAliasesCollapsed,
   loadTsvCache,
   need,
   normalize,
@@ -2302,7 +2303,7 @@ export function stageDifficulty() {
     const iN = col(rows, "Data Name", path),
       iD = col(rows, "Display Name", path),
       iV = col(rows, "V-Position", path);
-    const kidx = skillIndex(skills);
+    const kidx = skillIndex(skills, loadAliasesCollapsed());
     const labelsV: [string, number][] = [];
     let vMin = Infinity, vMax = -Infinity;
     for (const c of rows.slice(1)) {

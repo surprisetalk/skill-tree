@@ -23,6 +23,7 @@ import {
   loadTsvCache,
   normalize,
   normalizedEmbeddingsForSkills,
+  onetElement,
   PATHOLOGICAL,
   poolHash,
   PREREQ_CACHE,
@@ -813,7 +814,10 @@ export async function stageSnap() {
   ];
   const vecs = normalizedEmbeddingsForSkills(skills.map((s) => s.id));
   const ivf = ivfIndex(vecs, skills.length);
-  const idx = skillIndex(skills.filter((s) => !topic.has(s.id)));
+  const idx = skillIndex(
+    skills.filter((s) => !topic.has(s.id)),
+    loadAliasesCollapsed(),
+  );
   const snapped = loadTsvCache(SNAP.path);
   const exact: string[][] = [];
   const toSnap = new Map<string, { id: string; name: string; dep: string }>();
@@ -2145,7 +2149,7 @@ export function escoBroader(): Map<string, { ref: string; skill: boolean }[]> {
 // no row.
 export const spineRow = (s: { tags: string; refs: string[] }) =>
   spineKind({ tags: s.tags.split(","), refs: s.refs }) !== "" ||
-  /(^|,)onet:(skill|knowledge|ability)(,|$)/.test(s.tags);
+  onetElement(s.tags);
 
 // NOTE: Each other broader concept that is no ancestor through `parent`
 // becomes a topic of the row (extraOf), so every ESCO broader pair stays held.

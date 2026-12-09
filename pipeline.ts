@@ -537,7 +537,25 @@ async function stageStatus() {
   // The skill id of each name in an outside pair list, as stage seed-edges
   // resolves a label: exact, then by embedding. A name with no match is absent.
   let indexCached: ReturnType<typeof skillIndex> | undefined;
-  const index = () => indexCached ??= skillIndex(skills());
+  const index = () =>
+    indexCached ??= (() => {
+      // skills.tsv has no tags; stage finalize keeps only ids of tagged.
+      const tagsOf = new Map(tagged().map((r) => [r.id, r.tags]));
+      return skillIndex(
+        skills().map((s) => {
+          const tags = tagsOf.get(s.id);
+          if (tags === undefined) {
+            throw new Error(
+              `${SKILLS_OUT.path}: expected each id among the rows of ${TAGGED_DEDUPED.path}, received "${s.id}". ${
+                rerun(SKILLS_OUT.path)
+              }`,
+            );
+          }
+          return { ...s, tags };
+        }),
+        loadAliasesCollapsed(),
+      );
+    })();
   const resolveLabels = async (pairs: { pre: string; dep: string }[]) => {
     const labels = [...new Set(pairs.flatMap((p) => [p.pre, p.dep]))];
     const idx = index();
