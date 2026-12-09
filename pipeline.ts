@@ -1918,11 +1918,6 @@ async function stageStatus() {
     // grades apart (GRADE_SPAN, stageDedupe). A wider group is a progression
     // fused into one skill, and the merged row anchors at the lowest grade.
     // A row's start is the lowest grade:* tag of its row in 3_tagged.tsv.
-    // TODO: No "same" link of stage onet or lightcast joins rows that start
-    // more than 2 grades apart. Fact (9 Dec): 11 of 21,730 merged rows fail,
-    // each through a Lightcast item that stage list merged by name with a
-    // graded CSP row (`statistics`: grades 1 and 9). The same links skip the
-    // grade guard of union (stageDedupe).
     ["No merged row joins rows that start more than 2 grades apart.", () => {
       // A stale spine scores 0 (current, above).
       spine();
@@ -1958,12 +1953,6 @@ async function stageStatus() {
     // CCSS 3.OA.A.1 and 3.OA.A.2 are. The rows that hold two or more nodes are
     // the denominator. Learning Commons only: CSP and OpenSALT refs carry no
     // per-ref code on a row.
-    // TODO: Stage list merges no two standards of one framework into one row.
-    // Fact (9 Dec): 168 of 3,052 rows fail, mostly through the key merge of
-    // stage list after a summary collision (2.OA.A.1 "within 100" and
-    // 1.OA.A.1 "within 20" both summarize to `solving-word-problems-with-
-    // addition-and-subtraction`). Stage dedupe's guard covers only its own
-    // merges.
     [
       "No row holds two Learning Commons standards of one framework with two codes and two statements.",
       () => {

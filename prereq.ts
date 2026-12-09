@@ -1710,8 +1710,14 @@ export function stageFinalize() {
     prereqs.set(s, arr);
   });
   const finalRejected: string[][] = [];
+  // NOTE: A row that another row names as `parent` stays, as a spine row
+  // does: a Learning Commons sub-standard hangs under the row of its parent
+  // code (stage dedupe), which may be of class area or other, or an orphan.
+  // Alternative: the child drops its parent. Then a standard leaves the tree
+  // because its parent's class changed.
+  const parents = new Set(skills.map((s) => s.parent).filter(Boolean));
   const nodes = skills.filter((s) => {
-    if (!topicIds.has(s.id) || spineRow(s)) return true;
+    if (!topicIds.has(s.id) || spineRow(s) || parents.has(s.id)) return true;
     for (const r of s.refs) {
       finalRejected.push([r, `class-${classOf.get(s.id)}`]);
     }
@@ -1822,7 +1828,9 @@ export function stageFinalize() {
     },
   ) => {
     // A row with a parent hangs in the tree, so it is no orphan.
-    if (aliasCanonicals.has(s.id) || spineRow(s) || s.parent) return false;
+    if (
+      aliasCanonicals.has(s.id) || spineRow(s) || s.parent || parents.has(s.id)
+    ) return false;
     const desc = (s.description || "").trim();
     const topics = (s.topics || "").split(",").filter(Boolean);
     if (!desc && !topics.length) return true;
@@ -2054,13 +2062,13 @@ export function stageFinalize() {
   }
 
   // Stage dedupe assigned `parent` and the spine topics; each names an ESCO
-  // or O*NET element row, which stays.
+  // or O*NET element row or a parent row, which stays.
   const kept = new Set(pending.map((r) => r.id));
   for (const r of pending) {
     const gone = [r.parent, ...r.spineTopics].find((x) => x && !kept.has(x));
     if (gone !== undefined) {
       throw new Error(
-        `${TAGGED_DEDUPED.path}: expected the parent and spine topics of ${r.id} to stay rows, received "${gone}", which stage finalize dropped. Each names an ESCO or O*NET element row, and finalize keeps those; the files come from different runs: ${
+        `${TAGGED_DEDUPED.path}: expected the parent and spine topics of ${r.id} to stay rows, received "${gone}", which stage finalize dropped. Each names an ESCO or O*NET element row or a parent row, and finalize keeps those; the files come from different runs: ${
           rerun(TAGGED_DEDUPED.path)
         }`,
       );

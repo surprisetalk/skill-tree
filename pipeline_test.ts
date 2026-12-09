@@ -1615,7 +1615,7 @@ const finalBuild = (): Fixture => {
 // Atlas objective e_x/0 tags counting and accounting-records, and e_x/1 both
 // dropped rows. The exam id e_x is no slug; its topic is.
 Deno.test(
-  "finalize: each ESCO row and O*NET element row stays and keeps its parent and spine topics; an O*NET child row keeps its parent; a dropped row's refs land on a rejection once, unless a kept row holds them; a tagged row takes its exam as a topic",
+  "finalize: each ESCO row, O*NET element row, and parent row stays and keeps its parent and spine topics; an O*NET child row keeps its parent; a dropped row's refs land on a rejection once, unless a kept row holds them; a tagged row takes its exam as a topic",
   early(async () => {
     const build = finalBuild();
     const rows: [string, string, string, string, string, string][] = [
@@ -1658,6 +1658,9 @@ Deno.test(
         "",
       ],
       ["mathematics", "onet:knowledge", "", "onet:2.C.4.a", "", ""],
+      // A Learning Commons parent row of class other stays under its child.
+      ["ratios", "grade:7", "", "learningcommons:v1", "", ""],
+      ["unit-rates", "grade:7", "", "learningcommons:v2", "ratios", ""],
     ];
     build["build/3b_tagged_deduped.tsv"] = [
       TAGGED_HEAD,
@@ -1679,9 +1682,9 @@ Deno.test(
       ),
     ].join("\n") + "\n";
     build["build/4_difficulty.tsv"] +=
-      "numeracy\t1\t1\t0\nliteracy\t1\t1\t0\naccounting-records\t1\t1\t0\ncruft-x\t1\t1\t0\nmaintain-records\t1\t1\t0\nmathematics\t1\t1\t0\n";
+      "numeracy\t1\t1\t0\nliteracy\t1\t1\t0\naccounting-records\t1\t1\t0\ncruft-x\t1\t1\t0\nmaintain-records\t1\t1\t0\nmathematics\t1\t1\t0\nratios\t1\t1\t0\nunit-rates\t1\t1\t0\n";
     build["build/5d_testable.tsv.gz"] =
-      "counting\ttask\naddition\tarea\nmultiplication\ttask\naccounting-records\tother\ncruft-x\ttask\nmaintain-records\ttask\nmathematics\tarea\n";
+      "counting\ttask\naddition\tarea\nmultiplication\ttask\naccounting-records\tother\ncruft-x\ttask\nmaintain-records\ttask\nmathematics\tarea\nratios\tother\nunit-rates\ttask\n";
     build["build/3h_certatlas_links.tsv"] =
       `ref\ttargets\treason\ncertatlas:e_x/0\tesco:${ESCO_A},onet:9.9\t\ncertatlas:e_x/1\tonet:9.9\t\n`;
     const { code, stderr, files } = await runIn("finalize", build, [
@@ -1703,6 +1706,8 @@ Deno.test(
         `literacy [] [] [esco] [] [esco:${ESCO_H}]`,
         "maintain-records [] [] [esco] [counting] [onet:4.A.3.b.6.I01.D01]",
         "mathematics [] [] [esco] [] [onet:2.C.4.a]",
+        "ratios [] [] [esco] [] [learningcommons:v1]",
+        "unit-rates [] [] [esco] [ratios] [learningcommons:v2]",
       ],
     );
     assertEquals(
@@ -2995,6 +3000,128 @@ Deno.test("list: a dropped Learning Commons standard lands on the row of an alig
   ]);
 });
 
+// Stage list over Learning Commons standards whose titles share a key: s1
+// and s2, two codes of one framework, summarize to one title; g1, g2, and g3
+// share a key in three frameworks, g2 at another grade; o1 (grades 3-5) and
+// o2 (grades 4-6) share a key and grades 4 and 5; al shares its name
+// with the Lightcast skill Active Listening; p1 and p2, two codes of one
+// framework, clean to one text.
+const lcKeyP = early(async () => {
+  const dir = listDir("learningcommons");
+  const item = (
+    id: string,
+    text: string,
+    framework: number,
+    grade: string,
+    code: string,
+    grades = [grade],
+  ) => ({
+    k: "item",
+    id,
+    text,
+    code,
+    type: "Standard",
+    grades,
+    attribution: framework,
+  });
+  Deno.writeFileSync(
+    `${dir}/data/learningcommons/graph.jsonl.gz`,
+    await lcExtractOf(["F0", "F1", "F2"], [
+      item("s1", "Solve word problems within 20", 0, "3", "3.OA.A.1"),
+      item("s2", "Solve word problems within 100", 0, "3", "3.OA.A.2"),
+      item("g1", "Count objects in a line", 0, "1", "1.CC.1"),
+      item("g2", "Count Objects in a line", 1, "2", "2.CC.1"),
+      item("g3", "Count objects in a Line", 2, "1", "1.C.1"),
+      item("al", "Active listening", 0, "3", "AL.1"),
+      item(
+        "p1",
+        "With prompting and support, name the parts of a book.",
+        0,
+        "K",
+        "RL.K.5",
+      ),
+      item("p2", "Name the parts of a book.", 0, "1", "RL.1.5"),
+      item("o1", "Compare Decimals", 0, "3", "3.D.1", ["3", "4", "5"]),
+      item("o2", "Compare decimals", 1, "4", "4.D.1", ["4", "5", "6"]),
+    ]),
+  );
+  Deno.writeTextFileSync(
+    `${dir}/build/1c_summarize.tsv`,
+    "solve-word-problems-within-20\tSolving word problems with sums\nsolve-word-problems-within-100\tSolving word problems with sums\n",
+    { append: true },
+  );
+  // Four CSP sets: one statement at grades 1 and 4, and two statements at
+  // grades 1 and 2 whose summaries collide (above).
+  const sets: [string, string, string][] = [
+    ["SETA", "01", "Stages of the water cycle and their causes"],
+    ["SETB", "04", "Stages of the water cycle and their causes"],
+    ["SETC", "01", "Solve word problems within 20"],
+    ["SETD", "02", "Solve word problems within 100"],
+  ];
+  for (const [id, grade, text] of sets) {
+    Deno.writeFileSync(
+      `${dir}/data/csp/${id}.json.gz`,
+      await gzip(JSON.stringify({
+        id,
+        educationLevels: [grade],
+        standards: { a: { id: `ST${id}`, description: text } },
+      })),
+    );
+  }
+  Deno.writeTextFileSync(
+    `${dir}/build/1h_csp_english.tsv`,
+    sets.map(([id]) => `${id}\tyes\n`).join(""),
+    { append: true },
+  );
+  const out = await run(["list"], dir, LIST_BOUND_MS);
+  const r = {
+    code: out.code,
+    stderr: new TextDecoder().decode(out.stderr),
+    skills: out.success
+      ? Deno.readTextFileSync(`${dir}/build/1_skills.tsv`)
+      : "",
+  };
+  Deno.removeSync(dir, { recursive: true });
+  return r;
+});
+
+Deno.test("list: the text and key merges keep two standards of one framework apart, and the key merge rows that share no grade, and a Lightcast skill and a graded row", async () => {
+  const { code, stderr, skills } = await lcKeyP();
+  assertEquals(code, 0, stderr);
+  const cols = skills.split("\n").map((l) => l.split("\t"));
+  const rowOf = (ref: string) => {
+    const r = cols.filter((c) => c[5]?.split(",").includes(ref));
+    assertEquals(r.length, 1, `rows of ${ref}`);
+    return r[0];
+  };
+  const lc = (id: string) => rowOf(`learningcommons:${id}`);
+  assertEquals([lc("s1")[0], lc("s2")[0]].sort(), [
+    "solving-word-problems-with-sums",
+    "solving-word-problems-with-sums-2",
+  ]);
+  assertEquals(lc("g1")[0], lc("g3")[0]);
+  assert(lc("g1")[0] !== lc("g2")[0], "g1 and g2 share no grade");
+  assertEquals(lc("o1")[0], lc("o2")[0]);
+  assert(lc("p1")[0] !== lc("p2")[0], "p1 and p2: one text, two codes");
+  assertEquals(lc("al")[5].includes("lightcast:"), false, lc("al").join(" "));
+  const skill = rowOf("lightcast:KS1205H6HZDXGDV2R0QZ");
+  assertEquals(skill[4].includes("grade:"), false, skill.join(" "));
+});
+
+Deno.test("list: one statement at two grades is one row; two statements whose summaries collide at two grades are two", async () => {
+  const { code, stderr, skills } = await lcKeyP();
+  assertEquals(code, 0, stderr);
+  const rowOf = (set: string) => {
+    const r = skills.split("\n").map((l) => l.split("\t")).filter((c) =>
+      c[5]?.split(",").some((x) => x.startsWith(`csp:${set}/`))
+    );
+    assertEquals(r.length, 1, `rows of set ${set}`);
+    return r[0][0];
+  };
+  assertEquals(rowOf("SETA"), rowOf("SETB"));
+  assert(rowOf("SETC") !== rowOf("SETD"), "grades 1 and 2, two statements");
+});
+
 Deno.test("lcSeedEdges: buildsTowards runs prereq to dependent through aliases; the rest is quarantined", async () => {
   const { lcSeedEdges } = await import("./sources.ts");
   const dir = Deno.makeTempDirSync();
@@ -3516,6 +3643,18 @@ Deno.test(
         "u3",
         14,
       ],
+      // i-x aligns to 7.RP.A.2 and its sub-standard 7.RP.A.2.c: it merges
+      // with the first, and the second takes that row as parent, as does
+      // 2.CE.1c. 5.NF.1b has no row of its parent code, and k-e holds an ESCO
+      // concept: neither takes a parent.
+      ["i-p", "Ratios", "learningcommons", "grade:7", "v1", 15],
+      ["i-c", "Unit rate tables", "learningcommons", "grade:7", "v2", 16],
+      ["i-x", "Proportional reasoning", "learningcommons", "grade:7", "v3", 17],
+      ["j-p", "Civic duties", "learningcommons", "grade:2", "w1", 18],
+      ["j-c", "Voting in class", "learningcommons", "grade:2", "w2", 19],
+      ["k-c", "Fraction sums", "learningcommons", "grade:5", "w3", 20],
+      ["k-e", "Map reading", "learningcommons", "grade:4", "w4", 21],
+      ["k-ep", "Maps", "learningcommons", "grade:4", "w5", 22],
     ];
     const node = (id: string, framework: number, code = "", text = id) => ({
       k: "item",
@@ -3540,7 +3679,9 @@ Deno.test(
             tags,
             "",
             "",
-            ref ? `learningcommons:${ref}` : `csp:s/${id}`,
+            ref
+              ? `learningcommons:${ref}${id === "k-e" ? ",esco:e1" : ""}`
+              : `csp:s/${id}`,
           ].join("\t")
         ),
       ].join("\n") + "\n",
@@ -3572,21 +3713,52 @@ Deno.test(
         node("u1", 2, "2.OA.B.2"),
         node("u2", 0, "2.OA.C.3"),
         node("u3", 2, "2.OA.C.4"),
-        ...[["p1", "p2"], ["q1", "q2"], ["r1", "r2"], ["s1", "s2"], [
-          "t3",
-          "t1",
-        ], ["t3", "t2"]].map(([from, to]) => ({
+        node("v1", 1, "7.RP.A.2"),
+        node("v2", 1, "7.RP.A.2.c"),
+        node("v3", 0),
+        node("w1", 1, "2.CE.1"),
+        node("w2", 1, "2.CE.1c"),
+        node("w3", 1, "5.NF.1b"),
+        node("w4", 1, "4.G.1a"),
+        node("w5", 1, "4.G.1"),
+        ...[
+          ["p1", "p2"],
+          ["q1", "q2"],
+          ["r1", "r2"],
+          ["s1", "s2"],
+          [
+            "t3",
+            "t1",
+          ],
+          ["t3", "t2"],
+          ["v3", "v1"],
+          ["v3", "v2"],
+        ].map(([from, to]) => ({
           k: "edge",
           rel: "hasStandardAlignment",
           from,
           to,
         })),
       ].map((r) => JSON.stringify(r)).join("\n") + "\n",
-    }, ["build/3b_aliases.tsv"]);
+    }, ["build/3b_aliases.tsv", "build/3b_tagged_deduped.tsv"]);
     assertEquals(code, 0, stderr);
     const pairs = files["build/3b_aliases.tsv"].split("\n").slice(1)
       .filter((l) => l).map((l) => l.split("\t").sort().join("+")).sort();
-    assertEquals(pairs, ["a-k+a-ny", "b-g4+b-g6", "e-1+e-3", "f-csp+f-lc"]);
+    assertEquals(pairs, [
+      "a-k+a-ny",
+      "b-g4+b-g6",
+      "e-1+e-3",
+      "f-csp+f-lc",
+      "i-p+i-x",
+    ]);
+    const parent = Object.fromEntries(
+      files["build/3b_tagged_deduped.tsv"].split("\n").slice(1)
+        .filter((l) => l).map((l) => l.split("\t")).map((c) => [c[0], c[8]]),
+    );
+    assertEquals(
+      ["i-c", "j-c", "k-c", "k-e"].map((id) => parent[id]),
+      ["i-p", "j-p", "", ""],
+    );
   }),
 );
 

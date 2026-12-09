@@ -16,6 +16,7 @@ import {
   lcClashes,
   type LcNode,
   lcNode,
+  lightcastItem,
   LIST_REJECTED,
   loadAliasesCollapsed,
   loadTsvCache,
@@ -40,6 +41,7 @@ import {
   STOPWORDS,
   stronglyConnected,
   TAGGED_DEDUPED,
+  tagGrades,
   TOPIC_REFS,
   writeTable,
   writeTables,
@@ -1859,7 +1861,8 @@ export function stageList() {
         e,
       ) => [e.from, e.to]),
     );
-    const byText = new Map<string, Skill>();
+    const byText = new Map<string, Skill[]>();
+    const textNodes = new Map<Skill, LcNode[]>();
     let scaffType = 0, scaffPat = 0, pureVerb = 0, nStd = 0;
     for (const it of lc.items) {
       const refs = [`learningcommons:${it.id}`];
@@ -1892,9 +1895,16 @@ export function stageList() {
         ...(it.grades.length <= 4 ? gradeTags(it.grades) : []),
         ...(it.code ? [codeTag(it.code)].filter((t) => t !== null) : []),
       ];
-      const seen = byText.get(cleaned.title);
+      // A framework that states one text at two codes after cleanStandard
+      // ("With prompting and support, ask and answer…" at RI.K.1, "Ask and
+      // answer…" at RI.1.1) states two steps: no row holds both (lcClashes).
+      const node = lcNode(it);
+      const seen = (byText.get(cleaned.title) ?? []).find((s) =>
+        !lcClashes(textNodes.get(s)!, [node])
+      );
       if (seen) {
         seen.refs.push(...refs);
+        textNodes.get(seen)!.push(node);
         for (const t of tags) if (!seen.tags.includes(t)) seen.tags.push(t);
         continue;
       }
@@ -1906,7 +1916,8 @@ export function stageList() {
         tags,
         refs,
       };
-      byText.set(cleaned.title, skill);
+      byText.set(cleaned.title, [...byText.get(cleaned.title) ?? [], skill]);
+      textNodes.set(skill, [node]);
       raw.push(skill);
       nStd++;
     }
@@ -2158,7 +2169,11 @@ export function stageList() {
 
   // Apply summarize + onet-desc + opensalt-desc caches
   let summarized = 0, onetEnriched = 0, opensaltEnriched = 0;
+  // Each row's source statement, before its summary: the key merge's grade
+  // guard compares them.
+  const statementOf = new Map<Skill, string>();
   for (const s of raw) {
+    statementOf.set(s, s.title);
     const k = slugify(s.title);
     const sum = summarize.get(k);
     if (sum) {
@@ -2242,7 +2257,19 @@ export function stageList() {
       );
   const TAG_CAP = 20;
   const byKey = new Map<string, Skill>();
-  let collisions = 0, emptyKey = 0, emptySlug = 0, escoApart = 0;
+  const lcItemOf = new Map(lc.items.map((it) => [it.id, it]));
+  const lcNodesOf = (refs: string[]): LcNode[] =>
+    refs.flatMap((r) => {
+      const it = r.startsWith("learningcommons:") &&
+        lcItemOf.get(r.slice("learningcommons:".length));
+      return it ? [lcNode(it)] : [];
+    });
+  // The Learning Commons nodes and the source statements of each row of
+  // byKey.
+  const keyNodes = new Map<Skill, LcNode[]>();
+  const keyStatements = new Map<Skill, Set<string>>();
+  const gradesOf = (tags: string[]) => tagGrades(tags.join(","));
+  let collisions = 0, emptyKey = 0, emptySlug = 0, kept = 0;
   for (const s of raw) {
     let k = fuzzyKey(s.title);
     if (!k) {
@@ -2250,27 +2277,51 @@ export function stageList() {
       emptyKey++;
       continue;
     }
-    // Two ESCO concepts never merge, and a skill group or an O*NET item merges
-    // with nothing (spineApart, onetItem): the later one keeps its own row
-    // under a numbered key.
-    for (
-      let n = 2;
-      byKey.has(k) && (spineApart(spineKind(byKey.get(k)!), spineKind(s)) ||
-        onetItem(byKey.get(k)!.refs) || onetItem(s.refs));
-      n++
-    ) {
+    const nodes = lcNodesOf(s.refs), grades = gradesOf(s.tags);
+    const statement = statementOf.get(s)!;
+    // Two rows with one key stay apart, and the later one keeps its own row
+    // under a numbered key, when: they hold two ESCO concepts, or one is a
+    // skill group or an O*NET item (spineApart, onetItem); they hold two
+    // standards of one framework (lcClashes); they share no grade and no
+    // source statement; or the merge makes a graded Lightcast item.
+    // NOTE: The grade guard applies only to rows whose source statements
+    // differ: a summary, case, or parenthesis collision ("within 20", grade
+    // 1, and "within 100", grade 2). One statement repeated per grade is one
+    // skill, as in the Learning Commons text merge. Two graded rows merge
+    // when they share a grade (grades 3-5 and 4-6). Alternative: the guard on
+    // every merge. It split 56,478 rows, most of them one statement, often
+    // with one code, across grades.
+    // NOTE: A Lightcast item (a Lightcast skill on no ESCO row) merges by name
+    // with no graded row. Stage dedupe moves it into its target's group by
+    // its judged "same" link, which skips the grade guard, so a grade it took
+    // by name joins grades no source put together (`statistics`: grades 1 and
+    // 9). Alternative: the grade guard on "same" links. Then a judged link
+    // breaks on a grade that the Lightcast skill never had.
+    const apart = (e: Skill) => {
+      const at = gradesOf(e.tags);
+      return spineApart(spineKind(e), spineKind(s)) || onetItem(e.refs) ||
+        onetItem(s.refs) || lcClashes(keyNodes.get(e)!, nodes) ||
+        (at.length > 0 && grades.length > 0 &&
+          !at.some((g) => grades.includes(g)) &&
+          !keyStatements.get(e)!.has(statement)) ||
+        ((at.length > 0 || grades.length > 0) &&
+          lightcastItem([...e.refs, ...s.refs]));
+    };
+    for (let n = 2; byKey.has(k) && apart(byKey.get(k)!); n++) {
       if (n > 1000) {
         throw new Error(
-          `list: expected under 1000 ESCO concepts or O*NET items with the key "${
+          `list: expected under 1000 rows that stay apart with the key "${
             fuzzyKey(s.title)
-          }", received more. A loop bound; check the ESCO files.`,
+          }", received more. A loop bound; check the titles with that key.`,
         );
       }
       k = `${fuzzyKey(s.title)}\t${n}`;
-      escoApart++;
+      kept++;
     }
     const existing = byKey.get(k);
     if (existing) {
+      keyNodes.get(existing)!.push(...nodes);
+      keyStatements.get(existing)!.add(statement);
       collisions++;
       for (const src of s.sources) {
         if (!existing.sources.includes(src)) existing.sources.push(src);
@@ -2290,11 +2341,14 @@ export function stageList() {
         emptySlug++;
         continue;
       }
-      byKey.set(k, { ...s, id: slug, refs: [...s.refs] });
+      const row = { ...s, id: slug, refs: [...s.refs] };
+      byKey.set(k, row);
+      keyNodes.set(row, nodes);
+      keyStatements.set(row, new Set([statement]));
     }
   }
   console.log(
-    `[list] dropped ${emptyKey} titles with an empty key and ${emptySlug} with an empty slug; merged ${collisions} duplicates by key; kept ${escoApart} ESCO concepts apart`,
+    `[list] dropped ${emptyKey} titles with an empty key and ${emptySlug} with an empty slug; merged ${collisions} duplicates by key; kept ${kept} rows apart`,
   );
   if (emptyKey + emptySlug > raw.length * 0.01) {
     throw new Error(

@@ -2692,6 +2692,64 @@ export function stageDedupe() {
     }
     parentOf.set(id, p);
   }
+  // NOTE: A row that holds a Learning Commons sub-standard ("7.RP.A.2.c",
+  // "2.CE.1c": its parent code and one lowercase letter) takes the row of its
+  // parent code in the same framework as parent, when it has no parent yet
+  // and holds no ESCO, O*NET, or Lightcast ref. A coarse standard that aligns
+  // to both codes then lands on a parent and its child, since lcClashes keeps
+  // the two codes on two rows. A row whose nodes name two parent rows takes
+  // the one most nodes name, a tie to the smaller id; a parent that would
+  // close a cycle is skipped. Alternative: a parent from every code prefix
+  // ("1.OA.A.1" under the cluster "1.OA.A"). It hangs most standards under
+  // a cluster row, a hierarchy the alignments do not ask for. CSP keeps only
+  // its leaf standards as rows, so no CSP row has a parent row.
+  {
+    const PREFIX = "learningcommons:";
+    const byCode = new Map<string, string[]>();
+    for (const it of lc.items) {
+      const k = `${it.framework}\t${it.code}`;
+      (byCode.get(k) ?? byCode.set(k, []).get(k)!).push(it.id);
+    }
+    let given = 0, cycles = 0;
+    for (const r of kept) {
+      if (parentOf.has(r.id)) continue;
+      if (r.refs.some((x) => /^(esco|onet|lightcast):/.test(x))) continue;
+      const votes = new Map<string, number>();
+      for (const x of r.refs) {
+        const it = x.startsWith(PREFIX) && lcItem.get(x.slice(PREFIX.length));
+        const m = it && it.code.match(/^(.*\d)\.?[a-z]$/);
+        if (!it || !m) continue;
+        for (const id of byCode.get(`${it.framework}\t${m[1]}`) ?? []) {
+          const p = rowOfRef.get(`${PREFIX}${id}`);
+          if (p !== undefined && p !== r.id) {
+            votes.set(p, (votes.get(p) ?? 0) + 1);
+          }
+        }
+      }
+      const p = [...votes].sort((a, b) =>
+        b[1] - a[1] || (a[0] < b[0] ? -1 : 1)
+      )[0]?.[0];
+      if (p === undefined) continue;
+      let q: string | undefined = p;
+      for (let k = 0; q !== undefined && q !== r.id; k++) {
+        if (k > kept.length) {
+          throw new Error(
+            `dedupe: expected a parent chain of at most ${kept.length} rows above ${p}, received a longer one. A cycle among the parents set before the Learning Commons sub-standards; check escoParents and the child links.`,
+          );
+        }
+        q = parentOf.get(q);
+      }
+      if (q === r.id) {
+        cycles++;
+        continue;
+      }
+      parentOf.set(r.id, p);
+      given++;
+    }
+    console.log(
+      `[dedupe] ${given} Learning Commons sub-standard rows take the row of their parent code as parent; ${cycles} skipped on a cycle`,
+    );
+  }
   for (const [x, els] of onetTopics) {
     const id = rowOf(
       x,

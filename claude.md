@@ -86,8 +86,10 @@ build files.
   that drops a source item writes its ref to its rejection table with a reason
   (`1n_rejected.tsv`, `7_rejected.tsv`); a merge moves the refs to the surviving
   row.
-- Two groups whose `grade:*` tags share no grade never merge: they are two steps
-  of a progression.
+- Grades: stage list's key merge keeps two rows apart when their `grade:*` tags
+  share no grade and their source statements differ; one statement merges across
+  grades. Stage dedupe merges two rows only at one lowest grade, or, for an
+  aligned pair, at a shared grade within `GRADE_SPAN`.
 - `pipeline.ts` generates `skills.tsv`, `skills.tsv.gz`, and `build/`. Git
   ignores them, except the paid Claude caches that `.gitignore` lists.
 - Strict DAG, no self-loops, all IDs resolve within the file. (`prereqs` in

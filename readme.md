@@ -772,34 +772,35 @@ Evidence for each note: `research.md`.
      paid O\*NET mapping, graded from `3b_tagged_deduped.tsv` after the paid
      caches were restored; it stops at stage finalize, so each condition on
      `skills.tsv` is skipped. After step 8a: the SKIP_LLM build of 9 Dec from
-     stage list, graded the same way; the LC row now grades
-     `3b_tagged_deduped.tsv` too. The step 5 column of the two new rows grades
-     the step 5 build after the fact. Coverage: ESCO, O\*NET, Lightcast, Cert
-     Atlas, and standards. LC: Learning Commons alignments on one row, or a
-     parent and its child. Merged rows over 2 grades: rows that stage dedupe
-     merged whose members start more than 2 grades apart. Framework clashes:
-     rows that hold two Learning Commons standards of one framework (two codes,
-     two statements), of the rows that hold two or more.
+     stage list, with the list guards and sub-standard parents of step 8a,
+     graded the same way; the LC row now grades `3b_tagged_deduped.tsv` too. The
+     step 5 column of the two new rows grades the step 5 build after the fact.
+     Coverage: ESCO, O\*NET, Lightcast, Cert Atlas, and standards. LC: Learning
+     Commons alignments on one row, or a parent and its child. Merged rows over
+     2 grades: rows that stage dedupe merged whose members start more than 2
+     grades apart. Framework clashes: rows that hold two Learning Commons
+     standards of one framework (two codes, two statements), of the rows that
+     hold two or more.
 
      | Measure                   | Baseline       | After step 4         | After step 5          | After step 8a         | Pass      |
      | ------------------------- | -------------- | -------------------- | --------------------- | --------------------- | --------- |
-     | `parent` forest defects   | waiting        | 0                    | 0                     |                       | 0         |
-     | Refs on two rows          | waiting        | 0                    | 0                     |                       | 0         |
-     | Coverage of each source   | waiting        | 100% each            | 100% each             |                       | 100%      |
-     | ESCO broader pairs kept   | waiting        | 20,819/20,819 (100%) | 20,819/20,819 (100%)  |                       | 100%      |
-     | Crosswalk importance 3+   | waiting        | 410/477 (86.0%)      | 55,368/58,591 (94.5%) |                       | 80%       |
-     | DWAs on an ESCO concept   | waiting        | waiting              | 2,027/2,087 (97.1%)   |                       | 90%       |
-     | Job zone ρ                | −0.08 (11,594) | −0.11 (12,969)       | skipped               |                       | 0.3       |
-     | Sanity skills in band     | 12/23          | 12/23                | skipped               |                       | 80%       |
-     | Held-out pairs as paths   | 24.7%          | 17.3%                | skipped               |                       | 50%       |
-     | Held-out pairs backwards  | 0.5%           | 2.0%                 | skipped               |                       | under 2%  |
-     | Edges from a later grade  | 0.2%           | 0.2%                 | skipped               |                       | 0         |
-     | LC alignments joined      | 8,551/25,371   | 8,551/25,371 (33.7%) | skipped               | 17,848/25,371 (70.3%) | 95%       |
-     | Merged rows over 2 grades | waiting        | waiting              | 11/21,671             | 11/21,730             | 0         |
-     | Framework clashes         | waiting        | waiting              | 236/3,063             | 168/3,052             | 0         |
-     | Reach a K–12 skill        | 98.8%          | 93.5%                | skipped               |                       | 95%       |
-     | Gold positives as paths   | 23/82 (28%)    | 23/82 (28%)          | skipped               |                       | 90%       |
-     | Gold negatives as paths   | 0/75           | 0/75                 | skipped               |                       | under 10% |
+     | `parent` forest defects   | waiting        | 0                    | 0                     | 0                     | 0         |
+     | Refs on two rows          | waiting        | 0                    | 0                     | 0                     | 0         |
+     | Coverage of each source   | waiting        | 100% each            | 100% each             | 100% each             | 100%      |
+     | ESCO broader pairs kept   | waiting        | 20,819/20,819 (100%) | 20,819/20,819 (100%)  | 20,819/20,819 (100%)  | 100%      |
+     | Crosswalk importance 3+   | waiting        | 410/477 (86.0%)      | 55,368/58,591 (94.5%) | 55,368/58,591 (94.5%) | 80%       |
+     | DWAs on an ESCO concept   | waiting        | waiting              | 2,027/2,087 (97.1%)   | 2,027/2,087 (97.1%)   | 90%       |
+     | Job zone ρ                | −0.08 (11,594) | −0.11 (12,969)       | skipped               | skipped               | 0.3       |
+     | Sanity skills in band     | 12/23          | 12/23                | skipped               | skipped               | 80%       |
+     | Held-out pairs as paths   | 24.7%          | 17.3%                | skipped               | skipped               | 50%       |
+     | Held-out pairs backwards  | 0.5%           | 2.0%                 | skipped               | skipped               | under 2%  |
+     | Edges from a later grade  | 0.2%           | 0.2%                 | skipped               | skipped               | 0         |
+     | LC alignments joined      | 8,551/25,371   | 8,551/25,371 (33.7%) | skipped               | 18,251/25,371 (71.9%) | 95%       |
+     | Merged rows over 2 grades | waiting        | waiting              | 11/21,671             | 0/21,843              | 0         |
+     | Framework clashes         | waiting        | waiting              | 236/3,063             | 0/2,992               | 0         |
+     | Reach a K–12 skill        | 98.8%          | 93.5%                | skipped               | skipped               | 95%       |
+     | Gold positives as paths   | 23/82 (28%)    | 23/82 (28%)          | skipped               | skipped               | 90%       |
+     | Gold negatives as paths   | 0/75           | 0/75                 | skipped               | skipped               | under 10% |
   4. ESCO spine: one row per ESCO skill and skill group, `parent` from the ESCO
      hierarchy, and a `refs` column are done; ESCO `essential` relations stay
      out (architecture NOTE). NOTE: ESCO gives 4,759 concepts two or more
@@ -858,25 +859,40 @@ Evidence for each note: `research.md`.
         cosine, within the grade rule, and a CSP row with a Learning Commons row
         on a Common Core code (NOTEs at `attached`, `sources.ts`, and
         `GRADE_SPAN` and the code candidates, `graph.ts`). No row holds two
-        standards of one framework (`lcClashes`, `lib.ts`). Stage status grades
-        the alignments from `3b_tagged_deduped.tsv`, the grade span of each
-        merged row, and the framework clashes. NOTE: Oak and BNCC merge by no
-        cosine rule. Of 3,297 Oak and BNCC rows, 14 have a US standard of the
-        same start grade at cosine 0.90 or more; of 20 read by hand at 0.88 or
-        more, 15 are one skill, and 3 of the 5 misses are an Oak unit against
-        one of its standards (a parent and a child). Alternative: cosine 0.90,
-        one start grade, one subject. It merges about 14 rows at under 90%
-        precision. Step 8b's judge links them instead.
+        standards of one framework (`lcClashes`, `lib.ts`): stage list's text
+        merge of Learning Commons and its key merge refuse a clash, and the key
+        merge keeps two rows apart that share no grade and no source statement.
+        A Lightcast item merges by name with no graded row (NOTE at the key
+        merge, `sources.ts`). A sub-standard row ("7.RP.A.2.c") takes the row of
+        its parent code as `parent`, and stage finalize keeps each parent row
+        (NOTEs in `stageDedupe`, `graph.ts`, and `stageFinalize`, `prereq.ts`).
+        Stage status grades the alignments from `3b_tagged_deduped.tsv`, the
+        grade span of each merged row, and the framework clashes. NOTE: Oak and
+        BNCC merge by no cosine rule. Of 3,297 Oak and BNCC rows, 14 have a US
+        standard of the same start grade at cosine 0.90 or more; of 20 read by
+        hand at 0.88 or more, 15 are one skill, and 3 of the 5 misses are an Oak
+        unit against one of its standards (a parent and a child). Alternative:
+        cosine 0.90, one start grade, one subject. It merges about 14 rows at
+        under 90% precision. Step 8b's judge links them instead.
         - TODO: 95% of Learning Commons alignments land on one row, or on a
-          parent and its child (70.3% after 8a).
-          1. 5,871 alignments name a standard that stage list drops (long title,
+          parent and its child (71.9% after 8a).
+          1. 5,769 alignments name a standard that stage list drops (long title,
              scaffolding type) and that aligns to no standard on a row. A paid
              summary of each long title (stage enrich) gives it a row.
-          2. 1,492 aligned pairs stay apart on a framework clash: a coarse
-             standard aligns to two finer standards of one framework ("7.RP.A.2"
-             and "7.RP.A.2.c"). Give a sub-standard the row of its parent code
-             as `parent`, so the pair lands on a parent and child.
-          3. 116 pairs name no common grade, and 44 exceed `GRADE_SPAN`.
+          2. 1,106 aligned pairs that name a common grade stay apart on a
+             framework clash that no sub-standard parent resolves: a coarse
+             standard aligns to two sibling or cousin standards of one framework
+             ("G.GPE.A.3" to HSG-SRT.B.4 on another row), or to a row that holds
+             another code of the framework (RI.K.1 and RL.K.1 rows). Decide
+             whether such a pair counts as joined through a shared ancestor, or
+             the coarse standard takes a row of its own.
+          3. 239 pairs name no common grade, and 6 that name one stay apart on
+             `GRADE_SPAN` or the spine.
+          4. 994 summary titles of `1c_summarize.tsv` serve 2,363 source titles.
+             Stage list now keeps two such standards apart, but their rows share
+             a title ("Solving word problems with addition and subtraction"
+             twice). A paid re-summary of the colliding keys, with the code's
+             grade in the prompt, gives each a distinct title.
      2. Map each occupational skill onto standards by retrieval and a Claude
         judge, not by generation. NOTE: The 25 Nov tree pilot (Architecture)
         drifted when Claude named prereqs freely.

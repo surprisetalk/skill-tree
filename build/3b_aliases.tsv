@@ -12079,8 +12079,10 @@ skip-count-by-5s	skip-count-by-10s
 skip-counting-by-100s	skip-count-by-10s
 add-2-digit-numbers-by-making-tens-2	add-2-digit-numbers-by-making-tens
 add-and-subtract-using-a-number-line	add-or-subtract-using-a-number-line
-add-and-subtract-within-100-word-problems-1	add-and-subtract-within-100-word-problems-2
-add-and-subtract-within-100-word-problems-3	add-and-subtract-within-100-word-problems-2
+add-and-subtract-within-100-word-problems-2	solving-word-problems-with-addition-subtraction
+challenging-add-and-subtract-word-problems-within-100	solving-word-problems-with-addition-subtraction
+add-and-subtract-within-100-word-problems-1	solving-word-problems-with-addition-subtraction
+add-and-subtract-within-100-word-problems-3	solving-word-problems-with-addition-subtraction
 decompose-figures-to-find-area-2	decompose-figures-to-find-area-1
 transition-from-unit-squares-to-area-formula	area-of-rectangles
 compare-fractions-with-the-same-numerator-or-denominator	compare-two-fractions-with-the-same-numerator-or-denominator
@@ -12102,7 +12104,6 @@ multiply-by-5	multiply-by-3
 multiply-by-4	multiply-by-3
 math-patterns-1	creating-and-extending-arithmetic-patterns
 compare-fractions-with-different-numerators-and-denominators	extend-the-understanding-of-fractions-to-show-equivalence-and-ordering
-add-and-subtract-fractions-word-problems-same-denominator	solving-same-whole-fraction-problems
 multiply-unit-fractions-and-whole-numbers	multiply-fractions-and-whole-numbers
 decimals-on-the-number-line-hundredths-0-0-1	decimals-on-the-number-line-hundredths
 decimals-on-the-number-line-tenths-0-1	decimals-on-the-number-line-tenths
@@ -12123,6 +12124,7 @@ the-counting-principle	counting-principle
 volume-of-cylinders-spheres-and-cones-word-problems	solve-word-problems-involving-the-volume-of-cylinders-cones-and-spheres
 interpreting-slope-and-y-intercept-for-linear-models	interpreting-slope-and-intercept-of-linear-models
 find-inverse-functions	find-the-inverse-of-functions-and-verify-graphically
+average-rate-of-change-graphs-tables	calculate-and-interpret-average-rate-of-change-of-a-function
 features-of-a-circle-from-its-graph	graph-a-circle-from-its-features
 equation-of-a-parabola-from-focus-directrix	derive-the-equation-of-a-parabola-given-a-focus-and-directrix
 use-similar-congruent-triangles	applying-triangle-congruence-and-similarity-criteria
@@ -12154,11 +12156,12 @@ compare-two-numbers-between-1-and-10-presented-as-written-numerals	identify-writ
 classify-objects-and-count-the-number-of-objects-in-each-category	classifying-objects-and-sorting-categories-by-count
 adding-within-100-using-place-value	add-within-100
 organizing-data-with-up-to-three-categories	questioning-and-data-driven-problem-solving
+solving-word-problems-with-addition-and-subtraction-2	solving-word-problems-with-addition-subtraction
 work-with-equal-groups-of-objects-to-gain-foundations-for-multiplication	expressing-totals-as-sums-of-equal-addends
-add-and-subtract-within-1000	fluently-add-and-subtract-within-1000-to-solve-problems
 recognizing-and-drawing-shapes-with-specified-attributes	recognize-regular-and-irregular-trapezoids-and-hexagons
 identifying-and-explaining-arithmetic-patterns	creating-and-extending-arithmetic-patterns
 apply-properties-of-operations-as-strategies-to-multiply-and-divide	apply-strategies-when-multiplying-and-dividing-whole-numbers
+add-and-subtract-within-1000-2	fluently-add-and-subtract-within-1000-to-solve-problems
 solving-linear-equations-with-nonnegative-rationals	solve-one-step-equations-and-inequalities
 use-proportional-relationships-to-solve-multistep-ratio-and-percent-problems	solve-multi-step-problems-with-proportional-relationships
 draw-informal-comparative-inferences-about-two-populations	comparative-inference-from-sample-statistics
@@ -12171,7 +12174,6 @@ deriving-triangle-area-formula-using-auxiliary-perpendicular-line	determine-the-
 prove-that-all-circles-are-similar	apply-transformations-to-prove-that-all-circles-are-similar
 deriving-arc-length-proportionality-and-area-formula	calculate-the-length-of-an-arc-of-a-circle
 translate-between-the-geometric-description-and-the-equation-for-a-conic-section	deriving-circle-equation-using-completing-square
-use-coordinates-to-prove-simple-geometric-theorems-algebraically	use-coordinate-methods
 use-volume-formulas-for-cylinders-pyramids-cones-and-spheres-to-solve-problems	explain-volume-formulas-and-use-them-to-solve-problems
 summarize-represent-and-interpret-data-on-a-single-count-or-measurement-variable	comparing-center-and-spread-of-data-sets
 understand-and-evaluate-random-processes-underlying-statistical-experiments	assess-model-consistency-with-data-generating-process
@@ -12461,14 +12463,12 @@ distinguish-one-s-own-perspective-from-that-of-the-author-of-the-text	distinguis
 identify-the-reasons-the-author-gives-to-support-points-in-a-text	identify-reasons-an-author-gives-to-support-points-in-a-text
 write-by-moving-from-left-to-right-and-top-to-bottom	writes-by-moving-from-left-to-right-top-to-bottom
 recognizes-grouping-formats-that-promote-individual-academic-success	recognizes-grouping-formats-that-ensure-individual-academic-success
-scientific-knowledge-is-based-on-empirical-evidence	science-knowledge-is-based-on-empirical-evidence
 perform-arithmetic-operations-on-complex-numbers	perform-arithmetic-operations-with-complex-numbers
 absolute-value-equations-and-inequalities	absolute-value-equations-inequalities
 identify-the-attributes-of-a-single-object-that-can-be-measured	describing-measurable-attributes-of-objects
 plot-order-and-compare-whole-numbers-up-to-100	comparing-two-digit-numbers-by-digit-meaning
 plot-order-and-compare-whole-numbers-up-to-1-000	comparing-two-three-digit-numbers-by-place-value
 solve-one-and-two-step-addition-and-subtraction-real-world-problems	solving-word-problems-with-addition-and-subtraction
-identify-line-s-of-symmetry-for-a-two-dimensional-figure	recognize-and-draw-lines-of-symmetry
 solve-problems-involving-the-perimeter-and-area-of-rectangles	solve-real-world-problems-involving-the-area-and-perimeter-of-rectangles
 plot-order-and-compare-decimals-up-to-the-hundredths	comparing-two-decimals-to-hundredths
 generate-describe-and-extend-a-numerical-pattern-that-follows-a-given-rule	generating-patterns-and-inferring-hidden-features
@@ -12556,7 +12556,7 @@ describe-examples-of-scarcity-within-one-s-school-and-community	describe-example
 recognize-and-explain-the-significance-of-symbols-of-one-s-local-community	recognize-and-explain-the-significance-of-symbols-of-your-local-community
 describe-the-character-traits-of-role-models-within-one-s-community	describe-the-character-traits-of-role-models-within-your-community
 identify-and-explain-why-cities-make-laws-in-their-communities	identify-and-explain-why-cities-make-laws
-a-multiplication-and-division-facts-to-100-extending-computational-fluency	multiplication-and-division-facts-to-100-emerging-computational-fluency
+a-multiplication-and-division-facts-to-100-extending-computational-fluency	i-multiplication-and-division-facts-to-100-emerging-computational-fluency
 c-use-mathematical-arguments-to-support-personal-choices	use-mathematical-arguments-to-support-personal-choices
 a-reflect-on-mathematical-thinking	reflect-on-mathematical-thinking
 d-represent-mathematical-ideas-in-concrete-pictorial-and-symbolic-forms	represent-mathematical-ideas-in-concrete-pictorial-and-symbolic-forms
@@ -12564,8 +12564,8 @@ d-demonstrate-and-apply-mental-math-strategies	demonstrate-and-apply-mental-math
 b-use-reasoning-and-logic-to-explore-analyze-and-apply-mathematical-ideas	use-reasoning-and-logic-to-explore-analyze-and-apply-mathematical-ideas
 a-use-logic-and-patterns-to-solve-puzzles-and-play-games	use-logic-and-patterns-to-solve-puzzles-and-play-games
 p-combinations-of-transformations	j-combinations-of-transformations
-b-multiplication-and-division-facts-to-100-developing-computational-fluency	multiplication-and-division-facts-to-100-emerging-computational-fluency
-i-multiplication-and-division-facts-to-100-emerging-computational-fluency	multiplication-and-division-facts-to-100-emerging-computational-fluency
+b-multiplication-and-division-facts-to-100-developing-computational-fluency	i-multiplication-and-division-facts-to-100-emerging-computational-fluency
+h-addition-and-subtraction-facts-to-20-extending-computational-fluency	addition-and-subtraction-facts-to-20-developing-computational-fluency
 c-equivalent-fractions	equivalent-fractions
 a-communicate-mathematical-thinking-in-many-ways	communicate-mathematical-thinking-in-many-ways
 c-develop-and-use-multiple-strategies-to-engage-in-problem-solving	develop-and-use-multiple-strategies-to-engage-in-problem-solving
@@ -12581,7 +12581,8 @@ m-regular-and-irregular-polygons	regular-and-irregular-polygons
 k-one-step-equations-with-an-unknown-number-using-all-operations	one-step-equations-with-an-unknown-number-using-all-operations
 j-algebraic-relationships-among-quantities	algebraic-relationships-among-quantities
 i-increasing-and-decreasing-patterns-using-tables-and-charts	increasing-and-decreasing-patterns-using-tables-and-graphs
-g-addition-and-subtraction-facts-to-20-developing-computational-fluency	h-addition-and-subtraction-facts-to-20-extending-computational-fluency
+h-multiplication-and-division-facts-to-100-introductory-computational-strategies	multiplication-and-division-facts-to-100-introductory-computational-strategies
+g-addition-and-subtraction-facts-to-20-developing-computational-fluency	addition-and-subtraction-facts-to-20-developing-computational-fluency
 f-addition-and-subtraction-of-decimals-to-hundredths	addition-and-subtraction-of-decimals-to-hundredths
 e-multiplication-and-division-of-two-or-three-digit-numbers-by-one-digit-numbers	multiplication-and-division-of-two-or-three-digit-numbers-by-one-digit-numbers
 d-addition-and-subtraction-to-10-000	addition-and-subtraction-to-10-000
@@ -12673,6 +12674,7 @@ select-precise-language-and-domain-specific-vocabulary-to-inform-or-explain	use-
 analyze-the-impact-of-word-choice-on-meaning-and-tone	analyze-the-impact-of-a-specific-word-choice-on-meaning-or-tone
 identify-the-role-of-slavery-in-the-development-of-sectional-conflict	analyze-the-role-of-slavery-in-the-development-of-sectional-conflict
 communicate-valid-conclusions-supported-by-the-data-through-methods	i-communicate-valid-conclusions-supported-by-the-data-through-various-methods
+identify-line-symmetric-figures-and-draw-lines-of-symmetry	recognize-and-draw-lines-of-symmetry
 recognize-right-triangles-as-a-category-and-identify-right-triangles	describe-right-triangles-as-a-category-and-identify-right-triangles
 use-decimal-notation-for-fractions-with-denominators-10-or-100	use-decimal-notation-to-represent-fractions-with-denominators-10-or-100
 generate-a-number-or-shape-pattern-that-follows-a-given-rule	generate-both-number-and-shape-patterns-that-follow-a-provided-rule
@@ -12686,6 +12688,7 @@ compositional-skills-forms-and-structures	knowledge-of-compositional-skills-form
 elements-of-dance-techniques-movement-principles	know-elements-of-dance-techniques-movement-principles
 stage-etiquette	know-stage-etiquette
 roles-and-responsibilities-in-a-dance-company	know-roles-and-responsibilities-in-a-dance-company
+communication-strategies-2	oral-communication-strategies
 the-use-of-stylistic-devices-and-specific-vocabulary-creates-unique-effects	the-use-of-specific-stylistic-tools-and-vocabulary-creates-unique-effects
 determine-the-author-s-point-of-view-or-purpose-in-a-text	determine-an-author-s-point-of-view-or-purpose-in-a-text
 explore-various-musical-selections-through-analyzing-musical-era-form-and-style	explore-various-musical-selections-through-analyzing-musical-era-form-style
@@ -12695,7 +12698,7 @@ identify-applications-in-medical-biotechnology	identify-applications-of-medical-
 demonstrate-effective-oral-presentation-skills	demonstrate-appropriate-and-effective-oral-presentation-skills
 discuss-the-impact-of-globalization-on-business	discuss-the-impact-of-globalization-on-businesses
 explain-marketing-and-its-importance-on-a-global-economy	explain-marketing-and-its-importance-in-global-economy
-investigate-historical-global-and-social-issues-expressed-in-drama-theatre-work	investigate-historical-global-and-cultural-issues-in-drama-and-theatre-works
+investigate-historical-global-and-social-issues-expressed-in-drama-theatre-work	investigate-historical-global-and-social-issues-expressed-in-theatrical-work-2
 explain-how-drama-theatre-connects-oneself-to-a-community-or-culture	explain-how-drama-connects-oneself-to-one-s-community-or-culture
 demonstrate-the-use-of-technical-theatre-elements-in-a-drama-theatre-work	demonstrate-the-use-of-technical-elements-in-a-drama-theatre-work
 choose-acting-exercises-that-can-be-applied-to-a-drama-theatre-work	choose-acting-exercises-that-can-be-applied-to-a-theatrical-work
@@ -12734,6 +12737,7 @@ internalize-respect-for-digital-safety	promote-respect-for-digital-safety
 recognize-ideas-that-sustain-and-advance-the-dialogue	develop-ideas-that-sustain-and-advance-the-dialogue
 circumference-and-area-of-a-circle	area-circumference-of-a-circle
 explore-mathematical-concepts-through-visualization	visualize-to-explore-mathematical-concepts
+consult-reference-materials-when-appropriate-to-confirm-or-correct-spellings	consult-reference-materials-to-check-and-correct-spelling
 use-simple-verb-tenses	form-and-use-the-simple-verb-tenses
 explain-their-own-ideas-and-understanding-considering-the-discussion	explain-their-own-ideas-and-understanding-in-light-of-the-discussion
 use-temporal-and-or-transitional-words-and-phrases-to-signal-event-order	use-transition-words-and-phrases-to-signal-event-order
@@ -12853,6 +12857,7 @@ use-a-colon-between-the-hour-and-minutes-in-time	use-a-colon-between-the-hour-an
 include-grade-appropriate-transitions	use-grade-appropriate-transitions
 ask-and-answer-questions-about-words-and-phrases-to-determine-their-meaning	answer-and-sometimes-ask-questions-about-the-meaning-of-words-and-phrases
 include-a-central-idea-and-supporting-details-for-an-informational-text	identify-a-central-idea-and-supporting-details-in-an-informational-text
+consonant-digraphs-ch-sh-th-wh-ph-ck	consonant-digraphs-ch-sh-th-wh
 consonant-blends-initial-and-final	initial-and-final-consonant-blends
 identify-and-revise-sentence-fragments-and-run-on-sentences	identify-and-correct-sentence-fragments-and-run-on-sentences
 use-precise-language-and-vocabulary-to-inform-or-explain-about-the-topic	use-precise-language-to-inform-about-or-explain-the-topic
@@ -13035,6 +13040,7 @@ interpreting-choropleth-maps	interpret-choropleth-maps
 how-water-resources-are-being-managed-in-an-emergin-or-developing-country	how-water-resources-are-being-managed-in-a-developed-country
 imbalances-in-uk-rainfall	seasonal-imbalances-in-uk-rainfall
 water-security	variations-in-water-security
+food-security-2	variations-in-food-security
 situation-of-the-chosen-city	site-of-the-chosen-city
 impact-of-national-and-international-on-the-chosen-uk-city	impact-of-national-and-international-on-the-chosen-city
 location-of-city-zones-within-the-chosen-uk-city	location-of-city-zones-within-the-chosen-city
@@ -13097,6 +13103,7 @@ represent-a-number-of-objects-with-a-written-numeral-0-20	represent-a-group-of-o
 count-by-ones-fives-and-tens-to-100	count-numbers-0-100-by-ones-and-tens
 calculate-areas-of-triangles-and-rectangles-surface-areas-and-volumes-of-cubes	calculate-areas-of-triangles-and-rectangles-surface-areas-and-volume-of-cubes
 use-an-appropriate-number-of-significant-figures	use-an-appropriate-number-of-significant-figures-in-calculation
+life-cycle-assessment-2	state-what-a-life-cycle-assessment-is
 the-energy-changes-of-ractions	energy-changes-in-systems
 ionic-compounds	properties-of-ionic-compounds
 group-1	group-7
@@ -13313,6 +13320,7 @@ the-complete-subject-and-complete-predicate-of-a-sentence	use-complete-subject-a
 begin-with-a-capital-letter-and-capitalize-the-pronoun-i	begin-each-sentence-with-a-capital-letter-and-capitalize-the-pronoun-i
 long-vowels-with-single-letters-in-open-one-syllable-words	long-vowels-associated-with-single-letters-in-open-one-syllable-words
 compare-the-lengths-of-three-objects-using-a-common-measurable-attribute	ordering-objects-by-length-and-comparing-indirectly
+solve-authentic-word-problems-with-subtraction-including-unknowns-within-20	use-addition-and-subtraction-within-20-to-solve-problems
 count-forward-by-ones-and-tens-from-any-given-point-within-120	counting-to-120-and-numeral-representation
 compose-geometric-shapes-having-specified-geometric-attributes	recognize-regular-and-irregular-trapezoids-and-hexagons
 automatically-add-and-subtract-within-20	add-and-subtract-within-20-mentally
@@ -13320,7 +13328,7 @@ count-forward-from-any-given-number-within-1000	count-within-1000-skip-count-by-
 identify-arithmetic-patterns-and-explain-them-using-the-properties-of-operations	creating-and-extending-arithmetic-patterns
 represent-and-understand-a-fraction-as-a-number-on-a-number-line	representing-fractions-on-number-line-diagrams
 multiply-one-digit-whole-numbers-by-multiples-of-10-within-100	multiplying-one-digit-numbers-by-multiples-of-ten
-draw-lines-of-symmetry-in-two-dimensional-figures	construct-lines-of-symmetry-for-a-two-dimensional-figure
+draw-lines-of-symmetry-in-two-dimensional-figures	recognize-and-draw-lines-of-symmetry
 automatically-multiply-and-divide-through-10-x-10	automatically-multiply-and-divide-through-10x10
 apply-place-value-understanding-to-round-multi-digit-whole-numbers-to-any-place	use-place-value-understanding-to-round-multi-digit-whole-numbers-to-any-place
 automatically-multiply-and-divide-through-12-x-12	automatically-multiply-and-divide-through-12x12
@@ -13481,10 +13489,12 @@ vary-sentence-patterns-for-meaning-reader-interest-and-style-within-writing	vary
 provide-concluding-statement-or-section-that-follows-the-argument-presented	provide-concluding-statement-or-section-that-follows-from-the-argument-presented
 write-an-introduction-that-introduces-the-writer-s-claim-within-persuasive-text	provide-introduction-that-introduces-the-writer-s-claim-within-persuasive-text
 use-appropriate-si-units-and-perform-simple-unit-conversions	use-appropriate-si-units-and-carry-out-simple-conversions
+formulate-alternative-if-then-hypotheses-based-on-their-questions	formulate-alternative-if-then-hypotheses-based-on-their-questions-2
 sources-of-pollution	identify-potential-pollution-sources
 identify-differences-between-nonrenewable-and-renewable-energy-sources	differentiate-between-renewable-and-nonrenewable-energy-sources
 the-green-revolution	green-revolution
 the-tragedy-of-the-commons	tragedy-of-the-commons
+demographic-transition-2	the-demographic-transition-model
 explain-modifications-to-an-experimental-procedure-that-will-alter-results	explain-how-modifications-to-an-experimental-procedure-will-alter-results
 describe-environmental-concepts-and-processes	explain-environmental-concepts-and-processes
 initiates-and-carries-out-most-steps-of-familiar-hygiene-routines-on-own	initiates-and-completes-familiar-hygiene-routines-on-own
@@ -13551,8 +13561,9 @@ design-a-local-network-by-applying-the-design-process	design-a-local-area-networ
 describe-the-electronic-components-materials-techniques-and-tools-that-are	describe-the-electronic-components-materials-techniques-and-tools-suitable
 tbd-3	tbd-4
 tbd-2	tbd-4
-investigate-historical-global-and-social-issues-expressed-in-theatrical-work	investigate-historical-global-and-cultural-issues-in-drama-and-theatre-works
+investigate-historical-global-and-social-issues-expressed-in-theatrical-work	investigate-historical-global-and-social-issues-expressed-in-theatrical-work-2
 apply-criteria-to-the-evaluation-of-artistic-choices-in-a-theatrical-work	apply-criteria-to-analyze-artistic-choices-in-a-drama-theatre-work
+create-roles-imagined-worlds-and-improvised-stories-in-a-theatrical-work	create-roles-imagined-worlds-and-improvised-stories-in-a-theatrical-work-2
 perform-scripted-theatrical-work-for-a-specific-audience	perform-devised-or-scripted-theatre-work-for-a-specific-audience
 cover-news-events-to-produce-news-and-feature-story-packages	cover-news-events-to-produce-proficient-quality-news-and-feature-story-packages
 describe-patterns-and-trends-in-data	describe-patterns-or-trends-in-data
@@ -13738,6 +13749,7 @@ distinguish-between-land-and-water-on-a-map	distinguish-between-land-and-water-f
 identify-basic-cardinal-directions-and-terms-used-to-describe-relative-location	identify-basic-cardinal-directions-and-relative-location-terms
 identify-points-of-view-and-examples-relevant-to-the-student-s-experiences	identify-point-of-view-and-examples-relevant-to-the-student-s-experiences
 identify-democratic-principles	describe-democratic-principles
+develop-test-and-refine-prototypes-as-part-of-a-cyclical-design-process-2	develop-test-and-refine-prototypes-as-part-of-cyclical-design-process
 perform-investigations-to-gather-data-or-determine-if-a-method-is-appropriate	conduct-investigation-to-gather-data-or-determine-if-a-method-is-appropriate
 apply-rules-of-convention-to-create-purposeful-design	identify-rules-of-convention-in-purposeful-design
 identify-ways-to-locate-school-and-community-health-helpers	students-identify-ways-to-locate-school-and-community-health-helpers
@@ -13883,7 +13895,6 @@ count-within-1000-skip-count-by-5-s-10-s-and-100-s	count-within-1000-skip-count-
 understand-division-as-an-unknown-factor-problem	use-division-as-an-unknown-factor-problem
 fluently-add-and-subtract-multi-digit-whole-numbers-using-a-standard-algorithm	fluently-add-and-subtract-multi-digit-whole-numbers-using-the-standard-algorithm
 fluently-multiply-multi-digit-whole-numbers-using-a-standard-algorithm	fluently-multiply-multi-digit-whole-numbers-using-the-standard-algorithm
-apply-the-properties-of-operations-to-generate-equivalent-expressions	apply-properties-of-operations-to-generate-equivalent-expressions
 fluently-divide-multi-digit-numbers-using-a-standard-algorithm	fluently-divide-multi-digit-numbers-using-the-standard-algorithm
 use-proportional-relationships-to-solve-multi-step-ratio-and-percent-problems	solve-multi-step-problems-with-proportional-relationships
 understand-the-pythagorean-theorem-and-its-converse	discover-and-apply-the-converse-of-the-pythagorean-theorem
@@ -13895,7 +13906,6 @@ apply-geometric-methods-to-solve-design-problems-utilizing-real-world-context	ap
 read-stories-drama-and-poetry-of-appropriate-complexity-for-grade-1	read-prose-and-poetry-of-appropriate-complexity-for-grade-1
 describes-the-challenge-that-comes-from-learning-a-new-physical-activity	discusses-the-challenges-that-come-from-learning-a-new-physical-activity
 interpret-views-to-include-aws-and-iso-symbols-when-needed	interpret-views-to-include-aws-iso-symbols-optional
-participate-in-shared-inquiry-and-writing-projects	participate-in-shared-research-and-writing-projects
 makes-transitions-that-are-part-of-a-daily-schedule	makes-common-everyday-transitions-that-are-part-of-a-daily-schedule
 notices-when-something-expected-does-not-happen	notice-when-the-expected-does-not-happen
 recognizes-basic-shapes	recognize-basic-shapes
@@ -13952,6 +13962,7 @@ economics-in-everyday-life	know-economics-in-everyday-life
 global-markets	know-global-markets
 competition-in-the-market	know-competition-in-the-market
 money-and-mediums-of-exchange	know-money-and-mediums-of-exchange
+economic-indicators-2	know-economic-indicators
 government-actions-and-impact-on-the-market	know-government-actions-and-impact-on-the-market
 consumer-choice-and-elasticity	know-consumer-choice-and-elasticity
 demand-supply-and-equilibrium	know-demand-supply-and-equilibrium
@@ -13959,6 +13970,7 @@ law-of-diminishing-returns	know-law-of-diminishing-returns
 opportunity-costs-and-sunk-costs	know-opportunity-costs-and-sunk-costs
 marginal-utility-theory	know-marginal-utility-theory
 structure-and-operation-of-the-canadian-economic-system	know-structure-and-operation-of-the-canadian-economic-system
+business-cycle-2	know-business-cycle
 macroeconomics-and-microeconomics	know-macroeconomics-and-microeconomics
 the-economic-problem	know-the-economic-problem
 communiquer-oralement-en-anglais	interagir-oralement-en-anglais
@@ -13993,6 +14005,7 @@ vary-sentence-patterns-for-meaning-viewer-interest-and-style	vary-sentence-patte
 apply-grade-6-viewing-standards-to-literary-nonfiction	apply-grade-6-reading-standards-to-literary-nonfiction
 apply-grade-6-viewing-standards-to-literature	apply-grade-6-reading-standards-to-literature
 convert-decimals-to-percentages-and-percentages-to-decimals	convert-decimals-and-fractions-to-percentages-and-percentages-to-decimals
+add-subtract-multiply-and-divide-fractions	add-subtract-multiply-and-divide-using-whole-numbers
 identify-the-components-and-explain-the-functions-of-plant-flowers	describe-the-components-types-and-functions-of-plant-flowers
 identify-the-components-and-explain-the-functions-of-plant-leaves	describe-the-components-types-and-functions-of-plant-leaves
 identify-and-describe-methods-of-food-preservation	identify-food-preservation-methods-and-techniques
@@ -14003,6 +14016,7 @@ determine-the-importance-of-routine-for-the-development-of-young-children	identi
 explore-the-theme-or-issue-that-their-research-will-focus-on	explore-the-theme-or-issue-on-which-the-research-will-focus
 apply-independence-in-contextual-problems	recognize-and-explain-the-concepts-of-conditional-probability-and-independence
 apply-conditional-probability-in-contextual-problems	conditional-probability-calculation-and-interpretation
+curricular-competencies-2	curricular-competencies
 recognize-and-explain-the-meaning-of-common-idioms-and-proverbs	recognize-and-explain-the-meaning-of-common-idioms-adages-and-proverbs
 analyze-authentic-literature-with-respect-to-stylistic-topics	analyze-authentic-literature-in-depth-with-respect-to-topics
 generate-melodic-and-rhythmic-ideas-for-simple-melodies	generate-simple-rhythmic-and-melodic-ideas-and-phrases
@@ -14048,6 +14062,7 @@ recognizes-the-stars-and-the-constellations-on-a-map-of-the-stars	recognize-star
 names-fuels-derived-from-petroleum	name-fuels-derived-from-petroleum
 identifies-natural-sources-of-energy-sun-moving-water-wind	identify-natural-energy-sources-sun-moving-water-wind
 describes-certain-natural-phenomena	describe-certain-natural-phenomena
+explains-the-water-cycle	explain-the-water-cycle
 describes-different-types-of-precipitation-rain-snow-hail-freezing-rain	describe-different-types-of-precipitation-rain-snow-hail-freezing-rain
 describes-the-main-structures-on-the-earth-s-surface	describe-the-main-structures-on-the-earth-s-surface
 compares-the-properties-of-different-types-of-soil	compare-the-properties-of-different-types-of-soil
@@ -14216,7 +14231,6 @@ recognizing-and-correcting-inappropriate-shifts-in-verb-tense	recognize-and-corr
 using-punctuation-to-set-off-nonrestrictive-parenthetical-elements	use-punctuation-to-set-off-nonrestrictive-parenthetical-elements
 multiply-and-divide-within-100-using-strategies	multiplying-and-dividing-within-100
 triangle-inequality	inequality-in-one-triangle
-the-pythagorean-theorem	in-relation-to-the-pythagorean-theorem
 interior-angles-of-a-triangle-sum-to-180	the-sum-of-all-interior-angles-in-a-triangle-is-180
 design-programs-that-incorporate-sequences-events-loops-and-conditionals	create-programs-that-include-sequences-events-loops-and-conditionals
 set-measurable-short-term-and-medium-term-financial-goals	set-measurable-short-term-and-intermediate-medium-term-financial-goals
@@ -14248,6 +14262,7 @@ write-a-complete-narrative-text-at-the-grades-11-12-complexity-band	write-a-comp
 perform-movements-specific-to-various-cultures-and-eras	identify-and-perform-movements-specific-to-various-cultures-and-eras
 develop-basic-improvisational-skills-and-techniques	apply-basic-improvisational-skills-and-techniques
 distinguish-the-qualities-required-for-dynamic-expression-in-movement	apply-the-qualities-required-for-dynamic-expression-in-movement
+redesign-an-object-system-place-or-design-in-response-to-contemporary-issues	redesign-a-object-system-place-or-design-in-response-to-contemporary-issues
 show-a-preference-for-toys-people-experiences	shows-preference-for-toys-and-experiences
 explain-possible-connections-between-language-and-culture	explore-connections-between-language-and-culture
 produce-a-variety-of-short-written-german-texts-related-to-big-ideas	read-a-variety-of-short-written-german-texts-that-address-big-ideas
@@ -14445,6 +14460,7 @@ f-recognize-the-role-of-language-in-personal-social-and-cultural-identity	recogn
 d-apply-a-variety-of-thinking-skills-to-gain-meaning-from-texts	apply-a-range-of-thinking-skills-to-build-meaning-from-texts
 c-consider-different-purposes-audiences-and-perspectives-in-exploring-texts	consider-different-purposes-audiences-and-perspectives-in-exploring-texts
 compare-the-lawmaking-process-at-the-national-state-and-local-level	compare-the-processes-of-lawmaking-by-national-state-and-local-governments
+james-madison-the-father-of-the-constitution	james-madison-father-of-the-constitution
 ethics-of-cultural-appropriation	know-ethics-of-cultural-appropriation
 elements-of-professionalism-in-a-food-service-kitchen	know-elements-of-professionalism-in-a-food-service-kitchen
 components-of-cooking-methodology	know-components-of-cooking-methodology
@@ -14702,6 +14718,7 @@ methods-for-digital-animation	know-methods-for-digital-animation
 methods-and-principles-of-3d-graphic-design	know-methods-and-principles-of-3d-graphic-design
 tools-and-techniques-for-image-manipulation	know-tools-and-techniques-for-image-manipulation
 principles-of-2d-graphic-design	know-principles-of-2d-graphic-design
+use-general-academic-and-domain-specific-words-and-phrases-across-contexts-2	use-general-academic-and-domain-specific-words-and-phrases-across-contexts
 identify-the-sound-sources-and-techniques-used-in-the-work	identifies-sound-sources-and-techniques-used-in-the-work
 identify-the-elements-of-melodic-organization	identifies-elements-of-melodic-organization
 identify-the-elements-of-instrumental-technique	identifies-elements-of-instrumental-technique
@@ -14939,6 +14956,7 @@ consult-reference-materials-to-check-and-correct-spellings	consult-reference-mat
 demonstrate-and-use-commas-and-quotation-marks-in-dialogue	use-commas-and-quotation-marks-in-dialogue
 use-comparative-demonstrative-and-superlative-adjectives-and-adverbs	form-and-use-comparative-and-superlative-adjectives-and-adverbs-correctly
 uses-the-student-s-original-language-except-when-quoting-from-a-source	use-the-student-s-original-language-except-when-quoting-from-a-source
+reading-irregularly-spelled-high-frequency-words-2	reading-irregularly-spelled-highfrequency-words
 describe-and-explain-the-relationship-between-problems-and-solutions	explain-the-relationship-between-problems-and-solution-solutions
 distinguish-difference-between-biography-and-autobiography	distinguish-the-difference-between-a-biography-and-an-autobiography
 describe-relationship-between-events-ideas-concepts-or-steps	describe-the-relationship-between-events-ideas-concepts-or-steps
@@ -14965,7 +14983,7 @@ measure-to-determine-how-much-longer-one-object-is-than-another	measuring-length
 estimate-lengths-using-units-of-inches-feet-yards-centimeters-and-meters	estimate-lengths-using-units-of-inches-feet-centimeters-and-meters
 analyze-the-results-of-measuring-the-same-object-with-different-units	measuring-length-twice-with-different-units
 write-and-solve-problems-involving-addition-and-subtraction-within-100	solving-word-problems-with-addition-and-subtraction
-add-or-subtract-within-1000-and-justify-the-solution	fluently-add-and-subtract-within-1000-to-solve-problems
+add-or-subtract-within-1000-and-justify-the-solution	add-and-subtract-within-1000
 add-up-to-four-two-digit-numbers	adding-four-two-digit-numbers-using-place-value-strategies
 compare-two-three-digit-numbers-using-the-symbols-or	comparing-two-three-digit-numbers-by-place-value
 count-within-1000-by-1s-10s-and-100s-starting-with-any-number	count-within-1000-skip-count-by-5s-10s-and-100s
@@ -14976,6 +14994,7 @@ interpret-quotients-of-whole-numbers	interpret-whole-number-quotients-of-whole-n
 multiply-whole-numbers-by-multiples-of-10-in-the-range-10-90	multiplying-one-digit-numbers-by-multiples-of-ten
 apply-the-area-and-perimeter-formulas-for-rectangles-to-solve-problems	applying-area-and-perimeter-formulas-for-rectangles
 draw-and-measure-angles-in-whole-number-degrees-using-a-protractor	measuring-and-sketching-angles-with-a-protractor
+construct-lines-of-symmetry-for-a-two-dimensional-figure	recognize-and-draw-lines-of-symmetry
 classify-two-dimensional-shapes-by-their-sides-and-or-angles	classifying-2d-figures-by-angles-and-lines
 generate-a-number-pattern-that-follows-a-given-rule	generating-patterns-and-inferring-hidden-features
 multiply-or-divide-to-solve-problems-involving-a-multiplicative-comparison	represent-and-solve-problems-involving-the-four-operations
@@ -15003,7 +15022,7 @@ apply-and-interpret-the-addition-rule-for-calculating-probabilities	applying-the
 calculate-conditional-probabilities-of-events	conditional-probability-calculation-and-interpretation
 understand-the-definition-of-independent-events-and-use-it-to-solve-problems	recognize-and-explain-the-concepts-of-conditional-probability-and-independence
 apply-geometric-methods-to-solve-design-mathematical-modeling-problems	apply-geometric-methods-to-solve-design-problems
-use-coordinates-to-prove-geometric-theorems-algebraically	use-coordinate-methods
+use-coordinates-to-prove-geometric-theorems-algebraically	use-coordinates-to-prove-simple-geometric-theorems-algebraically
 derive-the-equation-of-a-circle	deriving-circle-equation-using-completing-square
 derive-the-formula-for-the-area-of-a-sector-of-a-circle	calculate-the-area-of-a-sector-of-a-circle
 derive-the-formula-for-the-length-of-an-arc-of-a-circle	calculate-the-length-of-an-arc-of-a-circle
@@ -15216,6 +15235,7 @@ use-self-assessment-to-judge-and-improve-the-quality-of-musical-performance	use-
 ear-training	rudimentary-ear-training
 as-a-soloist-ensemble-make-appropriate-interpretive-musical-decisions	make-appropriate-interpretive-musical-decisions-as-a-soloist-ensemble
 listen-to-a-variety-of-musical-styles-and-ideas	listen-to-and-discuss-a-variety-of-musical-styles-and-ideas
+apply-methods-to-overcome-creative-blocks	identify-and-apply-methods-to-overcome-creative-blocks
 analyze-why-artistic-choices-are-made-in-a-drama-theatre-work	analyze-and-evaluate-why-artistic-choices-are-made-in-a-drama-theatre-work
 analyze-and-evaluate-the-impact-of-choices-made-in-the-revision-process	analyze-and-evaluate-impact-of-choices-made-in-the-revision-process
 recognize-and-explain-common-idioms-sayings-and-proverbs	identify-and-explain-common-idioms-and-proverbs
@@ -15236,7 +15256,7 @@ experiment-with-a-variety-of-self-identified-stimuli-for-movement	experiment-wit
 fluently-multiply-and-divide-within-100-using-strategies	multiplying-and-dividing-within-100
 interpret-the-dividend-divisor-and-quotient-in-whole-number-division-equations	interpret-whole-number-quotients-of-whole-numbers
 interpret-the-factors-and-products-in-whole-number-multiplication-equations	represent-and-solve-problems-involving-multiplication-and-division
-recognize-and-draw-lines-of-symmetry-for-two-dimensional-figures	construct-lines-of-symmetry-for-a-two-dimensional-figure
+recognize-and-draw-lines-of-symmetry-for-two-dimensional-figures	recognize-and-draw-lines-of-symmetry
 identify-when-expressions-are-equivalent	identifying-equivalent-expressions
 calculate-the-theoretical-probability-of-a-simple-event	finding-probabilities-of-compound-events
 explain-a-model-of-the-pythagorean-theorem-and-its-converse	discover-and-apply-the-converse-of-the-pythagorean-theorem
@@ -15341,6 +15361,7 @@ practice-appropriate-social-skills-manners-and-etiquette	practice-appropriate-so
 utilize-a-variety-of-cooking-methods-to-prepare-legumes-starches-and-grains	demonstrate-a-variety-of-cooking-methods-for-starches-grains-and-legumes
 identify-common-foods-allergens-and-common-symptoms	identify-common-food-allergens-and-common-symptoms
 identify-causes-people-and-key-events-of-the-french-revolution	identify-the-causes-and-major-events-of-the-french-revolution
+identify-three-dimensional-shapes	name-three-dimensional-shapes
 identify-light-and-dark-values	names-light-and-dark-values
 identify-rounded-or-angular-shapes	name-rounded-or-angular-shapes
 identify-the-following-techniques-collage-drawing-modeling-painting-printmaking	name-the-following-techniques-collage-drawing-modeling-and-painting
@@ -15755,6 +15776,7 @@ describe-conflict-resolution-skills	define-conflict-resolution-skills
 identify-communication-barriers-in-school-and-family-settings	describe-communication-barriers-in-school-and-family-settings
 analyze-the-effects-of-lifespan-events-and-the-conditions-on-relationships	describe-the-effects-of-lifespan-events-and-conditions-on-relationships
 read-chumash-words-accurately	read-chumash-words-correctly
+calibration-of-equipment	equipment-calibration-2
 creativity-and-innovation	creativity-innovation
 c-he-tells-us-through-the-church-ccc-nos-785-786	he-tells-us-through-the-church-ccc-nos-785-786
 d-hell-ccc-nos-1033-1037	hell-ccc-nos-1033-1037
@@ -15765,6 +15787,7 @@ a-death-ccc-nos-992-996-1007-1010-1014-2299	death-ccc-nos-992-996-1007-1010-1014
 b-parables-and-other-teaching-of-jesus-christ-ccc-no-546	parables-and-other-teaching-of-jesus-christ-ccc-no-546
 b-through-things	through-things
 e-mary-is-the-first-disciple	mary-is-the-first-disciple
+d-mary-is-the-mother-of-the-church-ccc-no-507	mary-is-the-mother-of-the-church-ccc-no-507
 a-the-annunciation-and-mary-s-yes-ccc-nos-484-487	the-annunciation-and-mary-s-yes-ccc-nos-484-487
 b-only-fully-revealed-by-jesus-ccc-nos-689-690-727-730	only-fully-revealed-by-jesus-ccc-nos-689-690-727-730
 a-eternally-proceeding-from-the-father-and-the-son-ccc-no-687	eternally-proceeding-from-the-father-and-the-son-ccc-no-687
@@ -15784,6 +15807,7 @@ use-musical-symbols-to-enhance-a-musical-performance	use-musical-symbols-to-enha
 document-and-compile-resources-that-inform-musical-interpretation	document-and-compile-resources-to-inform-musical-interpretation
 develop-and-adapt-technical-and-expressive-skills	adapt-and-refine-technical-and-expressive-skills
 explain-and-present-solutions-to-design-challenges-in-a-theatrical-work	present-and-explain-solutions-to-design-challenges-in-a-theatrical-work
+emerging-technologies-2	understand-emerging-technologies
 operational-planning-from-remote-locations	know-operational-planning-from-remote-locations
 ethical-legal-and-regulatory-considerations	know-ethical-legal-and-regulatory-considerations
 control-surfaces-of-an-aircraft	know-control-surfaces-of-an-aircraft
@@ -15939,6 +15963,7 @@ practice-the-d-sound	practice-the-z-sound
 practice-the-b-sound	practice-the-z-sound
 practice-the-i-sound	practice-the-z-sound
 introduce-and-develop-an-informational-topic-with-facts-and-details	introduce-and-develop-an-informational-topic-with-a-few-facts-and-details
+recount-a-short-sequence-of-events-in-order	recount-a-short-sequence-of-events-in-order-2
 include-illustrations-diagrams-or-other-graphics	include-illustrations-diagrams-or-other-graphics-as-appropriate
 paraphrase-key-information-in-a-short-written-or-oral-report	paraphrase-key-information-in-a-short-written-or-oral-report-with-support
 gather-information-from-multiple-provided-print-and-digital-sources	gather-relevant-information-from-multiple-print-and-digital-sources
@@ -16008,6 +16033,7 @@ introduce-topics	name-topics-to-introduce-them
 support-an-opinion-with-reasons-using-linking-words-to-connect-them	use-linking-words-to-connect-the-reasons-to-the-opinion
 decode-words-with-common-roots-prefixes-and-suffixes	decode-words-with-common-prefixes-and-suffixes
 see-ee-4-g-2-a	see-ee-4-oa-1
+identify-coins-penny-nickel-dime-quarter-and-their-values	identify-coins-including-penny-nickel-dime-quarter-and-their-values
 see-ee-7-ns-2-c-d	see-ee-4-oa-1
 see-ee-4-oa-1-2-and-ee-5-nbt-5	see-ee-5-nbt-1
 compare-whole-numbers-to-10-using-symbols	compare-whole-numbers-to10-using-symbols
@@ -16107,6 +16133,7 @@ civil-rights-act-of-1866	civil-rights-act-of-1964
 draws-polygons-on-a-coordinate-plane-using-the-coordinates-of-their-vertices	drawing-polygons-using-coordinate-side-lengths
 distinguish-between-intranets-extranets-and-how-they-relate-to-the-internet	identify-intranets-extranets-and-how-they-relate-to-the-internet
 use-simple-shapes-to-compose-larger-shapes	compose-simple-shapes-to-form-larger-shapes
+analyze-and-compare-shapes-2	analyze-and-compare-shapes
 engage-in-mathematical-play	engage-in-numerical-play
 rote-count-up-to-20	rote-count-to-20-with-accuracy
 name-numerals-up-to-10	name-written-numerals-0-10
@@ -16203,7 +16230,7 @@ global-demographic-shifts-including-patterns-of-migration-and-population-growth	
 calculate-how-money-saved-can-grow-into-a-larger-amount-over-time	calculate-how-money-saved-can-accumulate-into-a-larger-amount-over-time
 draw-conclusions-and-make-predictions-using-the-information-contained-in-a-graph	draw-conclusions-and-make-predictions-from-information-in-a-graph
 identify-connections-between-art-forms-and-subjects	identify-multiple-connections-between-art-forms-and-subjects
-creed-nicene-and-or-apostles	creed-nicene-or-apostles
+creed-nicene-and-or-apostles	creed-nicene-or-apostles-2
 find-when-the-our-father-is-prayer-during-the-liturgy	find-when-the-our-father-is-prayed-during-the-liturgy
 recognize-the-connection-with-the-last-supper-and-the-celebration-of-mass	connect-the-story-of-the-last-supper-with-the-celebration-of-mass
 operations-with-fractions	operations-on-fractions
@@ -16439,6 +16466,7 @@ design-choices-require-the-evaluation-and-refinement-of-skills	personal-design-c
 critically-reflect-on-plans-products-and-processes-and-identify-new-goals	critically-reflect-on-plans-products-and-processes-and-identify-new-design-goals
 share-the-product-with-users-to-evaluate-its-success	share-the-product-with-users-and-critically-evaluate-its-success
 determine-how-and-with-whom-to-share-product-and-processes-for-feedback	decide-how-and-with-whom-to-share-product-and-processes-for-feedback
+know-user-interface-design	design-user-interface
 know-interpersonal-and-consultation-skills-to-interact-with-clients	know-interpersonal-skills-including-ways-to-interact-with-clients
 we-can-share-our-experiences-and-perspectives-through-stories	we-can-share-our-experiences-and-perspective-through-stories
 engage-in-meaningful-conversations-on-a-variety-of-topics	participate-in-meaningful-conversations-on-a-variety-of-topics
@@ -16728,10 +16756,8 @@ recall-basic-facts-to-add-and-subtract-within-20-with-automaticity	add-and-subtr
 compare-and-order-decimals-using-concrete-and-visual-models-to-the-hundredths	comparing-two-decimals-to-hundredths
 divide-whole-numbers-by-unit-fractions-and-unit-fractions-by-whole-numbers	divide-unit-fractions-by-whole-numbers-and-whole-numbers-by-unit-fractions
 determine-the-circumference-and-area-of-circles	using-circle-area-and-circumference-formulas
-calculate-unit-rates-from-rates-in-mathematical-and-real-world-problems	compute-unit-rates-associated-with-ratios-of-fractions
 use-the-pythagorean-theorem-and-its-converse-to-solve-problems	apply-pythagorean-theorem-to-find-side-lengths
 solve-problems-involving-the-volume-of-cylinders-cones-and-spheres	using-volume-formulas-for-cones-cylinders-spheres
-use-models-and-diagrams-to-explain-the-pythagorean-theorem	discover-and-apply-the-converse-of-the-pythagorean-theorem
 solve-rational-equations-that-have-real-solutions	solving-simple-rational-and-radical-equations-in-one-variable
 formulate-rational-equations-that-model-real-world-situations	creating-and-solving-one-variable-equations
 solve-absolute-value-linear-inequalities	solve-linear-absolute-value-inequalities
@@ -16970,7 +16996,7 @@ use-writing-and-speaking-skills-for-reflection-and-exploration	use-writing-or-sp
 identify-and-describe-the-main-characters	identify-and-describe-the-main-character-s
 identifying-all-uppercase-and-lowercase-letters	recognize-and-name-all-upper-and-lowercase-letters-of-the-alphabet
 distinguishing-between-long-and-short-vowel-sounds-in-one-syllable-words	distinguish-long-from-short-vowel-sounds-in-spoken-single-syllable-words
-identify-and-analyze-the-use-of-literary-devices	analyze-the-use-of-literary-devices
+defend-or-challenge-the-authors-claims-using-relevant-text-evidence-2	defend-or-challenge-the-authors-claims-using-relevant-text-evidence
 identify-and-analyze-how-the-author-s-use-of-language-achieves-specific-purposes	analyze-how-the-author-s-use-of-language-achieves-specific-purposes
 identify-and-analyze-use-of-text-structure-to-achieve-the-author-s-purpose	analyze-use-of-text-structure-to-achieve-the-author-s-purpose
 identify-and-analyze-the-author-s-purpose-audience-and-message-within-a-text	analyze-the-author-s-purpose-audience-and-message-within-a-text
@@ -17180,8 +17206,9 @@ add-subtract-and-multiply-simple-rational-expressions	add-subtract-multiply-and-
 order-fractions-and-decimals-on-a-number-line	order-fractions-and-decimals-including-on-a-number-line
 understand-and-discuss-why-artistic-choices-are-made-in-a-drama-theatre-work	discuss-why-artistic-choices-are-made-in-a-theatrical-work
 share-small-group-drama-theatre-work-with-peers-as-audience	share-a-small-group-drama-or-theatre-work-before-an-audience-of-peers
-create-roles-imagined-worlds-and-improvised-stories-in-a-drama-theatre-work	create-roles-imagined-worlds-and-improvised-stories-in-a-theatrical-work
+create-roles-imagined-worlds-and-improvised-stories-in-a-drama-theatre-work	create-roles-imagined-worlds-and-improvised-stories-in-a-theatrical-work-2
 develops-increasing-independence-during-activities-routines-and-play	develop-independence-during-activities-routines-and-play
+dance-body-space-dynamics-dance-time-relationships-form-and-movement-principles	dance-body-space-dynamics-time-relationships-form-and-movement-principles
 develop-and-apply-a-decision-making-process-to-a-health-related-decision	apply-the-decision-making-process-in-health-related-situations
 understand-the-principles-of-converting-energy-from-one-form-to-another	explain-the-principles-of-converting-energy-from-one-form-to-another
 understand-the-function-and-principles-of-air-conditioning-and-heating-systems	describe-the-function-and-principles-of-air-conditioning-and-heating-systems
@@ -17331,7 +17358,7 @@ name-all-upper-and-lowercase-letters-of-the-alphabet-in-print	recognize-and-name
 ask-and-answer-questions-about-the-total-number-represented	questioning-and-data-driven-problem-solving
 solve-real-world-and-mathematical-problems-to-find-the-perimeter-of-polygons	solving-perimeter-problems-for-polygons
 use-a-number-line-to-solve-addition-and-subtraction-problems-within-100	represent-whole-numbers-on-number-line
-identify-and-or-draw-lines-of-symmetry-for-a-two-dimensional-figure	construct-lines-of-symmetry-for-a-two-dimensional-figure
+identify-and-or-draw-lines-of-symmetry-for-a-two-dimensional-figure	recognize-and-draw-lines-of-symmetry
 apply-decimal-notation-for-fractions-with-denominators-10-or-100	use-decimal-notation-to-represent-fractions-with-denominators-10-or-100
 represent-numerical-data-on-a-number-line-histogram-and-box-plot	displaying-numerical-data-in-number-line-plots
 draw-polygons-in-the-coordinate-plane-when-given-coordinates-for-the-vertices	drawing-polygons-using-coordinate-side-lengths
@@ -17528,6 +17555,7 @@ differentiate-between-civil-law-and-criminal-law	distinguish-between-criminal-an
 demonstrate-appropriate-use-of-tools-and-equipment	demonstrate-safe-and-appropriate-use-of-tools-and-equipment
 use-a-three-jaw-chuck	use-a-four-jaw-chuck
 demonstrate-the-air-carbon-arc-cutting-cac-a-process-and-equipment	demonstrate-knowledge-of-air-carbon-arc-cutting-cac-a
+add-subtract-multiply-and-divide-fractions-and-decimals	add-subtract-multiply-and-divide-using-whole-numbers
 describe-proper-material-handling-methods	describe-and-demonstrate-proper-material-handling-methods
 explain-safety-techniques-for-storing-and-handling-cylinders	explain-and-demonstrate-safety-techniques-for-storing-and-handling-cylinders
 clean-and-inspect-differential-housing-check-for-leaks-inspect-housing-vent	clean-and-inspect-differential-c-check-for-leaks-inspect-housing-vent
@@ -17776,6 +17804,7 @@ distinguish-among-the-types-costs-and-benefits-of-automobile-insurance-coverage	
 compare-terms-and-conditions-of-various-sources-of-consumer-credit	comparing-terms-and-conditions-of-various-sources-of-consumer-credit
 read-and-understand-texts-on-familiar-topics-el	read-and-understand-simple-texts-on-familiar-topics-el
 recognize-that-words-are-separated-by-blank-spaces-in-writing	recognize-the-separation-of-words-in-writing-by-blank-spaces
+the-integrated-development-environment-ide	integrated-development-environments-ide
 compare-religious-beliefs	compare-some-religious-beliefs
 identify-cultural-stereotypes-or-exaggerated-views-of-a-culture	sometimes-identify-cultural-stereotypes-or-exaggerated-views-of-a-culture
 understand-questions-about-likes-and-dislikes	answer-questions-about-likes-and-dislikes
@@ -17785,7 +17814,7 @@ illustrate-the-development-of-architectural-styles-throughout-history	describe-t
 recognize-the-harmful-effects-of-medicine-when-used-incorrectly	explain-the-harmful-effects-of-medicine-when-used-incorrectly
 identify-and-describe-situations-that-cause-injury	identify-and-describe-situations-that-could-cause-injury
 3-refine-performance-values-of-clarity-focus-and-projection-to-express-ideas	3-use-performance-values-of-clarity-focus-and-projection-to-express-ideas
-identify-and-draw-lines-of-symmetry-for-two-dimensional-figures	construct-lines-of-symmetry-for-a-two-dimensional-figure
+identify-and-draw-lines-of-symmetry-for-two-dimensional-figures	recognize-and-draw-lines-of-symmetry
 find-factor-pairs-for-whole-numbers-up-to-100	find-all-factor-pairs-for-a-whole-number-in-the-range-1-100
 g-body-electrical-systems-diagnosis-and-repair	diagnose-and-repair-body-electrical-systems
 e-wheel-alignment-diagnosis-adjustment-and-repair	wheel-alignment-diagnosis-adjustment-and-repair
@@ -17867,7 +17896,10 @@ lifting-equipment-and-procedures	know-lifting-equipment-and-procedures
 fundamental-automotive-tools-and-equipment	know-fundamental-automotive-tools-and-equipment
 social-legal-and-ethical-responsibilities-associated-with-vehicle-operation	know-social-legal-and-ethical-responsibilities-associated-with-vehicle-operation
 simple-automotive-repair-and-maintenance	know-simple-automotive-repair-and-maintenance
+the-urinary-system	urinary-system-2
 the-endocrine-system	endocrine-system
+the-respiratory-system	respiratory-system
+the-cardiovascular-system	cardiovascular-system
 the-precedent-of-not-seeking-a-third-term	precedent-of-not-seeking-a-third-term
 the-creation-of-cabinet-positions	creation-of-cabinet-positions
 that-safety-and-order-rely-on-obedience-to-authority-and-laws	that-safety-and-order-rely-on-respect-for-authority-and-laws
@@ -17943,11 +17975,11 @@ describe-and-construct-right-rectangular-and-right-triangular-prisms	describe-co
 read-and-record-calendar-dates-in-a-variety-of-formats	read-record-calendar-dates-in-a-variety-of-formats
 read-and-record-time-using-digital-and-analog-clocks-including-24-hour-clocks	read-record-time-using-digital-analog-clocks-including-24-hour-clocks
 identify-and-describe-patterns-found-in-tables-and-charts	identify-describe-patterns-found-in-tables-charts
-relate-decimals-to-fractions-and-fractions-to-decimals-to-hundredths	relate-decimals-to-fractions-fractions-to-decimals-to-hundredths
+relate-decimals-to-fractions-and-fractions-to-decimals-to-hundredths	relate-decimals-to-fractions-to-hundredths
 compare-and-order-numbers-to-10-000	compare-order-numbers-to-10-000
 represent-and-describe-whole-numbers-to-10-000-pictorially-and-symbolically	represent-describe-whole-numbers-to-10-000-pictorially-symbolically
 identify-new-meanings-for-familiar-words	identify-new-meanings-of-familiar-words
-write-a-letter-or-letters-for-consonant-and-short-vowel-sounds-phonemes	write-a-letter-letters-for-most-consonant-and-short-vowel-sounds-phonemes
+identify-or-name-uppercase-letters-of-the-alphabet	identify-or-name-uppercase-capital-letters-of-the-alphabet
 identify-the-physical-social-and-emotional-changes-that-occur-during-puberty	understand-physical-social-and-emotional-changes-occur-during-puberty
 equality-as-a-balance-and-inequality-as-an-imbalance	equality-viewed-as-a-balance-and-inequality-viewed-as-an-imbalance
 makes-intelligent-guesses-based-on-prior-knowledge-of-cues	makes-intelligent-guesses-based-on-all-available-cues
@@ -18031,20 +18063,24 @@ effectively-communicate-with-others	communicate-effectively-with-others
 1-match-quatity-to-numeral	9-match-quatity-to-numeral
 z-sound	b-sound
 y-sound	b-sound
+x-sound	b-sound
 w-sound	b-sound
 v-sound	b-sound
 u-sound	b-sound
 t-sound	b-sound
 s-sound	b-sound
+q-sound	b-sound
 p-sound	b-sound
 o-sound	b-sound
 n-sound	b-sound
+m-sound	b-sound
 l-sound	b-sound
 k-sound	b-sound
 j-sound	b-sound
 i-sound	b-sound
 h-sound	b-sound
 g-sound	b-sound
+f-sound	b-sound
 e-sound	b-sound
 d-sound	b-sound
 a-sound	b-sound
@@ -18264,6 +18300,7 @@ demonstrate-classical-cuts	describe-classical-cuts
 use-random-sampling-to-compre-and-draw-inferences-about-populations	use-random-sampling-to-draw-inferences-about-a-population
 history-and-theory-of-a-variety-of-dance-genres	know-history-and-theory-of-a-variety-of-dance-genres
 local-national-global-and-intercultural-performers-movements-and-genres	know-local-national-global-and-intercultural-performers-movements-and-genres
+occupational-safety-and-health-administration-osha-2	occupational-health-and-safety-administration-osha
 compare-and-refine-multiple-algorithms-for-the-same-task	analyze-and-refine-multiple-algorithms-for-the-same-task
 organize-and-present-collected-information-visually-to-highlight-comparisons	organize-and-present-collected-data-visually-to-highlight-comparisons
 carry-out-simple-unit-conversions-within-a-system-of-measurement	carry-out-simple-unit-conversions-within-a-measurement-system
@@ -18363,7 +18400,7 @@ read-and-understand-prose-and-poetry-of-appropriate-complexity-for-grade-1	read-
 analyze-how-particular-elements-of-a-literary-text-interact	analyze-how-particular-elements-of-a-story-or-drama-interact
 analyze-data-sets-with-up-to-three-categories-by-representing-data-visually	questioning-and-data-driven-problem-solving
 understand-division-as-an-unknown-factor-in-a-multiplication-problem	use-division-as-an-unknown-factor-problem
-recognize-and-draw-a-line-of-symmetry-for-a-two-dimensional-figure	construct-lines-of-symmetry-for-a-two-dimensional-figure
+recognize-and-draw-a-line-of-symmetry-for-a-two-dimensional-figure	recognize-and-draw-lines-of-symmetry
 use-and-interpret-decimal-notation-for-fractions-with-denominators-10-or-100	use-decimal-notation-to-represent-fractions-with-denominators-10-or-100
 analyze-a-number-visual-or-contextual-pattern-that-follows-a-given-rule	generating-patterns-and-inferring-hidden-features
 recognize-that-volume-is-a-measurable-attribute-of-solid-figures	understanding-volume-as-a-solid-figure-attribute
@@ -18399,6 +18436,7 @@ select-artwork-based-on-a-theme-or-concept-for-an-exhibit	choose-artwork-based-o
 examine-and-apply-personal-and-external-resources	examine-and-use-personal-and-external-resources
 share-ideas-in-relating-artworks-and-everyday-life	share-ideas-relating-media-artworks-to-everyday-life
 identify-safe-and-non-toxic-art-materials-tools-and-equipment	begin-to-identify-safe-and-nontoxic-art-materials-tools-and-equipment
+identify-reasons-for-saving-and-displaying-objects-artifacts-and-artwork-2	identify-reasons-for-saving-and-displaying-objects-artifacts-and-art
 identify-where-art-is-displayed-both-in-and-outside-of-school	identify-where-art-is-displayed-both-inside-and-outside-of-school
 share-and-talk-about-artwork	share-and-talk-about-personal-artwork
 generate-melodic-rhythmic-and-harmonic-ideas-for-compositions-forms	generate-melodic-rhythmic-and-implied-harmonic-ideas-for-compositions-forms
@@ -18591,6 +18629,7 @@ identify-reasons-for-rules-in-the-home-school-classroom	give-reasons-for-rules-i
 acting-skills-techniques-and-approaches	know-acting-skills-techniques-and-approaches
 indicate-the-appropriate-treatment-for-each-injury	indicate-appropriate-treatment-for-each-injury
 slow-twitch-athletic-activities	fast-twitch-athletic-activities
+informed-consent-2	discuss-informed-consent
 factor-a-quadratic-expression-with-a-leading-coefficient-of-a-1	factor-a-quadratic-expression-with-a-leading-coefficient-of-1
 use-the-properties-of-exponents-to-simplify-an-expression	use-properties-of-exponents-to-simplify-expressions
 solve-a-system-of-linear-inequalities-by-graphing	write-and-or-solve-a-system-of-linear-inequalities-using-graphing
@@ -18801,6 +18840,7 @@ describe-effects-of-others-presence-on-individuals-behavior	describe-the-effects
 explain-issues-of-continuity-discontinuity-and-stability-change	explain-issues-of-continuity-versus-discontinuity-and-stability-versus-change
 compare-theories-about-the-functions-of-sleep	compare-theories-about-the-functions-of-sleep-and-of-dreaming
 explain-gestalt-principles-of-perception	explain-perception-in-terms-of-gestalt-principles-and-concepts
+construct-linear-and-exponential-functions-2	construct-linear-and-exponential-functions
 rewrite-expressions-using-structure	use-the-structure-of-an-expression-to-identify-ways-to-rewrite-it
 discuss-the-use-of-postural-drainage-and-percussion	demonstrate-discuss-the-use-of-postural-drainage-and-percussion
 instruct-patients-in-bed-wheelchair-mobility	instruct-patients-in-bed-wheelchair-mobility-activities
@@ -18887,6 +18927,7 @@ bug-reports-and-feature-requests-from-users	know-bug-reports-and-feature-request
 uses-of-pre-built-data-structures	know-uses-of-pre-built-data-structures
 management-of-complexity	know-management-of-complexity
 debugging-tools	know-debugging-tools
+user-interface-design	design-user-interface
 advanced-pair-programming	know-advanced-pair-programming
 self-documenting-code	know-self-documenting-code
 advanced-programming-structures	know-advanced-programming-structures
@@ -19065,7 +19106,6 @@ identify-and-explain-the-rights-and-responsibilities-of-employers-and-employees	
 that-individual-behavior-affects-the-environment-and-the-community-e-g-recycling	how-individual-behavior-affects-the-environment-and-the-community-e-g-recycling
 importance-of-regular-dental-check-ups-and-cleaning	importance-of-regular-dental-cleaning-and-checkups
 valid-sources-of-information-and-help	valid-sources-to-get-help
-dietary-guidelines	use-the-dietary-guidelines
 influences-on-different-levels-of-aod-use	influences-on-different-types-of-aod-use
 when-to-get-help	why-to-get-help
 get-help	why-to-get-help
@@ -19122,7 +19162,7 @@ fluently-add-and-subtract-within-20-using-mental-strategies	add-and-subtract-wit
 interpret-and-demonstrate-products-of-whole-numbers	represent-and-solve-problems-involving-multiplication-and-division
 factor-common-factor-using-distributive-property	finding-gcf-and-lcm-of-two-whole-numbers
 correctly-name-shapes-regardless-of-orientations-or-overall-size	correctly-name-shapes-regardless-of-their-orientations-or-overall-size
-use-coordinates-to-justify-and-prove-simple-geometric-theorems-algebraically	use-coordinate-methods
+use-coordinates-to-justify-and-prove-simple-geometric-theorems-algebraically	use-coordinates-to-prove-simple-geometric-theorems-algebraically
 verify-using-dilations-that-all-circles-are-similar	apply-transformations-to-prove-that-all-circles-are-similar
 add-subtract-multiply-and-divide-rational-algebraic-expressions	manipulating-rational-expressions
 know-and-apply-the-remainder-theorem	applying-the-remainder-theorem
@@ -19319,6 +19359,7 @@ produce-complete-sentences-when-appropriate-to-the-task-audience-and-situation	p
 use-a-variety-of-digital-tools-to-produce-and-publish-writing	use-a-variety-of-conventional-digital-tools-to-produce-and-publish-writing
 ask-and-respond-to-questions-about-key-details-in-a-text	ask-and-answer-questions-about-key-details-in-a-text
 compare-and-contrast-the-experiences-of-characters-in-stories	compare-and-contrast-adventures-and-experiences-of-characters-in-stories
+implement-methods-to-overcome-creative-blocks	identify-and-apply-methods-to-overcome-creative-blocks
 compare-our-nation-s-holidays-with-holidays-of-other-cultures	compare-our-nation-s-holidays-with-holidays-of-other-countries-cultures
 apply-words-learned-in-classroom-activities-to-real-life-examples	begins-to-apply-words-learned-in-classroom-activities-to-real-life-examples
 speak-audibly-and-express-thoughts-feelings-and-ideas	speak-audibly-to-express-thoughts-feelings-and-ideas
@@ -19371,7 +19412,8 @@ print-to-file	print-a-file
 802-11-a-b-g-n-ac-ax	802-11-a-b-g-n
 maximum-ram	maximum-ram-and-cpu-cores
 sd-card	mini-sd-card
-usb-2-0	usb-3-0
+usb-3-0	usb-l
+usb-2-0	usb-l
 cat-6a	cat-6
 cat-5e	cat-6
 cat-5	cat-6
@@ -19479,6 +19521,7 @@ e-wmat11-represent-mathematical-ideas-in-concrete-pictorial-and-symbolic-forms	e
 b-wmat11-develop-thinking-strategies-to-solve-puzzles-and-play-games	b-wmat10-develop-thinking-strategies-to-solve-puzzles-and-play-games
 use-decomposition-to-help-solve-problems-in-a-systematic-order	use-decomposition-to-help-solve-multiple-complex-problems-in-a-systematic-order
 change-variables-in-models-to-affect-the-outcome-of-questions	independently-change-variables-in-models-to-affect-the-outcome-of-questions
+economic-activities-fur-trade-diversified-economy	economic-activity-fur-trade-diversified-economy
 names-an-institution-the-sovereign-council	name-an-institution-the-sovereign-council
 names-the-religions-practised-native-spiritualities-catholicism	names-religions-practised-native-spiritualities-catholicism
 names-an-institution-the-company-of-one-hundred-associates	name-an-institution-the-company-of-one-hundred-associates
@@ -19514,6 +19557,7 @@ recount-stories-including-fables-folktales-and-myths-from-diverse-cultures	retel
 false-vocal-cords	true-vocal-cords
 branches-of-the-aorta	aorta-and-branches
 type-ii	type-i
+spinal-cord-2	vertebral-spinal-cord
 heat-capacity	specific-heat-capacity
 demonstrate-fundamentals-to-college-and-career-success-ir-1-6	demonstrate-fundamentals-to-college-and-career-success
 remove-and-install-caliper-type-brakes	remove-and-install-drum-type-brakes
@@ -19963,6 +20007,7 @@ explain-a-benefit-of-using-a-model-to-explain-how-things-work	identify-a-benefit
 describe-that-models-of-all-kinds-are-important-for-testing-solutions	models-of-all-kinds-are-important-for-testing-solutions
 develop-a-model-to-describe-phenomena-in-a-middle-school-level-course	use-a-model-to-describe-phenomena-in-a-middle-school-level-course
 identify-that-models-of-all-kinds-are-important-for-testing-solutions	models-of-all-kinds-are-important-for-testing-solutions
+identify-that-humans-have-had-an-impact-on-earth	identify-the-impact-that-humans-have-had-on-earth
 interpret-data-to-describe-how-various-human-activities-and	analyze-data-to-describe-how-various-human-activities-and
 describe-how-weathering-and-or-erosion-reshape-the-earth-s-surface	describe-how-weathering-and-erosion-reshape-the-earth-s-surface
 explain-that-wind-and-or-water-cause-physical-weathering-and-or-erosion	recognize-that-wind-and-water-cause-physical-weathering-and-erosion
@@ -20174,11 +20219,13 @@ analyze-examples-of-anti-semitism-related-to-israel	analyze-examples-of-anti-sem
 identify-and-describe-the-six-death-camps-and-their-locations	identify-and-examine-the-6-death-camps-and-their-locations
 explain-why-the-holocaust-is-history-s-most-extreme-example-of-anti-semitism	explain-why-the-holocaust-is-history-s-most-extreme-example-of-antisemitism
 describe-the-qualities-of-effective-leadership	select-the-qualities-of-effective-leadership
-interpret-written-presentations-of-social-studies-information	create-written-presentations-of-social-studies-information
+create-visual-presentations-of-social-studies-information	create-written-oral-and-visual-presentations-of-social-studies-information-2
+interpret-written-presentations-of-social-studies-information	create-written-oral-and-visual-presentations-of-social-studies-information-2
 explain-the-effects-of-major-new-military-technologies-on-world-war-ii	explain-the-effects-of-major-new-military-technologies-on-world-war-i
 identify-the-major-economic-motivations-that-influenced-european-imperialism	identify-the-major-social-motivations-that-influenced-european-imperialism
 identify-the-major-political-motivations-that-influenced-european-imperialism	identify-the-major-social-motivations-that-influenced-european-imperialism
 identify-the-major-causes-of-european-expansion-from-1450-to-1750	analyze-the-causes-of-european-expansion-from-1450-to-1750
+produce-a-visual-representation-of-historical-information	create-a-visual-representation-of-historical-information-2
 explain-the-effects-of-scientific-discoveries-and-or-technological-innovations	explain-the-effects-of-scientific-discoveries-and-technological-innovations
 identify-the-global-diffusion-of-american-culture-through-various-media	analyze-the-global-diffusion-of-american-culture-through-various-media
 describe-the-impacts-of-cultural-movements-in-art-music-and-or-literature	describe-the-impacts-of-cultural-movements-in-art-music-and-literature
@@ -20190,6 +20237,7 @@ describe-strategies-to-reduce-the-total-cost-of-borrowing	explain-strategies-to-
 compare-and-or-contrast-sources-of-credit	compare-and-contrast-sources-of-credit
 evaluate-the-costs-and-benefits-of-savings-options	compare-the-costs-and-benefits-of-savings-options
 identify-compensation-from-employment	describe-compensation-from-employment
+create-written-presentations-of-social-studies-information	create-written-oral-and-visual-presentations-of-social-studies-information-2
 describe-the-role-of-young-people-in-affecting-political-change	identify-the-role-of-young-people-in-affecting-political-change
 describe-voting-regulations-and-how-those-impact-voting	identify-voting-regulations-and-how-those-impact-voting
 describe-the-role-of-campaign-finance-pacs-and-or-dark-money-in-politics	identify-the-role-of-campaign-finance-pacs-and-or-dark-money-in-politics
@@ -20379,7 +20427,7 @@ analyze-the-impact-of-the-17th-amendment	analyze-the-impact-of-the-passage-of-th
 analyze-issues-raised-by-judicial-activism-and-restraint	analyze-selected-issues-raised-by-judicial-activism-and-judicial-restraint
 describe-the-effect-of-events	describe-the-impact-of-events
 analyze-the-causes-and-effects-of-events-and-social-issues	analyze-causes-and-effects-of-events-and-social-issues
-interpret-and-create-presentations-of-social-studies-information	create-written-presentations-of-social-studies-information
+interpret-and-create-presentations-of-social-studies-information	create-written-oral-and-visual-presentations-of-social-studies-information-2
 describe-the-characteristics-and-emergence-of-totalitarianism	describe-the-emergence-and-characteristics-of-totalitarianism
 explain-the-major-characteristics-and-influence-of-european-imperialism	explain-the-major-characteristics-and-impact-of-european-imperialism
 explain-the-economic-factors-and-principles-of-europe-s-commercial-revolution	explain-new-economic-factors-and-principles-of-europe-s-commercial-revolution
@@ -20495,7 +20543,7 @@ know-and-interpret-subtraction-as-an-unknown-addend-problem	understanding-subtra
 differentiate-between-a-deposit-and-a-withdrawal	distinguish-between-a-deposit-and-a-withdrawal
 divide-a-rectangle-into-four-equal-shares-in-a-second-grade-level-course	divide-a-rectangle-into-two-equal-shares-in-a-second-grade-level-course
 identify-lines-of-symmetry-for-everyday-objects	identifying-lines-of-symmetry-in-everyday-objects
-identify-lines-of-symmetry-for-two-dimensional-figures	recognize-and-draw-lines-of-symmetry
+identify-lines-of-symmetry-for-two-dimensional-figures	identify-line-s-of-symmetry-for-a-two-dimensional-figure
 identify-regular-and-irregular-trapezoids-and-hexagons	recognize-regular-and-irregular-trapezoids-and-hexagons
 draw-two-dimensional-shapes-with-specified-attributes	draw-two-dimensional-shapes-with-specific-attributes
 represent-data-in-a-graph-or-line-plot	describe-data-in-a-graph-or-line-plot
@@ -20732,6 +20780,7 @@ interpret-and-use-data-from-tables-charts-and-graphs	interpret-data-using-tables
 display-and-describe-bivariate-data-where-at-least-one-variable-is-categorical	display-and-discuss-bivariate-data-where-at-least-one-variable-is-categorical
 determine-the-banzhaf-power-index-and-explain-its-significance	compute-the-banzhaf-power-index-and-explain-its-significance
 determine-probabilities-of-complementary-events	calculate-the-probabilities-of-complementary-events
+solve-contextual-problems-using-probabilities-based-on-area-2	determine-probabilities-based-on-area-to-solve-contextual-problems
 solve-for-the-probability-of-an-outcome	estimate-the-probability-of-an-outcome
 determine-expected-value-to-analyze-mathematical-fairness-payoff-and-risk	calculate-expected-value-to-analyze-mathematical-fairness-payoff-and-risk
 identify-and-apply-the-concepts-of-sets-elements-and-subsets	know-and-use-the-concepts-of-sets-elements-and-subsets
@@ -20805,6 +20854,7 @@ solve-problems-involving-direct-inverse-or-joint-variation	write-and-solve-probl
 identify-extraneous-solutions-for-square-root-equations	identify-extraneous-solutions-of-square-root-equations
 solve-nonlinear-inequalities-by-graphing	solve-systems-of-nonlinear-inequalities-by-graphing
 solve-polynomial-and-rational-inequalities	solve-polynomial-and-rational-equations-and-inequalities
+represent-and-graph-linear-quadratic-and-exponential-equations-in-two-variables	graphing-multi-variable-equations
 write-expressions-that-can-be-modeled-by-a-real-world-context	create-expressions-that-can-be-modeled-by-a-real-world-context
 derive-the-formula-for-the-sum-of-an-infinite-geometric-series	find-the-sum-of-a-given-geometric-series-both-infinite-and-finite
 solve-systems-of-three-linear-equations-in-three-variables	solve-systems-of-linear-equations-in-three-variables
@@ -20823,10 +20873,11 @@ convert-rectangular-equations-to-polar-form	convert-equations-between-polar-and-
 convert-polar-equations-to-rectangular-form	convert-equations-between-polar-and-rectangular-forms
 graph-functions-using-polar-coordinates	graph-polar-coordinates-and-curves
 label-appropriate-quantities-in-descriptive-modeling-contexts	label-and-define-appropriate-quantitiesin-descriptive-modeling-contexts
+add-subtract-multiply-divide-and-simplify-radical-expressions	add-subtract-multiply-and-divide-radical-expressions
 explain-the-relationship-between-sample-size-and-margin-of-error	describe-relationship-between-sample-size-and-margin-of-error
 apply-polynomial-identities-to-complex-numbers	use-complex-numbers-in-polynomial-identities-and-equations
 solve-real-world-problems-using-trigonometric-ratios-or-the-pythagorean-theorem	solving-real-world-problems-with-trigonometric-ratios-and-pythagorean-theorem
-prove-geometric-theorems-algebraically-using-coordinates	use-coordinate-methods
+prove-geometric-theorems-algebraically-using-coordinates	use-coordinates-to-prove-simple-geometric-theorems-algebraically
 given-a-focus-and-directrix-find-the-equation-of-a-parabola	derive-the-equation-of-a-parabola-given-a-focus-and-directrix
 compare-key-features-of-two-functions-represented-in-different-ways	compare-key-features-of-two-functions-represented-in-the-same-way
 evaluate-expressions-for-exponential-functions-using-the-properties-of-exponents	use-properties-of-exponents-to-interpret-expressions-for-exponential-functions
@@ -20878,7 +20929,6 @@ identify-a-variety-of-visual-and-text-reference-sources	identify-various-visual-
 form-and-use-frequently-occurring-irregular-plural-nouns-correctly-when-writing	form-and-use-frequently-occurring-irregular-plural-nouns-and-verbs
 produce-expand-and-rearrange-simple-and-compound-sentences-in-writing	produce-expand-and-rearrange-simple-and-compound-sentences
 decode-regularly-spelled-two-syllable-words-that-contain-short-vowels	decode-regularly-spelled-two-syllable-words-with-long-vowels
-decode-words-that-follow-the-em-ild-ost-old-olt-em-and-em-ind-em-patterns	decode-words-that-follow-the-ild-ost-old-olt-and-ind-patterns
 examine-and-compare-ideas-and-topics-in-multimodal-content	explore-and-compare-ideas-and-topics-in-multimodal-content
 make-text-to-world-connections-to-an-informational-text-in-second-grade	make-text-to-self-connections-to-an-informational-text-in-second-grade
 make-text-to-text-connections-to-an-informational-text-in-second-grade	make-text-to-self-connections-to-an-informational-text-in-second-grade
@@ -21095,7 +21145,7 @@ identify-the-accomplishments-of-notable-texans	identify-notable-texans-and-list-
 summarize-the-outcomes-of-the-american-revolution	summarize-the-results-of-the-american-revolution
 identify-the-symbol-of-islam	identify-symbols-of-islam
 identify-inventors-and-scientists-and-describe-their-contributions	identify-famous-inventors-and-scientists-and-describe-their-contributions
-identify-the-current-president-of-the-united-states	name-the-current-president-of-the-united-states
+identify-the-current-president-of-the-united-states	name-the-current-president-of-the-united-states-2
 explain-how-the-free-enterprise-system-works-in-the-united-states	describe-how-the-free-enterprise-system-works-in-the-united-states
 describe-the-role-of-women-during-world-war-ii	describe-the-changing-role-of-women-during-world-war-ii
 explain-the-goals-of-new-deal-programs	describe-the-goals-of-the-new-deal
@@ -21115,6 +21165,7 @@ explain-the-effects-of-the-war-on-south-carolina	explain-the-effects-of-the-civi
 summarize-the-goals-actions-and-accomplishments-of-explorers-of-south-carolina	summarize-the-goals-actions-and-accomplishments-of-south-carolinian-explorers
 identify-the-origins-and-traditions-of-national-holidays-of-the-united-states	identify-the-origins-traditions-and-meaning-of-u-s-national-holidays
 describe-the-late-middle-ages	characterize-the-middle-ages
+distinguish-renewable-from-nonrenewable-resources	distinguish-between-renewable-and-nonrenewable-resources
 identify-the-colonists-reaction-to-the-stamp-act	identify-the-stamp-act-and-explain-the-colonists-reaction-to-it
 describe-the-middle-ages	characterize-the-middle-ages
 identify-and-use-the-cardinal-and-intermediate-directions	identify-cardinal-and-intermediate-directions
@@ -21151,7 +21202,6 @@ identify-the-three-branches-of-government-in-virginia	describe-the-three-branche
 describe-the-development-of-the-economy-in-utah	describe-the-development-of-utah-s-economy-over-time
 describe-the-current-influence-of-american-indians-on-utah	describe-the-historical-and-or-current-influence-of-american-indians-on-utah
 describe-the-historical-and-or-current-influence-of-prehistoric-indians-on-utah	describe-the-historical-and-or-current-influence-of-american-indians-on-utah
-explain-the-difference-between-renewable-and-non-renewable-resources	identifying-renewable-and-non-renewable-resources
 explore-ways-in-which-tax-revenue-is-collected	taxation-explore-ways-in-which-tax-revenue-is-collected
 examine-the-development-of-political-parties-in-u-s-history	examine-the-development-of-political-parties-in-american-history
 describe-the-functions-of-four-major-sectors-in-the-u-s-economy	describe-the-functions-of-the-four-major-sectors-in-the-u-s-economy
@@ -21192,6 +21242,7 @@ application-crashes	application-fails-to-close-crashes
 flash-drives	solid-state-flash-drives
 high-definition-multimedia-interface-hdmi	hdmi-high-definition-multimedia-interface
 22-secure-shell-ssh	secure-shell-ssh
+random-access-memory-ram	ram-random-access-memory
 develop-relationships-with-peers-and-or-adults-in-the-congregation	develop-and-maintain-relationships-with-peers-and-or-adults-in-the-congregation
 participate-in-worship-through-word-or-music	experience-worship-through-word-or-music
 the-central-tendency	central-tendency
@@ -21265,6 +21316,8 @@ describe-how-individuals-ideas-and-events-are-introduced-and-illustrated	identif
 describe-similar-characters-and-events-from-two-different-genres	identify-similar-characters-and-events-from-two-different-genres
 compares-financial-situations	compare-financial-situations
 determines-values-or-data-by-solving-equations	determine-values-or-data-by-solving-equations
+interest-rates-simple-and-compound-interest	interest-rate-simple-and-compound-interest
+solves-systems-of-equations-augmented-matrix	solve-systems-of-equations-augmented-matrix
 performs-geometric-transformations-transformation-matrices	perform-geometric-transformations-transformation-matrices
 compares-and-interprets-different-voting-procedures-and-their-results	compare-and-interpret-different-voting-procedures-and-their-results
 represents-a-situation-using-a-graph	represent-a-situation-using-a-graph
@@ -21308,7 +21361,9 @@ estimates-the-order-of-magnitude-of-a-real-number-using-scientific-notation	esti
 estimates-the-order-of-magnitude-of-a-real-number-in-different-contexts	estimate-the-order-of-magnitude-of-a-real-number-in-different-contexts
 a-chronological-order-or-a-sequential-order	chronological-order-or-sequential-order
 a-beginning-a-middle-and-an-end	beginning-middle-end
+word-choice-2	word-choice
 adding-a-noun-after-the-determiner	adding-a-determiner-before-a-noun
+identify-the-letters-of-the-alphabet-lowercase-and-uppercase	identify-lowercase-and-uppercase-letters-of-the-alphabet
 by-checking-its-meaning-in-a-dictionary	to-find-its-meaning-in-the-dictionary
 use-materials-and-tools-in-a-safe-and-responsible-manner	use-materials-tools-and-technology-in-a-safe-and-responsible-manner
 change-the-trash-liner	change-trash-liner
@@ -21415,6 +21470,7 @@ produce-expand-and-rearrange-complete-simple-compound-and-complex-sentences	prod
 form-and-use-frequently-occurring-regular-and-irregular-plural-nouns	form-and-use-regular-and-frequently-occurring-irregular-plural-nouns
 identify-and-use-end-punctuation-for-sentences	identify-and-use-end-punctuation-in-sentences
 use-frequently-occurring-nouns-verbs-and-adjectives	use-frequently-occurring-nouns-and-verbs
+recognize-and-print-all-uppercase-and-lowercase-letters-of-the-alphabet	print-all-upper-and-lowercase-letters-the-alphabet
 access-and-navigate-the-internet	access-and-navigate-internet
 manage-own-and-work-group-schedules-and-contact-information	manage-own-and-work-group-schedules-and-contacts
 analyze-the-interactions-between-individual-events-and-ideas-in-texts	analyze-the-interactions-between-individuals-events-and-ideas-in-a-text
@@ -21496,6 +21552,7 @@ use-reference-materials-provided	use-reference-materials-provided-ast
 dismount-inspect-and-remount-tire-on-wheel	dismount-inspect-repair-and-remount-tire-on-wheel
 use-a-provided-factory-scan-tool-for-the-current-model-vehicle	use-a-provided-factory-scan-tool-for-current-model-vehicle
 identify-first-and-third-person-point-of-view	differentiate-between-first-and-third-person-point-of-view
+distinguish-between-appropriate-and-inappropriate-touch-2	describe-appropriate-and-inappropriate-touch
 explain-how-various-influences-affect-the-health-and-well-being-of-self	explain-how-various-influences-can-affect-health-and-well-being
 describe-how-to-call-911-or-other-emergency-numbers-for-help	describe-how-to-call-911-and-ask-for-help-in-an-emergency
 identify-appropriate-and-inappropriate-touches	identify-appropriate-and-inappropriate-or-safe-and-unsafe-touches
@@ -21525,6 +21582,7 @@ educational-advocacy	educational-policy-and-advocacy
 research-on-inclusive-district-cultures	research-on-inclusive-school-cultures
 data-collection-diagnosis-and-use	data-collection-analysis-and-use
 research-on-district-improvement	research-on-school-improvement
+synth-1-students-can-synthesize-by-comparing-information-from-multiple-sources	synth-2-students-can-synthesize-by-combining-information-from-multiple-sources-2
 uses-strategies-and-procedures	uses-procedures-and-strategies
 links-opinions-and-reasons-using-words-phrases-and-clauses	link-opinions-and-reasons-using-words-phrases-and-clauses
 organize-ideas-and-events-so-that-they-unfold-naturally	organize-ideas-and-event-so-that-they-unfold-naturally
@@ -21608,7 +21666,6 @@ identifying-some-goods-and-services-that-are-provided-by-the-local-government	id
 identifying-ways-in-which-local-institutions-promote-the-common-good	identify-ways-in-which-local-institutions-promote-the-common-good
 describing-ways-that-people-solve-problems	describe-ways-that-people-solve-problems
 describing-feelings-and-situations-that-might-lead-to-conflict	describe-feelings-and-situations-that-might-lead-to-conflict
-identifying-examples-of-interdependence-among-individuals-and-groups	identify-examples-of-interdependence-among-individuals-and-groups
 participating-in-setting-and-following-the-rules-of-the-group-school-community	participate-in-setting-and-following-the-rules-of-the-group-school-community
 describing-what-it-means-to-be-a-responsible-member-of-a-group	describe-what-it-means-to-be-a-responsible-member-of-a-group
 describing-the-contributions-of-various-cultural-groups-to-the-community	describe-the-contributions-of-various-cultural-groups-to-the-community
@@ -21687,6 +21744,7 @@ speaking-ii-accuracy	writing-iii-accuracy
 speaking-ii-range	speaking-iii-range
 determines-personal-inquiry-and-researches-strengths-and-language-goals	determine-personal-inquiry-and-research-strengths-and-language-goals
 assesses-own-and-others-work-for-clarity-correctedness-and-impact	assesses-own-and-others-work-for-clarity-correctness-and-impact
+develops-and-uses-criteria-for-evaluating-self-goals-and-projects	develop-and-use-criteria-for-evaluating-self-goals-and-projects-2
 explores-effective-forms-for-recording-and-presenting-or-using-research-findings	explore-effective-forms-for-recording-and-presenting-or-using-research-findings
 organizes-information-in-ways-to-fit-the-need-or-purpose-of-task	organize-information-in-ways-to-fit-the-need-or-purpose-of-task
 evaluates-information-critically	evaluate-information-critically
@@ -21740,13 +21798,15 @@ identify-sources-of-historical-information	research-identify-sources-of-historic
 evaluate-patterns-of-continuity-and-change-over-time-applying-context-of-events	compare-patterns-of-continuity-and-change-over-time-applying-context-of-events
 represent-and-interpret-data-using-tables-charts	questioning-and-data-driven-problem-solving
 order-lengths-and-measure-them-both-indirectly-and-by-repeating-length-units	express-length-as-whole-number-of-units
-represent-and-solve-problems-involving-addition-and-subtraction-within-20	solving-addition-word-problems-with-three-numbers
+use-the-understanding-of-fractions-to-partition-shapes-into-halves-and-quarters	partition-shapes-into-equal-shares
+represent-and-solve-problems-involving-addition-and-subtraction-within-20	use-addition-and-subtraction-within-20-to-solve-problems
 extend-the-counting-sequence-to-read-and-write-numerals-to-represent-objects	counting-to-120-and-numeral-representation
 use-place-value-concepts-to-read-write-and-skip-count-to-1000	count-within-1000-skip-count-by-5s-10s-and-100s
 identify-compare-and-classify-shapes-and-their-attributes	identifying-shared-attributes-across-categories
 demonstrate-multiplication-and-division-fluency	multiplying-and-dividing-within-100
 explore-and-develop-an-understanding-of-fractions-as-numbers	recognize-and-generate-simple-equivalent-fractions
 measure-angles-and-use-properties-of-adjacent-angles-to-solve-problems	measuring-and-sketching-angles-with-a-protractor
+recognize-symmetric-shapes-and-draw-lines-of-symmetry	recognize-and-draw-lines-of-symmetry
 classify-two-dimensional-figures-by-properties-of-their-lines-and-angles	classifying-2d-figures-by-angles-and-lines
 draw-lines-and-angles-and-identify-these-in-two-dimensional-figures	drawing-and-identifying-geometric-elements
 generate-and-analyze-patterns-using-one-rule	generating-patterns-and-inferring-hidden-features
@@ -21756,6 +21816,7 @@ solve-problems-using-conversions-within-a-given-measurement-system	converting-st
 interpret-and-evaluate-numerical-expressions-using-order-of-operations	evaluating-numerical-expressions-with-grouping-symbols
 use-the-understanding-of-equivalency-to-add-and-subtract-fractions	adding-and-subtracting-fractions-with-unlike-denominators
 draw-inferences-about-populations-based-on-random-sampling-concepts	drawing-inferences-from-random-samples
+apply-properties-of-operations-to-generate-equivalent-expressions	apply-properties-of-operations-to-linear-expressions
 analyze-and-or-interpret-bivariate-data-displayed-in-multiple-representations	construct-and-interpret-scatter-plots-for-bivariate-data
 understand-and-apply-the-pythagorean-theorem-to-solve-problems	discover-and-apply-the-converse-of-the-pythagorean-theorem
 use-concepts-of-functions-to-model-relationships-between-quantities	model-linear-relationship-and-find-slope-and-intercept
@@ -21770,7 +21831,7 @@ recognize-and-evaluate-random-processes-underlying-statistical-experiments	asses
 analyze-linear-models-to-make-interpretations-based-on-the-data	computing-and-interpreting-correlation-coefficients-of-linear-fits
 apply-geometric-concepts-to-model-and-solve-real-world-problems	apply-geometric-methods-to-solve-design-problems
 analyze-relationships-between-two-dimensional-and-three-dimensional-objects	identifying-cross-sections-and-rotational-solids
-apply-coordinate-geometry-to-prove-simple-geometric-theorems-algebraically	use-coordinate-methods
+apply-coordinate-geometry-to-prove-simple-geometric-theorems-algebraically	use-coordinates-to-prove-simple-geometric-theorems-algebraically
 apply-geometric-theorems-to-verify-properties-of-circles	construct-circles-and-prove-cyclic-quadrilateral-properties
 apply-trigonometric-ratios-to-solve-problems-involving-right-triangles	solving-right-triangles-in-applied-problems
 verify-and-apply-theorems-involving-similarity-as-they-relate-to-plane-figures	prove-theorems-about-triangles
@@ -21796,6 +21857,7 @@ experiment-with-a-variety-of-lighting-instruments-and-their-parts	examine-a-vari
 attend-contribute-and-collaborate-on-ideas-at-design-and-production-meetings	attend-and-contribute-ideas-during-design-and-production-meetings
 create-costume-accessories-for-a-specific-costume	design-and-create-accessories-for-a-specific-costume
 practise-good-leadership-and-demonstrate-collaboration	practice-good-leadership-and-demonstrate-collaboration
+produce-and-expand-simple-compound-and-a-few-complex-sentences-2	produce-and-expand-simple-compound-and-a-few-complex-sentences
 use-some-relative-pronouns	use-relative-pronouns
 communicate-simple-information-about-an-event-or-topic	communicate-simple-information-about-an-event-or-familiar-topic
 determine-the-meaning-of-figurative-language	identify-the-meaning-of-figurative-language
@@ -21881,6 +21943,7 @@ b-use-a-colon-to-introduce-a-list-or-quotation	use-a-colon-to-introduce-a-list-o
 a-use-parallel-structure	use-parallel-structure
 b-apply-grades-9-10-reading-standards-to-literary-nonfiction	apply-grades-9-10-reading-standards-to-literary-nonfiction
 a-apply-grades-9-10-reading-standards-to-literature	apply-grades-9-10-reading-standards-to-literature
+digital-citizenship-2	demonstrate-digital-citizenship
 write-over-shortened-time-frames	write-over-extended-time-frames
 identify-reliable-sources-of-information	identify-appropriate-and-reliable-sources-of-information
 determine-suitable-idea-development-strategies	use-suitable-idea-development-strategies
@@ -22075,6 +22138,7 @@ career-options-and-opportunities-in-engine-design-and-repair	know-career-options
 suspension-systems	know-suspension-systems
 automatic-and-manual-transmissions	know-automatic-and-manual-transmissions
 braking-systems	know-braking-systems
+fuel-systems-2	know-fuel-systems
 intake-and-exhaust-performance-enhancement-and-fabrication	know-intake-and-exhaust-performance-enhancement-and-fabrication
 ignition-timing-and-adjustment	know-ignition-timing-and-adjustment
 compression-ratios	know-compression-ratios
@@ -22124,6 +22188,7 @@ district-court	circuit-court
 demonstrate-positive-ethical-decisions-when-confronted-with-ethical-challenges	demonstrate-positive-ethical-behavior-when-confronted-with-ethical-challenges
 demonstrate-sensitivity-to-diversity-and-special-needs	demonstrate-sensitivity-to-diversity-and-individuals-with-special-needs
 decode-and-encode-multisyllabic-words	decode-multisyllable-words
+follow-multi-step-oral-directions-2	follow-multi-step-oral-directions
 know-the-value-of-a-penny-nickel-dime-quarter-and-dollar	know-the-value-of-a-penny-nickel-dime-and-quarter
 use-addition-and-subtraction-within-20-to-solve-word-problems	solve-word-problems-within-20-using-addition-and-subtraction
 compare-two-two-digit-numbers-using-symbols-or	comparing-two-digit-numbers-by-digit-meaning
@@ -22156,6 +22221,7 @@ describe-scientific-developments-that-shaped-european-exploration	describe-techn
 describe-various-types-of-light-emissions-and-how-they-produce-light	describe-and-explain-various-types-of-light-emissions
 identify-indicators-of-global-climate-change	identify-and-describe-indicators-of-global-climate-change
 identify-various-potential-sources-of-information	identify-possible-sources-of-information
+use-and-apply-the-pythagorean-theorem-and-its-converse-to-solve-problems-2	solve-problems-applying-the-converse-of-the-pythagorean-theorem
 identify-insurance-as-a-risk-management-strategy	evaluate-insurance-as-a-risk-management-strategy
 prepare-financial-reports-to-communicate-the-performance-of-an-afnr-business	prepare-financial-reports-to-describe-the-performance-of-an-afnr-business
 maintain-a-filing-system-for-financial-records	maintain-a-filing-system-for-personal-financial-records
@@ -22193,7 +22259,9 @@ unalienable-rights	understanding-unalienable-rights
 understand-cost-benefit-analysis	describe-cost-benefit-analysis
 if-theory-is-not-confirmed-establish-a-new-theory-or-escalate	if-theory-is-not-confirmed-re-establish-new-theory-or-escalate
 if-theory-is-confirmed-determine-next-steps-to-resolve-problem	once-the-theory-is-confirmed-determine-the-next-steps-to-resolve-problem
+key-management-2	key-management-system
 least-privilege	least-privilege-access
+remote-authentication-dial-in-user-service-radius-2	discuss-radius-remote-authentication-dial-in-user-service
 layer-3	layer-3-network
 layer-2	layer-3-network
 layer-1	layer-3-network
@@ -22275,7 +22343,6 @@ g-dur-doux	c-dur-doux
 the-rules	make-rules
 discuss-one-s-own-artistic-creations-and-those-of-others	discusses-own-artistic-creations-and-those-of-others
 construct-and-interpret-double-bar-graphs-to-draw-conclusions	be-expected-to-construct-and-interpret-double-bar-graphs-to-draw-conclusions
-relate-decimals-to-fractions-tenths-hundredths-thousandths	relate-decimals-to-fractions-that-name-tenths-and-hundredths
 solve-one-step-real-world-problems-related-to-scaling	solve-a-1-step-real-world-problem-related-to-scaling
 use-proportional-relationships-to-solve-multistep-percent-problems	solve-multi-step-problems-with-proportional-relationships
 identify-the-proportional-relationship-between-two-quantities	identify-proportional-relationships-between-quantities
@@ -22394,6 +22461,7 @@ square-prime-or-composite-numbers	square-number-prime-or-composite
 odd-or-even-numbers	even-or-odd-number
 follow-written-facility-testing-procedures	follow-written-facility-testing-procedures-and-protocol
 demonstrate-knowledge-of-communicable-diseases-and-blood-borne-pathogens	demonstrate-knowledge-of-communicable-diseases-and-bloodborne-pathogens
+patrick-henry-give-me-liberty-or-give-me-death-2	patrick-henry-give-me-liberty-or-give-me-death
 correctly-use-commas-and-quotation-marks-when-writing-dialogue	use-commas-and-quotation-marks-to-indicate-dialogue-in-writing
 he-knows-the-relationships-between-l-dl-and-cl	he-knows-the-relationships-between-t-kg-and-g
 recognizes-some-labels-and-symbols	recognizes-and-uses-some-symbols
@@ -22417,6 +22485,7 @@ pulmonary-circulation	pulmonary-and-systemic-circulation
 the-law-of-conservation-of-mass	law-of-conservation-of-mass
 name-and-write-ionic-compounds	name-ionic-compounds-and-write-formulas
 periodic-table-and-trends	periodic-table-trends
+length-inches-meters	length-inches-meters-2
 distinguish-between-axial-and-appendicular-skeletons	distinguish-between-bones-of-the-axial-skeleton-and-the-appendicular-skeleton
 include-illustrations-diagrams-or-other-graphics-as	include-illustrations-diagrams-or-other-graphics-as-appropriate
 create-and-maintain-effective-and-productive-work-relationships	create-maintain-and-enhance-productive-working-relationships
@@ -22628,6 +22697,7 @@ social-military-educational-religious-and-fraternal-smerf	social-sports-military
 the-letters-of-the-alphabet	letters-of-the-alphabet
 communicate-ideas-and-emotions-spontaneously-using-the-vocabulary-learned	communicate-ideas-and-emotions-spontaneously-using-learned-vocabulary
 purpose-and-operation-of-microcontrollers-microprocessors	know-purpose-and-operation-of-microcontrollers-microprocessors
+schematic-diagrams-2	know-schematic-diagrams
 function-and-application-of-common-electronic-components	know-function-and-application-of-common-electronic-components
 potential-electrical-hazards	know-potential-electrical-hazards
 watt-s-law	know-watt-s-law
@@ -22721,7 +22791,6 @@ the-role-of-dancers-choreographers-and-audiences	know-the-role-of-dancers-choreo
 kinesthetic-awareness	knowledge-of-kinesthetic-awareness
 advanced-demonstration-of-skill	mastery-demonstration-of-skill
 developing-demonstration-of-skill	mastery-demonstration-of-skill
-identify-and-apply-methods-to-overcome-creative-blocks	implement-methods-to-overcome-creative-blocks
 identify-self-as-part-of-a-specific-group	identify-self-as-a-member-of-a-group
 use-a-management-plan-for-an-agricultural-forestry-and-landscaping-activity	use-a-management-plan-for-an-agricultural-forestry-or-landscaping-activity
 explain-the-procedures-for-caring-for-and-handling-plants-and-animals	explain-the-procedures-involved-in-caring-for-and-handling-plants-and-animals
@@ -22848,7 +22917,6 @@ a-three-digit-number-and-hundreds	a-three-digit-number-and-tens
 compare-and-order-numbers-up-to-1000	compare-and-order-numbers-to-1000
 identify-their-training-needs	identify-training-needs
 gather-relevant-information-from-multiple-print-and-digital-resources	gather-relevant-information-from-multiple-print-and-digital-sources
-obtain-information-from-a-variety-of-sources	use-a-variety-of-sources-obtain-information-from-a-variety-of-sources
 apply-physical-and-health-terminology-effectively-to-communicate-understanding	applies-physical-and-health-terminology-to-communicate-understanding
 identify-purpose-and-demonstrate-proper-use-of-fender-covers-and-mats	illustrate-the-purpose-and-use-of-fender-covers-and-mats
 identify-information-necessary-and-the-service-requested-on-a-repair-order	identify-information-needed-and-the-service-requested-on-a-repair-order
@@ -22873,7 +22941,6 @@ d-describe-and-respond-to-works-of-art-and-explore-artists-intent	describe-inter
 c-express-feelings-ideas-and-experiences-through-the-arts	express-feelings-ideas-and-experiences-through-the-arts
 g-symbolism-and-metaphor-create-and-represent-meaning	symbolism-and-metaphor-create-and-represent-meaning
 e-notation-to-represent-sounds-ideas-movements-elements-and-actions	the-notation-used-to-represent-sounds-ideas-movements-elements-and-actions
-c-express-feelings-ideas-and-experiences-in-creative-ways	express-feelings-ideas-and-experiences-in-creative-ways
 c-reflect-on-creative-processes-and-make-connections-to-other-experiences	reflect-on-creative-processes-and-relate-them-to-other-experiences
 d-explore-relationships-among-cultures-societies-and-the-arts	explore-relationships-among-cultures-societies-and-the-arts
 c-explore-identity-place-culture-and-belonging-through-arts-experiences	explore-identity-place-culture-and-belonging-through-arts-experiences
@@ -22892,6 +22959,7 @@ use-common-affixes-to-understand-the-meaning-of-a-word	using-common-affixes-to-f
 students-use-determiners	use-determiners
 write-complete-sentences-when-it-is-appropriate-for-the-task-and-situation	produce-complete-sentences-when-appropriate-to-task-and-situation
 a-read-grade-level-texts-with-purpose-and-comprehension	read-grade-level-text-with-purpose-and-understanding
+read-and-interpret-a-traditional-number-sentence-2-3	read-and-interpret-a-traditional-number-sentence-2-3-6
 write-a-follow-up-letter-after-an-interview	write-a-follow-up-letter-after-job-interviews
 research-career-opportunities-in-marketing	identify-career-opportunities-in-marketing-research
 examine-the-concept-of-the-promotional-mix	examine-the-concept-of-promotional-mix
@@ -23095,6 +23163,7 @@ recognize-shapes-in-the-environment-using-the-names-of-shapes	recognize-objects-
 between-levels-b-and-c	between-levels-c-and-b
 know-how-to-troubleshoot-performance-problems-of-welding-systems	evaluate-and-know-how-to-troubleshoot-performance-problems-of-welding-systems
 create-and-solve-equations-for-various-contexts-and-verify-their-solutions	create-and-solve-equations-in-various-contexts-and-check-their-solutions
+the-sequence-of-tenses	sequence-of-tenses
 participles-present-active-participle	use-of-the-present-active-participle
 comparison-of-irregular-adverbs	comparison-of-regular-adverbs
 adjectives-of-three-terminations	adjectives-of-two-terminations
@@ -23174,8 +23243,8 @@ measure-area-by-counting-unit-squares-and-labeling-in-appropriate-units	measure-
 record-the-results-of-comparisons-with-symbols-or	use-and-symbols-to-record-them-results-of-comparisons
 form-ordered-pairs-consisting-of-corresponding-terms-from-the-two-patterns	form-ordered-pairs-consisting-of-corresponding-terms-from-two-patterns
 report-the-sample-size	report-sample-size
-may-be-able-to-identify-the-properties-of-operations-in-equivalent-expressions	apply-properties-of-operations-to-generate-equivalent-expressions
-identify-the-properties-of-operations-in-equivalent-expressions	apply-properties-of-operations-to-generate-equivalent-expressions
+may-be-able-to-identify-the-properties-of-operations-in-equivalent-expressions	apply-the-properties-of-operations-to-generate-equivalent-expressions
+identify-the-properties-of-operations-in-equivalent-expressions	apply-the-properties-of-operations-to-generate-equivalent-expressions
 identify-a-part-of-an-expression-using-mathematical-terms	identify-parts-of-an-expression-using-mathematical-terms
 write-two-step-algebraic-expressions	write-one-step-algebraic-expressions
 write-a-ratio-relationship-between-two-quantities	write-a-ratio-to-represent-the-relationship-between-two-quantities
@@ -23247,6 +23316,7 @@ examine-ethics-of-societal-actions-and-their-effect-on-others	analyze-ethics-of-
 analyze-patterns-of-urbanization-around-the-world	analyze-and-predict-patterns-of-urbanization-around-the-world
 analyze-rules-and-laws-that-protect-and-support-both-consumers-and-workers	identify-rules-and-laws-that-protect-and-support-consumers-and-workers
 summarize-the-role-culture-plays-in-personal-and-group-behavior	identify-the-role-of-culture-in-personal-and-group-behavior
+autism-spectrum	autism-spectrum-disorders-3
 reflect-on-the-goal-setting-process-and-outcomes-on-health-and-well-being	examine-the-goal-setting-process-and-outcomes-on-health-and-well-being
 evaluate-personal-health-and-well-being-to-identify-focus-areas-for-goal-setting	assess-personal-health-and-well-being-to-identify-focus-areas-for-goal-setting
 evaluate-the-results-of-a-health-related-decision-on-self-and-others	evaluate-the-results-of-health-related-decisions-on-self-and-others
@@ -23262,6 +23332,7 @@ launched-from-the-horizontal	launched-from-an-angle
 horizontal-circular-motion	vertical-circular-motion
 carry-out-non-numeric-patterns-using-two-or-more-attributes	create-non-numeric-patterns-using-two-or-more-attributes
 internal-controls-established-to-protect-assets-and-ensure-accuracy	know-internal-controls-established-to-protect-assets-and-ensure-accuracy
+account-reconciliation-2	know-account-reconciliation
 specialized-accounting-journals	know-specialized-accounting-journals
 periodic-and-perpetual-inventory-methods	know-periodic-and-perpetual-inventory-methods
 detailed-ledger-accounts	know-detailed-ledger-accounts
@@ -23883,6 +23954,7 @@ express-and-justify-aesthetic-judgments-about-the-created-built-environment	expr
 maintain-a-sketchbook-or-journal-and-develop-a-portfolio	maintain-a-sketchbook-or-journal-or-develop-a-portfolio
 describe-relationships-among-music-other-arts-and-disciplines-outside-the-arts	identify-relationships-among-music-other-arts-and-disciplines-outside-the-arts
 produce-complete-sentences-when-appropriate-to-task-audience-and-situation	produce-complete-sentences-when-appropriate-to-task-and-situation
+mastered-in-grade-1-2	mastered-in-grade-1
 identify-similarities-and-differences-between-two-texts-on-the-same-topic	identify-basic-similarities-and-differences-between-two-texts-on-the-same-topic
 make-connections-between-the-illustrations-and-the-text	make-connections-between-the-illustrations-in-the-story-and-the-text
 describe-differences-between-primary-and-secondary-sources	distinguish-between-primary-and-secondary-sources
@@ -23925,6 +23997,7 @@ recognize-and-label-basic-emotions	recognize-and-label-our-basic-emotions
 demonstrate-safe-practices-to-guide-actions-for-ourselves-and-toward-others	demonstrate-safe-practices-to-guide-actions-for-self-and-toward-others
 apply-honesty-respect-and-compassion-to-our-decision-making-processes	apply-honesty-respect-and-compassion-to-the-decision-making-process
 describe-what-causes-basic-emotions	describe-what-causes-our-basic-emotions
+identify-and-explore-9-emotional-vocabulary-words-2	identify-and-explore-8-emotional-vocabulary-words-2
 demonstrate-accuracy-and-efficiency-for-addition-and-subtraction-within-5	fluently-add-and-subtract-within-5
 recognize-characteristics-of-good-citizenship	describe-characteristics-of-good-citizenship
 identify-and-explore-online-collaboration-and-communication-tools	select-and-use-online-collaboration-and-communication-tools
@@ -24014,6 +24087,7 @@ identify-uses-of-artwork-within-one-s-personal-environment	identify-uses-of-art-
 evaluate-methods-for-preparing-and-presenting-artwork-based-on-criteria	evaluate-methods-for-preparing-and-presenting-art-based-on-criteria
 curate-artifacts-and-artworks-for-presentation-and-preservation	analyze-and-curate-artifacts-and-or-artworks-for-presentation-and-preservation
 discuss-cross-cultural-approaches-to-storytelling-in-drama-and-theatre-works	investigate-cross-cultural-approaches-to-storytelling-in-theatrical-work
+investigate-historical-global-and-cultural-issues-in-drama-and-theatre-works	investigate-historical-global-and-social-issues-expressed-in-theatrical-work-2
 demonstrate-the-use-of-technical-elements-in-drama-and-theatre-works	demonstrate-the-use-of-technical-elements-in-a-drama-theatre-work
 identify-design-elements-in-guided-creative-drama	identify-various-design-elements-in-guided-creative-drama
 perform-rehearsed-drama-or-theatre-work-for-an-audience	perform-scripted-and-rehearsed-drama-theatre-work-for-an-audience
@@ -24031,6 +24105,7 @@ demonstrate-the-difference-between-personal-and-general-space	distinguish-betwee
 describe-methods-used-to-diagnose-diseases	describe-methods-for-diagnosing-diseases
 use-language-appropriate-for-a-task-and-audience	use-language-appropriate-for-a-purpose-task-and-audience
 gather-information-from-several-provided-sources	gather-information-from-some-provided-sources
+about-familiar-texts-topics-and-experiences-2	about-familiar-texts-topics-experiences-or-events
 describe-characters-settings-and-major-event-s-in-a-story-using-key-details	describe-characters-settings-and-major-events-in-a-story-using-key-details
 reply-to-an-e-mail-message	forward-an-e-mail-message
 apply-pastry-techniques-to-make-appetizers-starters-and-desserts	apply-pastry-and-cooking-techniques-to-make-appetizers-starters-and-desserts
@@ -24104,6 +24179,7 @@ recognize-that-experiments-may-include-activities-that-are-repeated	identify-tha
 recognize-practices-that-keep-the-body-free-from-infection	describe-practices-that-keep-the-body-free-from-infection
 recognize-body-parts-related-to-basic-needs	describe-body-parts-related-to-basic-needs
 recognize-that-animals-including-humans-use-energy-from-food	identify-that-animals-including-humans-use-energy-from-food
+recognize-that-pushing-or-pulling-makes-an-object-move-contact-force	explain-that-pushing-or-pulling-makes-an-object-move-contact-force
 recognize-that-traveling-longer-distances-takes-more-time	explain-that-traveling-longer-distances-takes-more-time
 recognize-examples-of-stored-energy	describe-examples-of-stored-energy
 recognize-models-used-in-the-context-of-sixth-grade-science-access-points	identify-models-used-in-the-context-of-sixth-grade-science-access-points
@@ -25181,7 +25257,7 @@ implement-the-sae	implement-an-sae
 identify-characteristics-of-professionalism	develop-characteristics-of-professionalism
 evaluate-carcass-indicators-to-determine-quality-grades	evaluate-carcass-indicators-to-determine-quality-grade
 define-food-science	define-food-physics
-distinguish-between-renewable-and-non-renewable-resources	identifying-renewable-and-non-renewable-resources
+distinguish-between-renewable-and-non-renewable-resources	distinguish-between-renewable-and-nonrenewable-resources
 critique-modern-mapping-technology	utilize-modern-mapping-technology
 explain-the-interaction-of-biotic-and-abiotic-factors-in-an-ecosystem	explain-the-interaction-of-biotic-factors-within-an-ecosystem
 identify-tools-and-materials-used-in-floral-design-and-their-appropriate-use	identify-basic-tools-and-materials-used-in-floral-design
@@ -25296,7 +25372,6 @@ reasoning-and-proving	reasoning-proving
 follows-a-simple-sequence-of-geographical-directions	gives-a-simple-sequence-of-geographical-directions
 what-individuals-and-groups-contributed-to-the-development-of-the-communities	what-individuals-or-groups-contributed-to-the-development-of-their-community
 value-oral-history-and-stories-as-ways-to-learn-about-the-land	value-oral-history-as-a-way-to-learn-about-the-land
-bald-eagle	the-bald-eagle
 identify-the-major-oceans-pacific-atlantic-indian-arctic-southern	locate-the-major-oceans-arctic-atlantic-indian-pacific-and-southern
 evaluate-job-qualifications	recruit-job-applicants
 interpersonal-relationship-communication-styles-and-strategies	know-interpersonal-relationship-communication-styles-and-strategies
@@ -25350,6 +25425,7 @@ evaluate-competing-arguments	compare-competing-arguments
 describe-how-photosynthesis-and-cellular-respiration-are-interrelated	explain-the-interrelated-nature-of-photosynthesis-and-cellular-respiration
 write-a-promotional-message-that-appeals-to-a-specified-target-market	write-a-promotional-message-to-appeal-to-a-target-market
 identify-evidence-for-claim-s-and-counterclaim-s	identify-specific-evidence-for-claim-s-and-counterclaim-s
+develop-and-implement-a-plan-to-evaluate-drama-theatre-work-2	propose-a-plan-to-evaluate-a-drama-or-theater-work
 propose-the-use-of-technical-theatre-elements-in-a-drama-theatre-work	propose-the-use-of-technical-elements-in-a-theatrical-work
 distinguish-between-appropriate-and-inappropriate-behavior	distinguish-between-appropriate-and-inappropriate-behavior-for-various-settings
 understand-the-relationship-between-educational-achievement-and-career-success	explain-the-relationship-between-educational-achievement-and-career-success
@@ -25429,6 +25505,7 @@ describe-the-immune-system-and-the-lymphatic-system-s-role-in-immunity	identify-
 a-market-exists-whenever-buyers-and-sellers-exchange-goods-or-services	a-market-is-where-buyers-and-sellers-exchange-goods-and-services
 both-positive-and-negative-incentives-affect-people-s-choices-and-behavior	both-positive-and-negative-incentives-affect-individuals-choices-and-behaviors
 lower-interest-rates-encourage-investment	investigate-how-lower-interest-rates-encourage-investment
+read-aloud-appropriate-grade-level-texts-with-accuracy-fluency-and-expression-2	read-aloud-grade-appropriate-texts-with-accuracy-proper-rate-and-expression
 assess-methods-to-improve-marine-and-coastal-natural-resources	assess-and-apply-methods-to-improve-marine-and-coastal-natural-resources
 assess-the-methods-used-to-improve-a-forest-stand	assess-and-apply-the-methods-used-to-improve-a-forest-stand
 describe-methods-by-which-wildlife-can-be-sustainably-harvested	research-and-describe-methods-by-which-wildlife-can-be-sustainably-harvested
@@ -25565,6 +25642,7 @@ demonstrate-artistic-qualities-in-performing-musical-ideas	demonstrate-awareness
 investigate-occupations-related-to-the-career-pathway	explore-occupations-related-to-the-career-pathway
 determine-and-describe-techniques-for-food-preparation-that-preserve-nutrients	list-and-describe-techniques-for-food-preparation-that-preserve-nutrients
 convert-recipes-to-yield-smaller-and-larger-quantities	convert-recipes-to-yield-smaller-and-larger-quantities-to-maximize-resources
+turn-taking	engage-in-turn-taking
 participates-in-routines-with-familiar-adults	participates-in-familiar-routines-and-activities-with-familiar-adults
 imitates-actions-of-others	imitates-actions-of-peers
 cultural-practices-in-japanese-communities	know-cultural-practices-in-japanese-communities
@@ -25582,6 +25660,7 @@ wireless-protected-access-2-wpa2	wireless-protected-access-wpa
 primary-key	identify-determine-primary-key
 data-persistence	storage-data-persistence
 ai-generated-content	ai-generated-code
+usb-a-b-c	usb-l
 external-drive	external-hard-drive
 determine-the-steps-needed-to-solve-a-problem	describe-steps-needed-to-solve-a-problem
 describe-the-importance-of-purchasing-birds-from-a-reputable-dealer	assess-the-importance-of-purchasing-birds-from-a-reputable-dealer
@@ -25703,6 +25782,7 @@ inline-commenting-to-document-source-code	know-inline-commenting-to-document-sou
 pre-built-libraries-and-their-documentation	know-pre-built-libraries-and-their-documentation
 translation-of-design-specifications-into-source-code	know-translation-of-design-specifications-into-source-code
 ways-to-transform-requirements-into-algorithms	know-ways-to-transform-requirements-into-algorithms
+pair-programming-2	know-pair-programming
 strategies-to-predict-effects-of-code-modification	know-strategies-to-predict-effects-of-code-modification
 ways-to-modify-existing-code-to-meet-a-particular-purpose	know-ways-to-modify-existing-code-to-meet-a-particular-purpose
 structures-within-existing-code	know-structures-within-existing-code
@@ -25752,6 +25832,7 @@ differentiates-elements-of-instrumental-technique	distinguish-elements-of-instru
 differentiates-elements-of-vocal-technique	differentiate-elements-of-vocal-technique
 culture-is-what-people-do-and-is-a-way-of-thinking	culture-is-what-people-do-and-a-way-of-thinking
 selecting-and-justifying-referents-for-the-unit-mm	selecting-and-justifying-referents-for-the-unit-millimetre-mm
+relate-decimals-to-fractions-and-fractions-to-decimals-to-thousandths	relate-decimals-to-fractions-tenths-hundredths-thousandths
 use-estimation-strategies-in-problem-solving-contexts	use-estimation-strategies-such-in-problem-solving-contexts
 evaluate-the-impact-of-technology-and-social-media-on-relationships	analyze-the-impact-of-technology-and-social-media-on-relationships
 differentiate-between-gender-identity-gender-expression-and-sexual-orientation	differentiate-among-gender-expression-gender-identity-and-sexual-orientation
@@ -25794,6 +25875,7 @@ use-words-phrases-and-clauses-to-link-the-claim-and-reasons	use-words-phrases-an
 self-evaluate-one-s-work-applying-selected-criteria	evaluate-personal-work-applying-selected-criteria
 identify-steps-of-the-decision-making-process	identify-steps-in-a-decision-making-process
 evaluate-impacts-of-the-pursuit-of-national-self-determination	analyze-impacts-of-the-pursuit-of-national-self-determination
+plan-and-perform-searches-using-digital-sources-2	plan-and-perform-complex-searches-using-digital-sources
 explain-the-basic-principles-of-heating-ventilating-and-air-conditioning	explain-the-basic-principles-of-heating-ventilation-and-air-conditioning
 compare-contrast-the-processes-of-mitosis-and-meiosis	compare-and-contrast-the-processes-and-results-of-mitosis-and-meiosis
 determines-the-error-attributable-to-a-measuring-instrument	determine-the-error-attributable-to-a-measuring-instrument
@@ -25937,6 +26019,7 @@ choose-words-and-phrasesto-convey-ideas-precisely	choose-words-and-phrases-to-co
 provide-conclusion-that-followsfrom-the-narrated-experiences-or-events	provide-conclusion-that-follows-from-the-narrated-experiences-or-events
 provide-concluding-statement-orsection-related-to-the-opinion-presented	provide-concluding-statement-or-section-related-to-the-opinion-presented
 provide-reasonsthat-are-supported-by-facts-and-details	provide-reasons-that-are-supported-by-facts-and-details
+create-readable-documents-with-legible-handwriting-cursive	create-readable-documents-through-legible-handwriting-cursive
 research-the-history-and-development-of-photography	research-the-history-and-evolution-of-photography
 explain-how-nutrition-impacts-short-term-and-long-term-health	explain-how-nutrition-impacts-health-both-short-term-and-long-term
 analyze-nutritional-data-on-food-labels-to-determine-the-best-dietary-choices	analyze-nutritional-data-food-label-to-determine-best-dietary-choices
@@ -26148,6 +26231,7 @@ corporate-level-strategy-formulation	business-level-strategy-formulation
 understanding-resistance-to-change	overcoming-resistance-to-change
 preparing-for-the-appraisal-discussion	conducting-the-appraisal-discussion
 calculate-the-return-on-investment	define-return-on-investment
+labor-relations-2	labor-management-relations
 distinguish-between-visual-merchandising-and-a-display	distinguish-between-visual-merchandising-and-display
 use-capitalization-and-punctuation-to-mark-the-beginning-and-end-of-sentences	use-capitalization-and-punctuation-to-begin-and-end-sentences
 factor-polynomials-by-identifying-the-greatest-common-factor	factor-polynomials-using-the-greatest-common-factor
@@ -26483,6 +26567,7 @@ demonstrate-technical-production-support-for-audio-and-or-video-productions	demo
 apply-knowledge-of-lighting-and-production-requirements-for-a-planned-production	apply-knowledge-of-lighting-requirements-for-a-planned-production
 describe-how-the-claims-within-a-speaker-s-argument-matches-own-argument	describe-how-the-claims-within-a-speaker-s-argument-match-own-argument
 apply-and-justify-ensemble-skills-through-performance-of-musical-literature	use-ensemble-skills-through-performance-of-musical-literature
+refine-and-justify-improvised-or-composed-pieces-using-student-created-criteria	refine-improvised-or-composed-pieces-using-teacher-or-student-created-criteria-2
 write-fluidly-and-legibly-in-cursive-or-joined-italics-ca	write-fluidly-and-legibly-in-cursive-or-joined-italics
 use-personal-subject-object-possessive-and-indefinite-pronouns-ca	use-personal-possessive-and-indefinite-pronouns
 to-affirm-that-worship-belongs-to-god-alone	affirm-that-worship-belongs-to-god-alone
@@ -26645,6 +26730,7 @@ use-identified-ideas-to-form-plans-and-or-models-for-media-arts-productions	use-
 interpret-surface-water-flow-measurements	interpret-surface-water-flow-measurments
 identify-times-places-and-reasons-that-students-make-art-outside-of-school	identify-times-places-and-reasons-they-make-art-outside-of-school
 identify-characters-settings-and-sequence-of-major-events-in-a-story	identify-characters-settings-and-important-events
+use-punctuation-to-set-off-nonrestrictive-parenthetical-elements-2	use-punctuation-to-set-off-nonrestrictive-parenthetical-elements
 describe-legal-responsibilities-and-implications-of-criminal-and-civil-law	analyze-legal-responsibilities-and-implications-of-criminal-and-civil-law
 test-and-maintain-the-integrity-of-stains-reagents-chemicals-and-mounts	test-and-maintain-the-integrity-of-stains-regents-chemicals-and-mounts
 predict-endothermic-and-exothermic-characteristics-of-a-chemical-reaction	predict-endothermic-and-exothermic-characteristics-of-chemical-reaction
@@ -26655,9 +26741,11 @@ discuss-experiences-with-media-artworks-describing-their-meaning-and-purpose	cre
 knows-that-christ-is-the-heavenly-high-priest-always-interceding-for-us	know-that-christ-is-the-high-priest-always-interceding-for-us
 the-pledge-of-allegiance	pledge-of-allegiance
 the-white-house	white-house
+bald-eagle-2	the-bald-eagle
 compare-and-contrast-various-elements-of-cultures-of-the-world	compare-and-contrast-various-cultures-of-the-world
 describe-relationships-among-pieces-of-historical-evidence-and-a-claim	explain-relationships-among-pieces-of-historical-evidence-and-a-claim
 identify-people-resources-and-services-in-the-school-and-the-community	identify-people-resources-and-services-at-school-or-in-the-community
+describe-the-signs-symptoms-and-consequences-of-common-eating-disorders-2	identify-signs-symptoms-and-consequences-of-eating-disorders
 identify-commonly-used-terms	identify-commonly-used-terms-within-the-financial-services-industry
 indicate-refusal-verbally-and-non-verbally-in-a-variety-of-contexts	indicate-refusal-verbally-and-nonverbally-in-a-variety-of-contexts
 summarize-speaker-s-points	summarize-the-points-a-speaker-makes
@@ -26715,6 +26803,7 @@ he-adds-fractions-with-the-same-denominator	he-adds-decimal-fractions-that-have-
 cultural-and-social-factors	social-and-cultural-factors
 recognize-personal-boundaries	maintain-personal-boundaries
 utilize-and-describe-a-decision-making-process	describe-and-use-a-decision-making-process
+contributions-of-italians-and-italian-canadians-past-and-present-2	know-contributions-of-italians-and-italian-canadians-past-and-present-2
 italian-resources-and-services	know-italian-resources-and-services
 identify-testing-skills-and-strategies-for-a-certification-examination	identify-testing-skills-strategies-for-certification-examination
 describe-the-concept-of-the-internet-as-a-network-of-connected-systems	examine-the-concept-of-the-internet-as-a-network-of-connected-systems
@@ -26727,6 +26816,7 @@ count-group-of-objects-between-6-10	count-group-of-objects-between-1-5
 count-by-1-s-to-10	count-to-10
 count-by-5-s-to-10	count-to-10
 engage-with-the-numbers-1-9	engage-with-numbers
+operations-and-algebraic-thinking-2	operations-algebraic-thinking
 identify-numbers-11-20-by-name	identify-numbers-0-10-by-name
 identify-and-say-each-number-while-counting-objects-with-1-1-correspondence	write-identify-each-number-while-counting-objects-with-1-1-correspondence
 match-a-spoken-number-to-quantity-of-objects-up-to-20	match-a-spoken-number-to-quantity-of-objects-up-to-10
@@ -26799,6 +26889,7 @@ describe-ways-to-calm-down-before-bed-to-prepare-for-sleeping	describe-ways-to-c
 identify-situations-that-require-the-use-of-each-of-the-five-senses	identify-a-situation-that-uses-each-of-the-five-senses
 describe-personal-space	define-personal-space
 apply-proper-procedures-for-using-bolts-nuts-washers-screws-and-rivets	apply-proper-procedures-for-using-bolts-nuts-washers-screws-rivets
+health-and-well-being	health-well-being
 proper-use-of-ppe	understand-proper-use-of-ppe
 compare-and-contrast-the-difference-between-mechanical-and-chemical-digestion	compare-and-contrast-mechanical-and-chemical-digestion
 hard-palate-structures	soft-palate-structures
@@ -26810,6 +26901,7 @@ translate-and-compare-different-bit-representations-of-data-types	convert-and-co
 compare-the-relationships-expressed-in-dance-to-relationships-with-others	compare-the-relationships-expressed-in-a-dance-to-other-relationships
 develop-a-dance-phrase-that-expresses-and-communicates-an-idea-or-feeling	prepare-a-dance-phrase-that-expresses-and-communicates-an-idea-or-feeling
 identify-the-characteristics-of-the-different-types-of-economic-systems	identify-different-types-of-economic-systems-and-describe-their-characteristics
+fine-motor-skills-2	uses-fine-motor-skills
 taking-into-account-the-characteristics-of-spoken-language	while-taking-into-account-the-characteristics-of-spoken-language
 using-reference-materials	using-reference-tools
 list-and-describe-the-trial-rights-contained-in-the-sixth-amendment	list-and-describe-the-trial-rights-contained-in-the-6th-amendment
@@ -26932,6 +27024,7 @@ recognize-careers-related-to-the-art-media-used-in-instruction	describe-a-career
 incorporate-unanticipated-results-of-artmaking-into-works-of-art	incorporate-unanticipated-results-of-artmaking-into-an-artwork
 use-apostrophe-to-form-contractions-and-possessives	use-an-apostrophe-to-form-contractions-and-singular-possessives
 past-tense-of-frequently-occurring-irregular-verbs	form-and-use-past-tense-forms-of-frequently-occurring-irregular-verbs
+reflexive-pronouns-2	identify-and-use-reflexive-pronouns
 describe-how-reasons-support-specific-claims-the-author-makes-in-a-text	describe-how-reasons-support-specific-points-the-author-makes-in-a-text
 demonstrates-a-leadership-role-in-a-physical-activity-setting	assume-a-leadership-role-in-a-sports-or-physical-activity-setting-pe
 describes-the-speed-versus-accuracy-trade-off-in-throwing-and-striking-skills	describe-the-speed-accuracy-trade-off-in-throwing-and-striking-skills
@@ -27054,6 +27147,7 @@ utilize-critical-thinking-skills-to-determine-the-best-options-outcomes	utilize-
 explore-tribal-or-regional-cree-cultural-practices-and-products	explore-cree-cultural-experiences-practices-and-products
 compare-past-and-present-cree-perspectives-about-mother-earth	compare-diverse-cree-perspectives-about-mother-earth
 understand-a-variety-of-short-simple-written-texts-in-guided-situations	understand-a-variety-of-short-simple-oral-texts-in-guided-situations
+assume-a-variety-of-roles-and-responsibilities-as-group-members	assume-roles-and-share-responsibilities-as-group-members-2
 safety-and-sanitation	sanitation-disinfection-and-safety
 demonstrate-appropriate-hand-washing-techniques	demonstrate-proper-hand-washing-techniques
 names-18-uppercase-and-15-lowercase-letters	identifies-and-names-18-uppercase-and-15-lowercase-letters
@@ -27110,10 +27204,12 @@ turns-pages-of-a-board-book	turn-pages-of-a-board-book
 transfers-object-from-one-hand-to-other-hand	transfer-objects-from-one-hand-to-another
 use-the-past-tense-of-frequently-occurring-irregular-verbs	form-and-use-past-tense-forms-of-frequently-occurring-irregular-verbs
 use-the-past-tense-of-some-frequently-occurring-irregular-verbs	form-and-use-past-tense-forms-of-frequently-occurring-irregular-verbs
+understand-and-use-a-small-number-of-frequently-occurring-nouns-and-verbs-2	recognize-and-use-a-small-number-of-frequently-occurring-nouns-verbs
 use-linking-words-to-connect-ideas-and-events	use-linking-words-to-connect-ideas-or-events
 recount-a-short-sequence-of-events	recount-two-events-in-sequence
 use-frequently-occurring-linking-words-with-emerging-control	use-some-frequently-occurring-linking-words-with-emerging-control
 compare-examples-of-the-formal-and-informal-use-of-english	compare-formal-and-informal-uses-of-english
+carry-out-short-individual-or-shared-research-projects-2	carry-out-short-individual-or-shared-research-projects
 participate-in-short-discussions-and-written-exchanges	participate-in-short-conversations-discussions-and-written-exchanges
 explain-the-benefits-of-drinking-water-versus-other-beverages	compare-the-benefits-of-drinking-water-versus-other-beverages
 identify-short-and-long-term-effects-of-alcohol-nicotine-and-caffeine	identify-short-and-long-term-effects-of-alcohol-nicotine-cannabis-and-caffeine
@@ -27746,6 +27842,7 @@ match-familiar-shapes-with-same-size-and-orientation	match-basic-shapes-of-the-s
 use-new-words-frequently-to-talk-about-familiar-things	use-new-words-frequently-to-talk-about-familiar-things-or-activities
 describe-several-measurable-attributes-of-a-single-object	describing-measurable-attributes-of-objects
 record-each-decomposition-by-a-drawing-or-equation	record-each-composition-or-decomposition-by-a-drawing-or-equation
+solve-addition-and-subtraction-word-problems-within-10	solve-addition-and-subtraction-word-problems-within-10-2
 given-a-number-from-1-20-count-out-that-many-objects	given-a-number-from-0-to-20-count-out-that-many-objects
 discuss-the-benefits-of-early-detection-and-treatment-of-illness	describe-benefits-of-early-detection-and-treatment-of-illness
 demonstrate-skills-in-numeracy	show-skills-in-numeracy
@@ -27947,8 +28044,7 @@ recognize-linking-words-and-phrases-that-connect-opinions-and-reasons	use-linkin
 explain-the-topic-using-personal-ideas-opinions-and-reasoning	explain-the-topic-using-personal-ideas-opinions-and-reasoning-after-discussion
 identify-agreed-upon-rules-for-discussion	explain-agreed-upon-rules-for-discussion
 explain-how-aspects-of-illustrations-contribute-to-the-words-in-a-story	explain-how-illustrations-contribute-to-meaning-in-a-story
-demonstrate-how-context-can-help-to-confirm-or-self-correct-word-recognition	explain-how-context-can-help-to-confirm-or-self-correct-word-recognition
-apply-grade-level-phonics-and-word-analysis-in-decoding-words	apply-grade-level-phonics-and-word-analysis-skills-in-decoding-words
+demonstrate-how-context-can-help-to-confirm-or-self-correct-word-recognition	explain-how-context-can-help-to-confirm-or-self-correct-word-recognition-2
 identify-and-know-the-meaning-of-common-prefixes	using-the-meaning-of-common-prefixes-and-suffixes
 determine-words-and-phrases-that-create-effect	include-words-and-phrases-that-create-effect
 apply-knowledge-of-language-conventions-when-writing	use-knowledge-of-language-conventions-when-writing
@@ -27994,14 +28090,15 @@ recognizes-the-value-of-multimedia-for-creative-processes	recognizes-the-added-v
 record-the-results-of-comparisons-with-the-symbols-or	use-and-symbols-to-record-them-results-of-comparisons
 multiply-two-two-digit-numbers	multiply-a-pair-of-two-digit-numbers
 round-multi-digit-whole-numbers-to-any-place-using-place-value	use-place-value-understanding-to-round-multi-digit-whole-numbers-to-any-place
-draw-lines-of-symmetry-for-two-dimensional-figures	construct-lines-of-symmetry-for-a-two-dimensional-figure
-recognize-lines-of-symmetry-for-a-two-dimensional-figure	construct-lines-of-symmetry-for-a-two-dimensional-figure
+draw-lines-of-symmetry-for-two-dimensional-figures	recognize-and-draw-lines-of-symmetry
+recognize-lines-of-symmetry-for-a-two-dimensional-figure	recognize-and-draw-lines-of-symmetry
 analyse-the-impact-of-social-institutions-on-the-socialization-of-family-members	explain-the-impact-of-social-institutions-on-the-socialization-of-family-members
 communicate-coherent-mathematical-lines-of-reasoning	communicate-complete-and-coherent-mathematical-lines-of-reasoning
 predict-the-products-of-a-double-displacement-reaction	predict-the-products-of-double-displacement-reactions
 serve-customers-at-the-table-by-applying-professional-techniques	serve-customers-at-the-table-using-professional-techniques
 design-a-menu-by-following-basic-dietary-principles	design-a-menu-following-basic-dietary-principles
 prepare-dishes-and-menus-by-applying-professional-culinary-techniques	prepare-dishes-and-menus-by-applying-professional-cooking-techniques
+reconciliation-with-the-church-ccc-nos-1443-1445	reconciliation-with-the-church-community-ccc-nos-1422-1443-1445-1469
 saying-the-words-of-the-formula	spoken-words-of-the-formula
 ecumenical-aspect-ccc-no-1271	ecumenical-ccc-no-1398
 the-structure-of-an-argumentative-text	structure-of-argumentative-texts
@@ -28046,6 +28143,7 @@ create-a-baseline-schedule	create-a-baseline-project-schedule
 define-physics	physics
 licensing-certification-and-industry-credentialing-requirements	examine-licensing-certification-and-industry-credentialing-requirements
 explain-the-causes-of-world-war-ii-as-well-as-its	explain-the-causes-of-world-war-ii-as-well-as
+basic-first-aid-skills	perform-basic-first-aid-skills
 identify-common-food-allergies-and-sensitivities	identify-common-food-allergies-or-sensitivities-and-the-reactions-they-can-cause
 apply-mathematical-calculations-related-to-respiratory-therapy	solve-mathematical-calculations-related-to-respiratory-therapy
 order-2-or-3-objects-using-measurable-attributes	order-up-to-6-objects-using-measurable-attributes
@@ -28144,6 +28242,7 @@ formulate-effective-questions-to-refine-their-research-and-inquiry	formulate-eff
 describe-how-diverse-psychological-factors-influence-individual-behaviour	explain-how-diverse-psychological-factors-influence-individual-behaviour
 describe-ways-in-which-culture-is-an-agent-of-socialization	explain-ways-in-which-culture-is-an-agent-of-socialization
 describe-significant-issues-in-different-areas-of-anthropology	explain-significant-issues-in-different-areas-of-anthropology
+apply-mathematical-skills-correctly-in-food-preparation-tasks-2	apply-mathematical-skills-correctly-in-foodpreparation-tasks
 globalization-assess-the-impact-of-globalization-on-individuals-and-groups	analyze-the-impact-of-globalization-on-individuals-and-groups
 describe-the-key-ideas-of-major-social-science-theories-related-to-deviance	describe-the-main-ideas-of-social-science-theories-related-to-deviance
 describe-ways-in-which-culture-tradition-and-language-influence-social-trends	describe-how-culture-tradition-and-language-influence-social-trends
@@ -28584,6 +28683,7 @@ marketing-and-promotion-opportunities-within-the-local-community	know-marketing-
 the-elements-of-the-informational-text	elements-of-informational-texts
 organize-your-ideas-into-a-structured-paragraph	organize-ideas-into-structured-paragraphs
 roles-of-and-relationships-between-photographer-and-viewer	know-roles-of-and-relationships-between-photographer-and-viewer
+photographic-chemistry-for-film-or-alternative-chemical-processes-2	know-photographic-chemistry-for-film-or-alternative-chemical-processes
 identify-basic-needs-people-have	identify-the-basic-needs-of-people
 quickly-identify-number-of-1-5-objects-without-counting	quickly-identify-number-of-1-3-objects-without-counting
 properties-of-solids-liquids-and-gases	some-properties-of-solids-liquids-and-gases
@@ -28598,6 +28698,7 @@ explain-subtraction-as-an-unknown-addend-problem	understanding-subtraction-as-un
 use-a-variety-of-strategies-to-add-up-to-four-two-digit-numbers	adding-four-two-digit-numbers-using-place-value-strategies
 count-within-1000-by-ones-fives-tens-and-hundreds	count-within-1000-skip-count-by-5s-10s-and-100s
 count-unit-squares-to-determine-area	measure-areas-by-counting-unit-squares
+use-various-strategies-to-add-and-subtract-fluently-within-1000	fluently-add-and-subtract-within-1000-to-solve-problems
 recognize-and-explain-arithmetic-patterns-using-properties-of-operations	creating-and-extending-arithmetic-patterns
 develop-and-apply-properties-of-operations-as-strategies-to-multiply-and-divide	apply-strategies-when-multiplying-and-dividing-whole-numbers
 round-multi-digit-whole-numbers-to-any-place-using-place-value-understanding	use-place-value-understanding-to-round-multi-digit-whole-numbers-to-any-place
@@ -28605,12 +28706,13 @@ determine-whether-two-expressions-are-equivalent-and-justify-the-reasoning	ident
 add-subtract-multiply-and-divide-decimals-using-a-standard-algorithm	fluently-operating-with-multi-digit-decimals-using-standard-algorithms
 use-unit-rates-to-represent-and-describe-ratio-relationships	explain-the-relationship-between-ratios-and-rates-including-unit-rates
 estimate-and-compare-very-large-or-very-small-numbers-in-scientific-notation	estimating-magnitudes-with-scientific-notation
-capitalize-the-pronoun-em-i-em-and-names-of-individuals	capitalize-the-pronoun-i-and-names-of-individuals
+capitalize-the-pronoun-em-i-em-and-names-of-individuals	capitalize-the-pronoun-i-and-names-of-individuals-2
 encode-words-with-common-prefixes-em-re-un-em-and-em-mis-em	encode-words-with-common-prefixes-re-un-and-mis
 encode-words-with-suffixes-em-s-es-ing-ed-er-em-and-em-est-em	encode-words-with-suffixes-s-es-ing-ed-er-and-est
 encode-words-with-final-em-ch-em-sound-spelled-em-ch-em-and-em-tch-em	encode-words-with-final-ch-sound-spelled-ch-and-tch
 encode-words-with-vowel-r-combinations-em-ar-or-er-ir-em-and-em-ur-em	encode-words-with-vowel-r-combinations-ar-or-er-ir-and-ur
 decode-contractions-with-em-am-is-has-em-and-em-not-em	decode-contractions-with-am-is-has-and-not
+decode-words-that-follow-the-em-ild-ost-old-olt-em-and-em-ind-em-patterns-2	decode-words-that-follow-the-ild-ost-old-olt-and-ind-patterns
 define-em-plagiarism-em-and-explain-the-importance-of-using-their-own-words	define-plagiarism-and-explain-the-importance-of-using-their-own-words
 form-plurals-by-changing-em-y-em-to-em-ies-em	form-plurals-by-changing-y-to-ies
 form-regular-nouns-and-verbs-by-adding-em-s-em-or-em-es-em	form-regular-nouns-and-verbs-by-adding-s-or-es
@@ -28621,6 +28723,7 @@ decode-and-encode-words-with-em-or-em-after-em-w-em-read-em-er-em	decode-and-enc
 produce-and-expand-complete-simple-and-compound-sentences-when-speaking	produce-and-expand-complete-sentences-both-simple-and-compound
 decode-and-encode-words-with-hard-and-soft-em-c-em-and-em-g-em	decode-and-encode-words-with-hard-and-soft-c-and-g
 recognize-and-correct-sentence-fragments-and-run-on-sentences	correct-sentence-fragments-and-run-on-sentences-in-writing
+capitalize-the-pronoun-em-i-em-and-names-of-individuals-2	capitalize-the-pronoun-i-and-names-of-individuals
 explain-the-roles-of-the-author-and-illustrator-of-a-text	explain-the-roles-of-both-the-author-and-the-illustrator
 create-authentic-activities-for-a-target-culture-event	create-authentic-cultural-activities-for-a-target-culture-event
 trace-cultural-developments-of-the-target-culture	trace-cultural-developments-of-a-target-culture
@@ -28717,6 +28820,7 @@ enhance-a-multimedia-presentation-with-advanced-features	create-a-multimedia-pre
 enhance-a-multimedia-presentation-using-advanced-features	create-a-multimedia-presentation-with-advanced-features
 manipulate-data-to-and-from-a-spreadsheet	manipulate-spreadsheet-data
 use-units-to-solve-problems	use-units-within-problems
+use-the-properties-of-similar-figures-to-solve-problems	solve-a-problem-using-the-properties-of-similar-figures
 explore-the-relationship-between-the-interior-and-exterior-angles-of-a-triangle	use-the-relationship-between-interior-and-exterior-angles-of-a-triangle
 compare-two-different-proportional-relationships	compare-two-different-proportional-relationships-represented-in-different-forms
 find-a-movement-that-repeats-in-a-dance-to-create-a-pattern	identify-a-movement-in-a-dance-that-repeats
@@ -28810,6 +28914,7 @@ distinguish-between-chemical-and-physical-changes-3-2a	distinguish-between-physi
 demonstrates-different-gestures-postures-for-prayer	uses-different-gestures-postures-for-prayer
 identifies-how-he-she-loves-god-self-and-others	names-how-he-she-loves-god-self-and-others
 recognizes-the-sacraments-as-special-signs-of-god-s-love	recognizes-sacraments-as-special-signs-of-god-s-love
+recognizes-mary-joseph-and-jesus-as-the-holy-family-2	knows-that-jesus-mary-and-joseph-are-the-holy-family
 identify-the-main-parts-of-one-s-body	identifies-the-main-parts-of-the-body
 describe-the-impact-of-the-solution-on-the-client-target-audience	outline-the-impact-of-the-solution-on-the-client-target-audience
 outline-the-success-of-the-solution-against-the-design-specification	explain-the-success-of-the-solution-against-the-design-specification
@@ -28831,6 +28936,7 @@ d-decode-words-with-common-prefixes-and-suffixes	decode-words-with-common-prefix
 c-decode-regularly-spelled-two-syllable-words-with-long-vowels	decode-regularly-spelled-two-syllable-words-with-long-vowels
 b-know-spelling-sound-correspondences-for-additional-common-vowel-teams	know-spelling-sound-correspondences-for-additional-common-vowel-teams
 communicable-and-noncommunicable-diseases	communicable-noncommunicable-dis
+dietary-guidelines-2	use-the-dietary-guidelines
 his-efforts-for-civil-rights	his-civil-rights-record
 his-leadership-in-world-war-ii	his-command-in-world-war-ii
 national-woman-suffrage-association	american-woman-suffrage-association
@@ -28911,6 +29017,7 @@ respond-to-simple-questions-and-some-wh-questions-about-familiar-topics	respond-
 c-notation-to-represent-sounds-ideas-and-movement	notation-to-represent-sounds-ideas-and-movement
 a-dance-body-space-dynamics-dance-time-relationships-form	dance-body-space-dynamics-time-relations-form
 e-experience-document-and-share-creative-works-in-a-variety-of-ways	experience-document-perform-and-share-creative-works-in-a-variety-of-ways
+c-express-feelings-ideas-and-experiences-in-creative-ways-2	express-feelings-ideas-and-experiences-in-creative-ways
 b-interpret-and-communicate-ideas-using-symbolism-in-the-arts	interpret-and-communicate-ideas-using-symbolism-in-the-arts
 a-apply-learned-skills-understandings-and-processes-in-new-contexts	apply-learned-skills-understandings-and-processes-in-new-contexts
 c-reflect-on-creative-processes-and-make-connections-to-personal-experiences	reflect-on-creative-processes-and-relate-them-to-other-experiences
@@ -28969,6 +29076,7 @@ know-and-use-various-text-features-to-locate-key-facts-or-information	know-and-u
 make-connections-between-a-text-and-personal-life-experiences	make-connections-between-personal-experiences-and-texts
 develop-a-list-of-characteristics-of-effective-and-ineffective-leaders	discuss-the-characteristics-of-effective-and-ineffective-leaders
 analyze-the-consequences-of-a-character-s-decisions-and-actions	infer-the-consequences-of-a-character-s-decisions-and-actions
+convert-between-fractions-decimals-and-percents-ws	convert-between-fractions-or-decimals-to-percents
 identify-appropriate-ways-to-refer-to-indigenous-peoples-in-various-contexts	identify-appropriate-ways-to-refer-to-indigenous-peoples-in-diverse-contexts
 correct-sentence-fragments-and-run-on-sentences	correct-sentence-fragments-and-run-on-sentences-in-writing
 record-bibliographic-information-to-a-standard-format	record-bibliographic-information-from-sources-according-to-a-standard-format
@@ -29185,6 +29293,7 @@ le-verbal-and-le-non-verbal	verbal-and-non-verbal
 paraphrase-the-ideas-and-information-gathered-from-a-text	paraphrase-ideas-and-information-obtained-from-a-text
 analyze-the-role-of-the-character-in-a-text	analyze-the-role-of-characters-in-a-text
 brainstorm-multiple-approaches-to-an-art-or-design-problem-collaboratively	collaboratively-brainstorm-multiple-approaches-to-an-art-or-design-problem
+nouns-singular-plural	singular-and-plural-nouns
 retell-a-main-event-from-a-story-read-aloud	retell-a-main-event-from-a-story-read-aloud-and-familiar-stories
 ask-and-respond-to-questions-about-texts-read-aloud	asking-and-responding-to-questions-about-texts-read-aloud
 distinguish-orally-presented-rhyming-pairs-of-words-from-non-rhyming-pairs	distinguishing-orally-presented-rhyming-pairs-of-words-from-non-rhyming-pairs
@@ -29308,6 +29417,7 @@ experiences-prayer-as-listening-and-talking-to-god	experiences-prayer-as-both-ta
 gathers-with-god-s-family-at-mass-to-thank-and-praise-god	knows-that-god-s-family-gathers-at-mass-to-thank-and-praise-god
 recognizes-that-baptism-welcomes-us-to-god-s-family-the-church	recognizes-that-baptism-welcomes-us-into-god-s-family-the-church
 is-familiar-with-the-story-of-easter-john-20-1-20-luke-24-13-35	knows-the-story-of-easter-john-20-1-20-luke-24
+is-familiar-with-the-story-of-christmas-luke-2-8-18	knows-the-story-of-christmas-luke-2-8-18
 discuss-media-artworks-describing-their-meaning-and-purpose	create-media-artworks-and-discuss-their-meaning-and-purpose
 solve-higher-order-constant-coefficient-homogeneous-equations	solve-higher-order-constant-coefficient-homogeneous-differential-equations
 classify-differential-equation-by-type-order-and-linearity	classify-differential-equations-by-order-and-linearity
@@ -29430,9 +29540,11 @@ identify-topic-sentences	identify-topic-sentence
 recognize-and-define-linking-words	identify-and-define-linking-words
 determine-when-it-is-appropriate-to-clarify-thoughts-with-drawings-or-visually	determine-when-it-is-appropriate-to-clarify-ideas-with-drawings-or-visually
 determine-appropriate-facts	identify-appropriate-facts
+identify-agreed-upon-rules-for-discussion-2	explain-agreed-upon-rules-for-discussion-2
 contrast-the-important-points-in-two-informational-texts-on-the-same-topic	compare-the-important-points-in-two-informational-texts-on-the-same-topic
 identify-scientific-ideas-or-concepts-that-occur-in-a-text	identify-scientific-ideas-or-concepts-that-occur-in-an-informational-text
 understand-how-context-can-help-to-confirm-or-self-correct-using-context	identify-how-context-can-help-to-confirm-or-self-correct-using-context
+apply-grade-level-phonics-and-word-analysis-in-decoding-words-2	apply-grade-level-phonics-and-word-analysis-skills-in-decoding-words
 read-words-with-common-prefixes-and-suffixes	reading-words-with-common-prefixes-and-suffixes
 use-words-and-phrases-acquired-through-being-read-to	use-words-and-phrases-acquired-through-reading
 demonstrate-understanding-of-word-relationships	demonstrate-understanding-of-word-relationships-and-use
@@ -29490,6 +29602,7 @@ analyzes-historical-accounts-related-to-oregon-to-understand-cause-and-effect	an
 compares-eyewitness-and-secondhand-accounts-of-an-event	compare-eyewitness-and-secondhand-accounts-of-an-event
 prepare-and-conduct-effective-portfolio-oral-presentation-s	give-an-effective-oral-presentation-of-a-portfolio
 describe-the-difference-between-endocrine-and-exocrine-glands	distinguish-between-endocrine-and-exocrine-glands
+relate-decimals-to-fractions-fractions-to-decimals-to-hundredths	relate-decimals-to-fractions-to-hundredths
 synthesize-the-economic-impact-of-using-gis-and-other-geospatial-technologies	analyze-the-economic-impact-of-using-gis-and-other-geospatial-technologies
 find-the-volume-and-surface-area-of-prisms-pyramids-and-cylinders	determine-the-surface-area-of-prisms-pyramids-and-cylinders
 know-the-differences-between-rational-and-irrational-numbers	differentiate-between-rational-and-irrational-numbers
@@ -29517,6 +29630,7 @@ demonstrate-characteristics-of-balanced-ensemble-playing	list-characteristics-of
 robotic-systems-working-together-to-complete-a-challenge-or-task	know-robotic-systems-working-together-to-complete-a-challenge-or-task
 wiring-and-cabling	know-wiring-and-cabling
 wireless-communication-options	know-wireless-communication-options
+battery-technology-2	know-battery-technology
 feedback-loops	know-feedback-loops
 flow-charts-hierarchy-charts-and-data-sheets-with-standard-symbols	know-flow-charts-hierarchy-charts-and-data-sheets-with-standard-symbols
 robotic-technologies-in-industry-research-and-education	know-robotic-technologies-in-industry-research-and-education
@@ -29548,6 +29662,7 @@ credit-card	credit-card-payment-information
 identify-subjective-and-objective-information	recognize-subjective-and-objective-information
 identify-the-role-of-the-medical-assistant-as-a-patient-navigator	discuss-the-role-of-a-medical-assistant-as-a-patient-navigator
 prepare-a-sterile-field	prepare-and-maintain-a-sterile-field
+the-metric-system	metric-system-2
 identify-basic-principles-of-first-aid	apply-basic-principles-of-first-aid
 manage-pests-using-integrated-pest-management-ipm-strategies	describe-integrated-pest-management-ipm-strategies
 identify-and-utilize-personal-protective-equipment-ppe	use-personal-protection-equipment-ppe-correctly
@@ -29613,12 +29728,14 @@ analyze-a-problem-in-order-to-understand-its-stakes	examine-a-problem-in-order-t
 support-one-s-message-using-methods-drawn-from-a-variety-of-sources	support-one-s-message-using-methods-drawn-from-diverse-sources
 energy-is-essential-to-life	energy-needed-for-life
 known-environment	partially-known-environment
+due-diligence-2	due-diligence-care
 packet-captures	collect-and-interpret-packet-captures
 and-access	access-lists
 something-you-are	something-you-have
 something-you-know	something-you-have
 lightweight-directory-access-protocol-ldap	recognize-and-define-ldap-lightweight-directory-access-protocol
 static-analysis	static-code-analysis
+data-retention-2	data-inventory-and-retention
 remote-access	access-lists
 layer-4-layer-7	layer-3-network
 clb-11-adequate	clb-7-adequate
@@ -29809,7 +29926,7 @@ use-and-identify-prepositional-phrases	identify-and-use-prepositional-phrases
 paraphrase-portions-of-information-presented-in-diverse-formats	paraphrase-portions-of-a-text-presented-in-diverse-media
 recognize-and-correct-pronouns-that-have-unclear-or-ambiguous-antecedents	determine-and-correct-pronouns-with-unclear-or-ambiguous-antecedents
 create-and-or-utilize-existing-visual-displays-to-support-descriptions	create-an-original-or-utilize-existing-visual-displays-to-support-descriptions
-on-the-coordinate-plane-algebraically-prove-geometric-theorems-and-properties	use-coordinate-methods
+on-the-coordinate-plane-algebraically-prove-geometric-theorems-and-properties	use-coordinates-to-prove-simple-geometric-theorems-algebraically
 make-justify-and-apply-formal-geometric-constructions	make-formal-geometric-constructions-with-a-variety-of-tools-and-methods
 identify-and-extend-arithmetic-patterns	creating-and-extending-arithmetic-patterns
 identify-and-name-triangles-based-on-angle-size-right-obtuse-acute	classifying-2d-figures-by-angles-and-lines
@@ -29817,6 +29934,7 @@ use-area-and-volume-models-to-explain-perfect-squares-and-perfect-cubes	compute-
 understand-a-proof-of-the-pythagorean-theorem-and-its-converse	discover-and-apply-the-converse-of-the-pythagorean-theorem
 model-objects-in-their-environment-by-building-and-or-drawing-shapes	model-and-create-shapes-from-components
 identify-measurable-attributes-of-objects	describing-measurable-attributes-of-objects
+identify-basic-needs-food-clothing-and-shelter	identify-basic-human-needs-of-food-clothing-and-shelter
 learn-the-pledge-of-allegiance	pledge-of-allegiance
 connect-one-s-personal-profile-with-one-s-career-prospects	connect-one-s-personal-profile-with-one-s-work-prospects
 identify-how-choices-effect-future-education-and-career-plans	identify-how-choices-affect-future-education-and-career-plans
@@ -30091,6 +30209,7 @@ compare-and-contrast-rules-from-different-places	compare-and-contrast-rules-from
 investigates-a-practical-problem-and-develops-a-possible-solution	investigate-a-practical-problem-and-develop-a-possible-solution
 no-internet-connectivity	poor-no-connectivity
 limited-internet-connectivity	poor-no-connectivity
+terminal-access-controller-access-control-system-tacacs-2	describe-tacacs-terminal-access-controller-access-control-system
 create-food-chains-from-different-species-of-plants-and-animals-including-humans	build-food-chains-consisting-of-different-plants-and-animals-including-humans
 complete-and-extend-a-table-of-values-by-using-patterns	complete-and-extend-a-table-of-values-using-patterns
 use-a-coordinate-system-to-find-your-way-around	use-a-coordinate-system-to-find-your-way-around-a-road-map
@@ -30308,6 +30427,7 @@ vocabulary-sentence-structures-and-common-expressions-including	common-vocabular
 prints-many-uppercase-and-lowercase-letters	print-many-uppercase-and-lowercase-letters
 writes-a-letter-or-letters-for-most-consonant-and-short-vowel-sounds-phonemes	write-a-letter-letters-for-most-consonant-and-short-vowel-sounds-phonemes
 recognizes-common-types-of-texts	recognize-common-types-of-texts
+demonstrates-understanding-of-spoken-words-syllables-and-sounds-phonemes-2	demonstrate-understanding-of-spoken-words-syllables-and-sounds-phonemes
 identify-criteria-constraints-for-a-design	identify-criteria-and-constraints-that-are-requirements-for-a-design
 al-gore-sr	al-gore-jr
 explain-the-impact-tennessee-innovators-had-on-the-nation	analyze-the-impact-tennessee-innovators-had-on-the-nation
@@ -30456,6 +30576,7 @@ calculate-a-percent-of-a-quantity-as-rate-per-100	find-a-percent-of-a-quantity-a
 demonstrate-proper-use-of-movement-in-dynamic-game-situations	demonstrate-proper-use-of-movement-concepts-in-dynamic-game-situations
 integrates-the-skills-of-justice-and-peacemaking-into-their-actions	integrate-the-skills-of-justice-and-peacemaking-into-their-own-actions
 identifies-the-symbolic-nature-of-sacraments-with-symbols-in-life	relates-the-symbolic-nature-of-the-sacraments-to-symbols-in-life
+identifies-one-s-self-as-being-a-unique-creation-made-in-god-s-image-2	identify-one-s-self-as-being-a-unique-creation-made-in-god-s-image
 sleeps-well-wakes-up-rested-and-ready-for-daily-activities	sleeps-well-waking-rested-and-ready-for-daily-activities
 reacts-to-simple-directions-that-support-safety	reacts-to-simple-directions-to-support-safety
 consistently-uses-strategies-to-calm-themselves-when-needed	consistently-use-strategies-to-calm-themselves-when-needed
@@ -30518,6 +30639,7 @@ the-industrial-revolution	industrial-revolution-begins
 the-second-agricultural-revolution	second-agriculture-revolution
 the-function-of-political-boundaries	defining-political-boundaries
 contemporary-causes-of-diffusion	historical-causes-of-diffusion
+population-distribution	consequences-of-population-distribution
 geographic-data	the-power-of-geographic-data
 food-trends-including-nutrition-marketing-and-food-systems	know-food-trends-including-nutrition-marketing-and-food-systems
 relationship-between-eating-practices-and-mental-and-physical-well-being	know-relationship-between-eating-practices-and-mental-and-physical-well-being
@@ -30578,6 +30700,7 @@ identify-why-a-product-of-system-is-not-working-properly	identify-why-a-product-
 critue-whether-existing-and-proposed-technologies-use-resources-sustainably	critique-whether-existing-or-proposed-technologies-use-resources-sustainably
 initiate-interactions-with-another-person-using-movement-and-or-behavior	use-movement-or-behavior-to-initiate-interaction-with-another-person
 demonstrate-awareness-of-repeating-sequences-in-everyday-routines	develops-awareness-of-repeating-sequences-in-everyday-routines
+convert-within-and-between-systems-of-measurement	convert-within-and-between-measurement-systems
 exponential-and-logarithmic-functions	logarithmic-exponential-functions
 identify-evidence-based-practice	define-evidence-based-practice
 identify-the-importance-and-purpose-of-medical-documentation	explain-the-purpose-and-importance-of-medical-documentation
@@ -30611,6 +30734,7 @@ determine-reliability-accuracy-and-dependability-of-health-information-sources	d
 identify-the-potential-returns-related-to-investment-options	explore-the-potential-returns-related-to-investment-options
 describe-career-opportunities-in-hospitality-and-tourism	explain-career-opportunities-in-hospitality-and-tourism
 discuss-the-roles-that-different-values-play-in-generating-conflict	discuss-the-role-that-different-values-play-in-generating-conflict
+frequently-used-cohesive-devices-repetition-demonstratives	some-frequently-used-cohesive-devices-repetition-demonstratives
 define-the-creeds-as-the-statements-of-catholic-beliefs	is-able-to-define-the-creeds-as-the-statements-of-catholic-beliefs
 examine-the-four-cardinal-virtues-prudence-justice-temperance-and-fortitude	name-the-cardinal-virtues-prudence-justice-temperance-and-fortitude
 discuss-how-in-everything-jesus-did-he-is-our-model	knows-in-everything-jesus-did-he-is-our-model
@@ -30648,31 +30772,32 @@ dd-sound	b-sound
 cc-sound	b-sound
 bb-sound	b-sound
 aa-sound	b-sound
-yy-name	zz-name
-xx-name	zz-name
-ww-name	zz-name
-vv-name	zz-name
-uu-name	zz-name
-tt-name	zz-name
-ss-name	zz-name
-rr-name	zz-name
-qq-name	zz-name
-pp-name	zz-name
-oo-name	zz-name
-nn-name	zz-name
-mm-name	zz-name
-ll-name	zz-name
-kk-name	zz-name
-jj-name	zz-name
-ii-name	zz-name
-hh-name	zz-name
-gg-name	zz-name
-ff-name	zz-name
-ee-name	zz-name
-dd-name	zz-name
-cc-name	zz-name
-bb-name	zz-name
-aa-name	zz-name
+zz-name	b-name
+yy-name	b-name
+xx-name	b-name
+ww-name	b-name
+vv-name	b-name
+uu-name	b-name
+tt-name	b-name
+ss-name	b-name
+rr-name	b-name
+qq-name	b-name
+pp-name	b-name
+oo-name	b-name
+nn-name	b-name
+mm-name	b-name
+ll-name	b-name
+kk-name	b-name
+jj-name	b-name
+ii-name	b-name
+hh-name	b-name
+gg-name	b-name
+ff-name	b-name
+ee-name	b-name
+dd-name	b-name
+cc-name	b-name
+bb-name	b-name
+aa-name	b-name
 solve-equations-of-the-form-x-a-using-rational-exponents	solve-equations-of-the-form-xn-a-using-rational-exponents
 describe-the-main-features-of-the-graph-of-polynomial-functions	describe-key-features-of-the-graphs-of-polynomial-functions
 identify-the-main-topic-of-literary-and-informational-texts	identify-the-main-topic-and-key-details-of-literary-and-informational-texts
@@ -31094,6 +31219,7 @@ identify-appropriate-tools-for-measuring-length	measure-the-length-of-an-object-
 find-areas-of-rectangles-by-multiplying-side-lengths	multiply-fractional-side-lengths-to-find-areas-of-rectangles
 represent-fractions-on-a-number-line-diagram	representing-fractions-on-number-line-diagrams
 compares-angles-acute-angle-right-angle-obtuse-angle	compare-angles-acute-angle-right-angle-obtuse-angle
+reduces-a-fraction-to-its-simplest-form	reduce-a-fraction-to-its-simplest-form
 represents-natural-numbers-in-different-ways	represent-natural-numbers-in-different-ways
 variable-oxidation-states	they-have-variable-oxidation-states
 the-ionic-product-of-water-kw	ionic-product-of-water-kw
@@ -31251,6 +31377,7 @@ measure-the-weight-of-an-object-to-the-nearest-pound-using-a-scale	the-weight-of
 use-decimal-notation-for-fractions-with-a-denominator-of-10	use-decimal-notation-to-represent-fractions-with-denominators-10-or-100
 solve-problems-involving-velocity-represented-by-vectors	solve-problems-involving-velocity-that-can-be-represented-by-vectors
 writing-time-on-an-analog-clock-to-nearest-5-minutes	telling-and-writing-time-to-the-nearest-five-minutes
+find-the-least-common-multiple-of-two-whole-numbers-less-than-or-equal-to-12	identify-the-least-common-multiple-of-two-whole-numbers-within-12
 solving-integer-equations-x-p-q	solving-integer-equations-of-form-x-p-q
 solve-real-world-problems-involving-the-equation-of-a-circle	apply-the-equation-of-a-circle-to-solve-real-world-problems
 use-place-value-understanding-to-solve-real-life-problems	use-place-value-understanding-to-solve-real-life-mathematical-problems
@@ -31285,6 +31412,7 @@ solving-subtraction-word-problems-with-like-fractions	solving-word-problems-invo
 given-the-number-of-tens-and-or-ones-write-a-two-digit-number	given-the-number-of-tens-and-ones-write-a-two-digit-number
 skip-count-to-100-by-10s	skip-count-by-10s-to-100
 relate-an-addition-strategy-to-a-written-method	relate-a-given-addition-strategy-to-a-written-method
+ordering-whole-numbers-from-least-to-greatest	ordering-whole-numbers-from-greatest-to-least
 subtract-within-20-using-strategies	add-and-subtract-within-20-use-strategies
 identify-the-effect-on-the-graph-of-a-linear-function-of-replacing-f-x-by-f-x-k	identify-the-effect-on-the-graph-of-a-linear-function-of-replacing-f-x-by-kf-x
 solving-fraction-division-problems-using-equations	solving-fraction-division-word-problems-using-equations
@@ -31319,6 +31447,7 @@ calculate-the-number-of-permutations-of-n-objects-taken-r-at-a-time	calculating-
 represent-single-step-real-world-problems-using-the-four-operations	represent-single-step-real-world-problems-using-four-operations
 determine-the-slope-of-a-line-from-its-graph	find-the-slope-of-a-line-given-its-graph
 measure-the-length-of-an-object-to-the-nearest-inch-or-centimeter	estimate-the-length-of-an-object-to-the-nearest-inch
+converting-smaller-to-larger-units-within-same-system-2	converting-larger-to-smaller-units-within-same-system
 directly-compare-the-the-lengths-of-up-to-three-objects	directly-compare-the-length-of-three-objects
 converting-between-percents-and-fractions	converting-between-fractions-and-percents
 given-a-two-digit-number-decompose-it-into-its-tens-and-ones	decompose-a-two-digit-number-into-its-tens-and-ones
@@ -31326,6 +31455,7 @@ order-a-set-of-real-numbers-arising-from-mathematical-contexts	order-a-set-of-re
 apply-the-triangle-inequality-theorem-to-solve-mathematical-problems	solve-problems-using-the-triangle-inequality-theorem
 solving-two-step-addition-subtraction-problems	solving-two-step-subtraction-word-problems
 finding-volumes-of-composite-rectangular-prisms	finding-volumes-of-composite-solids
+converting-measurement-units-using-ratio-reasoning	use-ratio-reasoning-to-convert-measurement-units
 solving-one-variable-one-step-equations	modeling-and-solving-one-step-one-variable-equations
 determine-the-slope-of-a-line-from-an-equation-for-the-line	determine-the-slope-of-a-line-from-an-equation
 convert-a-value-from-decimal-notation-to-scientific-notation	convert-a-value-from-scientific-notation-to-decimal-notation
@@ -31482,6 +31612,7 @@ determine-the-quotient-of-two-numbers-using-strategies-and-algorithms	estimate-t
 mentally-subtract-10-from-a-given-number-100-900	mentally-add-and-subtract-10-or-100-to-a-given-number-100-900
 divide-within-100-using-strategies	multiplying-and-dividing-within-100
 determine-the-domain-and-range-of-a-linear-function-in-mathematical-problems	determine-the-domain-and-range-of-linear-functions-in-mathematical-problems
+identify-the-hypotenuse-and-legs-of-a-right-triangle-in-various-orientations	identify-parts-of-a-right-triangle-hypotenuse-legs
 develop-the-formulas-for-determining-the-surface-area-of-a-rectangular-prism	calculate-the-surface-area-of-a-rectangular-prism
 represent-patterns-with-bases-and-exponents-that-are-whole-numbers	recognize-and-represent-patterns-with-bases-and-exponents-that-are-whole-numbers
 answer-questions-about-data-shown-in-a-line-plot	use-data-shown-in-a-line-plot-to-answer-questions
@@ -31499,7 +31630,7 @@ fluently-divide-a-multi-digit-decimal-by-a-whole-number	fluently-divide-a-whole-
 explain-the-relationship-between-simple-interest-and-linear-growth	explain-how-simple-interest-relates-to-linear-growth
 use-the-formula-for-the-volume-of-spheres-to-solve-mathematical-problems	use-volume-formulas-for-spheres-to-solve-problems
 use-data-from-multiple-samples-to-draw-inferences-about-a-population	use-data-from-samples-to-draw-inferences-about-populations
-use-coordinate-geometry-to-prove-geometric-theorems-algebraically	use-coordinate-methods
+use-coordinate-geometry-to-prove-geometric-theorems-algebraically	use-coordinates-to-prove-simple-geometric-theorems-algebraically
 solving-comparison-word-problems-with-subtraction	solving-subtraction-comparison-word-problems
 solving-two-step-problems-using-stem-and-leaf-plot-data	solving-one-step-problems-using-stem-and-leaf-plot-data
 solve-real-world-problems-involving-the-perimeters-of-polygons	solving-perimeter-problems-for-polygons
@@ -32167,7 +32298,8 @@ write-narratives-to-develop-real-or-imagined-experiences-when-writing	write-narr
 interpreting-whole-number-quotients-of-whole-numbers	interpret-whole-number-quotients-of-whole-numbers
 compare-the-ways-that-tax-rates-vary-on-different-types-of-investments	recognize-that-tax-rates-vary-on-different-types-of-investments
 interpreting-multiplication-equations-as-comparisons	represent-and-solve-problems-involving-the-four-operations
-compare-contrast-the-adventures-and-experiences-of-characters-in-stories	compare-and-contrast-the-adventures-and-experiences-of-characters-in-stories
+interpreting-slope-and-intercept-of-linear-models-3	solving-problems-with-linear-model-equation
+compare-contrast-the-adventures-and-experiences-of-characters-in-stories	compare-and-contrast-adventures-and-experiences-of-characters-in-stories
 proving-and-applying-pythagorean-identity	derive-the-fundamental-trigonometric-identities
 interpreting-linear-function-definition	identify-linear-functions-from-tables-equations-and-graphs
 analyze-the-relationship-between-interest-rates-saving-and-use-of-credit	analyze-the-relationship-between-interst-rates-saving-and-use-of-credit
@@ -32184,12 +32316,14 @@ write-opinion-texts-that	write-opinion-texts
 computing-unit-rates-of-fractions	compute-unit-rates-associated-with-ratios-of-fractions
 relate-area-of-rectangles-to-the-operations-of-multiplication-and-addition	relate-area-to-the-operations-of-multiplication-and-addition
 describe-measure-estimate-and-graph-quantities	describe-measure-estimate-and-or-graph-quantities
+identify-the-reasons-an-author-gives-to-support-points-in-a-text-2	identify-the-reason-s-an-author-gives-to-support-point-s-in-a-text
 construct-an-argument-using-evidence-data-and-or-a-model	construct-an-argument-with-evidence-data-and-or-a-model
 using-visual-fraction-models-to-explain-equivalence	explain-and-or-illustrate-why-two-fractions-are-equivalent
 interpret-whole-number-quotients-of-whole-numbers-see-table-2	interpret-whole-number-quotients-of-whole-numbers
 explain-why-and-how-people-move-from-place-to-place	describe-how-and-why-people-move-from-place-to-place
 deriving-triangle-area-formula-with-perpendicular-line	determine-the-area-of-an-oblique-triangle
 use-square-root-and-cube-root-symbols-to-represent-solutions-to-equations	represent-solutions-to-equations-using-square-root-and-cube-root-symbols
+identify-the-main-topic-and-retell-key-details-of-a-text-2	identify-the-main-topic-and-retell-key-details-of-an-informational-text
 describe-the-experience-of-holocaust-survivors-following-world-war-ii	explain-the-experience-of-holocaust-survivors-following-world-war-ii
 solve-linear-equations-in-one-variable-by	solve-linear-equations-in-one-variable
 interpret-the-relationship-between-two-or-more-quantities	write-a-function-that-describes-a-relationship-between-two-quantities
@@ -32203,8 +32337,11 @@ examine-different-types-of-producers-and-consumers-in-the-u-s	examine-different-
 graph-ordered-pairs-from-an-input-output-table-on-a-coordinate-plane	defining-coordinate-system-with-axes
 verify-experimentally-the-congruence-properties-of-rigid-transformations	verify-experimentally-the-properties-of-rotations-reflections-and-translations
 a-variety-of-natural-hazards-result-from-natural-processes	describe-that-a-variety-of-natural-hazards-result-from-natural-processes
+solving-word-problems-with-addition-and-subtraction-3	use-addition-and-subtraction-within-20-to-solve-problems
+ask-and-answer-questions-about-key-details-in-a-text-2	answer-questions-about-key-details-in-a-text
 describe-the-potential-impact-of-type-i-and-type-ii-errors	describe-the-possible-effect-of-type-i-and-type-ii-errors
 evaluate-why-peoples-unite-for-political-economic-and-humanitarian-reasons	explain-why-people-unite-for-political-economic-and-humanitarian-reasons
+participate-in-shared-research-and-writing-projects-2	participate-in-shared-inquiry-and-writing-projects
 developing-and-using-models-develop-and-use-a-model-to-describe-phenomena	develop-and-or-use-a-model-to-predict-and-or-describe-phenomena
 literacy-in-science	science-literacy
 explain-how-the-exoskeleton-is-used-in-locomotion-protection-and-development	explain-how-exoskeletons-are-used-in-locomotion-protection-and-development
@@ -32224,7 +32361,7 @@ create-and-evaluate-expressions-involving-variables-and-whole-number-exponents	w
 plants-and-animals-can-affect-and-change-their-environment	plants-and-animals-can-change-their-environment
 compose-functions-and-state-resulting-domain	determine-the-composition-of-two-functions-algebraically-and-graphically
 understand-and-apply-the-law-of-sines-and-the-law-of-cosines	prove-and-apply-the-law-of-sines-and-the-law-of-cosines
-recognize-and-name-the-current-president-of-the-u-s	name-the-current-president-of-the-united-states
+recognize-and-name-the-current-president-of-the-u-s	name-the-current-president-of-the-united-states-2
 derive-the-equations-of-ellipses-and-hyperbolas-given-the-foci	deriving-ellipse-and-hyperbola-equations-from-foci
 compare-and-contrast-our-community-in-the-past-and-the-present	compare-and-contrast-our-community-from-past-to-present
 find-the-volume-of-a-right-rectangular-prism-with-fractional-edge-lengths	volume-of-right-rectangular-prisms-with-fractional-edge-lengths
@@ -32250,8 +32387,9 @@ calculate-theoretical-and-experimental-probability-of-simple-events	finding-prob
 explain-the-difference-between-producers-and-consumers	differentiate-between-producers-and-consumers
 taxes-explain-various-types-of-taxes-and-their-purposes	explain-various-types-of-taxes-and-their-purposes
 explain-the-role-of-the-author-and-illustrator	describe-the-role-of-an-author-and-illustrator
-proving-geometric-theorems-algebraically-with-coordinates	use-coordinate-methods
+proving-geometric-theorems-algebraically-with-coordinates	use-coordinates-to-prove-simple-geometric-theorems-algebraically
 explain-an-author-s-use-of-rhetoric-in-a-text	understanding-rhetoric-explain-an-author-s-use-of-rhetoric-in-a-text
+follow-agreed-upon-rules-for-discussions-2	follow-agreed-upon-norms-for-discussions
 informally-justify-the-pythagorean-theorem-and-its-converse-grade-8-26	discover-and-apply-the-converse-of-the-pythagorean-theorem
 identify-examples-of-how-people-are-affected-by-present-bias	provide-examples-of-how-people-are-affected-by-present-bias
 read-independently-for-multiple-purposes-over-sustained-periods-of-time-by	read-independently-for-multiple-purposes-over-sustained-periods-of-time
@@ -32303,6 +32441,7 @@ identify-and-explain-the-moral-of-a-story	theme-identify-and-explain-the-moral-o
 critique-the-use-of-conflict-and-diplomacy-in-u-s-international-relations	critique-the-use-of-conflict-and-diplomacy-in-international-relations
 identify-and-describe-examples-of-databases-from-everyday-life	describe-examples-of-databases-from-everyday-life
 with-accuracy-and-efficiency-multiply-and-divide-within-100-using-strategies	multiplying-and-dividing-within-100
+calculate-unit-rates-from-rates-in-mathematical-and-real-world-problems-2	compute-unit-rates-associated-with-ratios-of-fractions
 generate-and-answer-supporting-questions-that-help-address-compelling-questions	create-supporting-questions-to-help-answer-compelling-questions
 identify-stanzas-and-line-breaks-in-poems	poetry-identify-stanzas-and-line-breaks-in-poems
 113-41-d-15-c-explain-how-foreign-policies-affected-economic-issues	explain-how-foreign-policies-affected-economic-issues
@@ -32338,6 +32477,7 @@ describe-the-main-character-s-and-the-reason-s-for-their-actions	describe-the-ma
 use-matrices-to-represent-and-model-real-world-situations	use-matrices-to-represent-and-manipulate-data
 represent-a-fraction-as-a-number-on-the-number-line	representing-fractions-on-number-line-diagrams
 recognize-and-explain-that-a-fraction-represents-a-part-of-a-whole	explaining-that-a-fraction-represents-a-part-of-a-whole
+science-knowledge-is-based-on-empirical-evidence-2	scientific-knowledge-is-based-on-empirical-evidence
 spell-words-ending-in-the-long-e-sound	spell-words-ending-ln-the-long-e-sound
 describe-goods-that-are-produced-in-the-local-geographic-region	describe-goods-and-products-that-are-produced-in-local-regions
 differentiate-between-needs-and-wants-in-evaluating-spending-decisions	evaluate-spending-decisions-by-differentiating-between-needs-and-wants
@@ -32360,6 +32500,7 @@ write-read-and-evaluate-expressions-in-which-letters-represent-numbers	write-rea
 explain-the-role-of-motivation-and-emotion-in-human-behavior	describe-the-role-of-motivation-and-emotion-in-human-behavior
 use-a-variety-of-transition-words-to-convey-sequence	use-transition-words-and-phrases-to-convey-sequence
 solve-absolute-value-linear-equations-in-one-variable	solve-one-variable-linear-absolute-value-equations
+apply-properties-of-operations-to-generate-equivalent-expressions-2	apply-the-properties-of-operations-to-generate-equivalent-expressions
 explain-how-religion-shaped-the-development-of-civilizations	explain-how-religion-and-belief-systems-shaped-the-development-of-civilizations
 apply-statistical-counting-techniques	applying-multiplication-rule-in-uniform-probability-model
 organisms-have-unique-and-diverse-life-cycles	identify-that-organisms-have-unique-and-diverse-life-cycles
@@ -32379,6 +32520,7 @@ describe-how-the-fossil-record-documents-the-history-of-life-on-earth	describe-h
 explore-and-explain-a-proof-of-the-pythagorean-theorem-and-its-converse	discover-and-apply-the-converse-of-the-pythagorean-theorem
 edit-drafts-with-adult-assistance-using-standard-english-conventions-including	edit-writing-drafts-with-adult-assistance-using-standard-english-conventions
 summarize-quantitative-data-sets-in-relation-to-their-context	summarize-numerical-data-sets-in-relation-to-their-context
+use-data-from-a-random-sample-to-make-inferences-about-a-population-2	drawing-inferences-from-random-samples
 describe-how-an-author-develops-a-character-s-perspective-in-a-literary-text	describe-how-a-character-s-perspective-is-developed-in-a-literary-text
 identify-key-points-of-a-text	identify-key-points-in-a-text
 sequencing-ideas-into-sentences-and-staying-on-topic-throughout-the-text	sequencing-ideas-into-sentences-and-stay-on-topic-throughout-the-text
@@ -32393,12 +32535,13 @@ read-write-and-compare-decimals-to-thousandths-by	read-write-and-compare-decimal
 changes-in-biodiversity-can-influence-human-resources	changes-in-biodiversity-can-influence-humans-resources
 explain-how-rhyme-and-structure-create-meaning-in-a-poem	poetry-explain-how-rhyme-and-structure-create-meaning-in-a-poem
 apply-the-conventions-of-usage-and-mechanics-of-written-english	apply-the-conventions-of-written-english-usage-and-mechanics
+use-knowledge-of-grade-level-phonics-and-word-analysis-skills-to-decode-words	apply-grade-level-phonics-and-word-analysis-in-decoding-words
 examine-the-meaning-of-key-words-in-the-pledge-of-allegiance	examine-the-meaning-of-keywords-in-the-pledge-of-allegiance
+decode-words-with-silent-letter-combinations-2	decode-words-that-contain-silent-letter-combinations
 describe-the-impact-of-computing-on-business-and-commerce	discuss-the-impact-of-computing-technology-on-business-and-commerce
 recognize-and-name-all-upper-and-lower-case-letters-of-the-alphabet	recognize-and-name-all-upper-and-lowercase-letters-of-the-alphabet
 interpret-multiplication-scaling-resizing-by	interpret-multiplication-as-scaling-resizing-by
 specialization-identify-local-examples-of-specialization-and-division-of-labor	identify-local-examples-of-specialization-and-division-of-labor
-ask-questions-and-find-answers-with-assistance	ask-questions-and-find-answers-about-a-topic-with-assistance
 construct-a-balance-sheet-or-net-worth-statement	create-a-balance-sheet-or-a-net-worth-statement
 recognize-different-kinds-of-computing-devices-in-the-classroom-and-other-places	identify-different-kinds-of-computing-devices-in-the-classroom-and-other-places
 describe-the-development-of-sociology-as-a-social-science-field-of-study	discuss-the-development-of-the-field-of-sociology-as-a-social-science
@@ -32410,6 +32553,7 @@ understand-the-physical-motor-and-cognitive-development-of-children	describe-the
 trade-assess-the-growth-and-impact-of-international-trade-around-the-world	assess-the-growth-and-impact-of-international-trade-around-the-world
 explain-the-physical-motor-and-perceptual-development-of-infants	describe-the-physical-motor-and-perceptual-development-of-infants
 develop-pertinent-questions-and-narrow-or-broaden-the-inquiry	develop-pertinent-research-questions-and-narrow-or-broaden-the-inquiry
+compare-contrast-the-adventures-and-experiences-of-characters-in-stories-2	compare-and-contrast-the-adventures-and-experiences-of-characters-in-stories
 develop-a-model-to-describe-or-predict-phenomena	develop-and-or-use-models-to-describe-and-or-predict-phenomena
 goods-and-services-describe-how-goods-and-services-are-distributed	describe-how-goods-and-services-are-distributed
 analyze-the-role-of-money-as-a-means-of-exchange	analyze-the-role-of-money-and-alternative-means-of-exchange
@@ -32425,14 +32569,16 @@ define-and-use-the-slope-criteria-for-parallel-and-perpendicular-lines	proving-s
 multiply-a-vector-by-a-scalar-analytically-and-geometrically	multiply-a-vector-by-a-scalar
 observable-phenomena-that-exists-from-very-short-to-very-long-time-periods	observable-phenomena-exist-from-very-short-to-very-long-time-periods
 explain-how-nature-and-nurture-influence-human-development	explain-how-nature-and-nurture-influence-human-growth-and-development
+use-models-and-diagrams-to-explain-the-pythagorean-theorem-2	discover-and-apply-the-converse-of-the-pythagorean-theorem
 describe-measurable-attributes-of-a-single-object-or-objects	describe-measurable-attributes-of-an-object
 differentiate-between-the-geographic-regions-of-mississippi	differentiate-among-between-the-geographic-regions-of-mississippi
-demonstrate-understanding-of-nuances-in-word-meanings	demonstrate-understanding-of-word-relationships-and-nuances-in-word-meanings
+demonstrate-understanding-of-nuances-in-word-meanings	demonstrate-understanding-nuances-in-word-meanings
 apply-basic-construction-procedures-within-the-context-of-a-circle	constructing-regular-polygons-inscribed-in-circles
 apply-geometric-concepts-to-solve-design-problems	apply-geometric-methods-to-solve-design-problems
 analyze-the-impact-of-the-columbian-exchange	analyze-the-global-economic-and-cultural-impact-of-the-columbian-exchange
 know-and-apply-beginning-phonics-and-word-analysis-skills	applies-beginning-phonics-and-word-analysis-skills
 arrange-words-in-alphabetical-order-to-the-first-letter	arrange-words-in-alphabetical-order-based-on-the-first-letter
+explain-the-purpose-of-rhetorical-devices-2	identify-and-explain-the-purpose-of-rhetorical-devices
 determine-the-purpose-of-information-presented-in-diverse-media-or-formats	analyze-the-purpose-of-information-presented-in-diverse-media-formats
 compare-and-contrast-the-use-or-discussion-of-archetypes-in-texts	compare-and-contrast-the-use-or-discussion-of-archetypes-in-literary-texts
 specialization-identify-local-examples-of-specialization-of-work	identify-local-examples-of-specialization-of-work
@@ -32453,6 +32599,7 @@ use-matrices-to-solve-a-system-of-equations	solve-a-system-of-equations-using-ma
 understand-the-principles-of-the-elimination-method	solving-systems-by-linear-combination
 demonstrate-fluency-with-addition-and-subtraction-within-100-by	demonstrate-fluency-with-addition-and-subtraction-within-100
 examine-the-causes-and-consequences-of-the-english-civil-war	describe-the-causes-and-results-of-the-english-civil-war
+use-coordinate-methods-2	use-coordinates-to-prove-simple-geometric-theorems-algebraically
 make-predictions-using-patterns-of-change	patterns-of-change-can-be-used-to-make-predictions
 convert-a-decimal-expansion-that-repeats-into-a-rational-number	convert-a-decimal-expansion-which-repeats-eventually-into-a-rational-number
 produce-complete-simple-sentences	produce-simple-complete-sentences
@@ -32471,21 +32618,25 @@ analyze-and-solve-pairs-of-simultaneous-linear-equations-graphically	analyze-and
 formulate-and-refine-an-open-ended-research-question	formulate-and-refine-open-ended-research-questions
 plants-acquire-their-material-from-growth-chiefly-from-air-and-water	understand-plants-acquire-their-material-for-growth-chiefly-from-air-and-water
 trade-identify-examples-of-trade-imports-and-exports-in-the-local-community	identify-examples-of-trade-imports-and-exports-in-the-local-community
+analyze-the-use-of-literary-devices-2	identify-and-analyze-the-use-of-literary-devices
 add-subtract-multiply-and-divide-numbers-in-scientific-notation	add-subtract-multiply-and-divide-numbers-written-in-scientific-notation
 identify-the-front-cover-and-back-cover-of-a-book	identifies-the-front-and-back-cover-of-a-book
 use-temporal-transition-words-and-phrases-to-signal-event-order	use-transition-words-and-phrases-to-signal-event-order
 identify-functions-using-sets-of-ordered-pairs-and-mappings	understanding-function-definition-and-graph
 explain-the-roles-of-author-and-illustrator-of-a-story	explain-the-roles-of-both-the-author-and-the-illustrator
+identify-the-reasons-an-author-provides-to-support-points-in-a-text-2	identify-reasons-an-author-gives-to-support-points-in-a-text
 distinguish-between-causal-and-correlational-relationships	distinguish-between-causal-and-correlational-relationships-in-data
 distinguish-their-own-perspective-from-that-of-the-author-of-a-text	distinguish-one-s-own-perspective-from-that-of-the-author-of-a-text
-coordinate-geometry-proofs	use-coordinate-methods
+coordinate-geometry-proofs	use-coordinates-to-prove-simple-geometric-theorems-algebraically
 113-41-d-6-a-analyze-causes-and-effects-of-events-and-social-issues	analyze-causes-and-effects-of-events-and-social-issues
 goods-and-services-identify-goods-and-services-provided-by-the-government	identify-goods-and-services-provided-by-the-government
 with-assistance-draw-write-opinion-texts-that	with-assistance-draw-write-opinion-texts
 describe-familiar-people-places-things-and-events-and-provide-additional-detail	describe-familiar-people-places-things-and-events-with-detail
 identify-days-of-the-week-and-months-of-the-year	name-the-days-of-the-week-and-months-of-the-year
 identify-types-of-poems-free-verse-rhymed-verse-haiku-and-limerick	poetry-identify-types-of-poems-free-verse-rhymed-verse-haiku-and-limerick
+demonstrate-understanding-of-nuances-in-word-meanings-2	demonstrate-understanding-of-word-relationships-and-nuances-in-word-meanings
 symbols-identify-basic-american-symbols	identify-basic-american-symbols
+compare-properties-of-two-functions-each-represented-in-a-different-way-2	define-evaluate-and-compare-functions
 systems-in-the-natural-and-designed-worlds-have-parts-that-work-together	systems-in-the-natural-and-designed-world-have-parts-that-work-together
 develop-a-probability-distribution-for-a-random-variable	develop-probability-distribution-for-random-variable
 explain-the-impact-of-the-columbian-exchange	explain-the-effect-of-the-columbian-exchange
@@ -32511,7 +32662,7 @@ market-competition-identify-positive-and-negative-effects-of-market-competition	
 recognize-that-people-belong-to-different-groups-and-live-in-different-settings	identify-that-people-belong-to-different-groups-and-live-in-different-settings
 understand-a-fraction-as-a-number-on-the-number-line-by	representing-fractions-on-number-line-diagrams
 understand-and-represent-fractions-on-a-number-line-diagram	representing-fractions-on-number-line-diagrams
-use-coordinates-to-solve-geometric-problems-involving-polygons-algebraically	use-coordinate-methods
+use-coordinates-to-solve-geometric-problems-involving-polygons-algebraically	use-coordinates-to-prove-simple-geometric-theorems-algebraically
 integrating-and-re-elaborating-digital-complex-content	integrating-and-re-elaborating-complex-digital-content
 name-the-letters-of-the-alphabet-and-recite-them-in-order	name-the-letters-of-the-alphabet-and-recite-them-in-letter-order
 the-circular-economy	circular-economy
@@ -32575,6 +32726,7 @@ recording-operational-information-in-paper-and-electronic-formats	recording-oper
 the-reporting-lines-in-both-day-to-day-and-emergency-situations	reporting-lines-in-both-day-to-day-and-emergency-situations
 diagnose-and-determine-the-cause-of-faults-in-plant-and-equipment	diagnose-and-determine-the-cause-of-faults-in-mechanical-plant-and-equipment
 interpreting-technical-specifications-and-documentation	interpreting-technical-documentation-and-specifications
+general-data-protection-regulations-gdpr	general-data-protection-regulation-gdpr-2
 planning-prioritising-work-scheduling-and-time-management-techniques	apply-planning-prioritising-and-time-management-techniques
 measuring-techniques-for-reverse-engineering	use-measuring-techniques-for-reverse-engineering
 producing-standard-design-drawings	producing-standard-design-drawings-with-conventions
