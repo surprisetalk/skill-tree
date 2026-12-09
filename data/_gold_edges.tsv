@@ -1,0 +1,158 @@
+prereq	skill	label	why
+counting	addition	1	Adding is counting on.
+addition	subtraction	1	Subtraction is taught as the inverse of addition.
+addition	multiplication	1	Multiplication is repeated addition.
+multiplication	division	1	Division is the inverse of multiplication.
+multiplication	exponents	1	A power is repeated multiplication.
+fractions	multiply fractions	1	One must know what a fraction is to multiply two.
+place value	decimals	1	Decimals extend place value past the ones.
+decimals	percentages	1	A percent converts to and from a decimal.
+multiplication	area of a rectangle	1	Area is length times width.
+order of operations	linear equations	1	Solving an equation undoes operations in order.
+linear equations	systems of linear equations	1	A system solves several linear equations at once.
+linear equations	quadratic equations	1	Quadratic methods reduce to linear steps.
+factor polynomials	quadratic equations	1	Factoring is a main method to solve quadratics.
+exponents	factor polynomials	1	Polynomials are sums of powers.
+pythagorean theorem	trigonometric functions	1	Right-triangle ratios rest on the Pythagorean relation.
+measure angles	trigonometric functions	1	Trigonometric functions take angles.
+fractions	probability	1	A probability is a fraction of outcomes.
+percentages	calculate interest	1	Interest is a percent of a principal.
+counting	telling time	1	Reading a clock counts minutes and hours.
+multiplication	convert units of measurement	1	A unit conversion multiplies by a factor.
+phonics	read fluently	1	Fluent reading needs automatic decoding.
+read fluently	reading comprehension	1	Comprehension needs fluent decoding.
+reading comprehension	summarize text	1	A summary needs an understanding of the text.
+identify main idea	summarize text	1	A summary states the main idea.
+write sentences	essay writing	1	An essay is built from sentences.
+spelling	write sentences	1	Writing a sentence needs spelled words.
+grammar	proofread text	1	Proofreading finds grammar errors.
+write sentences	persuasive writing	1	Persuasive writing is written in sentences.
+write sentences	write business letters	1	A letter is written in sentences.
+cell structure	mitosis	1	Mitosis divides the parts of a cell.
+mitosis	meiosis	1	Meiosis is taught as a variant of mitosis.
+atoms	chemical bonds	1	Bonds join atoms.
+chemical bonds	chemical reactions	1	A reaction breaks and forms bonds.
+chemical reactions	balance chemical equations	1	An equation describes a reaction.
+balance chemical equations	stoichiometry	1	Stoichiometry uses the mole ratios of a balanced equation.
+atoms	periodic table	1	The table orders elements by atomic structure.
+cell structure	photosynthesis	1	Photosynthesis happens in chloroplasts.
+voltage	perform ohms law calculations for series and parallel circuits	1	Ohm's law relates voltage to current.
+electric current	perform ohms law calculations for series and parallel circuits	1	Ohm's law relates current to voltage.
+use hand tools	use power tools	1	Power tool training follows hand tool basics.
+operate welding equipment	weld metal components	1	A weld needs the welding equipment.
+use measurement instruments	install plumbing	1	Pipe runs are measured and cut to length.
+plumbing tools	install plumbing	1	Installation uses plumbing tools.
+read standard blueprints	install plumbing	1	Plumbers install to the plans.
+mix concrete	pour concrete	1	Concrete is mixed before it is poured.
+use measurement instruments	lay bricks	1	Courses are measured and levelled.
+electric current	test electrical equipment	1	Testing measures current.
+voltage	test electrical equipment	1	Testing measures voltage.
+use hand tools	use a drill press	1	Shop safety and tool handling come first.
+read and interpret technical drawings	weld metal components	1	A welder works from a drawing of the joint.
+measure and record blood pressure	take and record vital signs	1	Blood pressure is one of the vital signs.
+calculate medication dosages	administer medication	1	A dose is calculated before it is given.
+multiplication	calculate medication dosages	1	Dosage is a rate times a weight.
+fractions	dosage calculation	1	Dosage math uses ratios and fractions.
+hand hygiene	infection control	1	Hand hygiene is the base of infection control.
+wash hands	perform wound care	1	Wound care starts with clean hands.
+infection control	perform venipuncture	1	Venipuncture needs aseptic technique.
+infection control	perform wound care	1	Wound care needs aseptic technique.
+circulatory system	perform venipuncture	1	One must know where veins run.
+circulatory system	measure and record blood pressure	1	Blood pressure is a property of the circulation.
+use medical terminology	take and record vital signs	1	Charting uses medical terms.
+use a keyboard	touch typing	1	Touch typing is keyboard use without looking.
+touch typing	data entry	1	Data entry is fast typing.
+use a keyboard	type documents	1	Typing uses a keyboard.
+use a keyboard	use word processing software	1	Word processing is typed.
+record transactions in a journal	prepare financial statements	1	Statements summarize the journal.
+perform bookkeeping duties	prepare financial statements	1	Statements come from kept books.
+addition	perform bookkeeping duties	1	Bookkeeping sums entries.
+record transactions in a journal	reconcile bank statements	1	Reconciliation compares the journal to the bank.
+record transactions in a journal	accounts receivable	1	Receivables are recorded transactions.
+create a budget	manage personal finances	1	Personal finance plans with a budget.
+addition	count money	1	Counting money adds coin values.
+count money	create a budget	1	A budget sums amounts of money.
+use a keyboard	use email	1	An email is typed.
+loops	sorting algorithms	1	Sorting algorithms iterate.
+write a computer program	debugging	1	One debugs a program one wrote.
+write a computer program	use object-oriented programming	1	OOP is a way to structure programs.
+database	sql	1	SQL queries a relational database.
+sorting algorithms	algorithm design	1	Design builds on known algorithms.
+probability	machine learning algorithms	1	Machine learning models are probabilistic.
+use a keyboard	write a computer program	1	Code is typed.
+write a computer program	version control	1	Version control tracks program code.
+addition	counting	0	Reversed: counting comes first.
+multiplication	addition	0	Reversed: addition comes first.
+division	multiplication	0	Reversed: multiplication comes first.
+quadratic equations	linear equations	0	Reversed: linear equations come first.
+systems of linear equations	linear equations	0	Reversed.
+percentages	decimals	0	Reversed.
+reading comprehension	phonics	0	Reversed: decoding comes first.
+summarize text	reading comprehension	0	Reversed.
+essay writing	write sentences	0	Reversed.
+meiosis	mitosis	0	Reversed.
+stoichiometry	balance chemical equations	0	Reversed.
+chemical reactions	atoms	0	Reversed.
+weld metal components	operate welding equipment	0	Reversed.
+pour concrete	mix concrete	0	Reversed.
+use power tools	use hand tools	0	Reversed.
+prepare financial statements	record transactions in a journal	0	Reversed.
+data entry	touch typing	0	Reversed.
+touch typing	use a keyboard	0	Reversed.
+administer medication	calculate medication dosages	0	Reversed.
+perform venipuncture	infection control	0	Reversed.
+debugging	write a computer program	0	Reversed.
+machine learning algorithms	probability	0	Reversed.
+trigonometric functions	pythagorean theorem	0	Reversed.
+calculate medication dosages	multiplication	0	Reversed.
+install plumbing	plumbing tools	0	Reversed.
+calculate interest	percentages	0	Reversed.
+manage personal finances	create a budget	0	Reversed.
+take and record vital signs	measure and record blood pressure	0	Reversed: the part comes before the whole.
+read fluently	phonics	0	Reversed.
+algorithm design	sorting algorithms	0	Reversed.
+factor polynomials	exponents	0	Reversed.
+mitosis	photosynthesis	0	Siblings in biology; neither needs the other.
+telling time	count money	0	Siblings in early math.
+chemical bonds	kinetic energy	0	Chemistry and mechanics are independent here.
+css	sql	0	Styling and queries are independent.
+sql	css	0	Queries and styling are independent.
+lay bricks	weld metal components	0	Different trades.
+install plumbing	test electrical equipment	0	Different trades.
+measure and record blood pressure	perform venipuncture	0	Independent clinical tasks.
+perform wound care	calculate medication dosages	0	Independent clinical tasks.
+schedule appointments	reconcile bank statements	0	Independent office tasks.
+accounts receivable	touch typing	0	Bookkeeping is not a typing prereq.
+version control	sorting algorithms	0	Tooling is not an algorithms prereq.
+food chains	chemical bonds	0	Ecology is not a chemistry prereq.
+spelling	kinetic energy	0	Unrelated.
+persuasive writing	stoichiometry	0	Unrelated.
+deliver a speech	mitosis	0	Unrelated.
+area of a rectangle	read fluently	0	Unrelated.
+standard deviation	use email	0	Unrelated.
+operate forklift	manage personal finances	0	Unrelated.
+solder electronics	perform venipuncture	0	Unrelated.
+use a drill press	summarize text	0	Unrelated.
+cite sources	weld metal components	0	Unrelated.
+use medical terminology	lay bricks	0	Unrelated.
+hand hygiene	systems of linear equations	0	Unrelated.
+circulatory system	write a computer program	0	Unrelated.
+photosynthesis	install plumbing	0	Unrelated.
+pythagorean theorem	wash hands	0	Unrelated.
+perform basic cardiopulmonary resuscitation	factor polynomials	0	Unrelated.
+telling time	stoichiometry	0	Unrelated.
+grammar	test electrical equipment	0	Unrelated.
+periodic table	create a budget	0	Unrelated.
+newton's laws of motion	write business letters	0	Unrelated.
+algorithm design	pour concrete	0	Unrelated.
+use word processing software	mitosis	0	Unrelated.
+configure computer networks	perform wound care	0	Unrelated.
+proofread text	operate welding equipment	0	Unrelated.
+identify main idea	use a drill press	0	Unrelated.
+convert units of measurement	phonics	0	Unrelated.
+probability	reading comprehension	0	Unrelated.
+exponents	spelling	0	Unrelated.
+trigonometric functions	touch typing	0	Unrelated.
+machine learning algorithms	count money	0	Unrelated.
+equivalent fractions	perform bookkeeping duties	0	Unrelated.
+draw electrical circuits	read fluently	0	Unrelated.

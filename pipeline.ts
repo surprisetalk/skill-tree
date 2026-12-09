@@ -23,13 +23,18 @@ import {
   type ExpertPair,
   expertScores,
   isJunkTopic,
+  LC_EXTRACT,
+  LC_IDS,
   listDefects,
+  loadAliasesCollapsed,
   loadRawEmbeddings,
   need,
   PREREQS,
+  readCsv,
   readDifficulty,
   readJson,
   readJunyi,
+  readLearningCommons,
   readLectureBank,
   readSeeds,
   readTable,
@@ -41,6 +46,7 @@ import {
   SKILL_LIST,
   skillIndex,
   SKILLS_OUT,
+  slugify,
   TAGGED_DEDUPED,
   TESTABLE,
   topicClassIds,
@@ -84,6 +90,8 @@ type StatusSkill = {
   prereqs: string[];
   occupations: string[];
   topics: string[];
+  grade_start: number | null;
+  grade_end: number | null;
 };
 
 function readSkillsTsv(): StatusSkill[] {
@@ -94,8 +102,50 @@ function readSkillsTsv(): StatusSkill[] {
     prereqs: r.prereqs,
     occupations: r.occupations,
     topics: r.topics,
+    grade_start: r.grade_start,
+    grade_end: r.grade_end,
   }));
 }
+
+// The named columns of each data row of a TSV file.
+function readTsvCols(path: string, names: string[]): string[][] {
+  const rows = readTsv(path);
+  const idx = names.map((c) => col(rows, c, path));
+  return rows.slice(1).map((r) => idx.map((i) => r[i]));
+}
+
+// Spearman's rank correlation; tied values share their mean rank.
+function spearman(xs: number[], ys: number[]): number {
+  const ranks = (v: number[]) => {
+    const order = v.map((_, i) => i).sort((a, b) => v[a] - v[b]);
+    const out = new Array<number>(v.length);
+    for (let i = 0; i < order.length;) {
+      let j = i;
+      while (j + 1 < order.length && v[order[j + 1]] === v[order[i]]) j++;
+      for (let k = i; k <= j; k++) out[order[k]] = (i + j) / 2;
+      i = j + 1;
+    }
+    return out;
+  };
+  const rx = ranks(xs), ry = ranks(ys);
+  const mean = (r: number[]) => r.reduce((a, b) => a + b, 0) / r.length;
+  const mx = mean(rx), my = mean(ry);
+  let sxy = 0, sxx = 0, syy = 0;
+  for (let i = 0; i < rx.length; i++) {
+    sxy += (rx[i] - mx) * (ry[i] - my);
+    sxx += (rx[i] - mx) ** 2;
+    syy += (ry[i] - my) ** 2;
+  }
+  return sxy / Math.sqrt(sxx * syy);
+}
+
+const GOLD = "data/_gold_edges.tsv";
+// Written by data/download.ts (escoOnet).
+const CROSSWALK = "data/esco/onet_crosswalk.tsv.gz";
+const CROSSWALK_HEADER = "O*NET Id\tESCO or ISCO URI\tType of Match";
+const JOB_ZONES = "data/onet/Job Zones.txt";
+const ONET_OCCUPATIONS = "data/onet/Occupation Data.txt";
+const ESCO_OCCUPATIONS = "data/esco/occupations_en.csv";
 
 const ANOMALOUS_HUB_RE =
   /retell-stories-related-to.*-day|^sced-|language-immersion-prior|understand-object-naming-and-naming-conventions|^(leadership|assisted-reading|corrective-reading|study-hall)$/;
@@ -167,6 +217,16 @@ function statusInputs(): Fingerprint {
   }
   add(SKILLS_OUT.path);
   add("data/_sanity.tsv");
+  for (
+    const f of [
+      GOLD,
+      CROSSWALK,
+      JOB_ZONES,
+      ONET_OCCUPATIONS,
+      ESCO_OCCUPATIONS,
+      LC_EXTRACT,
+    ]
+  ) add(f);
   walk("data/lecturebank/LB-Paper");
   walk("data/junyi");
   for (
@@ -284,6 +344,26 @@ async function stageStatus() {
     return v;
   };
 
+  // The skill id of each name in an outside pair list, as stage seed-edges
+  // resolves a label: exact, then by embedding. A name with no match is absent.
+  let indexCached: ReturnType<typeof skillIndex> | undefined;
+  const index = () => indexCached ??= skillIndex(skills());
+  const resolveLabels = async (pairs: { pre: string; dep: string }[]) => {
+    const labels = [...new Set(pairs.flatMap((p) => [p.pre, p.dep]))];
+    const idx = index();
+    const ids = new Map<string, string>();
+    for (const l of labels) {
+      const id = resolveConcept(l, idx);
+      if (id) ids.set(l, id);
+    }
+    const misses = labels.filter((l) => !ids.has(l));
+    if (misses.length) {
+      const fb = await embeddingFallback(misses, skills(), "status");
+      for (const [l, id] of fb.matched) ids.set(l, id);
+    }
+    return ids;
+  };
+
   // Expert pairs, as skill ids. A pair whose topic matches no skill drops out.
   const experts = new Map<string, Promise<ReturnType<typeof expertScores>>>();
   const expertOf = (
@@ -294,14 +374,7 @@ async function stageStatus() {
     if (cached) return cached;
     const p = (async () => {
       const { pairs, unnamed } = read();
-      const labels = [...new Set(pairs.flatMap((p) => [p.pre, p.dep]))];
-      const idx = skillIndex(skills());
-      const ids = new Map(labels.map((l) => [l, resolveConcept(l, idx)]));
-      const misses = labels.filter((l) => !ids.get(l));
-      if (misses.length) {
-        const fb = await embeddingFallback(misses, skills(), "status");
-        for (const [l, id] of fb.matched) ids.set(l, id);
-      }
+      const ids = await resolveLabels(pairs);
       const matched = pairs.flatMap((p) => {
         const pre = ids.get(p.pre), dep = ids.get(p.dep);
         return pre && dep ? [{ pre, dep, positive: p.positive }] : [];
@@ -327,6 +400,114 @@ async function stageStatus() {
     ["Expert", () => expertOf("data/lecturebank", readLectureBank)],
     ["Junyi crowd", () => expertOf("data/junyi", readJunyi)],
   ] as const;
+
+  // Whether skills.tsv puts `pre` among the transitive prereqs of `dep`.
+  const reaches = (pre: string, dep: string) => above()(dep).has(pre);
+
+  // Hand gold: data/_gold_edges.tsv, prereq and skill as plain names.
+  let goldCached:
+    | Promise<{ pos: number; posHits: number; neg: number; negHits: number }>
+    | undefined;
+  const gold = () =>
+    goldCached ??= (async () => {
+      const rows = readTsv(GOLD);
+      const [iPre, iDep, iLabel] = ["prereq", "skill", "label"].map((c) =>
+        col(rows, c, GOLD)
+      );
+      const pairs = rows.slice(1).map((r, k) => {
+        if (r[iLabel] !== "0" && r[iLabel] !== "1") {
+          throw new Error(
+            `${GOLD}:${
+              k + 2
+            }: expected label 1 (a prereq) or 0 (no prereq), received "${
+              r[iLabel]
+            }". Fix the row.`,
+          );
+        }
+        return { pre: r[iPre], dep: r[iDep], positive: r[iLabel] === "1" };
+      });
+      const ids = await resolveLabels(pairs);
+      const unresolved = [...new Set(pairs.flatMap((p) => [p.pre, p.dep]))]
+        .filter((l) => !ids.has(l));
+      let pos = 0, posHits = 0, neg = 0, negHits = 0;
+      for (const p of pairs) {
+        const pre = ids.get(p.pre), dep = ids.get(p.dep);
+        // NOTE: A positive whose name matches no skill counts as a miss: the
+        // graph lacks the skill. A negative with no match leaves the count: a
+        // missing skill makes no false edge.
+        if (p.positive) {
+          pos++;
+          if (pre && dep && pre !== dep && reaches(pre, dep)) posHits++;
+        } else if (pre && dep && pre !== dep) {
+          neg++;
+          if (reaches(pre, dep)) negHits++;
+        }
+      }
+      console.error(
+        `${GOLD}: ${pairs.length} pairs, ${unresolved.length} names match no skill${
+          unresolved.length ? ` (${unresolved.slice(0, 5).join(", ")})` : ""
+        }; ${posHits}/${pos} positives and ${negHits}/${neg} resolved negatives are prereq paths`,
+      );
+      return { pos, posHits, neg, negHits };
+    })();
+
+  // Held-out seed pairs (heldOut, lib.ts), with dedupe aliases applied. A pair
+  // with an end of class area or other leaves the count, as in the seed
+  // survival condition: stage finalize turns that end into a topic.
+  let heldCached: { pre: string; dep: string }[] | undefined;
+  const held = () =>
+    heldCached ??= (() => {
+      const alias = loadAliasesCollapsed();
+      const rows = readTable(SEEDS).filter((r) => r.holdout);
+      const out = rows.map((r) => ({
+        pre: alias.get(r.src_id) ?? r.src_id,
+        dep: alias.get(r.dst_id) ?? r.dst_id,
+      })).filter((p) =>
+        p.pre !== p.dep && !topicIds().has(p.pre) && !topicIds().has(p.dep)
+      );
+      if (!out.length) {
+        throw new Error(
+          `${SEEDS.path}: expected held-out pairs (holdout 1) between two skills that are not of class area or other, received ${rows.length} held-out rows and none counted. Check heldOut (lib.ts), then rerun: deno run -A pipeline.ts seed-edges, and every later stage.`,
+        );
+      }
+      return out;
+    })();
+
+  // ESCO–O*NET occupation crosswalk: ESCO occupation URI → O*NET-SOC codes.
+  let crosswalkCached: Map<string, string[]> | undefined;
+  const crosswalk = () =>
+    crosswalkCached ??= (() => {
+      const fix = "Re-download it: deno run -A data/download.ts";
+      const lines = readText(CROSSWALK).split("\n");
+      if (lines.pop() !== "" || lines[0] !== CROSSWALK_HEADER) {
+        throw new Error(
+          `${CROSSWALK}: expected header "${CROSSWALK_HEADER}" and a final newline, received "${
+            lines[0]
+          }". ${fix}`,
+        );
+      }
+      const m = new Map<string, string[]>();
+      lines.slice(1).forEach((l, k) => {
+        const [code, uri, match, extra] = l.split("\t");
+        if (
+          !/^\d\d-\d{4}\.\d\d$/.test(code) || !uri?.startsWith("http") ||
+          !match || extra !== undefined
+        ) {
+          throw new Error(
+            `${CROSSWALK}:${
+              k + 2
+            }: expected an O*NET-SOC code, a URI, and a match type, received "${l}". ${fix}`,
+          );
+        }
+        (m.get(uri) ?? m.set(uri, []).get(uri)!).push(code);
+      });
+      if (!m.size) {
+        throw new Error(
+          `${CROSSWALK}: expected pairs, received none. ${fix}`,
+        );
+      }
+      return m;
+    })();
 
   // Every 45th skill with an occupation at band 11 or above, so that
   // `above()` stays inside the 30 s limit.
@@ -812,6 +993,200 @@ async function stageStatus() {
           [...above()(s.id)].some((p) => m.get(p)!.band <= 2)
         );
         return grade(reach.length / occ().length, 0.95, 0);
+      },
+    ],
+    // ---------- ESCO spine evals (readme TODO, step 2) ----------
+    // A condition whose name says "waits for" needs a skills.tsv column that
+    // the ESCO spine adds (readme TODO, step 4). It scores 0 until then.
+    // NOTE: The parent links form a forest: no row is its own ancestor, and
+    // every parent names a row. Pass at 0 defects: a cycle breaks every
+    // ancestor walk, so no share of them is safe.
+    ["`parent` forms a forest (waits for `parent`).", () => 0],
+    // NOTE: Pass at 0 refs on two rows: a ref on two rows means two rows hold
+    // one source item, so a merge failed.
+    ["Each source ref sits on one row (waits for `refs`).", () => 0],
+    // NOTE: Pass at 100%: a rejection with a reason counts as landed, so
+    // nothing excuses an item that vanishes.
+    ...[
+      "ESCO skills",
+      "O*NET elements and DWAs",
+      "Lightcast skills",
+      "Cert Atlas objectives",
+      "K–12 standards",
+    ].map((what): [string, () => number] => [
+      `Every one of the ${what} lands on a row or on a rejection with a reason (waits for \`refs\`).`,
+      () => 0,
+    ]),
+    // NOTE: Pass at 100%: the spine takes `parent` from this very hierarchy,
+    // so a lost pair is a bug, not noise.
+    [
+      "Each ESCO broader pair stays an ancestor pair (waits for `parent`).",
+      () => 0,
+    ],
+    // NOTE: Pass at 80% of (crosswalk pair, essential ESCO skill): the O*NET
+    // element of the skill rates importance 3 or more. Not 100%: a broadMatch
+    // pair joins a wider O*NET occupation, and ESCO and O*NET rate different
+    // labour markets. It reads the crosswalk now, so a broken file shows.
+    [
+      "The O*NET element of each essential ESCO skill rates importance 3+ for 80% of crosswalk occupation pairs (waits for `refs`).",
+      () => {
+        console.error(`${CROSSWALK}: ${crosswalk().size} ESCO URIs`);
+        return 0;
+      },
+    ],
+    // NOTE: Pass at Spearman ρ 0.3, a medium effect. Job zone measures the
+    // preparation an occupation needs, not each skill's: a surgeon's skills
+    // include "communicate with patients". So the link is real but loose, and
+    // a strong ρ would be suspect. A skill's zone is the mean over its
+    // occupations; an occupation's zone is the mean over its O*NET codes, its
+    // own code or the crosswalk's.
+    ["Difficulty rises with O*NET job zone: Spearman ρ above 0.3.", () => {
+      const zone = new Map(
+        readTsvCols(JOB_ZONES, ["O*NET-SOC Code", "Job Zone"]).map((
+          [c, z],
+          k,
+        ) => {
+          if (!/^[1-5]$/.test(z)) {
+            throw new Error(
+              `${JOB_ZONES}:${
+                k + 2
+              }: expected a job zone from 1 to 5, received "${z}". Re-download O*NET: deno run -A data/download.ts`,
+            );
+          }
+          return [c, Number(z)];
+        }),
+      );
+      const codes = new Map<string, string[]>();
+      const add = (slug: string, cs: string[]) =>
+        (codes.get(slug) ?? codes.set(slug, []).get(slug)!).push(...cs);
+      for (
+        const [c, title] of readTsvCols(ONET_OCCUPATIONS, [
+          "O*NET-SOC Code",
+          "Title",
+        ])
+      ) add(slugify(title), [c]);
+      {
+        const rows = readCsv(ESCO_OCCUPATIONS);
+        const [iUri, iLabel] = ["conceptUri", "preferredLabel"].map((c) =>
+          col(rows, c, ESCO_OCCUPATIONS)
+        );
+        for (const r of rows.slice(1)) {
+          add(slugify(r[iLabel]), crosswalk().get(r[iUri]) ?? []);
+        }
+      }
+      const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+      const bands: number[] = [], zones: number[] = [];
+      for (const s of skills()) {
+        const occZones = s.occupations.flatMap((o) => {
+          const zs = (codes.get(o) ?? []).flatMap((c) => zone.get(c) ?? []);
+          return zs.length ? [mean(zs)] : [];
+        });
+        if (!occZones.length) continue;
+        bands.push(s.band);
+        zones.push(mean(occZones));
+      }
+      const rho = spearman(bands, zones);
+      console.error(
+        `job zone: ${bands.length} skills have a zoned occupation; Spearman ρ ${
+          rho.toFixed(3)
+        }`,
+      );
+      return grade(rho, 0.3, 0);
+    }],
+    // NOTE: Pass at 50%: the build never saw a held-out pair, so recovering
+    // one is evidence; under half means the graph misses most true prereqs.
+    // The seed survival condition asks 80% of the pairs it did see.
+    [
+      "At least 50% of held-out seed pairs are prereq paths in skills.tsv.",
+      () => {
+        const hits = held().filter((p) => reaches(p.pre, p.dep));
+        return grade(hits.length / held().length, 0.5, 0);
+      },
+    ],
+    // NOTE: Pass under 2%: a backwards path asserts the opposite of an expert
+    // label. 2%, not 0: the sources contradict themselves at about that rate
+    // (stage seed-edges drops pairs a source names both ways).
+    ["Under 2% of held-out seed pairs run backwards in skills.tsv.", () => {
+      const back = held().filter((p) => reaches(p.dep, p.pre));
+      return grade(back.length / held().length, 0.02, 1);
+    }],
+    // NOTE: Pass at 0: a prereq taught in a later grade than its skill is an
+    // error in the edge or in a grade tag. Edges with an ungraded end leave
+    // the count.
+    [
+      "No prereq edge starts in a later grade than its skill (grade_start).",
+      () => {
+        const m = byId();
+        let n = 0, bad = 0;
+        for (const s of skills()) {
+          if (s.grade_start === null) continue;
+          for (const p of s.prereqs) {
+            const g = m.get(p)?.grade_start;
+            if (g === undefined || g === null) continue;
+            n++;
+            if (g > s.grade_start) bad++;
+          }
+        }
+        return grade(bad / n, 0, 1);
+      },
+    ],
+    // NOTE: Pass at 95%: an alignment says two states' standards teach one
+    // thing, so they belong on one row, or on a parent and its child. 5%
+    // covers alignments between standards of different grain that only
+    // `parent` can join.
+    [
+      "At least 95% of Learning Commons standard alignments land on one row (the parent-and-child case waits for `parent`).",
+      () => {
+        const alias = loadAliasesCollapsed();
+        const node = new Map(
+          readTable(LC_IDS).map((r) => [
+            r.node_id,
+            alias.get(r.skill_id) ?? r.skill_id,
+          ]),
+        );
+        const m = byId();
+        const pairs = readLearningCommons().edges.filter((e) =>
+          e.rel === "hasStandardAlignment"
+        );
+        const one = pairs.filter((e) => {
+          const a = node.get(e.from);
+          return !!a && a === node.get(e.to) && m.has(a);
+        });
+        console.error(
+          `Learning Commons: ${one.length}/${pairs.length} alignments on one row`,
+        );
+        return grade(one.length / pairs.length, 0.95, 0);
+      },
+    ],
+    // NOTE: Pass at 95%: every job rests on school skills, but a few
+    // occupational skills (lift heavy loads, tolerate stress) have no K–12
+    // standard below them. Same sample as the band 2 condition above.
+    ["At least 95% of occupational skills reach a K–12 skill.", () => {
+      const m = byId();
+      const k12 = (id: string) => {
+        const s = m.get(id)!;
+        return s.grade_start !== null && s.grade_start <= 12 &&
+          s.grade_end !== null && s.grade_end >= 0;
+      };
+      const reach = occ().filter((s) => [...above()(s.id)].some(k12));
+      return grade(reach.length / occ().length, 0.95, 0);
+    }],
+    // NOTE: Pass at 90% of positives and under 10% of negatives: each gold
+    // pair is a clear case a teacher or tradesperson would agree on, so a
+    // sound graph gets nearly all. 10% covers a name that resolves to a
+    // near-synonym row.
+    [
+      `At least 90% of hand-gold prereq pairs (${GOLD}) are prereq paths in skills.tsv.`,
+      async () => {
+        const g = await gold();
+        return grade(g.posHits / g.pos, 0.9, 0);
+      },
+    ],
+    [
+      "Under 10% of hand-gold non-prereq pairs are prereq paths in skills.tsv.",
+      async () => {
+        const g = await gold();
+        return grade(g.negHits / g.neg, 0.1, 1);
       },
     ],
     //

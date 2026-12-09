@@ -2,6 +2,7 @@ import { assert, assertEquals, assertGreater } from "@std/assert";
 import {
   cleanDef,
   expertScores,
+  heldOut,
   listDefects,
   poolHash,
   readText,
@@ -375,17 +376,28 @@ const goodBuild = (): Fixture => {
   ];
   const emb = new Float32Array(skills.length * 768);
   skills.forEach((_, i) => emb[i * 768] = i + 1);
+  // skills.tsv only, for the job zone, grade order, and K–12 conditions: the
+  // occupations rise in job zone with the band (cell-division 8 zone 3,
+  // the JavaScript skill 11 zone 4, calculus 15 zone 5 by the crosswalk).
+  const out: Record<string, [string, string, string]> = {
+    counting: ["", "0", "0"],
+    addition: ["", "1", "1"],
+    "cell-division": ["biological-technicians", "", ""],
+    calculus: ["mathematician", "", ""],
+  };
   return {
     "skills.tsv": [
       "id\ttitle\tdisplay_title\tdescription\tdifficulty\tprereqs\toccupations\ttopics\tgrade_start\tgrade_end\tsources",
-      ...skills.map(([id, band, pre, occ, top]) =>
-        [id, id, id, "", band, pre, occ, top, "", "", "foundation"].join("\t")
-      ),
+      ...skills.map(([id, band, pre, occ, top]) => {
+        const [o, gs, ge] = out[id] ?? ["", "", ""];
+        return [id, id, id, "", band, pre, o || occ, top, gs, ge, "foundation"]
+          .join("\t");
+      }),
     ].join("\n") + "\n",
     "build/1_skills.tsv":
       "id\ttitle\tdescription\tsources\ttags\naddition\tAddition\t\topensalt\tgrade:1\nlicensure\tLicensure\t\topensalt\topensalt:ungraded-framework\n",
     "build/1e_seed_edges.tsv":
-      "src_id\tdst_id\tsource\tconfidence\tholdout\tfallback\ncounting\taddition\tkhan\t1.00\t0\t0\n",
+      "src_id\tdst_id\tsource\tconfidence\tholdout\tfallback\ncounting\taddition\tkhan\t1.00\t0\t0\ncounting\tcalculus\tmetacademy\t1.00\t1\t0\n",
     "build/6_edges.tsv": [
       "skill_id\tprereq_id\tsource",
       ...skills.filter(([, , pre]) => pre).map(([id, , pre]) =>
@@ -427,8 +439,47 @@ const goodBuild = (): Fixture => {
       "id\tsubject\tgrade_from\tgrade_to\twhy\naddition\tmath\tK\t1\tx\ncalculus\tmath\t11\t13\tx\n",
     ...lbFixture(),
     ...junyiFixture(),
+    // A path, a direct edge; a reversed pair, an unrelated pair.
+    "data/_gold_edges.tsv":
+      "prereq\tskill\tlabel\twhy\naddition\tcalculus\t1\tx\ncounting\taddition\t1\tx\ncalculus\tcounting\t0\tx\ncell division\tmultiplication\t0\tx\n",
+    "data/esco/onet_crosswalk.tsv.gz":
+      "O*NET Id\tESCO or ISCO URI\tType of Match\n15-2021.00\thttp://data.europa.eu/esco/occupation/m\texactMatch\n",
+    "data/esco/occupations_en.csv":
+      "conceptType,conceptUri,preferredLabel\nOccupation,http://data.europa.eu/esco/occupation/m,mathematician\n",
+    "data/onet/Occupation Data.txt":
+      "O*NET-SOC Code\tTitle\tDescription\n15-1252.00\tSoftware Developers\tx\n19-4021.00\tBiological Technicians\tx\n15-2021.00\tMathematicians\tx\n",
+    "data/onet/Job Zones.txt": jobZones([4, 3, 5]),
+    // Two state standards that align, held by one skill.
+    "build/1m_lc_ids.tsv": "node_id\tskill_id\nn1\taddition\nn2\taddition\n",
+    "data/learningcommons/graph.jsonl.gz": lcAligned([["n1", "n2"]]),
   };
 };
+const jobZones = (z: number[]) =>
+  "O*NET-SOC Code\tJob Zone\tDate\tDomain Source\n" +
+  ["15-1252.00", "19-4021.00", "15-2021.00"].map((c, i) =>
+    `${c}\t${z[i]}\t08/2023\tAnalyst\n`
+  ).join("");
+const lcAligned = (aligned: [string, string][]) =>
+  [
+    { k: "attributions" },
+    ...["n1", "n2", "n3"].map((id) => ({
+      k: "item",
+      id,
+      text: id,
+      code: "",
+      type: "",
+      grades: ["1"],
+    })),
+    ...aligned.map(([from, to]) => ({
+      k: "edge",
+      rel: "hasStandardAlignment",
+      from,
+      to,
+    })),
+  ].map((o) => JSON.stringify(o)).join("\n") + "\n";
+// The conditions that need a skills.tsv column the ESCO spine adds score 0
+// until then (readme TODO), so no build passes every condition yet.
+const waits = (name: string) => name.includes("(waits for `");
 
 const runIn = async (
   stage: string,
@@ -481,12 +532,109 @@ const runIn = async (
 };
 
 Deno.test(
-  "status: a healthy build passes every condition and exits 0",
+  "status: a healthy build passes every condition but those that wait for a column",
   early(async () => {
-    const { code, stderr } = await runIn("status", goodBuild());
-    assertEquals(code, 0, stderr);
+    const { code, stderr, stdout } = await runIn("status", goodBuild());
+    const report: Record<string, { "0": number }> = JSON.parse(stdout);
+    const names = Object.keys(report);
+    assertEquals(
+      names.filter((n) => report[n]["0"] < 1),
+      names.filter(waits),
+      stderr,
+    );
+    assertEquals(names.filter(waits).map((n) => report[n]["0"]), [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+    ]);
+    assertEquals(code, 1, stderr);
   }),
 );
+
+Deno.test(
+  "status: ESCO spine evals score below 1 on a build that breaks each",
+  early(async () => {
+    const build = goodBuild();
+    // Gold: multiplication > cell-division has no path, and addition >
+    // calculus, a path, is labelled no prereq.
+    build["data/_gold_edges.tsv"] +=
+      "multiplication\tcell-division\t1\tx\naddition\tcalculus\t0\tx\n";
+    // Held out: calculus > counting runs backwards, and cell-division >
+    // addition has no path either way.
+    build["build/1e_seed_edges.tsv"] +=
+      "calculus\tcounting\tkhan\t1.00\t1\t0\ncell-division\taddition\tcourses\t1.00\t1\t0\n";
+    // Grade order: multiplication (grade 0) needs addition (grade 1).
+    build["skills.tsv"] = (build["skills.tsv"] as string).replace(
+      "\t4\taddition\t\t\t\t\t",
+      "\t4\taddition\t\t\t0\t0\t",
+    );
+    // Job zone falls as the band rises.
+    build["data/onet/Job Zones.txt"] = jobZones([2, 3, 1]);
+    // n3 holds no skill, so n1 ~ n3 lands on no row.
+    build["data/learningcommons/graph.jsonl.gz"] = lcAligned([
+      ["n1", "n2"],
+      ["n1", "n3"],
+    ]);
+    const { code, score, stderr } = await runIn("status", build);
+    assertEquals(code, 1, stderr);
+    const expected: [string, number][] = [
+      [
+        "At least 90% of hand-gold prereq pairs (data/_gold_edges.tsv) are prereq paths in skills.tsv.",
+        2 / 3 / 0.9,
+      ],
+      [
+        "Under 10% of hand-gold non-prereq pairs are prereq paths in skills.tsv.",
+        (1 / 3 - 1) / (0.1 - 1),
+      ],
+      [
+        "At least 50% of held-out seed pairs are prereq paths in skills.tsv.",
+        1 / 3 / 0.5,
+      ],
+      [
+        "Under 2% of held-out seed pairs run backwards in skills.tsv.",
+        (1 / 3 - 1) / (0.02 - 1),
+      ],
+      [
+        "No prereq edge starts in a later grade than its skill (grade_start).",
+        1 - 1 / 2,
+      ],
+      ["Difficulty rises with O*NET job zone: Spearman ρ above 0.3.", 0],
+      [
+        "At least 95% of Learning Commons standard alignments land on one row (the parent-and-child case waits for `parent`).",
+        1 / 2 / 0.95,
+      ],
+    ];
+    for (const [name, want] of expected) {
+      const got = score(name);
+      assert(Math.abs(got - want) < 1e-9, `${name}: ${got}, want ${want}`);
+    }
+  }),
+);
+
+Deno.test("heldOut: whole sources, a stable fifth, none, and a throw", () => {
+  assert(heldOut("alcpl_geometry", "a,b") && heldOut("metacademy", "a->b"));
+  assert(!heldOut("opensalt_grade", "a->b") && !heldOut("digcomp", "a->b"));
+  const raws = Array.from({ length: 2000 }, (_, i) => `p${i}->d${i}`);
+  const share = raws.filter((r) => heldOut("khan", r)).length / raws.length;
+  assert(share > 0.17 && share < 0.23, `khan held out ${share}`);
+  assertEquals(
+    raws.map((r) => heldOut("courses", r)),
+    raws.map((r) => heldOut("courses", r)),
+  );
+  let msg = "";
+  try {
+    heldOut("wikipedia", "a->b");
+  } catch (e) {
+    msg = (e as Error).message;
+  }
+  assert(msg.includes('received "wikipedia"'), msg);
+});
 
 Deno.test(
   "report: prints what stage status stored, and fails once a graded file changes",
@@ -502,13 +650,17 @@ Deno.test(
     }
     const text = (b: Uint8Array) => new TextDecoder().decode(b);
     const graded = await run(["status"], dir, 10_000);
-    assertEquals(graded.code, 0, text(graded.stderr));
+    assertEquals(graded.code, 1, text(graded.stderr));
     const report = async () => {
       const r = await run(["report"], dir, 10_000);
       return { ...r, json: JSON.parse(text(r.stdout)), err: text(r.stderr) };
     };
     const fresh = await report();
-    assertEquals(fresh.code, 0, fresh.err);
+    assertEquals(
+      Object.keys(fresh.json).filter((n) => fresh.json[n]["0"] < 1),
+      Object.keys(fresh.json).filter(waits),
+      fresh.err,
+    );
     assertEquals(fresh.json, {
       ...JSON.parse(text(graded.stdout)),
       [FRESH]: { "0": 1 },
@@ -614,6 +766,10 @@ Deno.test(
       score(
         "At least 95% of occupational skills reach a skill in band 2 or below.",
       ),
+      0,
+    );
+    assertEquals(
+      score("At least 95% of occupational skills reach a K–12 skill."),
       0,
     );
   }),
@@ -3170,8 +3326,13 @@ Deno.test(
       ]),
       "build/2_cache.bin": rec,
     };
-    const { code, score, stderr } = await runIn("status", build);
-    assertEquals(code, 0, stderr);
+    const { score, stderr, stdout } = await runIn("status", build);
+    const report: Record<string, { "0": number }> = JSON.parse(stdout);
+    assertEquals(
+      Object.keys(report).filter((n) => report[n]["0"] < 1),
+      Object.keys(report).filter(waits),
+      stderr,
+    );
     assertEquals(
       score("Enough junyi crowd prereq pairs resolve to skills to grade them."),
       1,

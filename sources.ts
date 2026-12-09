@@ -8,7 +8,7 @@ import {
   decodeEntities,
   embeddingFallback,
   gunzipText,
-  h32,
+  heldOut,
   LC_EXTRACT,
   LC_IDS,
   loadTsvCache,
@@ -3096,13 +3096,12 @@ export async function stageSeedEdges() {
     const srcExact = resolveConcept(p.rawSrc, idx) === src;
     const dstExact = resolveConcept(p.rawDst, idx) === dst;
     const fallback = !(srcExact && dstExact);
-    const holdout = (h32(p.source + "|" + p.raw) % 5) === 0;
     edges.push({
       src,
       dst,
       source: p.source,
       confidence: fallback ? 0.85 : 1.0,
-      holdout,
+      holdout: heldOut(p.source, p.raw),
       fallback,
     });
     perSource[p.source].resolved++;
@@ -3132,7 +3131,7 @@ export async function stageSeedEdges() {
         ...e,
         source: "learningcommons",
         confidence: 1,
-        holdout: (h32("learningcommons|" + e.raw) % 5) === 0,
+        holdout: heldOut("learningcommons", e.raw),
         fallback: false,
       });
     }
@@ -3150,7 +3149,7 @@ export async function stageSeedEdges() {
         ...e,
         source: "digcomp",
         confidence: 1,
-        holdout: (h32("digcomp|" + e.raw) % 5) === 0,
+        holdout: heldOut("digcomp", e.raw),
         fallback: false,
       });
     }
@@ -3164,8 +3163,18 @@ export async function stageSeedEdges() {
       `${d.from}\t${d.to}\tcourses\t${d.raw}\t${d.reason}\t${d.reason}`,
     );
   }
+  // NOTE: A held-out pair skips every rule below, and stage seed-edges writes
+  // it with holdout 1, so that stage status grades it and readSeeds hides it
+  // from every other stage. Alternative: a file of held-out pairs. It adds a
+  // build table, and status would resolve the labels again.
+  const held = new Map<string, Edge>();
+  for (const e of edges.filter((e) => e.holdout)) {
+    const k = `${e.src}\t${e.dst}\t${e.source}`;
+    const prev = held.get(k);
+    if (!prev || (prev.fallback && !e.fallback)) held.set(k, e);
+  }
   const seen = new Map<string, Edge>();
-  for (const e of edges) {
+  for (const e of edges.filter((e) => !e.holdout)) {
     const k = `${e.src}\t${e.dst}\t${e.source}`;
     const prev = seen.get(k);
     if (!prev || (prev.fallback && !e.fallback)) seen.set(k, e);
@@ -3199,16 +3208,16 @@ export async function stageSeedEdges() {
   //   3. Read the 80 course seeds that conflict with an anchor at CSP scale
   //      (seed_anchor_conflicts_by_source in build/4_stats.json), and find a
   //      rule that drops those without the recall loss.
-  // Stage difficulty reads the non-holdout seeds only. stronglyConnected
-  // leaves out a node in no cycle, so comp.has guards the comparison.
+  // stronglyConnected leaves out a node in no cycle, so comp.has guards the
+  // comparison.
   const succ = new Map<string, string[]>();
-  for (const e of kept.filter((e) => !e.holdout)) {
+  for (const e of kept) {
     (succ.get(e.src) ?? succ.set(e.src, []).get(e.src)!).push(e.dst);
   }
   const comp = new Map<string, number>();
   stronglyConnected(succ).forEach((c, i) => c.forEach((n) => comp.set(n, i)));
   const uniq = kept.filter((e) =>
-    e.source !== "courses" || e.holdout || !comp.has(e.src) ||
+    e.source !== "courses" || !comp.has(e.src) ||
     comp.get(e.src) !== comp.get(e.dst) || drop(e)
   );
   Deno.writeTextFileSync(
@@ -3257,7 +3266,7 @@ export async function stageSeedEdges() {
   }
   writeTable(
     SEEDS,
-    uniq.map((e) => [
+    [...uniq, ...held.values()].map((e) => [
       e.src,
       e.dst,
       e.source,
@@ -3269,7 +3278,7 @@ export async function stageSeedEdges() {
   console.log(
     `[seed-edges] ${uniq.length} edges (${
       uniq.filter((e) => e.fallback).length
-    } fallback). Resolved/total: ${
+    } fallback), ${held.size} held out. Resolved/total: ${
       Object.entries(perSource).map(([src, s]) =>
         `${src} ${s.resolved}/${s.total}`
       ).join(", ")

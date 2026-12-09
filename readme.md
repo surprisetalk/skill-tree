@@ -129,6 +129,9 @@ EU taxonomy of skills linked to occupations. Key files:
   `conceptType, conceptUri, conceptLabel, broaderType, broaderUri, broaderLabel`.
   Skill hierarchy
 - **skillGroups_en.csv** — ISCED-F skill groupings with `code` field
+- **onet_crosswalk.tsv.gz** — the ESCO–O\*NET occupation crosswalk (version 1,
+  Sep 2022), slimmed by `data/download.ts` to
+  `O*NET Id, ESCO or ISCO URI, Type of Match`. Stage `status` reads it.
 
 All entities use URI identifiers for semantic linkage.
 
@@ -574,7 +577,8 @@ Caches for per-stage resumption. Key files:
   `1h_csp_english.tsv`, `1i_csp_translate.tsv` — LLM enrichment caches,
   `key<TAB>value`.
 - `1e_seed_edges.tsv` — resolved expert-labeled prereq pairs from
-  Khan/AL-CPL/Metacademy/courses/Oak/OpenSALT/Learning Commons/DigComp.
+  Khan/AL-CPL/Metacademy/courses/Oak/OpenSALT/Learning Commons/DigComp. A pair
+  with `holdout` 1 (`heldOut`, `lib.ts`) is for stage `status` only.
 - `1e_unresolved.tsv` — seed pairs that failed to resolve, with a reason for
   each end (`src_reason`, `dst_reason`).
 - `1j_lcsh_tree.tsv`, `1k_dbpedia_tree.tsv` — SKOS broader-chain caches:
@@ -631,6 +635,67 @@ Evidence for each note: `research.md`.
 
 ## TODO
 
+- TODO: You build skill-tree from an ESCO spine: O\*NET, Lightcast, and Cert
+  Atlas map onto it, and the education sources hang below it. Evals come first.
+  1. NOTE: Rebuild in place, one stage at a time, and delete each old stage when
+     its replacement passes the evals. Alternative: delete the old pipeline now.
+     It loses the baseline that the new build must beat.
+  2. Evals as status conditions, before any new stage. Gold data and checks:
+     - Structure: a DAG, every id resolves, `parent` forms a forest, each source
+       ref sits on one row.
+     - Coverage per source: the share of ESCO skills, O\*NET elements and DWAs,
+       Lightcast skills, Cert Atlas objectives, and standards that land on a
+       row, or on a rejection with a reason.
+     - ESCO hierarchy: each ESCO broader pair stays an ancestor pair.
+     - Occupation crosswalk: the official ESCO–O\*NET crosswalk. For each
+       occupation pair, the O\*NET element of each essential ESCO skill rates
+       importance 3 or more.
+     - Difficulty: it rises with the O\*NET job zone of the occupations that
+       need the skill (rank correlation), and `data/_sanity.tsv` holds.
+     - Held-out prereq pairs: LectureBank, Junyi, AL-CPL, and Metacademy whole,
+       plus 20% of Khan, Learning Commons coherence, Oak, and course pairs by a
+       hash of the pair. No stage reads a held-out pair.
+     - Grade order: a prereq's `grade_start` never exceeds its dependent's.
+     - Cross-curriculum: each Learning Commons `hasStandardAlignment` pair lands
+       on one row, or on a parent and its child.
+     - Downward reach: each occupational skill reaches a K–12 skill.
+     - Hand gold: `data/_gold_edges.tsv`, positive and negative pairs across
+       trades, offices, and school subjects.
+  3. Score the current build on the evals and record the scores as the baseline.
+     Baseline (8 Dec): the build before `heldOut`, so its held-out pairs are 20%
+     of every source, and AL-CPL and Metacademy were 80% seeds. Each line is the
+     measure, then the pass grade:
+     - `parent` forest, refs on one row, ESCO hierarchy, crosswalk importance,
+       and coverage of ESCO, O\*NET, Lightcast, Cert Atlas, and standards: 0,
+       waiting for `parent` or `refs`.
+     - Job zone: Spearman ρ −0.08 over 11,594 skills with a zoned occupation;
+       pass 0.3. Sanity: 12 of 23 skills in their band; pass 80%.
+     - Held-out pairs: 24.7% are prereq paths, pass 50%; 0.5% run backwards,
+       pass under 2%.
+     - Grade order: 0.2% of graded edges start in a later grade; pass 0.
+     - Cross-curriculum: 8,551 of 25,371 (33.7%) Learning Commons alignments on
+       one row; pass 95%.
+     - Downward reach: 98.8% of sampled occupational skills reach a K–12 skill;
+       pass 95%.
+     - Hand gold: 23 of 82 (28%) positives are prereq paths, pass 90%; 0 of 75
+       negatives, pass under 10%.
+  4. ESCO spine: one row per ESCO skill, `parent` from the ESCO hierarchy, a
+     `refs` column of source URIs, and ESCO `essential` skill relations as
+     candidate prereqs.
+  5. O\*NET: crosswalk occupations first. Map each DWA and task onto an ESCO
+     skill by embedding top-k and a Claude judge; a Skill or Knowledge element
+     becomes a parent node. NOTE: The occupation crosswalk scores the mapping.
+     Alternative: an LLM judge of each mapping. It grades itself.
+  6. Lightcast: same match, then same-as, child-of, or new. A new skill gets a
+     parent.
+  7. Cert Atlas: each objective tags the skills it tests (`refs`), and adds no
+     row.
+  8. Education, downward: map each occupational skill onto standards by
+     retrieval and a Claude judge, not by generation. NOTE: The 25 Nov tree
+     pilot (Architecture) drifted when Claude named prereqs freely. Standards
+     that agree across CSP, Learning Commons, Oak, and BNCC merge into one row.
+  9. Prereqs between rows: reuse stage `prereq` on the new rows, then delete the
+     old stages that lost.
 - TODO: Work the audit items in this order, because each one changes the input
   of the next. Each code item holds its own steps.
   1. Low-band duplicates and long edges: two `TODO:` conditions at the end of

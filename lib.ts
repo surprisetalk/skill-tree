@@ -1698,6 +1698,44 @@ export function readDifficulty(): Map<
   );
 }
 
+// Which prereq pairs of each source no stage but status reads: "all", one in
+// five by a hash of the pair ("fifth"), or "none". LectureBank and Junyi never
+// reach stage seed-edges; stage status reads their files directly.
+// NOTE: Hold out the four sources nothing else needs, whole, and one fifth of
+// the sources that seed the bands. Alternative: one fifth of every source. A
+// held-out pair then shares a source, and its labelling habits, with the seeds
+// the build fit. OpenSALT grade order, foundations, and DigComp hold nothing
+// out: their pairs follow from tags and grades, so they test no prereq.
+const HOLDOUT: Record<string, "all" | "fifth" | "none"> = {
+  lecturebank: "all",
+  junyi: "all",
+  alcpl_data_mining: "all",
+  alcpl_geometry: "all",
+  alcpl_physics: "all",
+  alcpl_precalculus: "all",
+  metacademy: "all",
+  khan: "fifth",
+  learningcommons: "fifth",
+  oak_thread: "fifth",
+  courses: "fifth",
+  opensalt_grade: "none",
+  foundation: "none",
+  digcomp: "none",
+};
+
+// `raw` is the pair as its source spells it, so the fifth stays stable when a
+// label resolves to another skill.
+export function heldOut(source: string, raw: string): boolean {
+  if (!Object.hasOwn(HOLDOUT, source)) {
+    throw new Error(
+      `heldOut: expected a source in HOLDOUT (lib.ts), received "${source}" for pair ${raw}. Add the source to HOLDOUT with "all", "fifth", or "none".`,
+    );
+  }
+  const rule = HOLDOUT[source];
+  return rule === "all" ||
+    (rule === "fifth" && h32(`${source}|${raw}`) % 5 === 0);
+}
+
 // Expert seed edges outside the holdout, with dedupe aliases applied.
 export function readSeeds(): { pre: string; dep: string; source: string }[] {
   const alias = loadAliasesCollapsed();

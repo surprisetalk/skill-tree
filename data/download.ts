@@ -1,3 +1,4 @@
+import { parse as parseCsv } from "@std/csv/parse";
 import { TextLineStream } from "@std/streams/text-line-stream";
 
 const DATA = new URL(".", import.meta.url).pathname;
@@ -295,6 +296,70 @@ async function digcomp() {
   await Deno.rename(dest + ".tmp", dest);
 }
 
+// ESCO–O*NET occupation crosswalk (ESCO Secretariat and USDOL/ETA, version 1,
+// Sep 2022), published on esco.ec.europa.eu/en/use-esco/other-crosswalks under
+// the ESCO terms. The CSV is 3 MB, mostly occupation descriptions, so git
+// tracks a gzip of the three columns stage status reads.
+// NOTE: Pin the URL and SHA-256 of the 2023-08 upload. Alternative: follow
+// the crosswalk page. It picks up a new version, but changes the eval with no
+// commit here.
+const ESCO_ONET_URL =
+  "https://esco.ec.europa.eu/system/files/2023-08/ONET_%28Occupations%29_0_updated.csv";
+const ESCO_ONET_SHA256 =
+  "82179a0a3340da97b63df90134d8d941ec3c2c478334d855b69e4dd57a91b620";
+const ESCO_ONET_COLUMNS = [
+  "O*NET Id",
+  "ESCO or ISCO URI",
+  "Type of Match",
+];
+
+async function escoOnet() {
+  const dest = DATA + "esco/onet_crosswalk.tsv.gz";
+  if (await exists(dest)) {
+    console.log(`  skip: ${dest} exists`);
+    return;
+  }
+  console.log(`  GET ${ESCO_ONET_URL}`);
+  const r = await fetch(ESCO_ONET_URL, { signal: AbortSignal.timeout(60_000) });
+  if (!r.ok) {
+    throw new Error(
+      `expected 2xx, received ${r.status} ${r.statusText} from ${ESCO_ONET_URL}. Find the "O*NET crosswalk (occupations)" link on esco.ec.europa.eu/en/use-esco/other-crosswalks, then update ESCO_ONET_URL.`,
+    );
+  }
+  const raw = new Uint8Array(await r.arrayBuffer());
+  const hex = Array.from(
+    new Uint8Array(await crypto.subtle.digest("SHA-256", raw)),
+    (b) => b.toString(16).padStart(2, "0"),
+  ).join("");
+  if (hex !== ESCO_ONET_SHA256) {
+    throw new Error(
+      `${ESCO_ONET_URL}: expected SHA-256 ${ESCO_ONET_SHA256}, received ${hex}. ESCO may have published a new crosswalk version: read its header, then update ESCO_ONET_SHA256.`,
+    );
+  }
+  // A metadata block precedes the header row.
+  const text = new TextDecoder().decode(raw);
+  const start = text.indexOf("\nO*NET Id,");
+  if (start < 0) {
+    throw new Error(
+      `${ESCO_ONET_URL}: expected a header row that starts "O*NET Id,", received none. The file layout changed: update escoOnet in data/download.ts.`,
+    );
+  }
+  const rows = parseCsv(text.slice(start + 1));
+  const idx = ESCO_ONET_COLUMNS.map((c) => rows[0].indexOf(c));
+  if (idx.includes(-1)) {
+    throw new Error(
+      `${ESCO_ONET_URL}: expected columns ${
+        JSON.stringify(ESCO_ONET_COLUMNS)
+      }, received ${JSON.stringify(rows[0])}. Update ESCO_ONET_COLUMNS.`,
+    );
+  }
+  const out = rows.map((r) => idx.map((i) => r[i]).join("\t"));
+  const size = await writeGzip(dest, out.join("\n") + "\n");
+  console.log(
+    `  ${out.length - 1} pairs, ${(size / 1e3).toFixed(0)} KB gzipped`,
+  );
+}
+
 const steps: { label: string; fn: () => Promise<void> }[] = [
   {
     label:
@@ -443,6 +508,7 @@ const steps: { label: string; fn: () => Promise<void> }[] = [
     fn: learningCommons,
   },
   { label: "digcomp 3.0 outcomes (452 KB)", fn: digcomp },
+  { label: "esco–o*net occupation crosswalk (3 MB)", fn: escoOnet },
   {
     label: "university course prerequisites (Mendeley; 37 MB, 8 MB gzipped)",
     fn: courses,
