@@ -20,6 +20,9 @@ import {
   ivfIndex,
   ivfTop,
   LC_IDS,
+  lcClashes,
+  type LcNode,
+  lcNode,
   LIGHTCAST_LINKS,
   LIGHTCAST_MAP,
   lightcastItem,
@@ -2098,14 +2101,41 @@ export function stageDedupe() {
   // 20", grade 1; "within 100", grade 2), not one skill: the merge would anchor
   // both at the lower grade, since a band starts at the lowest grade.
   const lowest = rows.map((r) => Math.min(...tagGrades(r.tags)));
+  // Each group's highest member lowest grade, -Infinity for none: a group's
+  // members start at most GRADE_SPAN grades apart.
+  const highest = lowest.map((g) => Number.isFinite(g) ? g : -Infinity);
+  // NOTE: An aligned merge keeps a group's start grades within 2 of each
+  // other: an alignment between grade 6 and grade 4 is one skill across two
+  // states' sequences, and one between grade 9 and grade 5 is a
+  // progression. Alternative: no span bound. Then a chain of aligned pairs
+  // of overlapping grades can join K to grade 8.
+  const GRADE_SPAN = 2;
   // Each group's ESCO kind: a group holds at most one ESCO concept.
   const spine = rows.map((r) =>
     spineKind({ tags: r.tags.split(","), refs: r.refs })
   );
-  let gradeBlocked = 0, spineBlocked = 0, judgedBlocked = 0;
+  // Each group's Learning Commons nodes: no group holds two standards of one
+  // framework (lcClashes).
+  const lc = readLearningCommons();
+  const lcItem = new Map(lc.items.map((it) => [it.id, it]));
+  const lcNodes: LcNode[][] = rows.map((r) =>
+    r.refs.flatMap((x) => {
+      const it = x.startsWith("learningcommons:") &&
+        lcItem.get(x.slice("learningcommons:".length));
+      return it ? [lcNode(it)] : [];
+    })
+  );
+  let gradeBlocked = 0,
+    spineBlocked = 0,
+    judgedBlocked = 0,
+    frameworkBlocked = 0;
   // An O*NET or Lightcast item merges only through its "same" link, at the end.
   const judgedItem = rows.map((r) => onetItem(r.refs) || lightcastItem(r.refs));
-  function union(a: number, b: number): boolean {
+  // A merge of two groups that start at one grade, or, for an aligned pair
+  // (hasStandardAlignment), of two rows that name a common grade, within
+  // GRADE_SPAN. An aligned pair skips the antonym test: the alignment is
+  // expert data.
+  function union(a: number, b: number, aligned = false): boolean {
     const ra = find(a), rb = find(b);
     if (ra === rb) return false;
     if (judgedItem[ra] || judgedItem[rb]) {
@@ -2116,9 +2146,19 @@ export function stageDedupe() {
       spineBlocked++;
       return false;
     }
-    if (antonymClash(rows[ra].title, rows[rb].title)) return false;
+    if (lcClashes(lcNodes[ra], lcNodes[rb])) {
+      frameworkBlocked++;
+      return false;
+    }
+    if (!aligned && antonymClash(rows[ra].title, rows[rb].title)) return false;
     const la = lowest[ra], lb = lowest[rb];
-    if (Number.isFinite(la) && Number.isFinite(lb) && la !== lb) {
+    const ga = tagGrades(rows[a].tags), gb = tagGrades(rows[b].tags);
+    if (
+      aligned
+        ? (ga.length && gb.length && !ga.some((g) => gb.includes(g))) ||
+          Math.max(highest[ra], highest[rb]) - Math.min(la, lb) > GRADE_SPAN
+        : Number.isFinite(la) && Number.isFinite(lb) && la !== lb
+    ) {
       gradeBlocked++;
       return false;
     }
@@ -2149,8 +2189,10 @@ export function stageDedupe() {
       else keep = rows[ra].title.length <= rows[rb].title.length ? ra : rb;
     }
     parent[keep === ra ? rb : ra] = keep;
-    lowest[keep] = Math.min(lowest[ra], lowest[rb]);
+    lowest[keep] = Math.min(la, lb);
+    highest[keep] = Math.max(highest[ra], highest[rb]);
     spine[keep] = spine[ra] || spine[rb];
+    lcNodes[keep] = [...lcNodes[ra], ...lcNodes[rb]];
     return true;
   }
 
@@ -2294,50 +2336,87 @@ export function stageDedupe() {
     );
   }
 
-  // Learning Commons candidates skip the topic bucket and the Jaccard gate, and
-  // the cosine test decides. A pair whose skills share a code:* tag with
-  // OpenSALT needs 0.90, because the code is evidence. A pair that the graph
-  // marks hasStandardAlignment needs the full DEDUPE_COSINE.
+  // Code candidates skip the topic bucket and the Jaccard gate, and the cosine
+  // test decides: a Learning Commons or CSP row and an OpenSALT row that share
+  // a code:* tag, or a CSP row and a Learning Commons row that share the code
+  // of a Common Core standard. Each needs DEDUPE_COSINE_CODE, because the code
+  // is evidence.
   // A shared code is a candidate, not an automatic merge. Alternative:
   // merge every LC x OpenSALT pair that shares a code. It is free, but the same
   // code means different standards in different states ("3.1.1"), and a wrong
   // merge fuses two skills and their prereqs.
+  // NOTE: A CSP row and a Learning Commons row merge on a Common Core code
+  // only at DEDUPE_COSINE_CODE. Of 160 such pairs that start at one grade, the
+  // 10 sampled at 0.90-0.96 read as one standard, and those below 0.80 do not:
+  // a CSP row holds the codes of every set that gives its title, and some sets
+  // reletter the Common Core ("L.1.1.h" names prepositions, not determiners).
+  // Alternative: the code and grade alone. It merges those mismatches.
   {
     const DEDUPE_COSINE_CODE = 0.90;
     const PAIR_BOUND = 5_000_000;
-    const rowOf = new Map(rows.map((r, i) => [r.id, i]));
-    const candidates = new Map<string, [number, number, number]>();
-    const add = (a: number, b: number, min: number) => {
+    const candidates = new Map<string, [number, number]>();
+    const add = (a: number, b: number) => {
       if (a === b) return;
-      const k = a < b ? `${a},${b}` : `${b},${a}`;
-      const prev = candidates.get(k);
-      candidates.set(k, [a, b, prev ? Math.min(prev[2], min) : min]);
+      candidates.set(a < b ? `${a},${b}` : `${b},${a}`, [a, b]);
       if (candidates.size > PAIR_BOUND) {
         throw new Error(
-          `dedupe: expected at most ${PAIR_BOUND} Learning Commons merge candidates, received more than that. A code:* tag is shared by too many rows: raise PAIR_BOUND or tighten the code filter in sources.ts.`,
+          `dedupe: expected at most ${PAIR_BOUND} code merge candidates, received more than that. A code:* tag is shared by too many rows: raise PAIR_BOUND or tighten the code filter in sources.ts.`,
         );
       }
     };
-    const byCode = new Map<string, { lc: number[]; os: number[] }>();
+    const commonCore = new Set(
+      lc.items.filter((it) =>
+        it.code && /Common Core/.test(lc.frameworks[it.framework])
+      ).map((it) => `code:${it.code}`),
+    );
+    const byCode = new Map<
+      string,
+      { lc: number[]; csp: number[]; os: number[] }
+    >();
     rows.forEach((r, i) => {
-      // A CSP standard is a state standard, as a Learning Commons one is.
       const srcs = r.sources.split(",");
-      const lc = srcs.includes("learningcommons") || srcs.includes("csp"),
+      const isLc = srcs.includes("learningcommons"),
+        csp = srcs.includes("csp"),
         os = srcs.includes("opensalt");
-      if (!lc && !os) return;
+      if (!isLc && !csp && !os) return;
       for (const t of r.tags.split(",")) {
         if (!t.startsWith("code:")) continue;
-        const g = byCode.get(t) ?? { lc: [], os: [] };
-        if (lc) g.lc.push(i);
+        const g = byCode.get(t) ?? { lc: [], csp: [], os: [] };
+        if (isLc) g.lc.push(i);
+        if (csp) g.csp.push(i);
         if (os) g.os.push(i);
         byCode.set(t, g);
       }
     });
-    for (const g of byCode.values()) {
-      for (const a of g.lc) {
-        for (const b of g.os) add(a, b, DEDUPE_COSINE_CODE);
-      }
+    for (const [code, g] of byCode) {
+      for (const b of g.os) for (const a of [...g.lc, ...g.csp]) add(a, b);
+      if (!commonCore.has(code)) continue;
+      for (const a of g.csp) for (const b of g.lc) add(a, b);
     }
+    let codeMerged = 0, codeBlocked = 0;
+    for (const [a, b] of candidates.values()) {
+      let sc = 0;
+      const oa = a * EMBED_DIM, ob = b * EMBED_DIM;
+      for (let d = 0; d < EMBED_DIM; d++) sc += vecs[oa + d] * vecs[ob + d];
+      if (sc < DEDUPE_COSINE_CODE) continue;
+      if (union(a, b)) codeMerged++;
+      else codeBlocked++;
+    }
+    console.log(
+      `[dedupe] code candidates: ${candidates.size}, merged ${codeMerged} (blocked ${codeBlocked})`,
+    );
+  }
+
+  // NOTE: A Learning Commons alignment (hasStandardAlignment) merges its two
+  // rows at any cosine, unless the grade rule of union forbids it: an
+  // authoritative crosswalk outranks an embedding. Of 1,075 aligned pairs on
+  // two rows that the cosine bar of 0.96 and the start-grade rule kept apart,
+  // 590 started at one grade, and their cosines ran down to 0.5 on true pairs
+  // ("Compute and interpret quotients of positive fractions" / "Compute
+  // quotients of fractions", 0.79). Alternative: a lower bar, 0.80. It keeps
+  // 241 pairs under 0.70 apart, though the crosswalk names them.
+  {
+    const rowOf = new Map(rows.map((r, i) => [r.id, i]));
     const skillOf = new Map(
       readTable(LC_IDS).map((r) => [r.node_id, r.skill_id]),
     );
@@ -2354,22 +2433,16 @@ export function stageDedupe() {
       }
       return i;
     };
-    for (const e of readLearningCommons().edges) {
+    let alignedMerged = 0, alignedBlocked = 0;
+    for (const e of lc.edges) {
       if (e.rel !== "hasStandardAlignment") continue;
       const a = rowOfNode(e.from), b = rowOfNode(e.to);
-      if (a !== undefined && b !== undefined) add(a, b, DEDUPE_COSINE);
-    }
-    let lcMerged = 0, lcBlocked = 0;
-    for (const [a, b, min] of candidates.values()) {
-      let sc = 0;
-      const oa = a * EMBED_DIM, ob = b * EMBED_DIM;
-      for (let d = 0; d < EMBED_DIM; d++) sc += vecs[oa + d] * vecs[ob + d];
-      if (sc < min) continue;
-      if (union(a, b)) lcMerged++;
-      else lcBlocked++;
+      if (a === undefined || b === undefined || a === b) continue;
+      if (union(a, b, true)) alignedMerged++;
+      else if (find(a) !== find(b)) alignedBlocked++;
     }
     console.log(
-      `[dedupe] learning commons candidates: ${candidates.size}, merged ${lcMerged} (blocked ${lcBlocked} antonym)`,
+      `[dedupe] learning commons alignments: merged ${alignedMerged} (blocked ${alignedBlocked} by grade, framework, or spine)`,
     );
   }
 
@@ -2415,6 +2488,7 @@ export function stageDedupe() {
       }
       parent[ro] = re;
       lowest[re] = Math.min(lowest[re], lowest[ro]);
+      highest[re] = Math.max(highest[re], highest[ro]);
       same++;
     }
     console.log(
@@ -2433,7 +2507,7 @@ export function stageDedupe() {
     }
   }
   console.log(
-    `[dedupe] survivors=${survivors}, dropped=${dropped}, blocked ${gradeBlocked} by lowest grade, ${spineBlocked} by the ESCO spine`,
+    `[dedupe] survivors=${survivors}, dropped=${dropped}, blocked ${gradeBlocked} by grade, ${spineBlocked} by the ESCO spine, ${frameworkBlocked} by a framework clash`,
   );
 
   const groupBy = new Map<number, number[]>();

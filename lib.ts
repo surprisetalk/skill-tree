@@ -2319,6 +2319,8 @@ export function readTree(path: string): Map<string, string[]> {
 // ---------- Learning Commons ----------
 
 type LearningCommons = {
+  // One attribution statement per framework (a state and a subject).
+  frameworks: string[];
   components: { id: string; text: string; grades: string[] }[];
   items: {
     id: string;
@@ -2326,6 +2328,8 @@ type LearningCommons = {
     code: string;
     type: string;
     grades: string[];
+    // The index of its framework in `frameworks`.
+    framework: number;
   }[];
   edges: {
     rel: "buildsTowards" | "hasStandardAlignment";
@@ -2349,7 +2353,12 @@ export const LC_EXTRACT = "data/learningcommons/graph.jsonl.gz";
 // The extract is the output of data/download.ts, one JSON object per line.
 export function readLearningCommons(): LearningCommons {
   const fix = `Re-download it: rm ${LC_EXTRACT}; deno run -A data/download.ts`;
-  const lc: LearningCommons = { components: [], items: [], edges: [] };
+  const lc: LearningCommons = {
+    frameworks: [],
+    components: [],
+    items: [],
+    edges: [],
+  };
   const ids = new Set<string>();
   let sawAttributions = false;
   const lines = gunzipText(LC_EXTRACT, fix).split("\n");
@@ -2398,6 +2407,20 @@ export function readLearningCommons(): LearningCommons {
     };
     const k = o.k;
     if (k === "attributions") {
+      const v = o.statements;
+      if (!Array.isArray(v) || !v.every((x) => typeof x === "string" && x)) {
+        throw new Error(
+          `${where}: expected statements as an array of text, received ${
+            JSON.stringify(v)
+          }. ${fix}`,
+        );
+      }
+      if (sawAttributions || ids.size) {
+        throw new Error(
+          `${where}: expected one attributions row before every item, received a second one or one after an item. ${fix}`,
+        );
+      }
+      lc.frameworks = v;
       sawAttributions = true;
     } else if (k === "component" || k === "item") {
       const id = str("id");
@@ -2410,12 +2433,24 @@ export function readLearningCommons(): LearningCommons {
       if (k === "component") {
         lc.components.push({ id, text: str("text"), grades: grades() });
       } else {
+        const f = o.attribution;
+        if (
+          typeof f !== "number" || !Number.isInteger(f) || f < 0 ||
+          f >= lc.frameworks.length
+        ) {
+          throw new Error(
+            `${where}: expected attribution as the index of one of the ${lc.frameworks.length} statements of the attributions row, received ${
+              JSON.stringify(f)
+            }. ${fix}`,
+          );
+        }
         lc.items.push({
           id,
           text: str("text"),
           code: str("code", false),
           type: str("type", false),
           grades: grades(),
+          framework: f,
         });
       }
     } else if (k === "edge") {
@@ -2448,6 +2483,42 @@ export function readLearningCommons(): LearningCommons {
   }
   return lc;
 }
+
+// A Learning Commons node as the framework check sees it: its framework, its
+// code, and its statement.
+export type LcNode = { framework: number; code: string; statement: string };
+// The statement is the first sentence, lowercase, without articles or
+// parentheses: "Compose simple shapes to form larger shapes. *For example, …"
+// and "Compose simple shapes to form larger shapes." are one statement.
+export const lcNode = (
+  it: { framework: number; code: string; text: string },
+): LcNode => ({
+  framework: it.framework,
+  code: it.code,
+  statement: it.text.split(/\.\s|\*|\n/)[0].toLowerCase()
+    .replace(/\([^)]*\)/g, " ").split(/[^a-z0-9]+/)
+    .filter((w) => w && w !== "a" && w !== "an" && w !== "the").join(" "),
+});
+// NOTE: Two nodes of one framework with two codes and two statements are two
+// standards ("3.OA.A.1" products, "3.OA.A.2" quotients), so no row holds both.
+// A framework that gives one statement two codes ("G.GPE.2", "G.GPE.H.2")
+// states one standard twice. Alternative: two codes alone clash. Then the
+// eight Mathematical Practices, which a framework repeats under a code per
+// grade, split into one row per grade.
+export const lcClashes = (a: LcNode[], b: LcNode[]): boolean => {
+  const byFramework = new Map<number, LcNode[]>();
+  for (const n of a) {
+    if (!n.code) continue;
+    (byFramework.get(n.framework) ??
+      byFramework.set(n.framework, []).get(n.framework)!).push(n);
+  }
+  return b.some((m) =>
+    m.code !== "" &&
+    (byFramework.get(m.framework) ?? []).some((n) =>
+      n.code !== m.code && n.statement !== m.statement
+    )
+  );
+};
 
 // ---------- shared by two stage files ----------
 

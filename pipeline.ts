@@ -35,6 +35,8 @@ import {
   isJunkTopic,
   LC_EXTRACT,
   LC_IDS,
+  lcClashes,
+  lcNode,
   LIGHTCAST_LINKS,
   LIGHTCAST_MAP,
   LIST_REJECTED,
@@ -70,6 +72,8 @@ import {
   slugify,
   STAGE_OF,
   TAGGED_DEDUPED,
+  TAGGED_RAW,
+  tagGrades,
   TESTABLE,
   topicClassIds,
   topoOrder,
@@ -431,6 +435,8 @@ async function stageStatus() {
       }));
     })();
   const spineById = () => new Map(spine().map((s) => [s.id, s]));
+  let lcCached: ReturnType<typeof readLearningCommons> | undefined;
+  const lcGraph = () => lcCached ??= readLearningCommons();
   let cached: StatusSkill[] | undefined;
   const skills = () =>
     cached ??= (() => {
@@ -1878,7 +1884,10 @@ async function stageStatus() {
     ],
     // NOTE: Pass at 95%: an alignment says two states' standards teach one
     // thing, so they belong on one row, or on a parent and its child. 5%
-    // covers alignments between standards of different grain.
+    // covers alignments between standards of different grain. It grades the
+    // spine of stage dedupe (TAGGED_DEDUPED): stage finalize carries each row
+    // and parent into skills.tsv, so a build that stops before finalize still
+    // grades the merges.
     [
       "At least 95% of Learning Commons standard alignments land on one row, or on a parent and its child.",
       () => {
@@ -1889,8 +1898,8 @@ async function stageStatus() {
             alias.get(r.skill_id) ?? r.skill_id,
           ]),
         );
-        const m = byId();
-        const pairs = readLearningCommons().edges.filter((e) =>
+        const m = spineById();
+        const pairs = lcGraph().edges.filter((e) =>
           e.rel === "hasStandardAlignment"
         );
         const one = pairs.filter((e) => {
@@ -1903,6 +1912,79 @@ async function stageStatus() {
           `Learning Commons: ${one.length}/${pairs.length} alignments on one row or a parent and child`,
         );
         return grade(one.length / pairs.length, 0.95, 0);
+      },
+    ],
+    // NOTE: Pass at 0: the rows that stage dedupe merges start at most 2
+    // grades apart (GRADE_SPAN, stageDedupe). A wider group is a progression
+    // fused into one skill, and the merged row anchors at the lowest grade.
+    // A row's start is the lowest grade:* tag of its row in 3_tagged.tsv.
+    // TODO: No "same" link of stage onet or lightcast joins rows that start
+    // more than 2 grades apart. Fact (9 Dec): 11 of 21,730 merged rows fail,
+    // each through a Lightcast item that stage list merged by name with a
+    // graded CSP row (`statistics`: grades 1 and 9). The same links skip the
+    // grade guard of union (stageDedupe).
+    ["No merged row joins rows that start more than 2 grades apart.", () => {
+      // A stale spine scores 0 (current, above).
+      spine();
+      const start = new Map(
+        readTable(TAGGED_RAW).map((
+          r,
+        ) => [r.id, Math.min(...tagGrades(r.tags))]),
+      );
+      const members = new Map<string, number[]>();
+      for (const [d, c] of loadAliasesCollapsed()) {
+        const g = members.get(c) ?? [start.get(c)!];
+        g.push(start.get(d)!);
+        members.set(c, g);
+      }
+      const wide = [...members].filter(([, g]) => {
+        const f = g.filter(Number.isFinite);
+        return f.length > 1 && Math.max(...f) - Math.min(...f) > 2;
+      });
+      if (wide.length) {
+        console.error(
+          `grade span: ${wide.length} of ${members.size} merged rows join rows that start more than 2 grades apart, first ${
+            wide.slice(0, 3).map(([c, g]) => `${c} (${g.join(",")})`).join(
+              "; ",
+            )
+          }`,
+        );
+      }
+      // A build with no merged row has none too wide.
+      return grade(wide.length / Math.max(1, members.size), 0, 1);
+    }],
+    // NOTE: Pass at 0: two Learning Commons standards of one framework with
+    // two codes and two statements (lcClashes, lib.ts) are two skills, as
+    // CCSS 3.OA.A.1 and 3.OA.A.2 are. The rows that hold two or more nodes are
+    // the denominator. Learning Commons only: CSP and OpenSALT refs carry no
+    // per-ref code on a row.
+    // TODO: Stage list merges no two standards of one framework into one row.
+    // Fact (9 Dec): 168 of 3,052 rows fail, mostly through the key merge of
+    // stage list after a summary collision (2.OA.A.1 "within 100" and
+    // 1.OA.A.1 "within 20" both summarize to `solving-word-problems-with-
+    // addition-and-subtraction`). Stage dedupe's guard covers only its own
+    // merges.
+    [
+      "No row holds two Learning Commons standards of one framework with two codes and two statements.",
+      () => {
+        const item = new Map(lcGraph().items.map((it) => [it.id, it]));
+        const held = spine().map((s) => ({
+          id: s.id,
+          nodes: s.refs.flatMap((x) => {
+            const it = x.startsWith("learningcommons:") &&
+              item.get(x.slice("learningcommons:".length));
+            return it ? [lcNode(it)] : [];
+          }),
+        })).filter((s) => s.nodes.length > 1);
+        const bad = held.filter((s) => lcClashes(s.nodes, s.nodes));
+        if (bad.length) {
+          console.error(
+            `frameworks: ${bad.length} of ${held.length} rows with two or more Learning Commons standards hold two of one framework, first ${
+              bad.slice(0, 3).map((s) => s.id).join(", ")
+            }`,
+          );
+        }
+        return grade(bad.length / Math.max(1, held.length), 0, 1);
       },
     ],
     // NOTE: Pass at 95%: every job rests on school skills, but a few

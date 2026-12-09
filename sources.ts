@@ -13,6 +13,9 @@ import {
   heldOut,
   LC_EXTRACT,
   LC_IDS,
+  lcClashes,
+  type LcNode,
+  lcNode,
   LIST_REJECTED,
   loadAliasesCollapsed,
   loadTsvCache,
@@ -1820,8 +1823,8 @@ export function stageList() {
 
   // Learning Commons: learning components and the standards of current
   // frameworks. One skill per distinct statement; its refs hold every node id.
+  const lc = readLearningCommons();
   {
-    const lc = readLearningCommons();
     const gradeTags = (grades: string[]) =>
       grades.map((g) => `grade:${normGrade(g)}`);
     for (const c of lc.components) {
@@ -2336,6 +2339,77 @@ export function stageList() {
   }
 
   const out = [...byKey.values()];
+  // NOTE: A Learning Commons standard that this stage drops (a scaffolding
+  // type such as "Component", a long title, a slug overflow) lands on the row
+  // of a standard that an alignment (hasStandardAlignment) ties it to: the
+  // alignment is expert data that both teach one thing. The walk goes out from
+  // the rows one alignment per round, so a state standard reaches a row
+  // through its Common Core twin. A step needs a grade that both nodes name,
+  // and no framework clash on the row (lcClashes). The ref joins the row; its
+  // tags do not, so the row keeps its grades. Alternative: keep the drop. Then
+  // 15,745 of 25,371 alignments name a dropped standard and land on no row.
+  let attached = 0;
+  {
+    const itemOf = new Map(lc.items.map((it) => [it.id, it]));
+    const PREFIX = "learningcommons:";
+    const rowOf = new Map<string, Skill>();
+    const nodesOf = new Map<Skill, LcNode[]>();
+    for (const s of out) {
+      for (const r of s.refs) {
+        const it = r.startsWith(PREFIX) && itemOf.get(r.slice(PREFIX.length));
+        if (!it) continue;
+        rowOf.set(it.id, s);
+        (nodesOf.get(s) ?? nodesOf.set(s, []).get(s)!).push(lcNode(it));
+      }
+    }
+    const near = new Map<string, string[]>();
+    for (const e of lc.edges) {
+      if (e.rel !== "hasStandardAlignment") continue;
+      if (!itemOf.has(e.from) || !itemOf.has(e.to)) continue;
+      (near.get(e.from) ?? near.set(e.from, []).get(e.from)!).push(e.to);
+      (near.get(e.to) ?? near.set(e.to, []).get(e.to)!).push(e.from);
+    }
+    let frontier = [...rowOf.keys()];
+    for (let round = 0; frontier.length; round++) {
+      if (round > lc.items.length) {
+        throw new Error(
+          `list: expected the walk over Learning Commons alignments to end within ${lc.items.length} rounds, received more. Each round places at least one dropped node, so a round that places none must end the walk; check the frontier in stageList.`,
+        );
+      }
+      // Each dropped node, with the row of each placed node it aligns to.
+      const via = new Map<string, Skill[]>();
+      for (const n of frontier) {
+        const a = itemOf.get(n)!;
+        for (const m of near.get(n) ?? []) {
+          if (rowOf.has(m) || !rejected.has(`${PREFIX}${m}`)) continue;
+          const b = itemOf.get(m)!;
+          if (!a.grades.some((g) => b.grades.includes(g))) continue;
+          (via.get(m) ?? via.set(m, []).get(m)!).push(rowOf.get(n)!);
+        }
+      }
+      frontier = [];
+      for (const m of [...via.keys()].sort()) {
+        // The row that most of its placed twins sit on; a tie goes to the
+        // smaller id.
+        const votes = new Map<Skill, number>();
+        for (const s of via.get(m)!) votes.set(s, (votes.get(s) ?? 0) + 1);
+        const mine = lcNode(itemOf.get(m)!);
+        const row = [...votes].sort((x, y) =>
+          y[1] - x[1] || (x[0].id < y[0].id ? -1 : 1)
+        ).map(([s]) => s).find((s) => !lcClashes([mine], nodesOf.get(s)!));
+        if (!row) continue;
+        row.refs.push(`${PREFIX}${m}`);
+        nodesOf.get(row)!.push(mine);
+        rejected.delete(`${PREFIX}${m}`);
+        rowOf.set(m, row);
+        frontier.push(m);
+        attached++;
+      }
+    }
+  }
+  console.log(
+    `[list] ${attached} dropped Learning Commons standards land on the row of an aligned standard`,
+  );
   const lcRows = out.flatMap((s) =>
     s.refs.filter((r) => r.startsWith("learningcommons:")).map((r) => [
       r.slice("learningcommons:".length),

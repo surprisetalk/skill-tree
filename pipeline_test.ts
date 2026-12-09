@@ -680,6 +680,15 @@ const goodBuild = (): Fixture => {
     // Two state standards that align, held by one skill.
     "build/1m_lc_ids.tsv": "node_id\tskill_id\nn1\taddition\nn2\taddition\n",
     "data/learningcommons/graph.jsonl.gz": lcAligned([["n1", "n2"]]),
+    // The rows of stage list as stage tag leaves them, with their grades.
+    "build/3_tagged.tsv": [
+      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
+      ...skills.map(([id]) =>
+        `${id}\t${id}\t\ttest\t${
+          id === "counting" ? "grade:K" : id === "calculus" ? "grade:11" : ""
+        }\t\t\t`
+      ),
+    ].join("\n") + "\n",
     ...tables,
   };
 };
@@ -728,16 +737,21 @@ const jobZones = (z: number[]) =>
   ["15-1252.00", "19-4021.00", "15-2021.00"].map((c, i) =>
     `${c}\t${z[i]}\t08/2023\tAnalyst\n`
   ).join("");
-const lcAligned = (aligned: [string, string][]) =>
+// Five nodes of one framework, n1 to n5, with the codes that `codes` gives.
+const lcAligned = (
+  aligned: [string, string][],
+  codes: Record<string, string> = {},
+) =>
   [
-    { k: "attributions" },
+    { k: "attributions", statements: ["Learning Commons, CC BY 4.0"] },
     ...["n1", "n2", "n3", "n4", "n5"].map((id) => ({
       k: "item",
       id,
       text: id,
-      code: "",
+      code: codes[id] ?? "",
       type: "",
       grades: ["1"],
+      attribution: 0,
     })),
     ...aligned.map(([from, to]) => ({
       k: "edge",
@@ -833,8 +847,11 @@ Deno.test(
       ["n1", "n2"],
       ["n1", "n3"],
       ["n4", "n5"],
-    ]);
+    ], { n2: "1.OA.1", n3: "1.OA.2" });
     build["build/1m_lc_ids.tsv"] += "n4\tcounting\nn5\tcalculus\n";
+    // calculus (grade 11) absorbed count-to-ten (grade K): 11 grades apart.
+    build["build/3b_aliases.tsv"] += "count-to-ten\tcalculus\n";
+    build["build/3_tagged.tsv"] += "count-to-ten\tx\t\ttest\tgrade:K\t\t\t\n";
     // ESCO: a third skill C lands nowhere; addition (B) loses its parent, so
     // its two broader pairs break, and multiplication's parent names no row,
     // so its DWA maps onto no ESCO concept.
@@ -852,7 +869,11 @@ Deno.test(
         )
         .replace(`\tesco:${ESCO_G}\t`, `\tesco:${ESCO_G},lightcast:KS1\t`)
         // KS2 sits on a row with no parent and no ESCO concept.
-        .replace("\tonet:2.A.1.e\t", "\tlightcast:KS2,onet:2.A.1.e\t")
+        // It also holds 1.OA.1 and 1.OA.2 of one framework.
+        .replace(
+          "\tonet:2.A.1.e\t",
+          "\tlightcast:KS2,onet:2.A.1.e,learningcommons:n2,learningcommons:n3\t",
+        )
         // Objectives 5 to 7 move from D to counting, and 8 sits on both:
         // two rows for its one target.
         .replace(objectives(0, 9), `${objectives(0, 5)},certatlas:x/8`)
@@ -898,9 +919,14 @@ Deno.test(
       ],
       // 7 rows: multiplication's parent is a ghost.
       ["`parent` forms a forest.", 1 - 1 / 7],
-      // 24 distinct refs: lightcast:KS1 sits on two rows, and certatlas:x/8
+      // 26 distinct refs: lightcast:KS1 sits on two rows, and certatlas:x/8
       // on two rows for one target.
-      ["Each source ref sits on one row.", 1 - 2 / 24],
+      ["Each source ref sits on one row.", 1 - 2 / 26],
+      ["No merged row joins rows that start more than 2 grades apart.", 0],
+      [
+        "No row holds two Learning Commons standards of one framework with two codes and two statements.",
+        0,
+      ],
       [
         "Every one of the Cert Atlas objectives lands on a row or on a rejection with a reason.",
         10 / 12,
@@ -2843,14 +2869,13 @@ Deno.test("list: Cert Atlas adds no row; its file keeps no dropped vendor", () =
 });
 
 // Learning Commons: 5 nodes and 3 edges. The ids are node uuids in the export.
-const lcExtract = (rows: object[]) =>
+const lcExtractOf = (frameworks: string[], rows: object[]) =>
   gzip(
-    [
-      { k: "attributions", statements: ["Learning Commons, CC BY 4.0"] },
-      ...rows,
-    ]
+    [{ k: "attributions", statements: frameworks }, ...rows]
       .map((r) => JSON.stringify(r)).join("\n") + "\n",
   );
+const lcExtract = (rows: object[]) =>
+  lcExtractOf(["Learning Commons, CC BY 4.0"], rows);
 const lcItem = (id: string, text: string, code = "") => ({
   k: "item",
   id,
@@ -2896,6 +2921,78 @@ Deno.test("list: Learning Commons rows carry the source, grade tags, and a clean
     lc.every((c) => ids.has(c[0])),
     "a Learning Commons row has no node in build/1m_lc_ids.tsv",
   );
+});
+
+// Stage list over Learning Commons nodes that an alignment ties to a kept
+// standard: k1 holds a row. k2, a Component, aligns to k1; k5, a Component of
+// a third framework, aligns only to k2; k3 shares no grade with k1; k4 is a
+// second code of k2's framework with another statement.
+const lcAttachP = early(async () => {
+  const dir = listDir("learningcommons");
+  const item = (
+    id: string,
+    text: string,
+    type: string,
+    framework: number,
+    grades: string[],
+    code = "",
+  ) => ({ k: "item", id, text, code, type, grades, attribution: framework });
+  Deno.writeFileSync(
+    `${dir}/data/learningcommons/graph.jsonl.gz`,
+    await lcExtractOf(["F0", "F1", "F2"], [
+      item("k1", "Add fractions with like denominators", "Standard", 0, [
+        "3",
+      ]),
+      item("k2", "Add fractions that share a denominator", "Component", 1, [
+        "3",
+      ], "B.1"),
+      item("k3", "Add fractions with unlike denominators", "Component", 2, [
+        "5",
+      ]),
+      item(
+        "k4",
+        "Subtract fractions that share a denominator",
+        "Component",
+        1,
+        [
+          "3",
+        ],
+        "B.2",
+      ),
+      item("k5", "Sum fractions over one denominator", "Component", 2, ["3"]),
+      ...[["k2", "k1"], ["k3", "k1"], ["k4", "k1"], ["k5", "k2"]].map((
+        [from, to],
+      ) => ({ k: "edge", rel: "hasStandardAlignment", from, to })),
+    ]),
+  );
+  const out = await run(["list"], dir, LIST_BOUND_MS);
+  const read = (f: string) =>
+    out.success ? Deno.readTextFileSync(`${dir}/build/${f}`) : "";
+  const r = {
+    code: out.code,
+    stderr: new TextDecoder().decode(out.stderr),
+    skills: read("1_skills.tsv"),
+    rejected: read("1n_rejected.tsv"),
+  };
+  Deno.removeSync(dir, { recursive: true });
+  return r;
+});
+
+Deno.test("list: a dropped Learning Commons standard lands on the row of an aligned standard that names its grade, unless the row holds another code of its framework", async () => {
+  const { code, stderr, skills, rejected } = await lcAttachP();
+  assertEquals(code, 0, stderr);
+  const refs = skills.split("\n").map((l) => l.split("\t"))
+    .filter((c) => c[5]?.includes("learningcommons:k1")).map((c) => c[5]);
+  assertEquals(refs, [
+    "learningcommons:k1,learningcommons:k2,learningcommons:k5",
+  ]);
+  const dropped = rejected.split("\n").filter((l) =>
+    l.startsWith("learningcommons:")
+  ).sort();
+  assertEquals(dropped, [
+    "learningcommons:k3\tscaffolding-type",
+    "learningcommons:k4\tscaffolding-type",
+  ]);
 });
 
 Deno.test("lcSeedEdges: buildsTowards runs prereq to dependent through aliases; the rest is quarantined", async () => {
@@ -3159,7 +3256,7 @@ Deno.test("readCoursePairs: a truncated gzip names the file to delete, because t
 
 // Embeddings: one orthogonal axis per group, so a group of rows shares a vector.
 Deno.test(
-  "dedupe: a shared code:* tag across OpenSALT and Learning Commons or CSP, or an alignment edge, makes a candidate that the cosine test decides; standards that start at different grades never merge; two ESCO concepts, or an ESCO group and any row, never merge; a merged skill names every source and ref of its group; a Lightcast item merges only through its same link; each ESCO row and each O*NET or Lightcast child row takes its parent, and the other broader concepts and O*NET element topics become spine topics",
+  "dedupe: a shared code:* tag across OpenSALT and Learning Commons or CSP makes a candidate that the cosine test decides; an alignment edge merges; standards that start at different grades never merge; two ESCO concepts, or an ESCO group and any row, never merge; a merged skill names every source and ref of its group; a Lightcast item merges only through its same link; each ESCO row and each O*NET or Lightcast child row takes its parent, and the other broader concepts and O*NET element topics become spine topics",
   early(async () => {
     const skills: [string, string, string, string, number][] = [
       // id, title, sources, tags, vector axis
@@ -3366,6 +3463,130 @@ Deno.test(
       "review-art-2 [review-art] []",
       "review-art-3 [sql-2] []",
     ]);
+  }),
+);
+
+Deno.test(
+  "dedupe: an alignment merges at any cosine when its rows name a common grade and the group starts within 2 grades, unless the group would hold two standards of one framework; a CSP row merges with a Learning Commons row on a Common Core code",
+  early(async () => {
+    // id, title, sources, tags, refs, vector axis
+    const rows: [string, string, string, string, string, number][] = [
+      // Aligned, cosine 0, one grade: merge.
+      ["a-k", "Multiply fractions", "learningcommons", "grade:3", "p1", 0],
+      ["a-ny", "Scale by a fraction", "learningcommons", "grade:3", "p2", 1],
+      // Aligned, they share grade 6 and start 2 apart: merge.
+      ["b-g4", "Ratio tables", "learningcommons", "grade:4,grade:6", "q1", 2],
+      ["b-g6", "Unit rates", "learningcommons", "grade:6", "q2", 3],
+      // Aligned, no common grade: apart.
+      ["c-g1", "Add within 20", "learningcommons", "grade:1", "r1", 4],
+      ["c-g2", "Add within 100", "learningcommons", "grade:2", "r2", 5],
+      // Aligned, they share grade 6 but start 3 apart: apart.
+      ["d-g3", "Area models", "learningcommons", "grade:3,grade:6", "s1", 6],
+      ["d-g6", "Surface nets", "learningcommons", "grade:6", "s2", 7],
+      // e-3 aligns to two codes of one framework: it takes the first only.
+      ["e-1", "Interpret products", "learningcommons", "grade:3", "t1", 8],
+      ["e-2", "Interpret quotients", "learningcommons", "grade:3", "t2", 9],
+      ["e-3", "Products and quotients", "learningcommons", "grade:3", "t3", 10],
+      // CSP x Learning Commons on a Common Core code at cosine 1: merge. On
+      // another framework's code, or at cosine 0: apart.
+      ["f-csp", "Mental sums", "csp", "grade:2,code:2.OA.B.2", "", 11],
+      [
+        "f-lc",
+        "Fluent addition",
+        "learningcommons",
+        "grade:2,code:2.OA.B.2",
+        "u1",
+        11,
+      ],
+      ["g-csp", "Even groups", "csp", "grade:2,code:2.OA.C.3", "", 12],
+      [
+        "g-lc",
+        "Odd counts",
+        "learningcommons",
+        "grade:2,code:2.OA.C.3",
+        "u2",
+        12,
+      ],
+      ["h-csp", "Arrays", "csp", "grade:2,code:2.OA.C.4", "", 13],
+      [
+        "h-lc",
+        "Rectangular grids",
+        "learningcommons",
+        "grade:2,code:2.OA.C.4",
+        "u3",
+        14,
+      ],
+    ];
+    const node = (id: string, framework: number, code = "", text = id) => ({
+      k: "item",
+      id,
+      text,
+      code,
+      type: "Standard",
+      grades: ["3"],
+      attribution: framework,
+    });
+    const emb = new Float32Array(rows.length * 768);
+    rows.forEach(([, , , , , axis], i) => emb[i * 768 + axis] = 1);
+    const { code, stderr, files } = await runIn("dedupe", {
+      "build/3_tagged.tsv": [
+        "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
+        ...rows.map(([id, title, sources, tags, ref]) =>
+          [
+            id,
+            title,
+            "",
+            sources,
+            tags,
+            "",
+            "",
+            ref ? `learningcommons:${ref}` : `csp:s/${id}`,
+          ].join("\t")
+        ),
+      ].join("\n") + "\n",
+      "build/2_ids.tsv": rows.map(([id]) => id).join("\n") + "\n",
+      "build/2_embeddings.bin": new Uint8Array(emb.buffer),
+      "build/1j_lcsh_tree.tsv": "",
+      "build/1k_dbpedia_tree.tsv": "",
+      "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
+      "build/3f_lightcast_links.tsv": "ref\tanswer\n",
+      "build/3h_certatlas_links.tsv":
+        "ref\ttargets\treason\ncertatlas:e/0\t\tcertatlas-none\n",
+      "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
+      "build/1m_lc_ids.tsv": [
+        "node_id\tskill_id",
+        ...rows.filter(([, , , , ref]) => ref).map(([id, , , , ref]) =>
+          `${ref}\t${id}`
+        ),
+      ].join("\n") + "\n",
+      "data/learningcommons/graph.jsonl.gz": [
+        {
+          k: "attributions",
+          statements: ["F0", "F1", "Common Core Mathematics standards"],
+        },
+        ...["p1", "p2", "q1", "q2", "r1", "r2", "s1", "s2", "t3"].map(
+          (id) => node(id, 0),
+        ),
+        node("t1", 1, "3.OA.A.1", "Interpret products of whole numbers."),
+        node("t2", 1, "3.OA.A.2", "Interpret whole-number quotients."),
+        node("u1", 2, "2.OA.B.2"),
+        node("u2", 0, "2.OA.C.3"),
+        node("u3", 2, "2.OA.C.4"),
+        ...[["p1", "p2"], ["q1", "q2"], ["r1", "r2"], ["s1", "s2"], [
+          "t3",
+          "t1",
+        ], ["t3", "t2"]].map(([from, to]) => ({
+          k: "edge",
+          rel: "hasStandardAlignment",
+          from,
+          to,
+        })),
+      ].map((r) => JSON.stringify(r)).join("\n") + "\n",
+    }, ["build/3b_aliases.tsv"]);
+    assertEquals(code, 0, stderr);
+    const pairs = files["build/3b_aliases.tsv"].split("\n").slice(1)
+      .filter((l) => l).map((l) => l.split("\t").sort().join("+")).sort();
+    assertEquals(pairs, ["a-k+a-ny", "b-g4+b-g6", "e-1+e-3", "f-csp+f-lc"]);
   }),
 );
 
