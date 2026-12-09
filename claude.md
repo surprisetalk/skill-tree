@@ -27,12 +27,13 @@ build files.
 ## Rules
 
 - Ollama runs at `localhost:11434` for embeddings. Stages `enrich`, `onet`,
-  `lightcast`, `certatlas`, and `prereq` send prompts through the Claude Batches
-  API (`resumableClaude`, `lib.ts`) and need `ANTHROPIC_API_KEY`. Each in-flight
-  batch id sits in `<cache>.batches`, so a rerun collects it instead of paying
-  again. A judge prompt (stages `onet`, `lightcast`, `certatlas`) that Claude
-  refuses on both rounds of one run caches `refused`; stage `dedupe` rejects its
-  row or objective (`claude-refused`).
+  `lightcast`, `certatlas`, `downward`, and `prereq` send prompts through the
+  Claude Batches API (`resumableClaude`, `lib.ts`) and need `ANTHROPIC_API_KEY`.
+  Each in-flight batch id sits in `<cache>.batches`, so a rerun collects it
+  instead of paying again. A judge prompt (stages `onet`, `lightcast`,
+  `certatlas`, `downward`) that Claude refuses on both rounds of one run caches
+  `refused`; stage `dedupe` rejects its row or objective (`claude-refused`), and
+  stage `downward` links its skill to no standard.
 - Errors: a missing build file names the stage that writes it. A missing cache
   reads as empty. Any other read error, a ragged TSV or CSV row, or an Ollama or
   Claude call that fails twice stops the stage.
@@ -43,12 +44,12 @@ build files.
   `3b_tagged_deduped.tsv`. A new build table gets a schema; a new id goes
   through `slugify`.
 - `SKIP_LLM=1` reuses the caches, less the stale rows, for a regression build
-  without the generator. It rewrites the seven caches without the stale rows;
+  without the generator. It rewrites the eight caches without the stale rows;
   before a commit, restore the paid rows with
-  `jj restore build/3c_onet_map.tsv.gz build/3e_lightcast_map.tsv.gz build/3g_certatlas_map.tsv.gz build/5_prereqs.tsv.gz build/5b_expand.tsv.gz build/5c_snap.tsv.gz build/5d_testable.tsv.gz build/5_prereq_pools.tsv.gz`.
-  Stages `onet`, `lightcast`, and `certatlas` under `SKIP_LLM=1` throw on a ref
-  with no cached answer, with the count per kind. It keeps a pick row whose
-  candidate pool changed: only a paid run computes the pools
+  `jj restore build/3c_onet_map.tsv.gz build/3e_lightcast_map.tsv.gz build/3g_certatlas_map.tsv.gz build/3i_downward_map.tsv.gz build/5_prereqs.tsv.gz build/5b_expand.tsv.gz build/5c_snap.tsv.gz build/5d_testable.tsv.gz build/5_prereq_pools.tsv.gz`.
+  Stages `onet`, `lightcast`, `certatlas`, and `downward` under `SKIP_LLM=1`
+  throw on a ref with no cached answer, with the count per kind. It keeps a pick
+  row whose candidate pool changed: only a paid run computes the pools
   (`5_prereq_pools.tsv.gz`) and drops such rows.
 - The version sits in one constant, `LC_VERSION`, in `data/download.ts`.
 - Git tracks the gzips, because jj refuses a new file over 1 MiB. (BNCC.) A new

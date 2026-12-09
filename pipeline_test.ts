@@ -1,9 +1,10 @@
 import { assert, assertEquals, assertGreater } from "@std/assert";
-import { certAnswer, certLinks, judgeAnswer } from "./graph.ts";
+import { certLinks, judgeAnswer, pickAnswer } from "./graph.ts";
 import { unseenHeld } from "./sources.ts";
 import {
   certatlasHash,
   cleanDef,
+  downwardHash,
   expertScores,
   heldOut,
   listDefects,
@@ -555,6 +556,9 @@ const goodBuild = (): Fixture => {
     "build/3g_certatlas_map.tsv.gz": objectives(0, 9).split(",").map((r) =>
       `${r}\t0000abcd tag esco:${ESCO_D}\n`
     ).join(""),
+    "build/3i_downward_map.tsv.gz": [ESCO_G, ESCO_A, ESCO_B, ESCO_D].map((u) =>
+      `esco:${u}\t0000abcd tag onet:4.A.1.a.1.I01.D01\n`
+    ).join(""),
     "build/3h_certatlas_links.tsv": [
       "ref\ttargets\treason",
       ...objectives(0, 9).split(",").map((r) => `${r}\tesco:${ESCO_D}\t`),
@@ -613,11 +617,21 @@ const goodBuild = (): Fixture => {
     "build/3b_aliases.tsv": "dropped_id\tcanonical_id\n",
     "build/3b_tagged_deduped.tsv": [
       TAGGED_HEAD,
+      // Multiplication is also a grade 3 school standard (stage downward).
       ...skills.map(([id, , , occ, top]) => {
         const [parent, refs, spineTopics] = spine[id] ?? ["", "", ""];
-        return [id, id, "", "test", "", occ, top, refs, parent, spineTopics]
+        const tags = id === "multiplication" ? "grade:03" : "";
+        return [id, id, "", "test", tags, occ, top, refs, parent, spineTopics]
           .join("\t");
       }),
+    ].join("\n") + "\n",
+    // Each ESCO row links to the standard multiplication, in its subject. It goes after
+    // 3b_tagged_deduped.tsv: stage status grades older links as stale.
+    "build/3j_downward_links.tsv": [
+      "id\tstandards\treason\tsubject",
+      ...["calculus", "counting", "addition", "calculate-derivatives"].map((
+        id,
+      ) => `${id}\tmultiplication\t\tin`),
     ].join("\n") + "\n",
     "build/4_difficulty.tsv": [
       "id\tdifficulty\tdifficulty_raw\tanchored",
@@ -659,9 +673,10 @@ const goodBuild = (): Fixture => {
       "id\tsubject\tgrade_from\tgrade_to\twhy\naddition\tmath\tK\t1\tx\ncalculus\tmath\t11\t13\tx\n",
     ...lbFixture(),
     ...junyiFixture(),
-    // A path, a direct edge; a reversed pair, an unrelated pair.
+    // A path, a direct edge; a reversed pair, an unrelated pair. The last
+    // runs from a school standard to an ESCO skill: a downward link.
     "data/_gold_edges.tsv":
-      "prereq\tskill\tlabel\twhy\naddition\tcalculus\t1\tx\ncounting\taddition\t1\tx\ncalculus\tcounting\t0\tx\ncell division\tmultiplication\t0\tx\n",
+      "prereq\tskill\tlabel\twhy\naddition\tcalculus\t1\tx\ncounting\taddition\t1\tx\ncalculus\tcounting\t0\tx\ncell division\tmultiplication\t0\tx\nmultiplication\tcalculate derivatives\t1\tx\n",
     "data/esco/onet_crosswalk.tsv.gz":
       "O*NET Id\tESCO or ISCO URI\tType of Match\n15-2021.00\thttp://data.europa.eu/esco/occupation/m\texactMatch\n",
     "data/esco/occupations_en.csv":
@@ -827,9 +842,23 @@ Deno.test(
   early(async () => {
     const build = goodBuild();
     // Gold: multiplication > cell-division has no path, and addition >
-    // calculus, a path, is labelled no prereq.
+    // calculus, a path, is labelled no prereq. Cell-division is a grade 2
+    // standard, and cell division > counting (ESCO A) has no path and no
+    // downward link.
     build["data/_gold_edges.tsv"] +=
-      "multiplication\tcell-division\t1\tx\naddition\tcalculus\t0\tx\n";
+      "multiplication\tcell-division\t1\tx\naddition\tcalculus\t0\tx\ncell division\tcounting\t1\tx\n";
+    // Downward: counting has no link, and addition's pick sits in no bridged
+    // subject; calculus picks outside its subject. D links cell-division,
+    // whose seed chain holds multiplication.
+    build["build/3j_downward_links.tsv"] = [
+      "id\tstandards\treason\tsubject",
+      "calculus\tmultiplication\t\tout",
+      "counting\t\tdownward-none\t",
+      "addition\tmultiplication\t\t",
+      "calculate-derivatives\tcell-division\t\tin",
+    ].join("\n") + "\n";
+    build["build/1e_seed_edges.tsv"] +=
+      "multiplication\tcell-division\tkhan\t1.00\t0\t0\n";
     // Held out: calculus > counting runs backwards, and cell-division >
     // addition has no path either way.
     build["build/1e_seed_edges.tsv"] +=
@@ -889,12 +918,29 @@ Deno.test(
     // Claude refused KS3, 1 of the 2 Lightcast prompts; its row dropped.
     build["build/3e_lightcast_map.tsv.gz"] += "lightcast:KS3\trefused\n";
     build["build/3b_rejected.tsv"] += "lightcast:KS3\tclaude-refused\n";
+    build["build/3b_tagged_deduped.tsv"] =
+      (build["build/3b_tagged_deduped.tsv"] as string).replace(
+        "cell-division\tcell-division\t\ttest\t\t",
+        "cell-division\tcell-division\t\ttest\tgrade:02\t",
+      );
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1, stderr);
     const expected: [string, number][] = [
       [
         "At least 90% of hand-gold prereq pairs (data/_gold_edges.tsv) are prereq paths in skills.tsv.",
-        2 / 3 / 0.9,
+        3 / 5 / 0.9,
+      ],
+      [
+        "At least 80% of ESCO skills link to a school standard they build on.",
+        3 / 4 / 0.8,
+      ],
+      [
+        "At least 80% of linked ESCO skills with a bridged subject pick a standard in it.",
+        1 / 2 / 0.8,
+      ],
+      [
+        "At least 80% of hand-gold pairs (data/_gold_edges.tsv) from a school standard to an ESCO skill follow a downward link, then the standard's seed chain.",
+        1 / 2 / 0.8,
       ],
       [
         "Under 10% of hand-gold non-prereq pairs are prereq paths in skills.tsv.",
@@ -4604,9 +4650,265 @@ Deno.test("certatlas: a child row with no parent row, or a Lightcast skill with 
   );
 });
 
-Deno.test("certAnswer: one to three listed picks, or none alone; anything else is rejected", () => {
+// Stage downward: four ESCO skills, a group, the O*NET element Mathematics,
+// a Lightcast row under one skill, and school standards. The element's
+// nearest labelled standard is Multiply fractions (CSP Math), so the element
+// bridges to CSP Math. Calculate dosages has the element as a topic, and Keep
+// records inherits it through its parent. The cached answer of Calculate
+// dosages carries an old hash and the one of Tolerate stress names a gone
+// standard, so both ask again; Claude refuses Tolerate stress twice. Play
+// with blocks is pre-K only and Note keeping has an ESCO concept: no
+// candidates. Vectors: [axis, weight] pairs.
+const ESCO_N = "00000000-0000-0000-0000-000000000010";
+const downwardRows: [string, string, string, string, string, string, [
+  number,
+  number,
+][]][] = [
+  // id, title, description, tags, refs, parent and spine topics, vector
+  [
+    "calculate-dosages",
+    "Calculate dosages",
+    "Work out drug doses.",
+    "esco:skill/competence",
+    `esco:${ESCO_A}`,
+    "\tmathematics",
+    [[0, 1], [1, 0.5]],
+  ],
+  [
+    "keep-records",
+    "Keep records",
+    "",
+    "esco:skill/competence",
+    `esco:${ESCO_B}`,
+    "calculate-dosages\t",
+    [[3, 1]],
+  ],
+  [
+    "lift-heavy-loads",
+    "Lift heavy loads",
+    "",
+    "esco:skill/competence",
+    `esco:${ESCO_H}`,
+    "\t",
+    [[4, 1]],
+  ],
+  [
+    "tolerate-stress",
+    "Tolerate stress",
+    "",
+    "esco:skill/competence",
+    `esco:${ESCO_D}`,
+    "\t",
+    [[5, 1]],
+  ],
+  ["nursing", "Nursing", "", "esco:group", `esco:${ESCO_G}`, "\t", [[6, 1]]],
+  ["mathematics", "Mathematics", "", "onet:knowledge", "onet:2.C.4.a", "\t", [[
+    0,
+    1,
+  ]]],
+  [
+    "dose-app",
+    "Dose app",
+    "",
+    "lightcast:Specialized Skill",
+    "lightcast:L1",
+    "calculate-dosages\t",
+    [[0, 1]],
+  ],
+  [
+    "multiply-fractions",
+    "Multiply fractions",
+    "",
+    "csp,grade:05",
+    "csp:SM/m1",
+    "\t",
+    [[0, 1]],
+  ],
+  [
+    "use-ratios",
+    "Use ratios",
+    "Compare two quantities.",
+    "learningcommons:standard,grade:06",
+    "learningcommons:n1",
+    "\t",
+    [[0, 1], [1, 0.5]],
+  ],
+  [
+    "count-objects",
+    "Count objects",
+    "",
+    "oak:count-objects,grade:K",
+    "oak:count-objects",
+    "\t",
+    [[0, 0.5], [1, 1]],
+  ],
+  [
+    "pay-with-coins",
+    "Pay with coins",
+    "",
+    "bncc:objective,bncc:subject:mathematics,grade:03",
+    "bncc:EF03MA01",
+    "\t",
+    [[1, 1]],
+  ],
+  [
+    "write-an-essay",
+    "Write an essay",
+    "",
+    "csp,grade:09,grade:10",
+    "csp:SE/e1",
+    "\t",
+    [[7, 1]],
+  ],
+  [
+    "play-with-blocks",
+    "Play with blocks",
+    "",
+    "csp,grade:PK",
+    "csp:SM/p1",
+    "\t",
+    [[0, 1], [1, 0.5]],
+  ],
+  [
+    "note-keeping",
+    "Note keeping",
+    "",
+    "esco:knowledge,grade:05",
+    `esco:${ESCO_N}`,
+    "\t",
+    [[8, 1]],
+  ],
+];
+const downwardHashOf = (id: string, elements: string[]) => {
+  const r = downwardRows.find((x) => x[0] === id)!;
+  return downwardHash({ title: r[1], description: r[2], elements });
+};
+const downwardBuild = async (): Promise<Fixture> => {
+  const emb = new Float32Array(downwardRows.length * 768);
+  downwardRows.forEach(([, , , , , , v], i) => {
+    for (const [axis, w] of v) emb[i * 768 + axis] = w;
+  });
+  const set = (id: string, subject: string) =>
+    JSON.stringify({ id, normalizedSubject: subject, standards: {} });
+  return {
+    "build/3b_tagged_deduped.tsv": [
+      TAGGED_HEAD,
+      ...downwardRows.map(([id, title, desc, tags, refs, spine]) =>
+        [id, title, desc, "test", tags, "", "", refs, spine].join("\t")
+      ),
+    ].join("\n") + "\n",
+    "build/2_ids.tsv": downwardRows.map(([id]) => id).join("\n") + "\n",
+    "build/2_embeddings.bin": new Uint8Array(emb.buffer),
+    "data/csp/SM.json.gz": set("SM", "Math"),
+    "data/csp/SE.json.gz": set("SE", "English"),
+    "data/learningcommons/graph.jsonl.gz": await lcExtractOf(
+      ["Knowledge Graph is provided by Learning Commons under the CC BY-4.0 license. Utah Mathematics standards provided by Utah State Board of Education."],
+      [lcItem("n1", "Use ratios")],
+    ),
+    "data/oak/index.json.gz": OAK_EMPTY,
+    "build/3i_downward_map.tsv.gz": [
+      `esco:${ESCO_A}\t00000000 tag csp:SM/m1`,
+      `esco:${ESCO_B}\t${await downwardHashOf("keep-records", [
+        "Mathematics",
+      ])} tag csp:SM/m1`,
+      `esco:${ESCO_H}\t${await downwardHashOf("lift-heavy-loads", [])} none`,
+      `esco:${ESCO_D}\t${await downwardHashOf(
+        "tolerate-stress",
+        [],
+      )} tag csp:SM/gone`,
+      `esco:${ESCO_N}\t${await downwardHashOf("note-keeping", [])} none`,
+    ].join("\n") + "\n",
+  };
+};
+const downwardP = early(async () => {
+  const claude = fakeClaude((_, prompt) =>
+    prompt.includes("Skill: Tolerate stress")
+      ? { stop_reason: "refusal", text: "" }
+      : { stop_reason: "end_turn", text: '{"tag1":"2","tag2":"1","tag3":"-"}' }
+  );
+  try {
+    const out = await runIn(
+      "downward",
+      await downwardBuild(),
+      ["build/3i_downward_map.tsv.gz", "build/3j_downward_links.tsv"],
+      claude.env,
+    );
+    return { ...out, bodies: claude.bodies };
+  } finally {
+    await claude.server.shutdown();
+  }
+});
+Deno.test("downward: an O*NET element bridges to the subject of its nearest standards; a prompt shows the bridged subject's standards first, then the whole graded pool, each with its grade; answers to a changed skill or a gone standard ask again; links name the picked rows, and whether one sits in a bridged subject", async () => {
+  const { code, stderr, stdout, bodies, files } = await downwardP();
+  assertEquals(code, 0, stderr);
+  assert(stdout.includes("[downward] bridge: Mathematics → csp:math"), stdout);
+  const reqs = bodies.flatMap((b) =>
+    (JSON.parse(b) as {
+      requests: {
+        params: {
+          messages: { content: string }[];
+          output_config: {
+            format: {
+              schema: { properties: Record<string, { enum: string[] }> };
+            };
+          };
+        };
+      }[];
+    }).requests.map((r) => r.params)
+  );
+  const dosages = reqs.filter((r) =>
+    r.messages[0].content.includes("Skill: Calculate dosages")
+  );
+  assertEquals(dosages.length, 1, stderr);
+  assertEquals(
+    dosages[0].messages[0].content.split("\n\nSkill: ")[1],
+    [
+      "Calculate dosages",
+      "Description: Work out drug doses.",
+      "O*NET areas: Mathematics",
+      "",
+      "Candidates:",
+      "1. Multiply fractions (grade 5)",
+      "2. Use ratios (grade 6) — Compare two quantities.",
+      "3. Count objects (grade K)",
+      "4. Pay with coins (grade 3)",
+      "5. Write an essay (grades 9–10)",
+    ].join("\n"),
+  );
+  const props = dosages[0].output_config.format.schema.properties;
+  assertEquals(Object.keys(props), ["tag1", "tag2", "tag3"]);
+  assertEquals(props.tag1.enum.slice(0, 2), ["none", "1"]);
+  // Asked: Calculate dosages once, and Tolerate stress on both rounds.
+  assertEquals(reqs.length, 3, stderr);
+  const map = files["build/3i_downward_map.tsv.gz"];
+  for (
+    const line of [
+      `esco:${ESCO_A}\t${await downwardHashOf("calculate-dosages", [
+        "Mathematics",
+      ])} tag learningcommons:n1 csp:SM/m1\n`,
+      `esco:${ESCO_D}\t${await downwardHashOf(
+        "tolerate-stress",
+        [],
+      )} refused\n`,
+      `esco:${ESCO_H}\t${await downwardHashOf("lift-heavy-loads", [])} none\n`,
+    ]
+  ) assert(map.includes(line), `${line}\n${map}`);
+  assertEquals(
+    files["build/3j_downward_links.tsv"],
+    [
+      "id\tstandards\treason\tsubject",
+      "calculate-dosages\tuse-ratios,multiply-fractions\t\tin",
+      "keep-records\tmultiply-fractions\t\tin",
+      "lift-heavy-loads\t\tdownward-none\t",
+      "tolerate-stress\t\tclaude-refused\t",
+      "note-keeping\t\tdownward-none\t",
+    ].join("\n") + "\n",
+  );
+});
+
+Deno.test("pickAnswer: one to three listed picks, or none alone; anything else is rejected", () => {
   const c = { "1": `esco:${ESCO_A}`, "2": "onet:9.9" };
-  const a = (o: unknown) => certAnswer(JSON.stringify(o), c);
+  const a = (o: unknown) => pickAnswer(JSON.stringify(o), c);
   assertEquals(
     a({ tag1: "2", tag2: "1", tag3: "-" }),
     `tag onet:9.9 esco:${ESCO_A}`,
@@ -4622,7 +4924,7 @@ Deno.test("certAnswer: one to three listed picks, or none alone; anything else i
       { tag1: 1, tag2: "-", tag3: "-" },
     ]
   ) assertEquals(a(bad), "", JSON.stringify(bad));
-  assertEquals(certAnswer("not json", c), "");
+  assertEquals(pickAnswer("not json", c), "");
 });
 
 Deno.test("certLinks: a certification links to the one exam whose whole name or specific part its name matches, or whose acronym its acronym matches", () => {

@@ -91,6 +91,8 @@ export const STAGE_OF: Record<string, string> = {
   [`${BUILD}/3f_lightcast_links.tsv`]: "lightcast",
   [`${BUILD}/3g_certatlas_map.tsv.gz`]: "certatlas",
   [`${BUILD}/3h_certatlas_links.tsv`]: "certatlas",
+  [`${BUILD}/3i_downward_map.tsv.gz`]: "downward",
+  [`${BUILD}/3j_downward_links.tsv`]: "downward",
   [`${BUILD}/4_difficulty.tsv`]: "difficulty",
   [`${BUILD}/4_stats.json`]: "difficulty",
   [`${BUILD}/5_prereqs.tsv.gz`]: "prereq",
@@ -1932,24 +1934,38 @@ export function readCrosswalk(): Map<string, string[]> {
 // exam's objectives, counted across domains in file order.
 export const certatlasRef = (exam: string, k: number) =>
   `certatlas:${exam}/${k}`;
+// The first HASH_HEX hex digits of the SHA-256 of v as JSON: the hash that a
+// judge answer carries of the text its prompt shows.
+const HASH_HEX = 8;
+const jsonHash = async (v: unknown): Promise<string> =>
+  hex(
+    new Uint8Array(
+      await crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(JSON.stringify(v)),
+      ),
+    ),
+  ).slice(0, HASH_HEX);
 // NOTE: Each answer of CERTATLAS_MAP carries the hash of its objective's exam
 // id, title, and sub-objectives, and stage certatlas drops an answer whose
 // objective has a new hash: a refreshed exams.json.gz can move an objective to
 // a new index. The ref keeps the index. Alternative: the hash in the ref. Then
 // each edit of an objective changes a ref of skills.tsv.
-const CERTATLAS_HASH_HEX = 8;
-export const certatlasHash = async (
+export const certatlasHash = (
   exam: string,
   o: { title: string; sub: string[] },
-): Promise<string> =>
-  hex(
-    new Uint8Array(
-      await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(JSON.stringify([exam, o.title, o.sub])),
-      ),
-    ),
-  ).slice(0, CERTATLAS_HASH_HEX);
+): Promise<string> => jsonHash([exam, o.title, o.sub]);
+// NOTE: Each answer of DOWNWARD_MAP carries the hash of the skill text that
+// its prompt shows: the title, the description, and the titles of the O*NET
+// elements. Stage dedupe titles a row by its shortest member, so a merge can
+// retitle an ESCO row while its ref stays. The candidates stay out of the
+// hash: stage downward drops an answer whose pick left the graded pool.
+// Alternative: hash the whole prompt. Then any change among the 267,048
+// school standards moves some candidate lists, and their paid prompts ask
+// again.
+export const downwardHash = (
+  s: { title: string; description: string; elements: string[] },
+): Promise<string> => jsonHash([s.title, s.description, s.elements]);
 
 // Written by data/download.ts (certAtlas).
 export const CERTATLAS = "data/certatlas/exams.json.gz";
@@ -2029,47 +2045,59 @@ export function readCertAtlas(): CertExam[] {
   });
 }
 
-// Claude's answer for each Cert Atlas objective (stage certatlas): the target
-// refs of the one to CERTATLAS_TAGS rows it tests, best first; "none"; or
-// REFUSED. A target is an ESCO skill, or an O*NET or Lightcast item that
-// stage onet or lightcast put under the spine ("child").
-export const CERTATLAS_TAGS = 3;
-export type CertAnswer =
+// A picking judge's answer (stages certatlas and downward): the hash of the
+// text its prompt showed, then the target refs of 1 to PICKS candidates, best
+// first; "none"; or REFUSED.
+export const PICKS = 3;
+export type PickAnswer =
   & { hash: string }
   & (
     | { label: "tag"; targets: string[] }
     | { label: "none" | typeof REFUSED }
   );
-const certatlasRefCell: Cell<string> = {
-  as: "a certatlas: ref",
-  parse: (s) => s.startsWith("certatlas:") ? REF.parse(s) : undefined,
-};
+const pickAnswerCell = (
+  hashOf: string,
+  hashFn: string,
+  targets: string,
+  fits: (t: string) => boolean,
+): Cell<PickAnswer> => ({
+  as:
+    `${hashOf} ${HASH_HEX}-digit hex hash (${hashFn}), a space, and "none", "${REFUSED}", or "tag" and 1 to ${PICKS} distinct ${targets}, each after a space`,
+  parse: (v: string): PickAnswer | undefined => {
+    const [hash, label, ...targets] = v.split(" ");
+    if (!new RegExp(`^[0-9a-f]{${HASH_HEX}}$`).test(hash)) return undefined;
+    if ((label === "none" || label === REFUSED) && !targets.length) {
+      return { hash, label };
+    }
+    return label === "tag" && targets.length >= 1 &&
+        targets.length <= PICKS &&
+        new Set(targets).size === targets.length &&
+        targets.every((t) => REF.parse(t) !== undefined && fits(t))
+      ? { hash, label, targets }
+      : undefined;
+  },
+});
+const prefixedRef = (prefix: string): Cell<string> => ({
+  as: `a ${prefix}: ref`,
+  parse: (s) => s.startsWith(`${prefix}:`) ? REF.parse(s) : undefined,
+});
+
+// Claude's answer for each Cert Atlas objective (stage certatlas): the rows
+// it tests. A target is an ESCO skill, or an O*NET or Lightcast item that
+// stage onet or lightcast put under the spine ("child").
 const certTarget = (t: string) => /^(esco|onet|lightcast):/.test(t);
 export const CERTATLAS_MAP = table({
   path: `${BUILD}/3g_certatlas_map.tsv.gz`,
   key: "ref",
   headerless: true,
   columns: {
-    ref: certatlasRefCell,
-    answer: {
-      as:
-        `the objective's ${CERTATLAS_HASH_HEX}-digit hex hash (certatlasHash), a space, and "none", "${REFUSED}", or "tag" and 1 to ${CERTATLAS_TAGS} distinct ESCO, O*NET, or Lightcast refs, each after a space`,
-      parse: (v: string): CertAnswer | undefined => {
-        const [hash, label, ...targets] = v.split(" ");
-        if (!new RegExp(`^[0-9a-f]{${CERTATLAS_HASH_HEX}}$`).test(hash)) {
-          return undefined;
-        }
-        if ((label === "none" || label === REFUSED) && !targets.length) {
-          return { hash, label };
-        }
-        return label === "tag" && targets.length >= 1 &&
-            targets.length <= CERTATLAS_TAGS &&
-            new Set(targets).size === targets.length &&
-            targets.every((t) => REF.parse(t) !== undefined && certTarget(t))
-          ? { hash, label, targets }
-          : undefined;
-      },
-    },
+    ref: prefixedRef("certatlas"),
+    answer: pickAnswerCell(
+      "the objective's",
+      "certatlasHash",
+      "ESCO, O*NET, or Lightcast refs",
+      certTarget,
+    ),
   },
 });
 // What stage certatlas decided for stage dedupe. A row with targets: dedupe
@@ -2125,6 +2153,95 @@ export function readCertAtlasLinks(): {
     else rejected.set(ref, reason);
   });
   return { tags, rejected };
+}
+// A school standard row: a grade:* tag from K to 12, and no ESCO concept.
+// Stage downward links occupational skills to such rows.
+export const schoolRow = (s: { tags: string; refs: string[] }): boolean =>
+  !s.refs.some((r) => r.startsWith("esco:")) &&
+  tagGrades(s.tags).some((g) => g >= 1 && g <= 13);
+// Claude's answer for each ESCO skill and knowledge row (stage downward),
+// keyed by its ESCO ref: the school standards a learner needs before the
+// skill. A target is the first ref of a school row (schoolRow).
+export const DOWNWARD_MAP = table({
+  path: `${BUILD}/3i_downward_map.tsv.gz`,
+  key: "ref",
+  headerless: true,
+  columns: {
+    ref: prefixedRef("esco"),
+    answer: pickAnswerCell(
+      "the skill text's",
+      "downwardHash",
+      "refs of school standards",
+      (t) => !t.startsWith("esco:"),
+    ),
+  },
+});
+export const DOWNWARD_REASONS = ["downward-none", "claude-refused"];
+// What stage downward decided, one row per ESCO skill and knowledge row: the
+// ids of its prerequisite standards, best first, or the reason it has none.
+// `subject` says whether a pick sits in a subject that the row's O*NET
+// elements bridge to: "in", "out", or empty when the row has no pick or no
+// bridged subject. Stage status grades it.
+export const DOWNWARD_LINKS = table({
+  path: `${BUILD}/3j_downward_links.tsv`,
+  key: "id",
+  columns: {
+    id: SLUG,
+    standards: slugList,
+    reason: {
+      as: `empty, or one of ${DOWNWARD_REASONS.join(", ")}`,
+      parse: (s: string) =>
+        s === "" || DOWNWARD_REASONS.includes(s) ? s : undefined,
+    },
+    subject: {
+      as: "in, out, or empty",
+      parse: (s: string) => ["in", "out", ""].includes(s) ? s : undefined,
+    },
+  },
+});
+// The prerequisite standards of each row of `rows` that has any: its own
+// links, else those of its nearest ancestor through `parent` that has a row
+// in DOWNWARD_LINKS. So an O*NET or Lightcast row under an ESCO skill takes
+// the skill's links. Throws on a links row that does not fit, or on an id
+// outside `rows`.
+export function readDownwardLinks(
+  rows: { id: string; parent: string }[],
+): Map<string, string[]> {
+  const parentOf = new Map(rows.map((r) => [r.id, r.parent]));
+  const own = new Map<string, string[]>();
+  readTable(DOWNWARD_LINKS).forEach(({ id, standards, reason, subject }, k) => {
+    const ok = standards.length
+      ? reason === "" && standards.every((s) => parentOf.has(s))
+      : reason !== "" && subject === "";
+    if (!ok || !parentOf.has(id)) {
+      throw new Error(
+        `${DOWNWARD_LINKS.path}:${
+          k + 2
+        }: expected a row id with standards and no reason, or with a reason, no standards, and no subject, each id a row of ${TAGGED}, received ${
+          JSON.stringify([id, standards.join(","), reason, subject])
+        }. ${rerun(DOWNWARD_LINKS.path)}`,
+      );
+    }
+    own.set(id, standards);
+  });
+  const out = new Map<string, string[]>();
+  for (const { id } of rows) {
+    let at = id;
+    for (let n = 0; !own.has(at); n++) {
+      at = parentOf.get(at) ?? "";
+      if (!at) break;
+      if (n > 100) {
+        throw new Error(
+          `${TAGGED}: expected a parent chain under 100 rows from ${id}, received a longer one. A cycle: ${
+            rerun(TAGGED)
+          }`,
+        );
+      }
+    }
+    const got = own.get(at);
+    if (got?.length) out.set(id, got);
+  }
+  return out;
 }
 export const SKILLS_OUT = table({
   path: "skills.tsv",

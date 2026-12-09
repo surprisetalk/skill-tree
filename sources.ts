@@ -169,10 +169,16 @@ const cspText = (st: CspStandard): string =>
   unmojibake(String(st.description ?? "")).replace(/\s+/g, " ").trim();
 
 // Calls `each` with every current set's leaf standards: a standard that
-// parents another is a heading. Each file is one JSON line.
+// parents another is a heading. Each file is one JSON line. `subject` is the
+// set's normalizedSubject ("Math"), or "" when it has none.
 function forEachCspSet(
   each: (
-    set: { id: string; levels: string[]; leaves: CspStandard[] },
+    set: {
+      id: string;
+      levels: string[];
+      subject: string;
+      leaves: CspStandard[];
+    },
   ) => void,
 ): { sets: number; deprecated: number; headings: number } {
   const files = readDirSorted("data/csp").filter((e) =>
@@ -195,6 +201,14 @@ function forEachCspSet(
           }. Re-download it: deno run -A data/download.ts`,
         );
       }
+      const subject = set.normalizedSubject ?? "";
+      if (typeof subject !== "string") {
+        throw new Error(
+          `${path}: expected normalizedSubject as text or null, received ${
+            JSON.stringify(subject)
+          }. Re-download it: deno run -A data/download.ts`,
+        );
+      }
       sets++;
       if (set.document?.publicationStatus === "Deprecated") {
         deprecated++;
@@ -209,11 +223,22 @@ function forEachCspSet(
         levels: Array.isArray(set.educationLevels)
           ? set.educationLevels.map(String)
           : [],
+        subject,
         leaves,
       });
     });
   }
   return { sets, deprecated, headings };
+}
+
+// The subject of each current CSP set that names one: set id → its
+// normalizedSubject. Stage downward reads it.
+export function cspSubjects(): Map<string, string> {
+  const out = new Map<string, string>();
+  forEachCspSet((set) => {
+    if (set.subject) out.set(set.id, set.subject);
+  });
+  return out;
 }
 
 // ---------- BNCC (Brazil's national curriculum) ----------
@@ -438,7 +463,13 @@ type OakPosition = { slugs: string[]; threads: string[] };
 
 // A track is one path through a subject: the primary sequence, then one
 // secondary sequence (exam board), one exam subject, and one tier.
-export function readOak(): { units: OakUnit[]; tracks: OakPosition[][] } {
+// `subjectOf` maps each unit slug to the subject of the sequences that hold
+// it ("maths"); stage downward reads it.
+export function readOak(): {
+  units: OakUnit[];
+  tracks: OakPosition[][];
+  subjectOf: Map<string, string>;
+} {
   const dir = "data/oak";
   const index = obj(
     gunzipJson([`${dir}/index.json.gz`])[0],
@@ -573,6 +604,7 @@ export function readOak(): { units: OakUnit[]; tracks: OakPosition[][] } {
     );
   };
   const tracks: OakPosition[][] = [];
+  const subjectOf = new Map<string, string>();
   for (const [subject, v] of Object.entries(bySubject)) {
     const seqs = arr(v, `${dir}/index.json.gz ${subject}`).map((q) =>
       str(q, `${dir}/index.json.gz ${subject}`)
@@ -585,11 +617,24 @@ export function readOak(): { units: OakUnit[]; tracks: OakPosition[][] } {
     const secondary = seqs.filter((q) => !q.endsWith("-primary"))
       .flatMap(flatten);
     const lead = primary[0] ?? [];
+    for (const p of [...primary, ...secondary].flat()) {
+      for (const slug of p.slugs) {
+        const had = subjectOf.get(slug);
+        if (had !== undefined && had !== subject) {
+          bodyFail(
+            `${dir}/index.json.gz unit ${slug}`,
+            "a unit in the sequences of one subject",
+            [had, subject],
+          );
+        }
+        subjectOf.set(slug, subject);
+      }
+    }
     if (secondary.length) {
       for (const t of secondary) tracks.push([...lead, ...t]);
     } else tracks.push(lead);
   }
-  return { units, tracks };
+  return { units, tracks, subjectOf };
 }
 
 // Unit slug → the skill that carries its oak:<slug> tag.

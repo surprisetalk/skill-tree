@@ -3,15 +3,16 @@ import {
   BUILD,
   CACHE_PATH,
   type Cell,
-  type CertAnswer,
   CERTATLAS_LINKS,
   CERTATLAS_MAP,
-  CERTATLAS_TAGS,
   certatlasHash,
   col,
   DEDUPE_REJECTED,
   DIFFICULTY,
   dot,
+  DOWNWARD_LINKS,
+  DOWNWARD_MAP,
+  downwardHash,
   EMBED_DIM,
   embedBatch,
   escoRef,
@@ -36,6 +37,8 @@ import {
   onetItem,
   onetTechRef,
   PATHOLOGICAL,
+  type PickAnswer,
+  PICKS,
   readCertAtlas,
   readCertAtlasLinks,
   readCrosswalk,
@@ -52,6 +55,7 @@ import {
   resolveConcept,
   resumableClaude,
   type Schema,
+  schoolRow,
   SIG_STOP,
   SKILL_LIST,
   skillIndex,
@@ -72,6 +76,7 @@ import {
   writeTables,
 } from "./lib.ts";
 import { escoBroader, escoParents, prune } from "./prereq.ts";
+import { cspSubjects, readOak } from "./sources.ts";
 
 // ---------- stage embed ----------
 
@@ -1515,44 +1520,43 @@ export async function stageLightcast() {
 // Atlas names no occupation, and an exam title matches no ESCO occupation
 // reliably.
 const CERTATLAS_K = 10;
-// NOTE: A reply names 1 to CERTATLAS_TAGS candidates, best first, or "none":
-// one field per pick, so the schema caps the count (structured outputs
-// support no maxItems). An objective often tests several skills ("Configure
-// and troubleshoot DNS and DHCP"). Alternative: one answer per objective. It
+// NOTE: A reply names 1 to PICKS candidates, best first, or "none": one
+// field per pick, so the schema caps the count (structured outputs support no
+// maxItems). An objective often tests several skills ("Configure and
+// troubleshoot DNS and DHCP"). Alternative: one answer per objective. It
 // costs the same prompt, and drops the second and third skill of each such
 // objective.
-const CERT_FIELDS = Array.from(
-  { length: CERTATLAS_TAGS },
-  (_, i) => `tag${i + 1}`,
-);
-const certSchema = (() => {
-  const nums = Array.from({ length: CERTATLAS_K }, (_, i) => `${i + 1}`);
+const PICK_FIELDS = Array.from({ length: PICKS }, (_, i) => `tag${i + 1}`);
+// The reply schema of a picking judge (stages certatlas and downward) over k
+// numbered candidates.
+const picksSchema = (k: number) => {
+  const nums = Array.from({ length: k }, (_, i) => `${i + 1}`);
   return {
     type: "object",
     properties: Object.fromEntries(
-      CERT_FIELDS.map((f, i) => [f, {
+      PICK_FIELDS.map((f, i) => [f, {
         type: "string",
         enum: [i ? "-" : "none", ...nums],
       }]),
     ),
-    required: CERT_FIELDS,
+    required: PICK_FIELDS,
     additionalProperties: false,
   };
-})();
+};
 const CERTATLAS_PROMPT =
   `You map an objective of a certification exam onto the skills it tests. The candidates come from ESCO, the European skills taxonomy, and from the O*NET and Lightcast items filed under ESCO skills.
 Put in ${
-    CERT_FIELDS[0]
+    PICK_FIELDS[0]
   } the number of the candidate that best names a skill or knowledge the objective tests. Put in ${
-    CERT_FIELDS.slice(1).join(" and ")
+    PICK_FIELDS.slice(1).join(" and ")
   } the numbers of other candidates that the objective also tests, or "-". Answer ${
-    CERT_FIELDS[0]
+    PICK_FIELDS[0]
   } "none" and "-" for the rest when no candidate names a skill or knowledge that the objective tests.`;
 
-// The cache value of a reply: "none", or "tag" and the target of each picked
-// candidate in `options` ("1" → "esco:…"), best first. "" rejects any other
-// reply, and resumableClaude asks again on the next run.
-export function certAnswer(
+// The cache value of a picking judge's reply: "none", or "tag" and the
+// target of each picked candidate in `options` ("1" → "esco:…"), best first.
+// "" rejects any other reply, and resumableClaude asks again on the next run.
+export function pickAnswer(
   raw: string,
   options: Record<string, string>,
 ): string {
@@ -1564,9 +1568,9 @@ export function certAnswer(
   }
   if (
     typeof r !== "object" || r === null ||
-    Object.keys(r).length !== CERT_FIELDS.length
+    Object.keys(r).length !== PICK_FIELDS.length
   ) return "";
-  const vs = CERT_FIELDS.map((f) => (r as Record<string, unknown>)[f]);
+  const vs = PICK_FIELDS.map((f) => (r as Record<string, unknown>)[f]);
   if (vs.some((v) => typeof v !== "string")) return "";
   const [first, ...rest] = vs as string[];
   if (first === "none") return rest.every((v) => v === "-") ? "none" : "";
@@ -1823,7 +1827,7 @@ export async function stageCertatlas() {
       Math.round(chars / Math.max(1, jobs.length))
     } characters each on average; ${cands.length} candidate rows`,
   );
-  const a = await judge<CertAnswer, (typeof jobs)[number]>(
+  const a = await judge<PickAnswer, (typeof jobs)[number]>(
     "certatlas",
     "certatlas",
     judgeCache(CERTATLAS_MAP, () => readTable(CERTATLAS_MAP)),
@@ -1831,9 +1835,9 @@ export async function stageCertatlas() {
     jobs.map((j) => j.it),
     jobs,
     {
-      schema: certSchema,
+      schema: picksSchema(CERTATLAS_K),
       parse: (raw, j) => {
-        const v = certAnswer(raw, j.options);
+        const v = pickAnswer(raw, j.options);
         return v && `${j.hash} ${v}`;
       },
       refused: (j) => `${j.hash} ${REFUSED}`,
@@ -1888,6 +1892,292 @@ export async function stageCertatlas() {
     } name several exams, ${
       certs.filter((c) => !c.exams.length).length
     } name none → ${CERTATLAS_LINKS.path}`,
+  );
+}
+
+// ---------- stage downward ----------
+
+// NOTE: Only ESCO skill and knowledge rows ask: 13,939 rows on the 9 Dec
+// data. An O*NET or Lightcast row under one (35,705 rows, 1,017 O*NET DWAs
+// among them) takes its links through `parent` (readDownwardLinks, lib.ts),
+// and a DWA that stage onet found "same" sits on its ESCO row. The K–12 reach
+// condition of stage status samples rows with occupations: 11,351 ESCO rows,
+// 34,598 Skills England rows, and 10 of the 35,705 O*NET and Lightcast rows.
+// Alternative: ask for each DWA and child too. It costs 3.6 times the
+// prompts, for rows whose parent already names the skill.
+// NOTE: The candidates come in two tiers, as in stage onet: first the
+// DOWNWARD_SUBJECT_K nearest standards in a subject that the row's O*NET
+// elements bridge to (subjectBridge), then the nearest of the whole graded
+// pool up to DOWNWARD_K. A row with no element of its own takes those of its
+// nearest ancestor. Alternative: the whole pool alone. Then the subject that
+// an occupation names (Mathematics for a pharmacist) competes with every
+// standard whose words echo the skill's.
+const DOWNWARD_K = 10;
+const DOWNWARD_SUBJECT_K = 6;
+// NOTE: An O*NET Knowledge or Skills element bridges to a subject label
+// (`csp:math`, `learningcommons:mathematics`) when the label holds at least
+// BRIDGE_MIN of the element's nearest BRIDGE_SHARE of the labelled standards,
+// and BRIDGE_LIFT times its share of all of them. A label is a source and its
+// subject: CSP normalizedSubject, the subject in a Learning Commons
+// framework's attribution, the Oak subject, the BNCC subject. On the 9 Dec
+// data the share is 199 of 89,450 labelled standards. Alternative: map
+// element names to subjects by hand. It holds no evidence, and misses that
+// Persuasion and Negotiation sit in health standards (refusal skills).
+// Alternative: the raw CSP `subject`. Its 2,213 labels ("Mathematics
+// (2021-)") split one subject into many, and no label clears the lift.
+const BRIDGE_SHARE = 1 / 450;
+const BRIDGE_MIN = 0.05;
+const BRIDGE_LIFT = 3;
+const LC_SUBJECT_RE =
+  /\b(Mathematics|Science|English Language Arts|Social Studies) standards provided by/;
+const ONET_AREA_RE = /(^|,)onet:(knowledge|skill)(,|$)/;
+const DOWNWARD_PROMPT =
+  `You link an occupational skill to the school standards (kindergarten to grade 12) that a learner masters before learning it. The skill comes from ESCO, the European skills taxonomy. Each candidate is a school standard, with its grade.
+Put in ${
+    PICK_FIELDS[0]
+  } the number of the candidate that a learner most needs before the skill. Prefer the highest-grade standard that is still a prerequisite: a lower standard comes in through the prerequisites of the standards. Put in ${
+    PICK_FIELDS.slice(1).join(" and ")
+  } the numbers of other candidates that a learner also needs before the skill, or "-". Answer ${
+    PICK_FIELDS[0]
+  } "none" and "-" for the rest when the skill needs no candidate.`;
+
+// The grade of a school row as a prompt shows it: "grade 5", "grade K", or
+// "grades 9–12", from its K–12 grade tags.
+const gradeLabel = (tags: string) => {
+  const gs = tagGrades(tags).filter((g) => g >= 1 && g <= 13);
+  const name = (g: number) => g === 1 ? "K" : `${g - 1}`;
+  const lo = Math.min(...gs), hi = Math.max(...gs);
+  return lo === hi ? `grade ${name(lo)}` : `grades ${name(lo)}–${name(hi)}`;
+};
+
+// Links each ESCO skill and knowledge row to the school standards a learner
+// needs before it: Claude picks from the nearest graded rows (DOWNWARD_MAP),
+// and the stage writes the picked rows of each (DOWNWARD_LINKS).
+export async function stageDownward() {
+  const rows = readTable(TAGGED_DEDUPED);
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const occ = rows.filter((r) =>
+    spineKind({ tags: r.tags.split(","), refs: r.refs }) === "esco"
+  );
+  // A school row with no ref (a foundation) cannot be a cached target.
+  const school = rows.filter((r) => schoolRow(r) && r.refs.length);
+  const elements = rows.filter((r) => ONET_AREA_RE.test(r.tags));
+  const isElement = new Set(elements.map((e) => e.id));
+
+  // The subject labels of each school row.
+  const csp = cspSubjects();
+  const lc = readLearningCommons();
+  const lcFramework = lc.frameworks.map((f) =>
+    f.match(LC_SUBJECT_RE)?.[1] ?? ""
+  );
+  const lcSubject = new Map(
+    lc.items.map((it) => [it.id, lcFramework[it.framework]]),
+  );
+  const oak = readOak().subjectOf;
+  const labels = school.map((r) => {
+    const out = new Set<string>();
+    const add = (src: string, subject: string | undefined) => {
+      if (subject) out.add(`${src}:${slugify(subject)}`);
+    };
+    for (const ref of r.refs) {
+      const id = ref.slice(ref.indexOf(":") + 1);
+      if (ref.startsWith("csp:")) add("csp", csp.get(id.split("/")[0]));
+      else if (ref.startsWith("learningcommons:")) {
+        add("learningcommons", lcSubject.get(id));
+      } else if (ref.startsWith("oak:")) add("oak", oak.get(id));
+    }
+    for (const t of r.tags.split(",")) {
+      if (t.startsWith("bncc:subject:")) add("bncc", t.slice(13));
+    }
+    return [...out];
+  });
+
+  const nS = school.length, nO = occ.length;
+  const vecs = normalizedEmbeddingsForSkills([
+    ...school.map((r) => r.id),
+    ...occ.map((r) => r.id),
+    ...elements.map((r) => r.id),
+  ]);
+  const vec = (i: number) => vecs.subarray(i * EMBED_DIM, (i + 1) * EMBED_DIM);
+
+  // The subject bridge: element id → labels.
+  const labelled = labels.flatMap((ls, j) => ls.length ? [j] : []);
+  const count = new Map<string, number>();
+  for (const j of labelled) {
+    for (const l of labels[j]) count.set(l, (count.get(l) ?? 0) + 1);
+  }
+  const top = Math.ceil(labelled.length * BRIDGE_SHARE);
+  const bridge = new Map<string, Set<string>>();
+  elements.forEach((e, k) => {
+    const near = labelled.map((j) => ({
+      j,
+      sc: dot(vecs, (nS + nO + k) * EMBED_DIM, vecs, j * EMBED_DIM),
+    })).sort((a, b) => b.sc - a.sc || a.j - b.j).slice(0, top);
+    const votes = new Map<string, number>();
+    for (const { j } of near) {
+      for (const l of labels[j]) votes.set(l, (votes.get(l) ?? 0) + 1);
+    }
+    const picked = [...votes].filter(([l, n]) =>
+      n >= Math.ceil(BRIDGE_MIN * top) &&
+      n / top >= BRIDGE_LIFT * count.get(l)! / labelled.length
+    ).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    if (picked.length) bridge.set(e.id, new Set(picked.map(([l]) => l)));
+    console.log(
+      `[downward] bridge: ${e.title} → ${
+        picked.length
+          ? picked.map(([l, n]) => `${l} (${n} of ${top})`).join(", ")
+          : "none"
+      }`,
+    );
+  });
+
+  // The O*NET elements of a row: its own, else those of its nearest
+  // ancestor that has any.
+  const elementsOf = (id: string) => {
+    for (let at = id, n = 0; at; at = byId.get(at)?.parent ?? "", n++) {
+      if (n > 100) {
+        throw new Error(
+          `${TAGGED_DEDUPED.path}: expected a parent chain under 100 rows from ${id}, received a longer one. A cycle: ${
+            rerun(TAGGED_DEDUPED.path)
+          }`,
+        );
+      }
+      const own = (byId.get(at)?.spine_topics ?? []).filter((t) =>
+        isElement.has(t)
+      );
+      if (own.length) return own;
+    }
+    return [];
+  };
+
+  const ivf = ivfIndex(vecs, nS);
+  const rowOfRef = new Map(
+    school.flatMap((r) => r.refs.map((x) => [x, r] as const)),
+  );
+  const schoolIdx = new Map(school.map((r, j) => [r.id, j]));
+  const desc = (d: string) => d ? ` — ${d.slice(0, 150)}` : "";
+  const jobs = await Promise.all(occ.map(async (r, i) => {
+    const els = elementsOf(r.id);
+    const bridged = new Set(els.flatMap((e) => [...bridge.get(e) ?? []]));
+    const q = vec(nS + i);
+    const cands: number[] = [];
+    const take = (xs: { idx: number }[]) => {
+      for (const { idx } of xs) {
+        if (cands.length < DOWNWARD_K && !cands.includes(idx)) cands.push(idx);
+      }
+    };
+    if (bridged.size) {
+      take(
+        ivfTop(
+          ivf,
+          vecs,
+          q,
+          DOWNWARD_SUBJECT_K,
+          (j) => labels[j].some((l) => bridged.has(l)),
+        ),
+      );
+    }
+    take(ivfTop(ivf, vecs, q, DOWNWARD_K, () => true));
+    const areas = els.map((e) => byId.get(e)!.title);
+    const text = `${DOWNWARD_PROMPT}\n\nSkill: ${r.title}${
+      r.description ? `\nDescription: ${r.description.slice(0, 300)}` : ""
+    }${
+      areas.length ? `\nO*NET areas: ${areas.join("; ")}` : ""
+    }\n\nCandidates:\n${
+      cands.map((c, k) =>
+        `${k + 1}. ${school[c].title} (${gradeLabel(school[c].tags)})${
+          desc(school[c].description)
+        }`
+      ).join("\n")
+    }`;
+    return {
+      it: { id: r.id, refs: r.refs },
+      kind: "skill",
+      bridged,
+      options: Object.fromEntries(
+        cands.map((c, k) => [`${k + 1}`, school[c].refs[0]]),
+      ),
+      text,
+      hash: await downwardHash({
+        title: r.title,
+        description: r.description,
+        elements: areas,
+      }),
+    };
+  }));
+
+  // A cached answer is stale when its row is gone, when the text its prompt
+  // showed changed (downwardHash), or when a pick left the graded pool.
+  const hashOf = new Map(
+    jobs.map((j) => [j.it.refs.find((x) => x.startsWith("esco:"))!, j.hash]),
+  );
+  judgePrune(
+    DOWNWARD_MAP,
+    "downward",
+    (ref, a) =>
+      a.hash === hashOf.get(ref) &&
+      (a.label !== "tag" || a.targets.every((t) => rowOfRef.has(t))),
+    "a gone or changed skill, or a gone standard",
+  );
+  const chars = jobs.reduce((n, j) => n + j.text.length, 0);
+  console.log(
+    `[downward] ${jobs.length} prompts, ${
+      jobs.filter((j) => j.bridged.size).length
+    } with a bridged subject, ${
+      Math.round(chars / Math.max(1, jobs.length))
+    } characters each on average; ${nS} school standards, ${labelled.length} with a subject`,
+  );
+  if (jobs.length) console.log(`[downward] first prompt:\n${jobs[0].text}`);
+  const a = await judge<PickAnswer, (typeof jobs)[number]>(
+    "downward",
+    "downward",
+    judgeCache(DOWNWARD_MAP, () => readTable(DOWNWARD_MAP)),
+    "esco:",
+    jobs.map((j) => j.it),
+    jobs,
+    {
+      schema: picksSchema(DOWNWARD_K),
+      parse: (raw, j) => {
+        const v = pickAnswer(raw, j.options);
+        return v && `${j.hash} ${v}`;
+      },
+      refused: (j) => `${j.hash} ${REFUSED}`,
+      numPredict: 40,
+    },
+    "ESCO skill and knowledge",
+  );
+
+  const links = jobs.map((j) => {
+    const ans = a.get(j.it.refs.find((x) => x.startsWith("esco:"))!)!;
+    if (ans.label !== "tag") {
+      return [
+        j.it.id,
+        "",
+        ans.label === REFUSED ? "claude-refused" : "downward-none",
+        "",
+      ];
+    }
+    const picked = [...new Set(ans.targets.map((t) => rowOfRef.get(t)!.id))];
+    const inSubject = picked.some((id) =>
+      labels[schoolIdx.get(id)!].some((l) => j.bridged.has(l))
+    );
+    return [
+      j.it.id,
+      picked.join(","),
+      "",
+      j.bridged.size ? (inSubject ? "in" : "out") : "",
+    ];
+  });
+  writeTable(DOWNWARD_LINKS, links);
+  const n = (f: (l: string[]) => boolean) => links.filter(f).length;
+  console.log(
+    `[downward] links: ${n((l) => !!l[1])} rows link to standards (${
+      n((l) => l[3] === "in")
+    } in a bridged subject, ${n((l) => l[3] === "out")} outside), ${
+      n((l) => l[2] === "downward-none")
+    } need none, ${
+      n((l) => l[2] === "claude-refused")
+    } ${REFUSED} → ${DOWNWARD_LINKS.path}`,
   );
 }
 

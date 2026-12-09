@@ -391,15 +391,16 @@ Florida, etc.), plus specialty frameworks (CASEL, 21st Century Skills, AP CS).
 ### pipeline.ts — Unified Skill Extraction Pipeline
 
 `deno run -A pipeline.ts [stage]` runs one stage, or every stage in order:
-`list`, `enrich`, `trees`, `embed`, `tag`, `onet`, `lightcast`, `dedupe`,
-`seed-edges`, `difficulty`, `prereq`, `snap`, `postproc`, `finalize`, `status`.
+`list`, `enrich`, `trees`, `embed`, `tag`, `onet`, `lightcast`, `certatlas`,
+`dedupe`, `downward`, `seed-edges`, `difficulty`, `prereq`, `snap`, `postproc`,
+`finalize`, `status`.
 
 | File          | Holds                                                                  |
 | ------------- | ---------------------------------------------------------------------- |
 | `pipeline.ts` | Entry point: stage dispatch, stage `status`, and its `report`.         |
 | `lib.ts`      | Names that two files share: text cleanup, TSV/CSV, Claude, embeddings. |
 | `sources.ts`  | Stages `list`, `enrich`, `trees`, `seed-edges`.                        |
-| `graph.ts`    | Stages `embed`, `tag`, `onet`, `lightcast`, `dedupe`, `difficulty`.    |
+| `graph.ts`    | Stages `embed` to `dedupe`, `downward`, `difficulty`.                  |
 | `prereq.ts`   | Stages `prereq`, `snap`, `postproc`, `finalize`.                       |
 | `worker.ts`   | One core's share of the prereq candidate or nearest-skill search.      |
 
@@ -524,6 +525,22 @@ with no pick, a refused prompt, or a title with no Latin letter lands in
 `3b_rejected.tsv`. A Lightcast certification whose name matches exactly one exam
 tags the rows of that exam, with no prompt (`certLinks`, `graph.ts`); stage
 `certatlas` logs how many name no exam, several, or an exam that tagged nothing.
+
+**Downward links** (stage `downward`): each ESCO skill and knowledge row is one
+prompt to Claude Haiku 5.5, with 10 school standards (`schoolRow`, `lib.ts`: a
+K–12 `grade:*` tag and no ESCO concept), each shown with its grade: first the 6
+nearest in a subject that the row's O\*NET Knowledge and Skills elements bridge
+to, then the nearest of all. An element bridges to a subject label (CSP
+`normalizedSubject`, the subject of a Learning Commons framework, the Oak
+subject, the BNCC subject) that is over-represented among its nearest labelled
+standards; the stage log prints the bridge. A row with no element takes those of
+its nearest ancestor. Claude picks 1 to 3 standards that a learner needs before
+the skill, the highest-grade first, or `none` (`build/3i_downward_map.tsv.gz`, a
+paid cache keyed by ESCO ref; NOTEs at `DOWNWARD_K`, `graph.ts`, and
+`downwardHash`, `lib.ts`). The stage writes `build/3j_downward_links.tsv`.
+`readDownwardLinks` (`lib.ts`) gives each row its own links, else those of its
+nearest ancestor, so an O\*NET or Lightcast row under an ESCO skill takes the
+skill's.
 
 **Merge step** (stage `dedupe`): token-sort signature merge + per-topic
 Jaccard+cosine merge + code candidates (a Learning Commons or CSP row and an
@@ -676,6 +693,14 @@ Caches for per-stage resumption. Key files:
   tracks it with the paid caches. `3h_certatlas_links.tsv` —
   `ref, targets, reason`: the targets of each objective, and of each Lightcast
   certification that names one exam, or the reason an objective tags nothing.
+- `3i_downward_map.tsv.gz` — Claude's downward answers,
+  `esco ref<TAB><hash> tag <ref> <ref>`, `<hash> none`, or `<hash> refused`,
+  where `<hash>` is the skill text's `downwardHash` (`lib.ts`) and each `<ref>`
+  is the first ref of a school standard row; git tracks it with the paid caches.
+  `3j_downward_links.tsv` — `id, standards, reason, subject`: the standards of
+  each ESCO skill and knowledge row, best first, or the reason it has none
+  (`downward-none`, `claude-refused`); `subject` is `in` or `out` when the row
+  has a bridged subject and a pick.
 - `4_difficulty.tsv` (id, band, raw, anchored), `4_stats.json` (anchor agreement
   and seed counts, read by stage `status`). `raw` ignores seeds; only `band`
   holds the seed order, and `skills.tsv` adds the chain lift.
@@ -799,6 +824,9 @@ Evidence for each note: `research.md`.
      | Merged rows over 2 grades | waiting        | waiting              | 11/21,671             | 0/21,843              | 0         |
      | Framework clashes         | waiting        | waiting              | 236/3,063             | 0/2,992               | 0         |
      | Reach a K–12 skill        | 98.8%          | 93.5%                | skipped               | skipped               | 95%       |
+     | ESCO rows linked down     | waiting        | waiting              | waiting               | waiting               | 80%       |
+     | Links in bridged subject  | waiting        | waiting              | waiting               | waiting               | 80%       |
+     | Gold pairs linked down    | waiting        | waiting              | waiting               | waiting               | 80%       |
      | Gold positives as paths   | 23/82 (28%)    | 23/82 (28%)          | skipped               | skipped               | 90%       |
      | Gold negatives as paths   | 0/75           | 0/75                 | skipped               | skipped               | under 10% |
   4. ESCO spine: one row per ESCO skill and skill group, `parent` from the ESCO
@@ -893,20 +921,43 @@ Evidence for each note: `research.md`.
              a title ("Solving word problems with addition and subtraction"
              twice). A paid re-summary of the colliding keys, with the code's
              grade in the prompt, gives each a distinct title.
-     2. Map each occupational skill onto standards by retrieval and a Claude
-        judge, not by generation. NOTE: The 25 Nov tree pilot (Architecture)
-        drifted when Claude named prereqs freely.
+     2. Built (8b, code and fixture tests): stage `downward` links each ESCO
+        skill and knowledge row to the 1 to 3 school standards a learner needs
+        before it, by retrieval and a Claude judge, not by generation (NOTEs at
+        `DOWNWARD_K`, `graph.ts`). NOTE: The 25 Nov tree pilot (Architecture)
+        drifted when Claude named prereqs freely. Stage status grades the share
+        of ESCO rows with a link (80%), the share of linked rows with a bridged
+        subject that pick in it (80%), and the hand-gold pairs from a school
+        standard to an ESCO skill that a link and the standard's seed chain
+        reach (80%). Until stage `downward` runs paid, the three score 0.
+        - TODO: You: run stage `downward` without `SKIP_LLM` (after stage
+          `dedupe`): 13,939 prompts (9 Dec data; 5,703 have a bridged subject)
+          at 2,133 characters each on average. Scaled by the Cert Atlas
+          calibration (960 tokens for about 1,580 characters), that is about
+          1,300 input tokens and 40 output tokens each: 18.1 M in and 0.6 M out,
+          about $1.05 at Haiku 5.5 batch rates ($0.05 in, $0.25 out per MTok).
+          ESCO skill rows only (10,715, no knowledge rows): about $0.81. Then
+          `sh chain.sh seed-edges`.
   9. Prereqs between rows: reuse stage `prereq` on the new rows, then delete the
      old stages that lost.
+     1. Stage `postproc` reads `readDownwardLinks` (`lib.ts`) and adds each link
+        as an edge with source `downward`, under the DAG, band, and grade guards
+        of a pick edge, not the keep-always rule of a seed. NOTE: Links enter as
+        edges, not as candidates of stage `prereq`. Alternative: candidate-pool
+        entries. Each ESCO row's pool hash then changes, and its paid pick asks
+        again (about 14,000 prompts) for a pair that the downward judge already
+        judged. Alternative: seed edges. Stage `difficulty` then pushes each
+        ESCO row above its standards' band, and stage `postproc` keeps a wrong
+        link past every guard.
      1. Quote the full run from a pool-hash diff against
         `5_prereq_pools.tsv.gz`, not from the SKIP_LLM drop count: topic changes
         stale most picks.
-     2. First run a sample: only the skills that the graded pairs name
+     1. First run a sample: only the skills that the graded pairs name
         (held-out, hand gold, LectureBank, Junyi), each with its full candidate
         pool. Grade precision and recall on those pairs alone. NOTE: The sample
         grades order quality for a few dollars before the full run. Alternative:
         a random sample. It touches few graded pairs, so it measures nothing.
-     3. Pay for the full run only when the sample beats the baseline in step 3.
+     1. Pay for the full run only when the sample beats the baseline in step 3.
 - TODO: Work the audit items in this order, because each one changes the input
   of the next. Each code item holds its own steps.
   1. Low-band duplicates and long edges: two `TODO:` conditions at the end of

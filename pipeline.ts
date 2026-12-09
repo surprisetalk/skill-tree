@@ -8,6 +8,7 @@ import {
   stageCertatlas,
   stageDedupe,
   stageDifficulty,
+  stageDownward,
   stageEmbed,
   stageLightcast,
   stageOnet,
@@ -24,6 +25,8 @@ import {
   CROSSWALK,
   DEDUPE_REJECTED,
   DIFFICULTY,
+  DOWNWARD_LINKS,
+  DOWNWARD_MAP,
   easier,
   EDGES,
   EMBED_DIM,
@@ -53,6 +56,7 @@ import {
   readCrosswalk,
   readCsv,
   readDifficulty,
+  readDownwardLinks,
   readJson,
   readJunyi,
   readLearningCommons,
@@ -65,11 +69,13 @@ import {
   REFUSED,
   rerun,
   resolveConcept,
+  schoolRow,
   SEEDS,
   SKILL_LIST,
   skillIndex,
   SKILLS_OUT,
   slugify,
+  spineKind,
   STAGE_OF,
   TAGGED_DEDUPED,
   TAGGED_RAW,
@@ -472,6 +478,13 @@ async function stageStatus() {
         topics: r.topics.split(",").filter(Boolean),
       })),
     );
+  // Stage downward's links, when they are newer than the rows they name.
+  let downwardCached: ReturnType<typeof readDownward> | undefined;
+  const readDownward = () => {
+    current(DOWNWARD_LINKS.path, [TAGGED_DEDUPED.path]);
+    return readTable(DOWNWARD_LINKS);
+  };
+  const downward = () => downwardCached ??= readDownward();
   // Skills of class "area" or "other": stage finalize turns them into topics.
   let topicIdsCached: Set<string> | undefined;
   const topicIds = () => topicIdsCached ??= topicClassIds(tagged());
@@ -634,27 +647,30 @@ async function stageStatus() {
   const reaches = (pre: string, dep: string) => above()(dep).has(pre);
 
   // Hand gold: data/_gold_edges.tsv, prereq and skill as plain names.
+  const goldPairs = () => {
+    const rows = readTsv(GOLD);
+    const [iPre, iDep, iLabel] = ["prereq", "skill", "label"].map((c) =>
+      col(rows, c, GOLD)
+    );
+    return rows.slice(1).map((r, k) => {
+      if (r[iLabel] !== "0" && r[iLabel] !== "1") {
+        throw new Error(
+          `${GOLD}:${
+            k + 2
+          }: expected label 1 (a prereq) or 0 (no prereq), received "${
+            r[iLabel]
+          }". Fix the row.`,
+        );
+      }
+      return { pre: r[iPre], dep: r[iDep], positive: r[iLabel] === "1" };
+    });
+  };
   let goldCached:
     | Promise<{ pos: number; posHits: number; neg: number; negHits: number }>
     | undefined;
   const gold = () =>
     goldCached ??= (async () => {
-      const rows = readTsv(GOLD);
-      const [iPre, iDep, iLabel] = ["prereq", "skill", "label"].map((c) =>
-        col(rows, c, GOLD)
-      );
-      const pairs = rows.slice(1).map((r, k) => {
-        if (r[iLabel] !== "0" && r[iLabel] !== "1") {
-          throw new Error(
-            `${GOLD}:${
-              k + 2
-            }: expected label 1 (a prereq) or 0 (no prereq), received "${
-              r[iLabel]
-            }". Fix the row.`,
-          );
-        }
-        return { pre: r[iPre], dep: r[iDep], positive: r[iLabel] === "1" };
-      });
+      const pairs = goldPairs();
       const ids = await resolveLabels(pairs);
       const unresolved = [...new Set(pairs.flatMap((p) => [p.pre, p.dep]))]
         .filter((l) => !ids.has(l));
@@ -1679,7 +1695,7 @@ async function stageStatus() {
       },
     ],
     // NOTE: Pass when Claude refused under 0.1% of the prompts of each judge
-    // (stages onet, lightcast, and certatlas), fail at 1%. A refusal names a skill that
+    // (stages onet, lightcast, certatlas, and downward), fail at 1%. A refusal names a skill that
     // no build maps: its row drops in stage dedupe, and no rerun asks again
     // (JUDGE_REFUSAL_ASKS). Lightcast refused 1 of 28,865 (8 Dec).
     // Alternative: 0 refusals. Then one prompt that Claude will never answer
@@ -1692,6 +1708,7 @@ async function stageStatus() {
             [ONET_MAP, () => readTable(ONET_MAP)],
             [LIGHTCAST_MAP, () => readTable(LIGHTCAST_MAP)],
             [CERTATLAS_MAP, () => readTable(CERTATLAS_MAP)],
+            [DOWNWARD_MAP, () => readTable(DOWNWARD_MAP)],
           ] as const).map(([map, read]) => {
             // A judge not yet paid has no cache: the condition scores 0.
             need(map.path);
@@ -1976,6 +1993,135 @@ async function stageStatus() {
         return grade(bad.length / Math.max(1, held.length), 0, 1);
       },
     ],
+    // NOTE: Pass at 80% of ESCO skill and knowledge rows with a downward link
+    // (stage downward), fail at 0. Most work rests on a school standard: a
+    // dosage on fractions, a report on writing. Some skills rest on none
+    // ("tolerate stress", "lift heavy loads"), and a skill can reach school
+    // through another skill's link once stage prereq orders the skills, so
+    // the bar sits under the 95% of the K–12 reach condition. A refused
+    // prompt counts as no link. Alternative: 95%, as for reach. Then the
+    // judge must link skills that need no school standard.
+    [
+      "At least 80% of ESCO skills link to a school standard they build on.",
+      () => {
+        const links = downward();
+        const occ = tagged().filter((r) =>
+          spineKind({ tags: r.tags.split(","), refs: r.refs }) === "esco"
+        );
+        const own = new Map(links.map((l) => [l.id, l]));
+        const linked = occ.filter((r) => {
+          const l = own.get(r.id);
+          if (!l) {
+            throw new Deno.errors.NotFound(
+              `${DOWNWARD_LINKS.path}: expected a row for each ESCO skill and knowledge row of ${TAGGED_DEDUPED.path}, received none for ${r.id}. ${
+                rerun(DOWNWARD_LINKS.path)
+              }`,
+            );
+          }
+          return l.standards.length > 0;
+        }).length;
+        console.error(
+          `downward: ${linked}/${occ.length} ESCO rows link to a school standard`,
+        );
+        return grade(linked / occ.length, 0.8, 0);
+      },
+    ],
+    // NOTE: Pass when 80% of the linked rows whose O*NET elements bridge to a
+    // subject pick at least one standard in such a subject, fail at 0. The
+    // bridged subject's standards lead each prompt, so a low share means the
+    // judge prefers the rest of the pool: the bridge or the retrieval is off.
+    // Stage downward stores the verdict of each row (`subject`), so the
+    // condition reads no source data. Alternative: grade every pick. A
+    // pharmacist's skill may rightly pick reading after fractions.
+    [
+      "At least 80% of linked ESCO skills with a bridged subject pick a standard in it.",
+      () => {
+        const ls = downward();
+        const inside = ls.filter((l) => l.subject === "in").length;
+        const n = inside + ls.filter((l) => l.subject === "out").length;
+        console.error(
+          `downward: ${inside}/${n} linked rows with a bridged subject pick in it`,
+        );
+        if (!n) {
+          console.error(
+            `downward: no linked row has a bridged subject. Check the bridge in the log of stage downward.`,
+          );
+          return 0;
+        }
+        return grade(inside / n, 0.8, 0);
+      },
+    ],
+    // NOTE: Pass at 80% of the hand-gold positives from a school standard
+    // (schoolRow) to an ESCO skill or a row under one, fail at 0. A pair
+    // counts when the skill links to the standard (readDownwardLinks), or to
+    // one whose seed chain (training seeds) holds it: stage downward asks for
+    // the highest-grade prerequisite, and the seeds carry the rest. Each pair
+    // is a clear case ("fractions" before "dosage calculation"). Names
+    // resolve against 3b_tagged_deduped.tsv, so a build that stops before
+    // finalize grades it. Alternative: paths in skills.tsv. The hand-gold
+    // condition above grades those, after stage prereq.
+    [
+      `At least 80% of hand-gold pairs (${GOLD}) from a school standard to an ESCO skill follow a downward link, then the standard's seed chain.`,
+      async () => {
+        const rows = tagged();
+        downward();
+        const linksOf = readDownwardLinks(rows);
+        const m = new Map(rows.map((r) => [r.id, r]));
+        const underEsco = (id: string) => {
+          for (
+            let at = id, n = 0;
+            at && n < 100;
+            at = m.get(at)?.parent ?? "", n++
+          ) {
+            const r = m.get(at)!;
+            if (
+              spineKind({ tags: r.tags.split(","), refs: r.refs }) === "esco"
+            ) {
+              return true;
+            }
+          }
+          return false;
+        };
+        const pairs = goldPairs().filter((p) => p.positive);
+        const idx = skillIndex(rows, loadAliasesCollapsed());
+        const ids = new Map<string, string>();
+        const misses: string[] = [];
+        for (const l of new Set(pairs.flatMap((p) => [p.pre, p.dep]))) {
+          const id = resolveConcept(l, idx);
+          if (id) ids.set(l, id);
+          else misses.push(l);
+        }
+        if (misses.length) {
+          const fb = await embeddingFallback(misses, rows, "status");
+          for (const [l, id] of fb.matched) ids.set(l, id);
+        }
+        const seedAbove = ancestorsOf(
+          readSeeds().reduce((g, s) => {
+            (g.get(s.dep) ?? g.set(s.dep, []).get(s.dep)!).push(s.pre);
+            return g;
+          }, new Map<string, string[]>()),
+        );
+        let n = 0, hits = 0;
+        for (const p of pairs) {
+          const pre = ids.get(p.pre), dep = ids.get(p.dep);
+          if (!pre || !dep) continue;
+          const [rp, rd] = [m.get(pre)!, m.get(dep)!];
+          if (!schoolRow(rp) || schoolRow(rd) || !underEsco(dep)) continue;
+          n++;
+          const ls = linksOf.get(dep) ?? [];
+          if (ls.some((s) => s === pre || seedAbove(s).has(pre))) hits++;
+        }
+        console.error(
+          `downward: ${hits}/${n} hand-gold pairs from a school standard to an ESCO skill follow a link and a seed chain`,
+        );
+        if (!n) {
+          throw new Error(
+            `${GOLD}: expected at least one positive pair from a school standard (a K–12 grade tag, no ESCO concept) to an ESCO skill or a row under one, received none among ${pairs.length} positives. Add such pairs, or check the names against ${TAGGED_DEDUPED.path}.`,
+          );
+        }
+        return grade(hits / n, 0.8, 0);
+      },
+    ],
     // NOTE: Pass at 95%: every job rests on school skills, but a few
     // occupational skills (lift heavy loads, tolerate stress) have no K–12
     // standard below them. Same sample as the band 2 condition above.
@@ -2118,6 +2264,9 @@ const stages: Record<string, () => void | Promise<void>> = {
   lightcast: stageLightcast,
   certatlas: stageCertatlas,
   dedupe: stageDedupe,
+  // Reads the deduped rows and the embeddings; stage prereq is to read its
+  // links (readme, ESCO spine step 9).
+  downward: stageDownward,
   // Reads the deduped ids and the embeddings, so it runs after dedupe.
   "seed-edges": stageSeedEdges,
   difficulty: stageDifficulty,
