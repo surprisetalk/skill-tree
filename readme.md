@@ -723,27 +723,30 @@ Evidence for each note: `research.md`.
      Baseline (8 Dec): the build before `heldOut`, so its held-out pairs are 20%
      of every source, and AL-CPL and Metacademy were 80% seeds. After step 4:
      the SKIP_LLM build of 8 Dec with the ESCO spine, graded after the paid
-     caches were restored. Coverage: ESCO, O\*NET, Lightcast, Cert Atlas, and
+     caches were restored. After step 5: the SKIP_LLM build of 8 Dec with the
+     paid O\*NET mapping, graded from `3b_tagged_deduped.tsv` after the paid
+     caches were restored; it stops at stage finalize, so each condition on
+     `skills.tsv` is skipped. Coverage: ESCO, O\*NET, Lightcast, Cert Atlas, and
      standards. LC: Learning Commons alignments on one row, or a parent and its
      child.
 
-     | Measure                  | Baseline       | After step 4         | Pass      |
-     | ------------------------ | -------------- | -------------------- | --------- |
-     | `parent` forest defects  | waiting        | 0                    | 0         |
-     | Refs on two rows         | waiting        | 0                    | 0         |
-     | Coverage of each source  | waiting        | 100% each            | 100%      |
-     | ESCO broader pairs kept  | waiting        | 20,819/20,819 (100%) | 100%      |
-     | Crosswalk importance 3+  | waiting        | 410/477 (86.0%)      | 80%       |
-     | DWAs on an ESCO concept  | waiting        | waiting              | 90%       |
-     | Job zone ρ               | −0.08 (11,594) | −0.11 (12,969)       | 0.3       |
-     | Sanity skills in band    | 12/23          | 12/23                | 80%       |
-     | Held-out pairs as paths  | 24.7%          | 17.3%                | 50%       |
-     | Held-out pairs backwards | 0.5%           | 2.0%                 | under 2%  |
-     | Edges from a later grade | 0.2%           | 0.2%                 | 0         |
-     | LC alignments joined     | 8,551/25,371   | 8,551/25,371 (33.7%) | 95%       |
-     | Reach a K–12 skill       | 98.8%          | 93.5%                | 95%       |
-     | Gold positives as paths  | 23/82 (28%)    | 23/82 (28%)          | 90%       |
-     | Gold negatives as paths  | 0/75           | 0/75                 | under 10% |
+     | Measure                  | Baseline       | After step 4         | After step 5          | Pass      |
+     | ------------------------ | -------------- | -------------------- | --------------------- | --------- |
+     | `parent` forest defects  | waiting        | 0                    | 0                     | 0         |
+     | Refs on two rows         | waiting        | 0                    | 0                     | 0         |
+     | Coverage of each source  | waiting        | 100% each            | 100% each             | 100%      |
+     | ESCO broader pairs kept  | waiting        | 20,819/20,819 (100%) | 20,819/20,819 (100%)  | 100%      |
+     | Crosswalk importance 3+  | waiting        | 410/477 (86.0%)      | 55,368/58,591 (94.5%) | 80%       |
+     | DWAs on an ESCO concept  | waiting        | waiting              | 2,027/2,087 (97.1%)   | 90%       |
+     | Job zone ρ               | −0.08 (11,594) | −0.11 (12,969)       | skipped               | 0.3       |
+     | Sanity skills in band    | 12/23          | 12/23                | skipped               | 80%       |
+     | Held-out pairs as paths  | 24.7%          | 17.3%                | skipped               | 50%       |
+     | Held-out pairs backwards | 0.5%           | 2.0%                 | skipped               | under 2%  |
+     | Edges from a later grade | 0.2%           | 0.2%                 | skipped               | 0         |
+     | LC alignments joined     | 8,551/25,371   | 8,551/25,371 (33.7%) | skipped               | 95%       |
+     | Reach a K–12 skill       | 98.8%          | 93.5%                | skipped               | 95%       |
+     | Gold positives as paths  | 23/82 (28%)    | 23/82 (28%)          | skipped               | 90%       |
+     | Gold negatives as paths  | 0/75           | 0/75                 | skipped               | under 10% |
   4. ESCO spine: one row per ESCO skill and skill group, `parent` from the ESCO
      hierarchy, and a `refs` column are done; ESCO `essential` relations stay
      out (architecture NOTE). NOTE: ESCO gives 4,759 concepts two or more
@@ -753,19 +756,16 @@ Evidence for each note: `research.md`.
      tree UI need.
   5. O\*NET: stage `onet` is built (code and fixture tests); the crosswalk
      condition now grades the element topics that the mapping picks, and a new
-     condition grades the share of DWAs on an ESCO concept. A SKIP_LLM build
-     stops at stage `onet` until the paid run. NOTE: The occupation crosswalk
-     scores the mapping. Alternative: an LLM judge of each mapping. It grades
-     itself.
-     - TODO: You: run stage onet (`sh chain.sh onet`); 22,415 prompts (2,087
-       DWAs, 4,127 tool commodities, 8,785 technologies, then 7,416 core and
-       unrated task rows), about $0.80 at Haiku 5.5 batch prices ($0.05 in,
-       $0.25 out per MTok): about 2,500 characters, so about 620 input tokens,
-       and about 20 output tokens per prompt. Then restore no cache: the run
-       adds rows to `build/3c_onet_map.tsv.gz`, and every later stage reruns.
-       The DWA tier saves no prompt: every task still gets one. With every DWA
-       unmapped, 146 task prompts search the whole spine; the paid run logs how
-       many of them its DWA answers spare.
+     condition grades the share of DWAs on an ESCO concept. Until stage prereq
+     pays for the classes of the new rows, a SKIP_LLM build stops at stage
+     finalize, and stage status grades the spine evals from
+     `3b_tagged_deduped.tsv` (NOTE at `TAGGED_DEDUPED`, `lib.ts`). NOTE: The
+     occupation crosswalk scores the mapping. Alternative: an LLM judge of each
+     mapping. It grades itself. NOTE: The DWA tier saves no prompt and no
+     whole-spine search: a task searches the whole spine only when its O\*NET
+     occupations have no crosswalked ESCO occupation, and the DWA tier fills at
+     most ONET_DWA_K of the ONET_K slots. It still puts the task's DWA answers
+     first.
   6. Lightcast: same match, then same-as, child-of, or new. A new skill gets a
      parent.
   7. Cert Atlas: each objective tags the skills it tests (`refs`), and adds no

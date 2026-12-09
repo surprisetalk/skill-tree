@@ -3,7 +3,7 @@
 # on skills). Each stage logs to build/chain/<stage>.log; build/chain/chain.log
 # has the steps. Stages enrich, onet, and prereq call Claude and need ANTHROPIC_API_KEY.
 # The last stage, status, stores its grades in build/status.json, and
-# `deno task status` prints them. Rerun from a stage: sh chain.sh <stage>
+# `deno task status` prints them. A failed stage runs status too, then stops. Rerun from a stage: sh chain.sh <stage>
 set -u
 cd "$(dirname "$0")" || exit 1
 D=build/chain
@@ -19,7 +19,11 @@ run() {
   note "$1 exit $code"
   if [ "$1" != status ] && [ $code -ne 0 ]; then
     note "$1 failed; read $D/$1.log, fix it, then: sh chain.sh $1"
-    exit $code
+    # Grade what the build holds: the spine evals read the tables of stage
+    # dedupe, and each condition whose file is stale or missing scores 0.
+    failed=$code
+    run status 4h
+    exit $failed
   fi
 }
 FROM=${1:-enrich}

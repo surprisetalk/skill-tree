@@ -69,7 +69,7 @@ export const slugify = (s: string) => {
   return out ? `${out}-${hash}` : base.slice(0, 73) + "-" + hash;
 };
 
-const STAGE_OF: Record<string, string> = {
+export const STAGE_OF: Record<string, string> = {
   [`${BUILD}/1_skills.tsv`]: "list",
   [`${BUILD}/1e_seed_edges.tsv`]: "seed-edges",
   [`${BUILD}/1m_lc_ids.tsv`]: "list",
@@ -1301,6 +1301,10 @@ const SLUG: Cell<string> = {
     s.length <= 80 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s) ? s : undefined,
 };
 const text: Cell<string> = { as: "text", parse: (s) => s };
+const maybeSlug: Cell<string> = {
+  as: "a slug or empty",
+  parse: (s) => s === "" ? "" : SLUG.parse(s),
+};
 const filled: Cell<string> = {
   as: "non-empty text",
   parse: (s) => s || undefined,
@@ -1468,10 +1472,7 @@ const SKILLS_COLUMNS = {
   grade_start: grade,
   grade_end: grade,
   sources: sourceList,
-  parent: {
-    as: "a slug or empty",
-    parse: (s: string) => s === "" ? "" : SLUG.parse(s),
-  },
+  parent: maybeSlug,
   refs: refList,
 };
 export const PREREQ_CACHE = `${BUILD}/5_prereqs.tsv.gz`;
@@ -1529,10 +1530,18 @@ export const TAGGED_RAW = table({
   key: "id",
   columns: TAGGED_COLUMNS,
 });
+// NOTE: Stage dedupe assigns `parent` and `spine_topics` (escoParents,
+// prereq.ts, and each O*NET "child" link), and stage finalize carries them
+// into skills.tsv. So the spine evals of stage status grade this file, and
+// grade the same values that skills.tsv holds, before the paid stage prereq
+// classes the rows. `spine_topics` holds the other ESCO broader concepts and
+// the O*NET element topics: each names a spine row, which finalize keeps.
+// Alternative: assign them in finalize, as before. Then no spine eval grades a
+// build that stops before finalize.
 export const TAGGED_DEDUPED = table({
   path: TAGGED,
   key: "id",
-  columns: TAGGED_COLUMNS,
+  columns: { ...TAGGED_COLUMNS, parent: maybeSlug, spine_topics: slugList },
 });
 // Learning Commons node id to the skill id that holds it after stage list.
 // NOTE: Stage list writes build/1m_lc_ids.tsv (node id to skill id), so that

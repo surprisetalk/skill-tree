@@ -26,7 +26,6 @@ import {
   escoRef,
   type ExpertPair,
   expertScores,
-  FINAL_REJECTED,
   isJunkTopic,
   LC_EXTRACT,
   LC_IDS,
@@ -55,6 +54,7 @@ import {
   skillIndex,
   SKILLS_OUT,
   slugify,
+  STAGE_OF,
   TAGGED_DEDUPED,
   TESTABLE,
   topicClassIds,
@@ -342,8 +342,58 @@ async function stageStatus() {
   // makes the report stale.
   const gradedAt = new Date();
   const inputs = statusInputs();
+  // NOTE: A build file older than a table that an earlier stage wrote since
+  // is stale, and stale counts as missing: each condition that reads it
+  // scores 0 and names the stage to rebuild from, as for a missing file (need,
+  // lib.ts). So a build that stops before finalize, as a SKIP_LLM build does
+  // until the paid stage prereq runs, still grades the spine evals.
+  // Alternative: grade the stale file. Then a prereq condition grades the rows
+  // of an older spine.
+  // The newest of `inputs` names the stage to rebuild from: the stages after
+  // it never ran.
+  const current = (path: string, inputs: string[]) => {
+    const mtime = (p: string) => Deno.statSync(need(p)).mtime!.getTime();
+    const newest = inputs.reduce((a, b) => mtime(b) > mtime(a) ? b : a);
+    const dt = mtime(newest) - mtime(path);
+    if (dt > 0) {
+      throw new Deno.errors.NotFound(
+        `${path}: expected a file newer than ${newest}, received one ${
+          (dt / 60_000).toFixed(1)
+        } min older: stage ${
+          STAGE_OF[newest]
+        } ran after it. Rebuild from that stage: sh chain.sh ${
+          STAGE_OF[newest]
+        }`,
+      );
+    }
+  };
+  // The spine as stage dedupe leaves it. The spine evals read it, not
+  // skills.tsv: stage finalize carries `parent` and the spine topics
+  // unchanged (TAGGED_DEDUPED, lib.ts), and needs the paid stage prereq.
+  let spineCached:
+    | { id: string; parent: string; topics: string[]; refs: string[] }[]
+    | undefined;
+  const spine = () =>
+    spineCached ??= (() => {
+      current(TAGGED_DEDUPED.path, [SKILL_LIST.path, ONET_LINKS.path]);
+      return tagged().map((r) => ({
+        id: r.id,
+        parent: r.parent,
+        topics: r.spine_topics,
+        refs: r.refs,
+      }));
+    })();
+  const spineById = () => new Map(spine().map((s) => [s.id, s]));
   let cached: StatusSkill[] | undefined;
-  const skills = () => cached ??= readSkillsTsv();
+  const skills = () =>
+    cached ??= (() => {
+      current(SKILLS_OUT.path, [
+        SKILL_LIST.path,
+        ONET_LINKS.path,
+        TAGGED_DEDUPED.path,
+      ]);
+      return readSkillsTsv();
+    })();
   const byId = () => new Map(skills().map((s) => [s.id, s]));
   const edgeCount = () => skills().reduce((n, s) => n + s.prereqs.length, 0);
   const usedAsPrereq = () => new Set(skills().flatMap((s) => s.prereqs));
@@ -370,26 +420,27 @@ async function stageStatus() {
   // Skills of class "area" or "other": stage finalize turns them into topics.
   let topicIdsCached: Set<string> | undefined;
   const topicIds = () => topicIdsCached ??= topicClassIds(tagged());
-  // The refs that stages list and finalize rejected with a reason.
+  // The refs that stage list rejected with a reason, and the rare O*NET tools
+  // and technologies whose rows stage dedupe drops. Stage finalize moves the
+  // refs of each row it drops to its own rejections (FINAL_REJECTED), so a ref
+  // on a spine row lands either way.
   let rejectedCached: string[] | undefined;
   const rejected = () =>
     rejectedCached ??= [
       ...readTable(LIST_REJECTED).map((r) => r.ref),
-      ...readTable(FINAL_REJECTED).map((r) => r.ref),
-      // A rare tool or technology: stage dedupe drops its row.
       ...readTable(ONET_LINKS).flatMap((r) => r.link === "rare" ? [r.ref] : []),
     ];
   let landedCached: Set<string> | undefined;
   const landed = () =>
     landedCached ??= new Set([
-      ...skills().flatMap((s) => s.refs),
+      ...spine().flatMap((s) => s.refs),
       ...rejected(),
     ]);
   // The row of each ESCO concept.
   let escoRowCached: Map<string, string> | undefined;
   const escoRow = () =>
     escoRowCached ??= new Map(
-      skills().flatMap((s) =>
+      spine().flatMap((s) =>
         s.refs.filter((r) => r.startsWith("esco:")).map((r) => [r, s.id])
       ),
     );
@@ -1045,8 +1096,8 @@ async function stageStatus() {
     // every parent names a row. Pass at 0 defects: a cycle breaks every
     // ancestor walk, so no share of them is safe.
     ["`parent` forms a forest.", () => {
-      const m = byId();
-      const bad = skills().filter((s) => {
+      const m = spineById();
+      const bad = spine().filter((s) => {
         const seen = new Set([s.id]);
         for (let p = s.parent; p; p = m.get(p)!.parent) {
           if (!m.has(p) || seen.has(p)) return true;
@@ -1061,14 +1112,14 @@ async function stageStatus() {
           }`,
         );
       }
-      return grade(bad.length / skills().length, 0, 1);
+      return grade(bad.length / spine().length, 0, 1);
     }],
     // NOTE: Pass at 0 refs on two rows: a ref on two rows means two rows hold
     // one source item, so a merge failed. A ref on a row and on a rejection
     // counts too.
     ["Each source ref sits on one row.", () => {
       const n = new Map<string, number>();
-      for (const r of [...skills().flatMap((s) => s.refs), ...rejected()]) {
+      for (const r of [...spine().flatMap((s) => s.refs), ...rejected()]) {
         n.set(r, (n.get(r) ?? 0) + 1);
       }
       const twice = [...n].filter(([, k]) => k > 1);
@@ -1154,7 +1205,7 @@ async function stageStatus() {
     // an ancestor through `parent`, or a topic of the row (escoParents,
     // prereq.ts).
     ["Each ESCO broader pair stays an ancestor pair or a topic.", () => {
-      const m = byId();
+      const m = spineById();
       let pairs = 0, kept = 0;
       for (const [c, bs] of escoBroader()) {
         for (const b of bs) {
@@ -1202,7 +1253,7 @@ async function stageStatus() {
           ) if (scale === "IM") im.set(`${code}\t${el}`, Number(v));
         }
         const rated = new Set([...im.keys()].map((k) => k.split("\t")[1]));
-        const m = byId();
+        const m = spineById();
         // The rated O*NET elements of each row.
         const elementsOf = (id: string) =>
           (m.get(id)?.refs ?? []).flatMap((r) =>
@@ -1248,11 +1299,11 @@ async function stageStatus() {
     [
       "At least 90% of O*NET DWAs map onto an ESCO concept (same or child).",
       () => {
-        const m = byId();
+        const m = spineById();
         const esco = (id: string) =>
           m.get(id)?.refs.some((r) => r.startsWith("esco:")) ?? false;
         const rowOf = new Map(
-          skills().flatMap((s) => s.refs.map((r) => [r, s] as const)),
+          spine().flatMap((s) => s.refs.map((r) => [r, s] as const)),
         );
         const dwas = readTsvCols(ONET_DWAS, ["DWA ID"]).map(([d]) =>
           `onet:${d}`
@@ -1471,6 +1522,7 @@ async function stageStatus() {
   ];
 
   const report: Record<string, { "0": number }> = {};
+  const skipped: string[] = [];
   await withRawEmbeddingsMemo(async () => {
     for (const [name, fn] of conditions) {
       let score: number;
@@ -1484,6 +1536,7 @@ async function stageStatus() {
           });
         }
         console.error(`${name}\n  ${e.message}`);
+        skipped.push(e.message);
         score = 0;
       }
       console.error(
@@ -1492,6 +1545,15 @@ async function stageStatus() {
       report[name] = { "0": score };
     }
   });
+  if (skipped.length) {
+    const why = new Map<string, number>();
+    for (const m of skipped) why.set(m, (why.get(m) ?? 0) + 1);
+    console.error(
+      `[status] ${skipped.length} of ${conditions.length} conditions skipped, each scored 0:\n${
+        [...why].map(([m, n]) => `  ${n}: ${m}`).join("\n")
+      }`,
+    );
+  }
   // Since process start. It fails above 30 s and scores 0 at 100 s.
   report["Stage status finishes in under 30 s."] = {
     "0": grade(performance.now() / 1000, 30, 100),

@@ -56,7 +56,6 @@ import {
   writeTables,
 } from "./lib.ts";
 import type { Columns, Schema } from "./lib.ts";
-import { ONET_LINKS, readOnetLinks } from "./lib.ts";
 import { oakPriorNames } from "./sources.ts";
 
 // ---------- stage prereq ----------
@@ -1717,11 +1716,6 @@ export function stageFinalize() {
   const spine = (s: { tags: string; refs: string[] }) =>
     spineKind({ tags: s.tags.split(","), refs: s.refs }) !== "" ||
     /(^|,)onet:(skill|knowledge|ability)(,|$)/.test(s.tags);
-  const { of: onetLinks, topics: onetTopics } = readOnetLinks();
-  // A row that stage onet puts under an ESCO concept hangs in the tree, so it
-  // is no orphan.
-  const onetChild = (s: { refs: string[] }) =>
-    s.refs.some((r) => onetLinks.get(r)?.link === "child");
   const finalRejected: string[][] = [];
   const nodes = skills.filter((s) => {
     if (!topicIds.has(s.id) || spine(s)) return true;
@@ -1828,12 +1822,14 @@ export function stageFinalize() {
   const isCruft = (
     s: Parameters<typeof spine>[0] & {
       id: string;
+      parent: string;
       title: string;
       description: string;
       topics: string;
     },
   ) => {
-    if (aliasCanonicals.has(s.id) || spine(s) || onetChild(s)) return false;
+    // A row with a parent hangs in the tree, so it is no orphan.
+    if (aliasCanonicals.has(s.id) || spine(s) || s.parent) return false;
     const desc = (s.description || "").trim();
     const topics = (s.topics || "").split(",").filter(Boolean);
     if (!desc && !topics.length) return true;
@@ -1888,6 +1884,8 @@ export function stageFinalize() {
     gStart: string;
     gEnd: string;
     sources: string;
+    parent: string;
+    spineTopics: string[];
     refs: string[];
   };
   const pending: Row[] = [];
@@ -1960,6 +1958,8 @@ export function stageFinalize() {
       gStart: grades.length ? Math.min(...grades).toString() : "",
       gEnd: grades.length ? Math.max(...grades).toString() : "",
       sources: s.sources,
+      parent: s.parent,
+      spineTopics: s.spine_topics,
       refs: s.refs,
     });
   }
@@ -2060,34 +2060,18 @@ export function stageFinalize() {
     ];
   }
 
-  const { parentOf, extraOf } = escoParents(pending);
-  const rowOfRef = new Map(
-    pending.flatMap((r) => r.refs.map((x) => [x, r.id] as const)),
-  );
-  const rowOf = (ref: string, why: string) => {
-    const id = rowOfRef.get(ref);
-    if (id === undefined) {
+  // Stage dedupe assigned `parent` and the spine topics; each names an ESCO
+  // or O*NET element row, which stays.
+  const kept = new Set(pending.map((r) => r.id));
+  for (const r of pending) {
+    const gone = [r.parent, ...r.spineTopics].find((x) => x && !kept.has(x));
+    if (gone !== undefined) {
       throw new Error(
-        `${ONET_LINKS.path}: expected a skills.tsv row for ${ref}, ${why}, received none. Stage finalize keeps each ESCO and O*NET element row; the files come from different runs: ${
-          rerun(ONET_LINKS.path)
+        `${TAGGED_DEDUPED.path}: expected the parent and spine topics of ${r.id} to stay rows, received "${gone}", which stage finalize dropped. Each names an ESCO or O*NET element row, and finalize keeps those; the files come from different runs: ${
+          rerun(TAGGED_DEDUPED.path)
         }`,
       );
     }
-    return id;
-  };
-  for (const [ref, { link, target }] of onetLinks) {
-    if (link !== "child") continue;
-    const id = rowOfRef.get(ref);
-    // A row of class area or other drops, and its refs land on a rejection.
-    if (id === undefined) continue;
-    parentOf.set(id, rowOf(target, `the ESCO parent of ${ref}`));
-  }
-  for (const [x, els] of onetTopics) {
-    const id = rowOf(x, "an ESCO concept with O*NET element topics");
-    extraOf.set(id, [
-      ...extraOf.get(id) ?? [],
-      ...els.map((e) => rowOf(e, `an O*NET element topic of ${x}`)),
-    ]);
   }
   const rows: string[][] = [];
   for (const r of pending) {
@@ -2099,11 +2083,11 @@ export function stageFinalize() {
       r.d.toString(),
       r.ps,
       r.occ,
-      [...new Set([...r.topics, ...extraOf.get(r.id) ?? []])].join(","),
+      [...new Set([...r.topics, ...r.spineTopics])].join(","),
       r.gStart,
       r.gEnd,
       r.sources,
-      parentOf.get(r.id) ?? "",
+      r.parent,
       r.refs.join(","),
     ]);
   }
@@ -2165,7 +2149,7 @@ export function escoBroader(): Map<string, { ref: string; skill: boolean }[]> {
 // becomes a topic of the row (extraOf), so every ESCO broader pair stays held.
 // Alternative: a multi-parent column. It ends the forest that the forest
 // condition and a tree UI need.
-function escoParents(
+export function escoParents(
   rows: { id: string; refs: string[] }[],
 ): { parentOf: Map<string, string>; extraOf: Map<string, string[]> } {
   const broader = escoBroader();

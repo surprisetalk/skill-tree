@@ -495,18 +495,25 @@ const goodBuild = (): Fixture => {
   // addition. B has two broader concepts, A and G, and A's chain holds G.
   // Skill D on calculate-derivatives has parent G, and its other broader
   // concept B is no ancestor, so B's row is a topic of it.
-  const spine: Record<string, [string, string]> = {
-    calculus: ["", `esco:${ESCO_G}`],
-    counting: ["calculus", `esco:${ESCO_A}`],
-    addition: ["counting", `esco:${ESCO_B},csp:set1/s1`],
+  // The spine topics: the other broader concepts and the O*NET element topics.
+  const spine: Record<string, [string, string, string]> = {
+    calculus: ["", `esco:${ESCO_G}`, ""],
+    counting: ["calculus", `esco:${ESCO_A}`, "cell-division"],
+    addition: ["counting", `esco:${ESCO_B},csp:set1/s1`, ""],
     // A DWA that stage onet put under B (child).
-    multiplication: ["addition", "onet:4.A.1.a.1.I01.D01"],
+    multiplication: ["addition", "onet:4.A.1.a.1.I01.D01", ""],
     // The O*NET element Mathematics shares a row with KS1 here, and it is a
     // topic of counting (A).
-    "cell-division": ["", "lightcast:KS1,onet:2.A.1.e"],
-    "calculate-derivatives": ["calculus", `esco:${ESCO_D},certatlas:x/0`],
+    "cell-division": ["", "lightcast:KS1,onet:2.A.1.e", ""],
+    "calculate-derivatives": [
+      "calculus",
+      `esco:${ESCO_D},certatlas:x/0`,
+      "addition",
+    ],
   };
-  return {
+  // skills.tsv goes last, so that it is newer than the build tables: stage
+  // status grades a skills.tsv older than 3b_tagged_deduped.tsv as stale.
+  const tables: Fixture = {
     "skills.tsv": [
       "id\ttitle\tdisplay_title\tdescription\tdifficulty\tprereqs\toccupations\ttopics\tgrade_start\tgrade_end\tsources\tparent\trefs",
       ...skills.map(([id, band, pre, occ, top]) => {
@@ -529,6 +536,8 @@ const goodBuild = (): Fixture => {
         ].join("\t");
       }),
     ].join("\n") + "\n",
+  };
+  return {
     "build/1_skills.tsv":
       "id\ttitle\tdescription\tsources\ttags\trefs\naddition\tAddition\t\topensalt\tgrade:1\tcsp:set1/s1\nlicensure\tLicensure\t\topensalt\topensalt:ungraded-framework\t\n",
     "build/1n_rejected.tsv":
@@ -568,10 +577,12 @@ const goodBuild = (): Fixture => {
     "build/2_embeddings.bin": new Uint8Array(emb.buffer),
     "build/3b_aliases.tsv": "dropped_id\tcanonical_id\n",
     "build/3b_tagged_deduped.tsv": [
-      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
-      ...skills.map(([id, , , occ, top]) =>
-        [id, id, "", "test", "", occ, top, ""].join("\t")
-      ),
+      TAGGED_HEAD,
+      ...skills.map(([id, , , occ, top]) => {
+        const [parent, refs, spineTopics] = spine[id] ?? ["", "", ""];
+        return [id, id, "", "test", "", occ, top, refs, parent, spineTopics]
+          .join("\t");
+      }),
     ].join("\n") + "\n",
     "build/4_difficulty.tsv": [
       "id\tdifficulty\tdifficulty_raw\tanchored",
@@ -612,8 +623,11 @@ const goodBuild = (): Fixture => {
     // Two state standards that align, held by one skill.
     "build/1m_lc_ids.tsv": "node_id\tskill_id\nn1\taddition\nn2\taddition\n",
     "data/learningcommons/graph.jsonl.gz": lcAligned([["n1", "n2"]]),
+    ...tables,
   };
 };
+const TAGGED_HEAD =
+  "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs\tparent\tspine_topics";
 const ESCO = "http://data.europa.eu/esco/skill/";
 const ESCO_G = "00000000-0000-0000-0000-00000000000a";
 const ESCO_A = "00000000-0000-0000-0000-00000000000b";
@@ -749,11 +763,14 @@ Deno.test(
     build["data/esco/skills_en.csv"] +=
       `KnowledgeSkillCompetence,${ESCO}00000000-0000-0000-0000-00000000000d,x\n`;
     build["data/onet/Skills.txt"] = onetRated(2);
-    build["skills.tsv"] = (build["skills.tsv"] as string)
-      .replace("\tcounting\tesco:", "\t\tesco:")
-      .replace(",csp:set1/s1", "")
-      .replace("\taddition\tonet:4.A", "\tghost\tonet:4.A")
-      .replace(`\tesco:${ESCO_G}`, `\tesco:${ESCO_G},lightcast:KS1`);
+    build["build/3b_tagged_deduped.tsv"] =
+      (build["build/3b_tagged_deduped.tsv"] as string)
+        .replace(",csp:set1/s1\tcounting\t", "\t\t")
+        .replace(
+          "\tonet:4.A.1.a.1.I01.D01\taddition\t",
+          "\tonet:4.A.1.a.1.I01.D01\tghost\t",
+        )
+        .replace(`\tesco:${ESCO_G}\t`, `\tesco:${ESCO_G},lightcast:KS1\t`);
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1, stderr);
     const expected: [string, number][] = [
@@ -813,6 +830,46 @@ Deno.test(
         `${name}: ${got}, want ${want}\n${stderr}`,
       );
     }
+  }),
+);
+
+Deno.test(
+  "status: a skills.tsv older than the spine tables scores each of its conditions 0 and names the rebuild; the spine evals still grade",
+  early(async () => {
+    const dir = Deno.makeTempDirSync();
+    for (const [path, body] of Object.entries(goodBuild())) {
+      Deno.mkdirSync(`${dir}/${path.slice(0, path.lastIndexOf("/") + 1)}`, {
+        recursive: true,
+      });
+      writeAtomic(`${dir}/${path}`, body);
+    }
+    const hourAgo = new Date(Date.now() - 3_600_000);
+    Deno.utimeSync(`${dir}/skills.tsv`, hourAgo, hourAgo);
+    const out = await run(["status"], dir, 10_000);
+    Deno.removeSync(dir, { recursive: true });
+    const stderr = new TextDecoder().decode(out.stderr);
+    const report: Record<string, { "0": number }> = JSON.parse(
+      new TextDecoder().decode(out.stdout),
+    );
+    assertEquals(out.code, 1, stderr);
+    for (
+      const name of [
+        "`parent` forms a forest.",
+        "Each source ref sits on one row.",
+        "Each ESCO broader pair stays an ancestor pair or a topic.",
+        "At least 90% of O*NET DWAs map onto an ESCO concept (same or child).",
+      ]
+    ) assert(report[name]["0"] >= 1, `${name}\n${stderr}`);
+    assertEquals(
+      report["Addition is a transitive prereq of multiplication."],
+      { "0": 0 },
+    );
+    assert(
+      /skills\.tsv: expected a file newer than build\/3b_tagged_deduped\.tsv, received one 60\.\d min older: stage dedupe ran after it\. Rebuild from that stage: sh chain\.sh dedupe/
+        .test(stderr) &&
+        /\[status\] \d+ of \d+ conditions skipped/.test(stderr),
+      stderr,
+    );
   }),
 );
 
@@ -1228,9 +1285,9 @@ const finalBuild = (): Fixture => {
   return {
     "skills.tsv": "",
     "build/3b_tagged_deduped.tsv": [
-      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
+      TAGGED_HEAD,
       ...ids.map((id) =>
-        `${id}\t${id}\tThe arithmetic skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics\t`
+        `${id}\t${id}\tThe arithmetic skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics\t\t\t`
       ),
     ].join("\n") + "\n",
     "build/4_difficulty.tsv": [
@@ -1253,29 +1310,50 @@ const finalBuild = (): Fixture => {
 };
 
 // ESCO skills A (counting), B (addition, class area), and D
-// (multiplication), and groups G (numeracy) and H (literacy), with no class;
-// B's broader concepts are A and G, and D's are A and H. accounting-records
-// is class other, and cruft-x is an orphan with no description or topic.
+// (multiplication), and groups G (numeracy) and H (literacy), with no class,
+// with the parents and spine topics of stage dedupe. accounting-records is
+// class other, and cruft-x is an orphan with no description or topic.
 Deno.test(
-  "finalize: each ESCO row stays and takes its parent; an O*NET child row takes its ESCO parent; an O*NET element row stays as a topic of its ESCO row; a dropped row's refs land on a rejection",
+  "finalize: each ESCO row and O*NET element row stays and keeps its parent and spine topics; an O*NET child row keeps its parent; a dropped row's refs land on a rejection",
   early(async () => {
     const build = finalBuild();
-    const rows: [string, string, string, string][] = [
-      ["counting", "grade:1", "arithmetic", `esco:${ESCO_A}`],
-      ["addition", "grade:1", "arithmetic", `esco:${ESCO_B}`],
-      ["multiplication", "grade:1", "arithmetic", `esco:${ESCO_D}`],
-      ["numeracy", "esco:group", "", `esco:${ESCO_G}`],
-      ["literacy", "esco:group", "", `esco:${ESCO_H}`],
-      ["accounting-records", "", "arithmetic", "oak:acc"],
-      ["cruft-x", "", "", "bncc:EF01"],
+    const rows: [string, string, string, string, string, string][] = [
+      [
+        "counting",
+        "grade:1",
+        "arithmetic",
+        `esco:${ESCO_A}`,
+        "numeracy",
+        "mathematics",
+      ],
+      ["addition", "grade:1", "arithmetic", `esco:${ESCO_B}`, "counting", ""],
+      [
+        "multiplication",
+        "grade:1",
+        "arithmetic",
+        `esco:${ESCO_D}`,
+        "counting",
+        "literacy",
+      ],
+      ["numeracy", "esco:group", "", `esco:${ESCO_G}`, "", ""],
+      ["literacy", "esco:group", "", `esco:${ESCO_H}`, "", ""],
+      ["accounting-records", "", "arithmetic", "oak:acc", "", ""],
+      ["cruft-x", "", "", "bncc:EF01", "", ""],
       // A DWA that stage onet put under A, and the O*NET element Mathematics,
       // a topic of A: both stay, though neither has a description.
-      ["maintain-records", "onet:dwa", "", "onet:4.A.3.b.6.I01.D01"],
-      ["mathematics", "onet:knowledge", "", "onet:2.C.4.a"],
+      [
+        "maintain-records",
+        "onet:dwa",
+        "",
+        "onet:4.A.3.b.6.I01.D01",
+        "counting",
+        "",
+      ],
+      ["mathematics", "onet:knowledge", "", "onet:2.C.4.a", "", ""],
     ];
     build["build/3b_tagged_deduped.tsv"] = [
-      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
-      ...rows.map(([id, tags, topics, refs]) =>
+      TAGGED_HEAD,
+      ...rows.map(([id, tags, topics, refs, parent, spine]) =>
         [
           id,
           id,
@@ -1287,6 +1365,8 @@ Deno.test(
           "",
           topics,
           refs,
+          parent,
+          spine,
         ].join("\t")
       ),
     ].join("\n") + "\n";
@@ -1294,15 +1374,6 @@ Deno.test(
       "numeracy\t1\t1\t0\nliteracy\t1\t1\t0\naccounting-records\t1\t1\t0\ncruft-x\t1\t1\t0\nmaintain-records\t1\t1\t0\nmathematics\t1\t1\t0\n";
     build["build/5d_testable.tsv.gz"] =
       "counting\ttask\naddition\tarea\nmultiplication\ttask\naccounting-records\tother\ncruft-x\ttask\nmaintain-records\ttask\nmathematics\tarea\n";
-    build["build/3d_onet_links.tsv"] +=
-      `onet:4.A.3.b.6.I01.D01\tchild\tesco:${ESCO_A}\nesco:${ESCO_A}\ttopic\tonet:2.C.4.a\n`;
-    build["data/esco/broaderRelationsSkillPillar_en.csv"] = escoBroaderCsv([
-      [ESCO_A, ESCO_G, "SkillGroup"],
-      [ESCO_B, ESCO_G, "SkillGroup"],
-      [ESCO_B, ESCO_A, "KnowledgeSkillCompetence"],
-      [ESCO_D, ESCO_H, "SkillGroup"],
-      [ESCO_D, ESCO_A, "KnowledgeSkillCompetence"],
-    ]);
     const { code, stderr, files } = await runIn("finalize", build, [
       "skills.tsv",
       "build/7_rejected.tsv",
@@ -1312,7 +1383,6 @@ Deno.test(
       files["skills.tsv"].split("\n").slice(1).filter((l) => l).map((l) =>
         l.split("\t")
       ).map((c) => `${c[0]} [${c[5]}] [${c[7]}] [${c[11]}] [${c[12]}]`),
-      // D takes skill A as parent over group H, and H becomes its topic.
       [
         `counting [] [mathematics] [numeracy] [esco:${ESCO_A}]`,
         `addition [] [] [counting] [esco:${ESCO_B}]`,
@@ -1679,8 +1749,8 @@ const subjectP = early(() => {
   const b = finalBuild();
   const fillers = Array.from({ length: 50 }, (_, i) => `filler-${i}`);
   b["build/3b_tagged_deduped.tsv"] += [
-    "mathematics\tMathematics\t\tfoundation\t\t\t\t",
-    ...fillers.map((id) => `${id}\t${id}\t\tfoundation\t\t\tmathematics\t`),
+    "mathematics\tMathematics\t\tfoundation\t\t\t\t\t\t",
+    ...fillers.map((id) => `${id}\t${id}\t\tfoundation\t\t\tmathematics\t\t\t`),
   ].join("\n") + "\n";
   b["build/4_difficulty.tsv"] += ["mathematics", ...fillers].map((id) =>
     `${id}\t1\t0.5\t0\n`
@@ -1714,7 +1784,7 @@ const namedP = [0, 1].map((anchored) =>
       "french-i",
       "counting-drills",
     ].map((id) =>
-      `${id}\t${id}\tThe skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics\t\n`
+      `${id}\t${id}\tThe skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics\t\t\t\n`
     ).join("");
     b["build/4_difficulty.tsv"] =
       (b["build/4_difficulty.tsv"] as string).replace(
@@ -1772,11 +1842,11 @@ Deno.test("postproc: an edge that an alias repeats survives once", async () => {
 const cappedP = early(() => {
   const ids = Array.from({ length: 33 }, (_, i) => `s${i}`);
   const row = (id: string) =>
-    `${id}\t${id}\tThe skill ${id}.\tfoundation\t\t\tarithmetic\t`;
+    `${id}\t${id}\tThe skill ${id}.\tfoundation\t\t\tarithmetic\t\t\t`;
   return runIn("postproc", {
     ...finalBuild(),
     "build/3b_tagged_deduped.tsv": [
-      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
+      TAGGED_HEAD,
       ...["counting", "addition", "far", ...ids].map(row),
     ].join("\n") + "\n",
     "build/4_difficulty.tsv": [
@@ -1824,7 +1894,7 @@ Deno.test(
       ],
       [
         "build/3b_tagged_deduped.tsv",
-        "counting\tcounting\td\tfoundation\t\t\tarithmetic\t\n",
+        "counting\tcounting\td\tfoundation\t\t\tarithmetic\t\t\t\n",
         'build/3b_tagged_deduped.tsv:5: expected unique id, received a second "counting"',
       ],
       [
@@ -1840,8 +1910,7 @@ Deno.test(
       assert(code !== 0 && stderr.includes(expected), `${expected}: ${stderr}`);
     }));
     const empty = finalBuild();
-    empty["build/3b_tagged_deduped.tsv"] =
-      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs\n";
+    empty["build/3b_tagged_deduped.tsv"] = TAGGED_HEAD + "\n";
     const { code, stderr } = await runIn("finalize", empty);
     assert(code !== 0 && stderr.includes("expected at least one row"), stderr);
   }),
@@ -1863,8 +1932,10 @@ Deno.test(
       "accounting-records",
     ];
     build["build/3b_tagged_deduped.tsv"] = [
-      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
-      ...ids.map((id) => `${id}\t${id}\t\tfoundation\tgrade:1\t\tarithmetic\t`),
+      TAGGED_HEAD,
+      ...ids.map((id) =>
+        `${id}\t${id}\t\tfoundation\tgrade:1\t\tarithmetic\t\t\t`
+      ),
     ].join("\n") + "\n";
     build["build/4_difficulty.tsv"] += "accounting-records\t1\t1\t0\n";
     build["build/6_edges.tsv"] += "multiplication\taccounting-records\tpick\n";
@@ -1885,7 +1956,7 @@ Deno.test(
     const many = finalBuild();
     const extra = Array.from({ length: 101 }, (_, i) => `extra-${i}`);
     many["build/3b_tagged_deduped.tsv"] += extra.map((id) =>
-      `${id}\t${id}\td\tfoundation\tgrade:1\t\tarithmetic\t\n`
+      `${id}\t${id}\td\tfoundation\tgrade:1\t\tarithmetic\t\t\t\n`
     ).join("");
     many["build/4_difficulty.tsv"] += extra.map((id) => `${id}\t1\t1\t0\n`)
       .join("");
@@ -2000,9 +2071,9 @@ Deno.test(
     const build = finalBuild();
     build["skills.tsv"] = "old\n";
     build["build/3b_tagged_deduped.tsv"] = [
-      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
+      TAGGED_HEAD,
       ...["counting", "addition", "multiplication", "calculus"].map((id) =>
-        `${id}\t${id}\td\tfoundation\tgrade:1\t\tBad Topic\t`
+        `${id}\t${id}\td\tfoundation\tgrade:1\t\tBad Topic\t\t\t`
       ),
     ].join("\n") + "\n";
     build["build/4_difficulty.tsv"] += "calculus\t4\t4\t0\n";
@@ -2055,9 +2126,21 @@ Deno.test(
         "3b_tagged_deduped",
         withFiles(finalBuild(), {
           "build/3b_tagged_deduped.tsv":
-            "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs\ncounting\tcounting\td\tfoundation\n",
+            `${TAGGED_HEAD}\ncounting\tcounting\td\tfoundation\n`,
         }),
-        "build/3b_tagged_deduped.tsv:2: expected 8 tab-separated fields, received 4. Run: deno run -A pipeline.ts dedupe",
+        "build/3b_tagged_deduped.tsv:2: expected 10 tab-separated fields, received 4. Run: deno run -A pipeline.ts dedupe",
+      ],
+      [
+        "finalize",
+        "a parent that finalize drops",
+        withFiles(finalBuild(), {
+          "build/3b_tagged_deduped.tsv":
+            (finalBuild()["build/3b_tagged_deduped.tsv"] as string).replace(
+              "arithmetic,mathematics\t\t\t\naddition",
+              "arithmetic,mathematics\t\tghost\t\naddition",
+            ),
+        }),
+        'build/3b_tagged_deduped.tsv: expected the parent and spine topics of counting to stay rows, received "ghost", which stage finalize dropped.',
       ],
       [
         "finalize",
@@ -2717,7 +2800,7 @@ Deno.test("readCoursePairs: a truncated gzip names the file to delete, because t
 
 // Embeddings: one orthogonal axis per group, so a group of rows shares a vector.
 Deno.test(
-  "dedupe: a shared code:* tag across OpenSALT and Learning Commons or CSP, or an alignment edge, makes a candidate that the cosine test decides; standards that start at different grades never merge; two ESCO concepts, or an ESCO group and any row, never merge; a merged skill names every source and ref of its group",
+  "dedupe: a shared code:* tag across OpenSALT and Learning Commons or CSP, or an alignment edge, makes a candidate that the cosine test decides; standards that start at different grades never merge; two ESCO concepts, or an ESCO group and any row, never merge; a merged skill names every source and ref of its group; each ESCO row and each O*NET child row takes its parent, and the other broader concepts and O*NET element topics become spine topics",
   early(async () => {
     const skills: [string, string, string, string, number][] = [
       // id, title, sources, tags, vector axis
@@ -2796,10 +2879,12 @@ Deno.test(
       ["languages", "Languages", "esco", "esco:group", 12],
       ["languages-2", "Languages", "onet", "", 12],
       // An O*NET DWA with the title and vector of an ESCO skill, linked
-      // "none": the two stay apart. A rare tool drops.
+      // "child": the two stay apart. A rare tool drops.
       ["review-art", "Review art", "esco", "", 13],
       ["review-art-2", "Review art", "onet", "onet:dwa", 13],
       ["gizmos", "Gizmos", "onet", "onet:tool,onet:tech", 14],
+      // The O*NET element Mathematics, a topic of A.
+      ["mathematics", "Mathematics", "onet", "onet:knowledge", 15],
     ];
     const refsOf: Record<string, string> = {
       "operate-forklifts": `esco:${ESCO_A}`,
@@ -2810,6 +2895,7 @@ Deno.test(
       "review-art": `esco:${ESCO_D}`,
       "review-art-2": "onet:4.A.1.a.1.I01.D01",
       gizmos: "onet:tool/11111111",
+      mathematics: "onet:2.C.4.a",
     };
     const emb = new Float32Array(skills.length * 768);
     skills.forEach(([, , , , axis], i) => emb[i * 768 + axis] = 1);
@@ -2826,7 +2912,14 @@ Deno.test(
       "build/1k_dbpedia_tree.tsv": "",
       // The forklift title of O*NET is the same skill as ESCO's A.
       "build/3d_onet_links.tsv":
-        `ref\tlink\ttarget\nonet:9.9\tsame\tesco:${ESCO_A}\nonet:4.A.1.a.1.I01.D01\tnone\t\nonet:tool/11111111\trare\t\n`,
+        `ref\tlink\ttarget\nonet:9.9\tsame\tesco:${ESCO_A}\nonet:4.A.1.a.1.I01.D01\tchild\tesco:${ESCO_D}\nonet:tool/11111111\trare\t\nesco:${ESCO_A}\ttopic\tonet:2.C.4.a\n`,
+      // B (sql) has broader concepts A and G, so it takes G, the smaller URI,
+      // and A becomes a spine topic. D (review-art) has broader G.
+      "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([
+        [ESCO_B, ESCO_A, "KnowledgeSkillCompetence"],
+        [ESCO_B, ESCO_G, "KnowledgeSkillCompetence"],
+        [ESCO_D, ESCO_G, "SkillGroup"],
+      ]),
       "build/1m_lc_ids.tsv": "node_id\tskill_id\nm-a\tlc-a\nm-b\tlc-b\n",
       "data/learningcommons/graph.jsonl.gz": await lcExtract([
         lcItem("m-a", "Sketch a bar model of a story"),
@@ -2860,6 +2953,15 @@ Deno.test(
     );
     assert(ids.includes("review-art") && ids.includes("review-art-2"), stderr);
     assert(!ids.includes("gizmos"), "a rare tool keeps its row");
+    const spine = files["build/3b_tagged_deduped.tsv"].split("\n").slice(1)
+      .map((l) => l.split("\t")).filter((r) => r[8] || r[9])
+      .map((r) => `${r[0]} [${r[8]}] [${r[9]}]`);
+    assertEquals(spine, [
+      `${forklift[0][0]} [] [mathematics]`,
+      `sql [sql-2] [${forklift[0][0]}]`,
+      "review-art [sql-2] []",
+      "review-art-2 [review-art] []",
+    ]);
   }),
 );
 
@@ -3035,9 +3137,9 @@ const difficultyBuild = (): Fixture => {
   skills.forEach((_, i) => emb[i * 768 + i] = 1);
   return {
     "build/3b_tagged_deduped.tsv": [
-      "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
+      TAGGED_HEAD,
       ...skills.map(([id, title, tags]) =>
-        [id, title, "", "test", tags, "", "", ""].join("\t")
+        [id, title, "", "test", tags, "", "", "", "", ""].join("\t")
       ),
     ].join("\n") + "\n",
     "build/2_ids.tsv": skills.map(([id]) => id).join("\n") + "\n",
@@ -3106,7 +3208,7 @@ Deno.test(
     build["build/2_embeddings.bin"] = new Uint8Array(emb.buffer);
     build["build/2_ids.tsv"] += twins.map(([id]) => id).join("\n") + "\n";
     build["build/3b_tagged_deduped.tsv"] += twins.map(([id, g]) =>
-      [id, id, "", "test", `grade:${g}`, "", "", ""].join("\t")
+      [id, id, "", "test", `grade:${g}`, "", "", "", "", ""].join("\t")
     ).join("\n") + "\n";
     const { code, stderr, files } = await runIn("difficulty", build, [
       "build/4_difficulty.tsv",
@@ -3157,7 +3259,7 @@ Deno.test(
     build["build/2_embeddings.bin"] = new Uint8Array(emb.buffer);
     build["build/2_ids.tsv"] += "every-grade\n";
     build["build/3b_tagged_deduped.tsv"] +=
-      "every-grade\tEvery grade\t\ttest\tgrade:K,grade:6,grade:12\t\t\t\n";
+      "every-grade\tEvery grade\t\ttest\tgrade:K,grade:6,grade:12\t\t\t\t\t\n";
     const { code, stderr, files } = await runIn("difficulty", build, [
       "build/4_difficulty.tsv",
       "build/4_stats.json",
@@ -3660,7 +3762,7 @@ Deno.test(
     const { code, stderr, files } = await runIn("difficulty", {
       ...difficultyBuild(),
       "build/3b_tagged_deduped.tsv": [
-        "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
+        TAGGED_HEAD,
         ...S.map(([id, , tags, top]) =>
           [
             id,
@@ -3670,6 +3772,8 @@ Deno.test(
             tags,
             "",
             top,
+            "",
+            "",
             "",
           ].join("\t")
         ),

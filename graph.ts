@@ -53,7 +53,7 @@ import {
   writeTable,
   writeTables,
 } from "./lib.ts";
-import { escoBroader, prune } from "./prereq.ts";
+import { escoBroader, escoParents, prune } from "./prereq.ts";
 
 // ---------- stage embed ----------
 
@@ -1145,7 +1145,7 @@ export async function stageOnet() {
 
 export function stageDedupe() {
   const tagged = readTable(TAGGED_RAW);
-  const links = readOnetLinks().of;
+  const { of: links, topics: onetTopics } = readOnetLinks();
   // A tool or technology that matched nothing and that few occupations list
   // drops here, before any stage pays for its row (ONET_RARE_MIN).
   // An element row is no mapped item: it becomes a topic (stage onet).
@@ -1738,6 +1738,39 @@ export function stageDedupe() {
     `[dedupe] backfill: topics+=${bfTopics}, lcsh-topics+=${bfLcsh}`,
   );
 
+  // The spine: the parent of each ESCO row and of each O*NET "child" row, and
+  // the spine topics (TAGGED_DEDUPED).
+  const kept = canons.map((c) => ({ id: rows[c.idx].id, refs: c.refs }));
+  const { parentOf, extraOf } = escoParents(kept);
+  const rowOfRef = new Map(
+    kept.flatMap((r) => r.refs.map((x) => [x, r.id] as const)),
+  );
+  const rowOf = (ref: string, why: string) => {
+    const id = rowOfRef.get(ref);
+    if (id === undefined) {
+      throw new Error(
+        `${ONET_LINKS.path}: expected a row for ${ref}, ${why}, received none. Stage dedupe drops only rare tools and technologies; the files come from different runs: ${
+          rerun(ONET_LINKS.path)
+        }`,
+      );
+    }
+    return id;
+  };
+  for (const [ref, { link, target }] of links) {
+    if (link !== "child") continue;
+    parentOf.set(
+      rowOf(ref, `an O*NET item with a "child" link`),
+      rowOf(target, `the ESCO parent of ${ref}`),
+    );
+  }
+  for (const [x, els] of onetTopics) {
+    const id = rowOf(x, "an ESCO concept with O*NET element topics");
+    extraOf.set(id, [
+      ...extraOf.get(id) ?? [],
+      ...els.map((e) => rowOf(e, `an O*NET element topic of ${x}`)),
+    ]);
+  }
+
   // TAGGED_DEDUPED marks the stage complete, so it goes last.
   writeTables([
     [ALIASES, [...alias].map(([drop, keep]) => [drop, keep])],
@@ -1754,6 +1787,8 @@ export function stageDedupe() {
           c.occs.join(","),
           c.topics.join(","),
           c.refs.join(","),
+          parentOf.get(r.id) ?? "",
+          [...new Set(extraOf.get(r.id))].join(","),
         ];
       }),
     ],
