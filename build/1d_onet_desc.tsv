@@ -1154,7 +1154,7 @@ coordinate-project-activities-with-other-personnel-or-departments	Coordinate pro
 develop-financial-or-business-plans	Create financial and business plans that outline goals, projected revenues, costs, and strategies for achieving organizational objectives.
 set-up-mechanical-equipment	Install, position, and connect mechanical equipment according to specifications, blueprints, and safety standards.
 submit-financial-applications	Submit completed financial applications, such as loans, credit, or grant requests, to the appropriate institutions or review bodies for processing.
-process-healthcare-paperwork	Processing healthcare paperwork involves handling, verifying, and entering patient records, insurance claims, and medical documentation accurately and on time. Wait, that violates the constraint of starting with an action verb? It does start with "Processing," which is an action verb in gerund form, but the instruction said "Start with the action verb" and no preamble.
+process-healthcare-paperwork	Processing healthcare paperwork involves handling, verifying, and entering patient records, insurance claims, and medical documentation accurately and on time.
 complete-documentation-required-by-programs-or-regulations	Finish the paperwork that programs or regulations require, ensuring all mandated records are accurately filed.
 prepare-materials-for-preservation-storage-or-display	Prepare artifacts, documents, or specimens for preservation, storage, or display by cleaning, treating, packaging, and labeling them.
 estimate-technical-or-resource-requirements-for-development-or-production-982c15	Estimate the technical and resource requirements needed to complete development or production projects.
@@ -2171,7 +2171,7 @@ conduct-taped-or-filmed-interviews-or-narratives	Record audio or video interview
 write-nursing-orders	Write nursing orders that direct patient care, specifying treatments, medications, monitoring, and nursing interventions for a healthcare provider's review.
 discuss-the-sound-requirements-of-pictures-with-sound-effects-editors	Discuss sound requirements with sound effects editors to define audio needs for the picture.
 study-different-techniques-to-learn-how-to-apply-them-to-artistic-endeavors	Research various techniques and practice applying them to creative artistic work.
-conduct-social-research	Investigate human behavior, relationships, and societal patterns through systematic data collection, such as surveys, interviews, and observation, and analysis. Wait, that's over-complicated and the description field is empty. Here is a tighter version: Investigate human behavior and social patterns by systematically collecting and analyzing data through surveys, interviews, and observation.
+conduct-social-research	Investigate human behavior and social patterns by systematically collecting and analyzing data through surveys, interviews, and observation.
 apply-fluoride-or-sealants-to-teeth	Apply fluoride treatments or dental sealants to patients' teeth to prevent decay.
 act-as-agent-trustee-guardian-or-executor-for-businesses-or-individuals	Serve as an agent, trustee, guardian, or executor on behalf of businesses or individuals.
 train-residents-medical-students-and-other-health-care-professionals	Teach and supervise residents, medical students, and other healthcare professionals in clinical knowledge and patient care skills.
@@ -3848,7 +3848,7 @@ perform-pumping-tests-to-assess-well-performance	Conduct pumping tests on wells 
 inspect-work-performed-to-ensure-that-it-meets-specifications-and-2cb0d9	Verify that completed work meets specifications and established standards through inspection.
 operate-single-or-multiple-head-spike-pullers-to-pull-old-spikes-from-ties	Operate single- or multiple-head spike pullers to remove old spikes from railroad ties.
 match-order-forms-with-invoices-and-record-the-necessary-information	Match order forms to invoices and record the required information.
-drive-machines-into-position-at-working-faces	Maneuver and position mining or construction machinery precisely at active работы faces. Wait, I should avoid that stray non-English word. Corrected: Maneuver and position mining or construction machinery precisely at active working faces.
+drive-machines-into-position-at-working-faces	Maneuver and position mining or construction machinery precisely at active working faces.
 provide-skin-care-and-nail-treatments	Delivers skin care and nail treatments to clients, such as facials, manicures, and pedicures.
 compare-existing-energy-consumption-levels-to-normative-data	Compare current energy consumption figures against normative benchmark data to assess performance.
 evaluate-complaint-and-emergency-request-information-to-determine-e71c05	Assess complaint and emergency-request information to decide what response is required.
@@ -3870,7 +3870,7 @@ answer-telephones-and-schedule-appointments	Answer incoming telephone calls and 
 learn-material-and-pass-required-tests-for-certification	Study the required material and pass the mandatory exams to earn certification.
 complete-customs-paperwork	Fill out and submit the required customs documentation for shipments entering or leaving the country.
 dig-trenches	Excavate trenches to specified dimensions and depths using hand or power tools while following safety and utility-location procedures.
-advance-machines-to-gather-material-and-convey-it-into-cars	Operate machinery to feed material and transport it into cars, starting with the action verb as requested. Wait, correcting that: Advance machines to load material and transport it into cars.
+advance-machines-to-gather-material-and-convey-it-into-cars	Advance machines to load material and transport it into cars.
 coordinate-dismantling-moving-and-setting-up-equipment-at-new-work-sites	Coordinate the dismantling, transport, and setup of equipment at new job sites.
 develop-or-update-procedures-policies-or-standards	Develop, revise, and document procedures, policies, or standards that guide consistent work practices and compliance.
 announce-routes-or-stops	Announce upcoming routes or stops to passengers, typically over a vehicle's public address system, to keep riders informed during transit.
@@ -9288,7 +9288,7 @@ design-water-storage-tanks-or-other-water-storage-facilities	Designs water stora
 coordinate-transportation-or-delivery-of-materials-supplies-or-donations-a316af	Arrange the transport and delivery of materials, supplies, and donations needed for fundraising events.
 integrate-online-retailing-strategy-with-physical-or-catalogue-retailing-7b3930	Combine online sales strategy with physical store or catalogue operations to create a unified retail approach.
 develop-or-test-protocols-to-monitor-ecosystem-components-and-ecological-b43410	Develop and test protocols for monitoring ecosystem components and the ecological processes that sustain them.
-report-results-of-statistical-analyses-in-peer-reviewed-papers-and-20931d	Reporting results of statistical analyses in peer-reviewed papers and technical manuals. Wait, I need to start with an action verb and keep it under 150 characters. Revised: Present statistical analysis results clearly in peer-reviewed papers and technical manuals.
+report-results-of-statistical-analyses-in-peer-reviewed-papers-and-20931d	Present statistical analysis results clearly in peer-reviewed papers and technical manuals.
 develop-policies-or-requirements-for-data-collection-processing-or-reporting	Develop policies and requirements that govern how data is collected, processed, and reported.
 design-and-build-safety-equipment	Design and construct protective safety equipment, such as guards, barriers, and personal protective devices, to meet workplace hazard standards.
 teach-physics-to-students	Instruct students in physics concepts, principles, and problem-solving through lectures, demonstrations, and assessments.
