@@ -472,19 +472,22 @@ async function stageStatus() {
     // conflict. Alternative: count ties too. Then a grade-3 standard that
     // builds towards another grade-3 standard fails the condition, and only
     // half-grade bands could pass it.
-    // TODO: Seed pairs fit the grade anchors: under 1% conflict. Fact (28
-    // Nov): 258 of 7,135 (3.6%) conflict; courses 97, learningcommons 41,
-    // khan 33, foundation 26. Of the 75 skills in the conflict samples of
-    // build/4_stats.json, 22 are class "area" in 5d_testable.tsv.gz (7% of all
-    // skills are): `physics` (13) before `energy` (3), `fractions` (5)
-    // before `fraction-part-of-a-whole` (4).
-    //   1. Leave out of the count each seed pair with a skill of class "area"
-    //      or "other": stage finalize turns that skill into a topic.
-    //   2. Print every conflict with both bands and each skill's class. Sort
-    //      the rest by cause: a broad skill, a wrong anchor, or a reversed
-    //      source pair.
-    //   3. The course share belongs to the course-seed `TODO:` in
-    //      sources.ts (stageSeedEdges). Fix the largest other cause.
+    // TODO: You: Seed pairs fit the grade anchors: under 1% conflict. Fact (8
+    // Dec): 258 of 7,135 (3.6%) conflict. Leaving out each pair with an area
+    // or other skill leaves 129 of 4,729 (2.7%). Of those 129, a wrong anchor
+    // causes 81: the lowest merged grade tag sets the band, so a true pair
+    // whose grade ranges overlap fails by one band (learningcommons 41). A
+    // broad skill before its own sub-skill causes 27 (foundation 22), a
+    // reversed source pair 13, courses 3. Every anchor rule tried (median,
+    // mode, drop a lone low tag, a free band between lowest and highest
+    // grade) raises the count to 167–342. Counting a failed pair as a tie
+    // when the dependent's highest grade band reaches the prereq's anchor
+    // leaves 54 (1.14%). Scripts: build files only, replay of graph.ts
+    // stageDifficulty greedy pass.
+    //   1. You: decide whether a pair with an area or other skill, and a pair
+    //      whose grade ranges overlap, count as conflicts. Both change the
+    //      measurement, not the data, and together still miss 1%.
+    //   2. Then fix the 13 reversed source pairs (opensalt_grade 11).
     [
       "Under 1% of seed pairs fail to fit bands 1–20 around the anchors.",
       () => grade(stat("seed_anchor_conflicts") / stat("seed_pairs"), 0.01, 1),
@@ -551,10 +554,13 @@ async function stageStatus() {
     // Nov): 8 ids carry a hex suffix, all Skills England statements
     // (`apply-the-principles-of-ome-to-achieve-the-required-explosive-effect-
     // for-b09639`). A rerun of enrich asked 12 summaries again and rejected 8.
-    // Fact (8 Dec): with the 50-character prompt, enrich asked 9 and rejected
-    // 2; 2 hex ids remain.
-    //   1. Make resumableClaude (lib.ts) log each rejected reply, then rerun
-    //      enrich (2 prompts, cents) and read why isSummary rejects them.
+    // Fact (8 Dec): one hex id remains,
+    // `use-products-techniques-methods-and-equipment-for-spraying-complex-
+    // shapes-ba1b14`. Its summary prompt ends with stop_reason "refusal" and
+    // no text on two runs; the API, not isSummary, rejects it.
+    //   1. Send each prompt that ends in "refusal" again to the next larger
+    //      model, in resumableClaude (lib.ts). Rerun enrich (1 prompt), then
+    //      rebuild from stage list.
     [
       "No skill has a hex-overflow id, a junk topic, or a hex-overflow occupation.",
       () => {

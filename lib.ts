@@ -401,8 +401,10 @@ async function ollama(
   );
 }
 
+// The hedge words need a first person: a definition says "cannot be
+// instantiated", and a refusal says "I cannot define".
 const REFUSAL_RE =
-  /(cannot|unable to|not familiar with|not (?:able|aware|sure)|do(?:n't| not) have|no (?:recognized |clear |standard )?(?:definition|meaning)|without (?:more |further |additional )?(?:context|information)|could you (?:provide|clarify|specify)|recognized definition|clear workplace skill)/i;
+  /(\bI(?:'m| am)? (?:cannot|can't|am unable to|unable to|not familiar with|not (?:able|aware|sure)|do(?:n't| not) have)|no (?:recognized |clear |standard )?(?:definition|meaning)|without (?:more |further |additional )?(?:context|information)|could you (?:provide|clarify|specify)|recognized definition|clear workplace skill)/i;
 
 export function cleanDef(raw: string): string {
   const trimmed = raw.trim()
@@ -565,6 +567,9 @@ export async function resumableClaude<T extends { id: string }>(
           else {
             rejected++;
             firstRejected ||= `${m.stop_reason}: ${raw}`;
+            console.warn(
+              `[${label}] rejected ${item.id} (${m.stop_reason}): "${raw}"`,
+            );
           }
         }
       }
@@ -1293,9 +1298,8 @@ export const SOURCE_LICENCE: Record<string, string> = {
   foundation: "Written for this project (data/_foundations.json).",
   learningcommons:
     "CC BY 4.0. Credit the attribution statement of each row, Learning Commons Knowledge Graph.",
-  // You chose (29 Nov) to ship the column before the licence is known.
   lightcast:
-    "Licence not published: lightcast.io no longer shows the Open Skills licence.",
+    "Lightcast Open Terms of Use v2.0: non-commercial only. Credit Lightcast as the source, link https://legal.lightcast.io/lightcast-legal/open-terms-of-use, and note that this version is modified. Wikipedia descriptions: CC BY-SA 3.0.",
   oak:
     'Open Government Licence v3.0. Credit "Contains Oak National Academy curriculum data, licensed under the Open Government Licence v3.0."',
   onet:

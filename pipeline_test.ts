@@ -1,5 +1,6 @@
 import { assert, assertEquals, assertGreater } from "@std/assert";
 import {
+  cleanDef,
   expertScores,
   listDefects,
   poolHash,
@@ -183,6 +184,17 @@ Deno.test("list: a summary names a task whose slug overflows", () => {
     ),
     "the summary did not apply",
   );
+});
+
+Deno.test("enrich: a definition that says cannot is an answer; a first-person hedge is not", () => {
+  const def =
+    "A class in object-oriented programming that cannot be instantiated.";
+  assertEquals(cleanDef(def), def);
+  assertEquals(
+    cleanDef("I cannot define this skill without more context."),
+    "",
+  );
+  assertEquals(cleanDef("I'm not familiar with this term."), "");
 });
 
 Deno.test("list: a SKIP infill answer leaves no description", () => {

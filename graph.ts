@@ -149,33 +149,6 @@ export async function stageEmbed() {
 
 // ---------- stage tag ----------
 
-function parseOccupationRefs(): string[] {
-  const refs: string[] = [];
-  const seen = new Set<string>();
-  const push = (label: string) => {
-    label = label.trim();
-    if (!label) return;
-    const k = label.toLowerCase();
-    if (seen.has(k)) return;
-    seen.add(k);
-    refs.push(label);
-  };
-  const escoPath = "data/esco/occupations_en.csv";
-  const esco = readCsv(escoPath);
-  const el = col(esco, "preferredLabel", escoPath);
-  for (let i = 1; i < esco.length; i++) {
-    push(esco[i][el] || "");
-  }
-  const onetPath = "data/onet/Occupation Data.txt";
-  const onet = readTsv(onetPath);
-  const ot = col(onet, "Title", onetPath);
-  for (let i = 1; i < onet.length; i++) {
-    push(onet[i][ot] || "");
-  }
-  console.log(`[tag] occupation refs: ${refs.length}`);
-  return refs;
-}
-
 // Drop geographic/temporal/biographical categories — they provide zero signal for skills
 // and cause false positives like polyline → "railway-lines-in-europe".
 const TOPIC_BADCAT2 =
@@ -321,7 +294,6 @@ export async function stageTag() {
   const skills = readTable(SKILL_LIST);
   const skillVecs = normalizedEmbeddingsForSkills(skills.map((s) => s.id));
 
-  const occRefs = parseOccupationRefs();
   const topicRefs = Deno.readTextFileSync(need(TOPIC_REFS)).split("\n")
     .filter((l) => l.length);
   // Retroactively filter topic refs by geographic/temporal patterns. Their embeddings are
@@ -338,7 +310,6 @@ export async function stageTag() {
   console.log(
     `[tag] poisoned ${topicDropped}/${topicRefs.length} topic refs (geographic/temporal)`,
   );
-  const occVecs = await embedBatch(occRefs, "tag:occ");
   const topicVecs = await embedBatch(
     topicRefs,
     "tag:topic",
@@ -351,12 +322,9 @@ export async function stageTag() {
     }
     return buf;
   };
-  const occMat = packNorm(occVecs, occRefs);
   const topicMat = packNorm(topicVecs, topicRefs);
 
-  const OCC_K = 2;
   const TOPIC_K = 3;
-  const OCC_TH = 0.60;
   const TOPIC_TH = 0.62;
   const IDF_MAX = 0.015;
 
@@ -524,16 +492,6 @@ export async function stageTag() {
 
   const OVERSAMPLE = 5;
   console.log(
-    `[tag] matching ${skills.length}×${occRefs.length} occs`,
-  );
-  const occPass = oversamplePass(
-    occMat,
-    occRefs,
-    OCC_K * OVERSAMPLE,
-    OCC_TH,
-  );
-  const occMask = pruneMask(occPass.refHits, "occ");
-  console.log(
     `[tag] matching ${skills.length}×${topicRefs.length} topics`,
   );
   const topicPass = oversamplePass(
@@ -550,8 +508,6 @@ export async function stageTag() {
   const directEscoTopics = parseEscoSkillTopics();
   const DIRECT_OCC_CAP = 3, DIRECT_TOPIC_CAP = 3;
 
-  const MANAGER_RE =
-    /-manager$|-manager-|-director$|-director-|-supervisor$|-supervisor-/;
   // A hex suffix marks an overflow-hashed ESCO title.
   const HEX_SUFFIX_RE = /-[a-f0-9]{6}$/;
 
@@ -585,35 +541,10 @@ export async function stageTag() {
       !s.sources.includes("onet") && !s.sources.includes("esco");
     const skipOccs = khanSlug || lowGradeOnly;
 
-    // TODO: A skill lists an occupation only when its source names one. Fact
-    // (25 Nov): this embedding match is a guess. `lubricate-mower` lists
-    // crushing-grinding-and-polishing-machine-setters,
-    // `state-the-overall-objectives-of-the-ics` lists fitness-instructor, and
-    // 19,056 of the 29,554 skills in bands 1 and 2 list an occupation
-    // (`the-child-will-sort-seriate-classify-and-create-patterns` lists
-    // poets-lyricists-and-creative-writers).
-    //   1. Print the share of occupation assignments that come from this
-    //      match, and the share from directEsco, directOnet, and tagOccs.
-    //   2. Read 50 matched assignments at band 11 or above. Count the right
-    //      ones.
-    //   3. Under 80% right: delete the match (occPass, OCC_K, OCC_TH, occMask,
-    //      MANAGER_RE, OCC_FREQ_CAP) and keep the three direct sources. First
-    //      grep `occupations` in graph.ts and prereq.ts: stage dedupe and
-    //      stage difficulty read the column. NOTE: Alternative: raise OCC_TH.
-    //      The guess stays, and a threshold needs tuning per source.
-    let occs: Picked[] = skipOccs ? [] : occPass.out[i]
-      .filter((r) => occMask[r.idx])
-      .map((r) => ({ slug: slugify(occRefs[r.idx]), score: r.score }))
-      .filter((p) => p.slug && !HEX_SUFFIX_RE.test(p.slug))
-      .filter((p) => !MANAGER_RE.test(p.slug) || p.score >= 0.95);
-    {
-      const seen = new Map<string, number>();
-      for (const p of occs) {
-        seen.set(p.slug, Math.max(seen.get(p.slug) ?? 0, p.score));
-      }
-      occs = [...seen.entries()].map(([slug, score]) => ({ slug, score }))
-        .sort((a, b) => b.score - a.score).slice(0, OCC_K);
-    }
+    // NOTE: Occupations come only from the source (ESCO, O*NET, Skills
+    // England). Alternative: an embedding match. It was right on 34 of 50
+    // sampled band 11+ assignments.
+    let occs: Picked[] = [];
 
     // TODO: A topic holds skills on one subject, in a size a learner can
     // finish. Fact (25 Nov): `differential-equations-numerical-solutions` has
@@ -623,8 +554,8 @@ export async function stageTag() {
     // need this first.
     //   1. Read 50 skills of each of the three topics above. Print how many
     //      belong, and the cosine of the ones that do not.
-    //   2. Find why the ref wins: a vague label, a missing frequency cap
-    //      (occupations have OCC_FREQ_CAP), or TOPIC_TH.
+    //   2. Find why the ref wins: a vague label, a missing frequency cap, or
+    //      TOPIC_TH.
     //   3. Fix that cause, then print the topic size deciles before and after.
     let topics: Picked[] = topicPass.out[i]
       .filter((r) => topicMask[r.idx])
@@ -697,46 +628,10 @@ export async function stageTag() {
     pickedTopics[i] = topics;
   }
 
-  const OCC_FREQ_CAP = 500;
-  const occToSkills = new Map<string, { i: number; score: number }[]>();
-  for (let i = 0; i < skills.length; i++) {
-    for (const p of pickedOccs[i]) {
-      let arr = occToSkills.get(p.slug);
-      if (!arr) {
-        arr = [];
-        occToSkills.set(p.slug, arr);
-      }
-      arr.push({ i, score: p.score });
-    }
-  }
-  const freqDrops = new Map<number, Set<string>>();
-  let freqCapped = 0;
-  for (const [slug, arr] of occToSkills) {
-    if (arr.length <= OCC_FREQ_CAP) continue;
-    arr.sort((a, b) => b.score - a.score);
-    for (let k = OCC_FREQ_CAP; k < arr.length; k++) {
-      let set = freqDrops.get(arr[k].i);
-      if (!set) {
-        set = new Set();
-        freqDrops.set(arr[k].i, set);
-      }
-      set.add(slug);
-      freqCapped++;
-    }
-  }
-  if (freqCapped > 0) {
-    console.log(
-      `[tag] occupation freq cap dropped ${freqCapped} assignments (cap=${OCC_FREQ_CAP})`,
-    );
-  }
-
   const rows: string[][] = [];
   for (let i = 0; i < skills.length; i++) {
     const s = skills[i];
-    const dropSet = freqDrops.get(i);
-    const occSlugs = pickedOccs[i].filter((p) => !(dropSet?.has(p.slug))).map((
-      p,
-    ) => p.slug);
+    const occSlugs = pickedOccs[i].map((p) => p.slug);
     const topicSlugs = pickedTopics[i].map((p) => p.slug);
     rows.push([
       s.id,
@@ -1170,7 +1065,7 @@ export function stageDedupe() {
     });
   }
 
-  // Backfill tags for untagged canonicals
+  // Backfill topics for canonicals with none
   const BF_STOP = new Set([
     "a",
     "an",
@@ -1199,15 +1094,17 @@ export function stageDedupe() {
       tokToCanons.set(tok, arr);
     }
   }
-  let bfTopics = 0, bfOccs = 0, bfLcsh = 0;
+  let bfTopics = 0, bfLcsh = 0;
   const BF_SIM = 0.6;
   const BF_SIM_ZZ = 0.55;
   for (let k = 0; k < canons.length; k++) {
     const c = canons[k];
-    const needTopics = c.topics.length === 0, needOccs = c.occs.length === 0;
-    if (!needTopics && !needOccs) continue;
-    const zeroZero = needTopics && needOccs;
-    const threshold = zeroZero ? BF_SIM_ZZ : BF_SIM;
+    if (c.topics.length) continue;
+    // NOTE: Occupations come only from the source, so this backfill copies
+    // topics only. Alternative: copy occupations from the same neighbours. It
+    // was right on about 10 of 20 sampled skills.
+    const noOccs = c.occs.length === 0;
+    const threshold = noOccs ? BF_SIM_ZZ : BF_SIM;
     const qTit = rows[c.idx].title;
     const qToks = titleToks(qTit);
     if (!qToks.length) continue;
@@ -1223,10 +1120,8 @@ export function stageDedupe() {
     for (const i of pool) {
       const other = canons[i];
       if (
-        needTopics && other.topics.length === 0 &&
-        (!needOccs || other.occs.length === 0)
+        other.topics.length === 0 && (!noOccs || other.occs.length === 0)
       ) continue;
-      if (!needTopics && needOccs && other.occs.length === 0) continue;
       let sc = 0;
       const oOff = other.idx * EMBED_DIM;
       for (let d = 0; d < EMBED_DIM; d++) sc += vecs[qOff + d] * vecs[oOff + d];
@@ -1235,37 +1130,17 @@ export function stageDedupe() {
     if (scored.length < 3) continue;
     scored.sort((a, b) => b[1] - a[1]);
     const top = scored.slice(0, 10);
-    const topicVotes = new Map<string, number>(),
-      occVotes = new Map<string, number>();
+    const topicVotes = new Map<string, number>();
     for (const [i, w] of top) {
       for (const t of canons[i].topics) {
         topicVotes.set(t, (topicVotes.get(t) ?? 0) + w);
       }
-      for (const o of canons[i].occs) {
-        occVotes.set(o, (occVotes.get(o) ?? 0) + w);
-      }
     }
-    const pickTop = (
-      m: Map<string, number>,
-      minV: number,
-      cap: number,
-    ): string[] =>
-      [...m.entries()].filter(([, v]) => v >= minV).sort((a, b) => b[1] - a[1])
-        .slice(0, cap).map(([k]) => k);
-    const minW = 3 * threshold;
-    if (needTopics) {
-      const nt = pickTop(topicVotes, minW, 3);
-      if (nt.length) {
-        c.topics = nt;
-        bfTopics++;
-      }
-    }
-    if (needOccs) {
-      const no = pickTop(occVotes, minW, 2);
-      if (no.length) {
-        c.occs = no;
-        bfOccs++;
-      }
+    const nt = [...topicVotes.entries()].filter(([, v]) => v >= 3 * threshold)
+      .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
+    if (nt.length) {
+      c.topics = nt;
+      bfTopics++;
     }
   }
 
@@ -1292,7 +1167,7 @@ export function stageDedupe() {
     }
   }
   console.log(
-    `[dedupe] backfill: topics+=${bfTopics}, occs+=${bfOccs}, lcsh-topics+=${bfLcsh}`,
+    `[dedupe] backfill: topics+=${bfTopics}, lcsh-topics+=${bfLcsh}`,
   );
 
   // TAGGED_DEDUPED marks the stage complete, so it goes last.

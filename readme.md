@@ -81,8 +81,17 @@ OpenSALT (`data/opensalt/`): most frameworks state no licence. Run
 `jq .CFDocument.licenseURI data/opensalt/<id>.json` to read one. Rights stay
 with the publisher of each framework.
 
-Lightcast Open Skills (`data/lightcast/`): the licence is not published.
-`lightcast.io/open-skills-license-agreement` returns 404 (29 Nov 2026).
+Lightcast Open Skills (`data/lightcast/`): Lightcast Open Terms of Use v2.0
+(https://legal.lightcast.io/lightcast-legal/open-terms-of-use). It allows
+non-commercial copying, redistribution, and derived works; commercial use needs
+a written contract with Lightcast. Its skill descriptions come from Wikipedia
+under CC BY-SA 3.0 (https://lightcast.io/open-skills/faqs).
+
+> Skills data from the Lightcast Open Skills taxonomy
+> (https://lightcast.io/open-skills), used under the Lightcast Open Terms of Use
+> (https://legal.lightcast.io/lightcast-legal/open-terms-of-use). skill-tree has
+> modified this data: it merges, renames, and summarizes skills. Lightcast does
+> not endorse this use or these changes.
 
 AL-CPL (`data/al-cpl/`): CC BY-NC-SA 4.0
 (http://creativecommons.org/licenses/by-nc-sa/4.0/). Its pairs are prereq edges
@@ -541,9 +550,11 @@ Columns:
   same band stays as a tie.
 - `prereqs` — comma-separated prereq IDs. Strict DAG, no self-loops, all IDs
   resolve within the file.
-- `occupations` / `topics` — comma-separated slugs from embedding match +
-  ESCO/O\*NET direct tags. `topics` also holds the id of each prereq of class
-  area or other (`5d_testable.tsv.gz`), which is not a row.
+- `occupations` — comma-separated slugs that the source names: ESCO, O\*NET, or
+  Skills England. A dedupe group lists the union of its members' occupations.
+- `topics` — comma-separated slugs from embedding match + ESCO direct tags. It
+  also holds the id of each prereq of class area or other
+  (`5d_testable.tsv.gz`), which is not a row.
 - `grade_start` / `grade_end` — integer grade (PK=-1, K=0, 1-12): the lowest and
   highest of the skill's `grade:*` tags, empty with no grade tag.
 - `sources` — comma-joined source names, each a key of `SOURCE_LICENCE`
@@ -623,8 +634,7 @@ Evidence for each note: `research.md`.
   of the next. Each code item holds its own steps.
   1. Low-band duplicates and long edges: two `TODO:` conditions at the end of
      `stageStatus`, `pipeline.ts`.
-  2. Guessed occupations and oversized topics: two `TODO:` items in `stageTag`,
-     `graph.ts`.
+  2. Oversized topics: a `TODO:` item in `stageTag`, `graph.ts`.
   3. The readme items below.
 - TODO: You see the badge that each skill counts toward, and the skills a badge
   still needs.
@@ -634,20 +644,14 @@ Evidence for each note: `research.md`.
   2. Start after the topic `TODO:` in `stageTag`: it changes which skills a
      topic holds.
   3. Add a status condition for the share of skills in at least one badge.
-- TODO: You: `skills.tsv` credits Lightcast under its real licence.
-  1. Find the Lightcast Open Skills licence. `lightcast.io/open-skills/access`
-     is now an API sales form, and `lightcast.io/open-skills-license-agreement`
-     returns 404.
-  2. Write it into `SOURCE_LICENCE` (`lib.ts`) and the readme's Attributions. If
-     it bars reuse, stage `list` stops reading `data/lightcast/`.
-  3. Asked 2026-11-29. You chose to ship the column with "licence not
-     published".
 - TODO: You: `skills.tsv` credits each source of its prereq edges and topics,
   and holds no edge that a licence bars.
   1. Asked 2026-11-29. You chose to keep the AL-CPL edges and to mark
      `skills.tsv` non-commercial share-alike (Attributions).
   2. Decide the share-alike sources, whose licence CC BY-NC-SA 4.0 may not
-     satisfy: Metacademy content is CC BY-SA 3.0 (repo README; 73 edges), and
+     satisfy. Lightcast Open Terms §3.3 bars a restriction stricter than its
+     own, and share-alike may count as one; its Wikipedia descriptions are CC
+     BY-SA 3.0. Metacademy content is CC BY-SA 3.0 (repo README; 73 edges), and
      DBpedia is CC BY-SA 3.0 and GFDL (`dbpedia.org/about`; topic labels).
   3. Read the licences that a script cannot fetch: LCSH (`id.loc.gov/about`
      answers 403), the Khan Academy data map (a Google Sheet), and the DBpedia
