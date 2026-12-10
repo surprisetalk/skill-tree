@@ -2020,10 +2020,35 @@ const LC_COMPONENT_RE = /(Achievement Network)|(ELA Learning Components)/;
 // CTE, and social studies before science, so "Social Science" is social
 // studies. A name that matches none has no known subject (Religion, Library
 // Media, WIDA Can Do Descriptors).
+// NOTE: Social studies needs "social studies", "social science", a subject
+// "Social" alone (Calgary), "Socials" (British Columbia), or "sociales"; the
+// bare word "social" also named "Social Emotional Development" and
+// early-learning sets, 722 tier-1 slots of the version 2 run. Such a set now
+// has no known subject and leaves the pool, unless another rule names it
+// ("Comprehensive Health and Physical Education | Social and Emotional Health"
+// is PE). The O*NET skill Social Perceptiveness then bridges to no subject
+// (163 rows bridged to social studies through those sets). Alternative:
+// social-emotional learning as health. Then the pool holds "Share toys with
+// others" for every soft skill.
+// NOTE: "Learning Environment" (Nevada's social-emotional sets) and "forme
+// physique" (fitness) name no science.
+// NOTE: The set title decides the subject of every standard in the set, so
+// the economics strand of "Physical Education and Wellness" ("Goods and
+// services can be purchased in a variety of ways") stays PE. Alternative: a
+// per-standard rule on the statement or its strand heading. It costs a new
+// read of each CSP standard's ancestors for 24 version 2 picks, and the
+// personal finance among them is CTE by CSP_SUBJECT's rule, so the fix would
+// move them out of the pool, not into social studies.
+// NOTE: An Ontario food course code (HFN, HFC, HFL, HFA) is CTE, as US family
+// and consumer sciences is: Ontario files food courses under "Social Science
+// and Humanities" (French: "Sciences humaines et sociales"). Alternative: the
+// words "food" and "alimentation". Every other set that names food already
+// matches CTE (AFNR, "Practical and Applied Arts"). The Ontario clothing
+// courses (HNL, HNC, HNB) stay social studies.
 const SUBJECT_TEXT: [Subject, RegExp][] = [
   [
     "cte",
-    /\b(CTE|CTAE|careers?|vocation|agricultur|agri-?science|business|marketing|family and consumer|consumer sciences?|engineering|manufactur|automotive|construction|hospitality|culinary|health science|cosmetolog|law enforcement|public safety|welding|transportation|architect|skillsusa|practical and applied|applied (studies|design|skills|technology)|workplace|employab|entrepreneur|programs? of study|human services|nursing|occupation|industr|FFA|FCCLA|DECA|financ|information technology|trades?\b|keyboarding|professionnel|work-based|SCED|course codes|affaires|commerce|certifi|exam objectives|accreditation|technology education|technological education|éducation technologique|cybersecurity|\+ )/i,
+    /\b(CTE|CTAE|careers?|vocation|agricultur|agri-?science|business|marketing|family and consumer|consumer sciences?|engineering|manufactur|automotive|construction|hospitality|culinary|health science|cosmetolog|law enforcement|public safety|welding|transportation|architect|skillsusa|practical and applied|applied (studies|design|skills|technology)|workplace|employab|entrepreneur|programs? of study|human services|nursing|occupation|industr|FFA|FCCLA|DECA|financ|information technology|trades?\b|keyboarding|professionnel|work-based|SCED|course codes|affaires|commerce|certifi|exam objectives|accreditation|technology education|technological education|éducation technologique|cybersecurity|\+ |HF[A-Z]\d[A-Z]\b)/i,
   ],
   [
     "computing",
@@ -2031,7 +2056,7 @@ const SUBJECT_TEXT: [Subject, RegExp][] = [
   ],
   [
     "social-studies",
-    /(social|histor|geograph|civic|economic|government|citizenship|psycholog|sociolog|anthropolog|études sociales|sciences humaines|univers social|humanities)/i,
+    /(social stud|social scien|^social \||\bsocials\b|\bsociales\b|histor|geograph|civic|economic|government|citizenship|psycholog|sociolog|anthropolog|sciences humaines|univers social|humanities)/i,
   ],
   [
     "ela",
@@ -2043,7 +2068,7 @@ const SUBJECT_TEXT: [Subject, RegExp][] = [
   ],
   [
     "science",
-    /\b(scien|biolog|chemi|physics|earth and space|astronomy|ecolog|NGSS|environment|ciencias)/i,
+    /\b(scien|biolog|chemi|chimie|physics|(?<!(éducation|forme) )physique|earth and space|astronomy|ecolog|NGSS|(?<!learning )environment|ciencias)/i,
   ],
   [
     "language",
@@ -2060,8 +2085,19 @@ const SUBJECT_TEXT: [Subject, RegExp][] = [
   ],
 ];
 // "College- and Career-Ready Science" names no CTE.
+// NOTE: Quebec's domain "Mathematics, Science and Technology" ("Domaine de la
+// mathématique, de la science et de la technologie") prefixes both its math
+// and its science sets, so the decoder drops it and reads the set's own title:
+// "Chemistry (2011)" is science, "Math (2016)" is math. The domain name made
+// every set math: 1,112 version 2 picks, "Handles chemicals safely" among
+// them. Alternative: math and science for every set in the domain. Then a
+// chemistry standard fills math tier-1 slots, and a math standard science
+// ones.
 const subjectOfText = (names: string): Subject | null => {
-  const s = names.replace(/college-?,? and career-? ?read(y|iness)/gi, "");
+  const s = names.replace(
+    /college-?,? and career-? ?read(y|iness)|mathematics, science and technology|domaine de la mathématique, de la science et de la technologie/gi,
+    "",
+  );
   return SUBJECT_TEXT.find(([, re]) => re.test(s))?.[0] ?? null;
 };
 // A closed map's value, or a throw that names the map and the value.

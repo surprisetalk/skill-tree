@@ -4669,8 +4669,13 @@ Deno.test("certatlas: a child row with no parent row, or a Lightcast skill with 
 // dosages carries an old hash, the one of Keep records the hash of prompt
 // version 1, and the one of Tolerate stress names a gone standard, so the
 // three ask again; Claude refuses Tolerate stress twice. Play with blocks is
-// pre-K only and Note keeping has an ESCO concept: no candidates. Vectors:
-// [axis, weight] pairs; axis 0 is mathematics, axis 1 is medicine.
+// pre-K only and Note keeping has an ESCO concept: no candidates. Set titles:
+// Balance equations sits in Quebec's domain "Mathematics, Science and
+// Technology" and is chemistry, so the O*NET element Chemistry bridges to
+// science; Cook a meal is an Ontario food course (CTE) in "Social Science and
+// Humanities"; Share toys is a "Social Emotional" early-learning set with no
+// known subject. Vectors: [axis, weight] pairs; axis 0 is mathematics, axis 1
+// is medicine, axis 20 is chemistry.
 const ESCO_N = "00000000-0000-0000-0000-000000000010";
 // tokenSig drops one-digit words, so the fillers differ by a word.
 const FILLERS = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"];
@@ -4723,6 +4728,10 @@ const downwardRows: DownwardRow[] = [
   ]]],
   ["persuasion", "Persuasion", "", "onet:skill", "onet:2.B.3.a", "\t", [[
     7,
+    1,
+  ]]],
+  ["chemistry", "Chemistry", "", "onet:knowledge", "onet:2.C.4.d", "\t", [[
+    20,
     1,
   ]]],
   [
@@ -4870,6 +4879,23 @@ const downwardRows: DownwardRow[] = [
     1,
     0.3,
   ]]],
+  [
+    "balance-equations",
+    "Balance equations",
+    "",
+    "csp,grade:10",
+    "csp:SQ/q1",
+    "\t",
+    [[20, 1]],
+  ],
+  ["cook-a-meal", "Cook a meal", "", "csp,grade:10", "csp:SF/o1", "\t", [[
+    21,
+    1,
+  ]]],
+  ["share-toys", "Share toys", "", "csp,grade:K", "csp:SS/s1", "\t", [[
+    22,
+    1,
+  ]]],
 ];
 const downwardHashOf = (id: string, elements: string[]) => {
   const r = downwardRows.find((x) => x[0] === id)!;
@@ -4880,12 +4906,17 @@ const downwardBuild = async (): Promise<Fixture> => {
   downwardRows.forEach(([, , , , , , v], i) => {
     for (const [axis, w] of v) emb[i * 768 + axis] = w;
   });
-  const set = (id: string, normalizedSubject: string | null, subject = "") =>
+  const set = (
+    id: string,
+    normalizedSubject: string | null,
+    subject = "",
+    title = "Grade 5",
+  ) =>
     JSON.stringify({
       id,
       normalizedSubject,
       subject,
-      title: "Grade 5",
+      title,
       document: { title: "State standards" },
       standards: {},
     });
@@ -4916,6 +4947,24 @@ const downwardBuild = async (): Promise<Fixture> => {
     "data/csp/SC.json.gz": set("SC", "Career Education"),
     "data/csp/SH.json.gz": set("SH", "Health"),
     "data/csp/SR.json.gz": set("SR", null, "Religion"),
+    "data/csp/SQ.json.gz": set(
+      "SQ",
+      null,
+      "Mathematics, Science and Technology",
+      "Secondary – Cycle 2 – Progression of Learning - Chemistry (2011)",
+    ),
+    "data/csp/SF.json.gz": set(
+      "SF",
+      null,
+      "Social Science and Humanities",
+      "Grade 10 - Food and Nutrition HFN2O (2013)",
+    ),
+    "data/csp/SS.json.gz": set(
+      "SS",
+      null,
+      "Early Learning (2018-)",
+      "Social Emotional Development",
+    ),
     "data/opensalt/nc.json": JSON.stringify({
       CFDocument: { title: "North Carolina CTE Standards" },
       CFItems: [{ identifier: "os-1" }],
@@ -4955,14 +5004,15 @@ const downwardP = early(async () => {
     await claude.server.shutdown();
   }
 });
-Deno.test("downward: CTE, unknown-subject, and refless standards leave the pool; an O*NET element bridges to an academic subject of its nearest standards, or to none; tier 1 queries with the skill plus the element, tier 2 with the skill, one candidate per statement, in 10 full slots; a new prompt version, a changed skill, or a gone standard asks again; links name the picked rows, and whether one sits in a bridged subject", async () => {
+Deno.test('downward: CTE, unknown-subject, and refless standards leave the pool; a set title decodes past a mixed domain, a food course code, and a bare "social"; an O*NET element bridges to an academic subject of its nearest standards, or to none; tier 1 queries with the skill plus the element, tier 2 with the skill, one candidate per statement, in 10 full slots; a new prompt version, a changed skill, or a gone standard asks again; links name the picked rows, and whether one sits in a bridged subject', async () => {
   const { code, stderr, stdout, bodies, files } = await downwardP();
   assertEquals(code, 0, stderr);
   for (
     const line of [
-      "[downward] pool: 13 of 18 school standards; out: 2 CTE only, 2 with no known subject, 1 with no ref",
+      "[downward] pool: 14 of 21 school standards; out: 3 CTE only, 3 with no known subject, 1 with no ref",
       "[downward] bridge: Mathematics → math (1 of 1)",
       "[downward] bridge: Persuasion → none",
+      "[downward] bridge: Chemistry → science (1 of 1)",
     ]
   ) assert(stdout.includes(line), `${line}\n${stdout}`);
   const reqs = bodies.flatMap((b) =>

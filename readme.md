@@ -806,6 +806,8 @@ Evidence for each note: `research.md`.
      stage list, with the list guards and sub-standard parents of step 8a,
      graded the same way; the LC row now grades `3b_tagged_deduped.tsv` too. The
      step 5 column of the two new rows grades the step 5 build after the fact.
+     After step 8b: the paid version 2 links of 9 Dec, before the subject
+     decoder fixes of the same day; only the three downward rows are graded.
      Coverage: ESCO, O\*NET, Lightcast, Cert Atlas, and standards. LC: Learning
      Commons alignments on one row, or a parent and its child. Merged rows over
      2 grades: rows that stage dedupe merged whose members start more than 2
@@ -813,28 +815,28 @@ Evidence for each note: `research.md`.
      standards of one framework (two codes, two statements), of the rows that
      hold two or more.
 
-     | Measure                   | Baseline       | After step 4         | After step 5          | After step 8a         | Pass      |
-     | ------------------------- | -------------- | -------------------- | --------------------- | --------------------- | --------- |
-     | `parent` forest defects   | waiting        | 0                    | 0                     | 0                     | 0         |
-     | Refs on two rows          | waiting        | 0                    | 0                     | 0                     | 0         |
-     | Coverage of each source   | waiting        | 100% each            | 100% each             | 100% each             | 100%      |
-     | ESCO broader pairs kept   | waiting        | 20,819/20,819 (100%) | 20,819/20,819 (100%)  | 20,819/20,819 (100%)  | 100%      |
-     | Crosswalk importance 3+   | waiting        | 410/477 (86.0%)      | 55,368/58,591 (94.5%) | 55,368/58,591 (94.5%) | 80%       |
-     | DWAs on an ESCO concept   | waiting        | waiting              | 2,027/2,087 (97.1%)   | 2,027/2,087 (97.1%)   | 90%       |
-     | Job zone ρ                | −0.08 (11,594) | −0.11 (12,969)       | skipped               | skipped               | 0.3       |
-     | Sanity skills in band     | 12/23          | 12/23                | skipped               | skipped               | 80%       |
-     | Held-out pairs as paths   | 24.7%          | 17.3%                | skipped               | skipped               | 50%       |
-     | Held-out pairs backwards  | 0.5%           | 2.0%                 | skipped               | skipped               | under 2%  |
-     | Edges from a later grade  | 0.2%           | 0.2%                 | skipped               | skipped               | 0         |
-     | LC alignments joined      | 8,551/25,371   | 8,551/25,371 (33.7%) | skipped               | 18,251/25,371 (71.9%) | 95%       |
-     | Merged rows over 2 grades | waiting        | waiting              | 11/21,671             | 0/21,843              | 0         |
-     | Framework clashes         | waiting        | waiting              | 236/3,063             | 0/2,992               | 0         |
-     | Reach a K–12 skill        | 98.8%          | 93.5%                | skipped               | skipped               | 95%       |
-     | ESCO rows linked down     | waiting        | waiting              | waiting               | waiting               | 80%       |
-     | Links in academic bridge  | waiting        | waiting              | waiting               | waiting               | 80%       |
-     | Gold pairs linked down    | waiting        | waiting              | waiting               | waiting               | 80%       |
-     | Gold positives as paths   | 23/82 (28%)    | 23/82 (28%)          | skipped               | skipped               | 90%       |
-     | Gold negatives as paths   | 0/75           | 0/75                 | skipped               | skipped               | under 10% |
+     | Measure                   | Baseline       | After step 4         | After step 5          | After step 8a         | After step 8b         | Pass      |
+     | ------------------------- | -------------- | -------------------- | --------------------- | --------------------- | --------------------- | --------- |
+     | `parent` forest defects   | waiting        | 0                    | 0                     | 0                     | not graded            | 0         |
+     | Refs on two rows          | waiting        | 0                    | 0                     | 0                     | not graded            | 0         |
+     | Coverage of each source   | waiting        | 100% each            | 100% each             | 100% each             | not graded            | 100%      |
+     | ESCO broader pairs kept   | waiting        | 20,819/20,819 (100%) | 20,819/20,819 (100%)  | 20,819/20,819 (100%)  | not graded            | 100%      |
+     | Crosswalk importance 3+   | waiting        | 410/477 (86.0%)      | 55,368/58,591 (94.5%) | 55,368/58,591 (94.5%) | not graded            | 80%       |
+     | DWAs on an ESCO concept   | waiting        | waiting              | 2,027/2,087 (97.1%)   | 2,027/2,087 (97.1%)   | not graded            | 90%       |
+     | Job zone ρ                | −0.08 (11,594) | −0.11 (12,969)       | skipped               | skipped               | not graded            | 0.3       |
+     | Sanity skills in band     | 12/23          | 12/23                | skipped               | skipped               | not graded            | 80%       |
+     | Held-out pairs as paths   | 24.7%          | 17.3%                | skipped               | skipped               | not graded            | 50%       |
+     | Held-out pairs backwards  | 0.5%           | 2.0%                 | skipped               | skipped               | not graded            | under 2%  |
+     | Edges from a later grade  | 0.2%           | 0.2%                 | skipped               | skipped               | not graded            | 0         |
+     | LC alignments joined      | 8,551/25,371   | 8,551/25,371 (33.7%) | skipped               | 18,251/25,371 (71.9%) | not graded            | 95%       |
+     | Merged rows over 2 grades | waiting        | waiting              | 11/21,671             | 0/21,843              | not graded            | 0         |
+     | Framework clashes         | waiting        | waiting              | 236/3,063             | 0/2,992               | not graded            | 0         |
+     | Reach a K–12 skill        | 98.8%          | 93.5%                | skipped               | skipped               | not graded            | 95%       |
+     | ESCO rows linked down     | waiting        | waiting              | waiting               | waiting               | 13,447/13,939 (96.5%) | 80%       |
+     | Links in academic bridge  | waiting        | waiting              | waiting               | waiting               | 2,042/2,577 (79.2%)   | 80%       |
+     | Gold pairs linked down    | waiting        | waiting              | waiting               | waiting               | 0/16                  | 80%       |
+     | Gold positives as paths   | 23/82 (28%)    | 23/82 (28%)          | skipped               | skipped               | not graded            | 90%       |
+     | Gold negatives as paths   | 0/75           | 0/75                 | skipped               | skipped               | not graded            | under 10% |
   4. ESCO spine: one row per ESCO skill and skill group, `parent` from the ESCO
      hierarchy, and a `refs` column are done; ESCO `essential` relations stay
      out (architecture NOTE). NOTE: ESCO gives 4,759 concepts two or more
@@ -938,26 +940,39 @@ Evidence for each note: `research.md`.
         reach (80%). Prompt version 1 ran paid ($0.90 for 13,939 prompts, 1,169
         input tokens each); a hand check of 117 picks found 34% true
         prerequisites, 63% CTE standards, and 78% at grade 9–12. Version 2 (CTE
-        out, academic bridge, element-led tier 1, foundation prompt) re-asks
-        every row.
-        - TODO: You: run stage `downward` without `SKIP_LLM` (after stage
-          `dedupe`): 13,939 prompts (9 Dec data; 2,616 with an academic bridge)
-          at 2,852 characters each on average, about 1,560 input tokens each by
-          the version 1 rate: 21.8 M in and 0.6 M out, about $1.24 at Haiku 5.5
-          batch rates ($0.05 in, $0.25 out per MTok). Then
-          `sh chain.sh seed-edges`.
-        - TODO: The hand-gold standard sits among a row's 10 candidates for 0 of
-          16 hand-gold rows: retrieval by embedding finds siblings of the skill,
-          not its foundations.
-          1. 7 of the 16 ESCO rows have no O*NET element, and 4 only soft-skill
-             elements, so tier 1 never runs for them.
-          2. The skill's embedding ranks the gold standard 196th to 51,595th
-             ("Addition" 344th for "Count money").
-          3. 2 gold standards ("Record transactions in a journal") are CTE and
-             left the pool.
-          4. Candidates: a foundation tier (data/_foundations.json and Learning
-             Commons components, nearest by the element), or a tier capped below
-             the grade of the skill's nearest standards.
+        out, academic bridge, element-led tier 1, foundation prompt) ran paid on
+        every row (step 3 table). Hand checks of two 40-row samples found 28%
+        and 37% true prerequisites, 10–15% restatements of the skill (39% in
+        version 1), and 13–17% unrelated standards.
+        - TODO: You: run stage `downward` without `SKIP_LLM`, then
+          `sh chain.sh seed-edges`. The subject decoder fixes of 9 Dec (Quebec's
+          mixed domain, Ontario food courses, the bare word "social") stale 302
+          cached answers: a pick that left the pool, or a row whose bridge
+          changed. At 1,430 input and 25 output tokens each, Haiku 5.5 batch
+          rates ($0.05 in, $0.25 out per MTok), that is about $0.02.
+        - TODO: Each ESCO row's candidates show the foundations the skill builds
+          on, not siblings of the skill. On version 2, 81% of rows have no
+          academic bridge, so tier 1 never runs for them. About 8 of 15 sampled
+          "none" rows have a foundation in the pool that the query never shows:
+          measurement for "Measure performance space", buoyancy for tankers,
+          forces for cranes, circuits for computer hardware. Tier 1 often shows
+          generic standards ("Solve problems that arise in mathematics"). The
+          hand-gold standard sits among a row's 10 candidates for 0 of 16
+          hand-gold rows: 7 of them have no O*NET element, 4 only soft-skill
+          ones, the skill's embedding ranks the gold standard 196th to 51,595th
+          ("Addition" 344th for "Count money"), and 2 gold standards ("Record
+          transactions in a journal") are CTE and left the pool.
+          1. Design a foundation query: for example a foundation tier
+             (data/_foundations.json and Learning Commons components, nearest by
+             the element), a tier capped below the grade of the skill's nearest
+             standards, or a query by the knowledge the skill needs rather than
+             by the skill.
+          2. Before paying, check it on the 16 hand-gold rows and the 8 sampled
+             "none" rows: count the rows whose candidates hold the gold or the
+             missed foundation.
+          3. Bump `DOWNWARD_VERSION`: candidates sit outside `downwardHash`, so
+             a cached answer stays fresh after a retrieval change unless the
+             version changes.
   9. Prereqs between rows: reuse stage `prereq` on the new rows, then delete the
      old stages that lost. NOTE: The hand-gold condition of stage `downward`
      follows a link, then the linked standard's seed chain; only 57 of 21,608
