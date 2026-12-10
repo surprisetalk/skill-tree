@@ -5,6 +5,7 @@ import {
   col,
   DIFFICULTY,
   dot,
+  DOWNWARD_LINKS,
   easier,
   EDGES,
   EMBED_DIM,
@@ -28,10 +29,12 @@ import {
   poolHash,
   PREREQ_CACHE,
   PREREQ_POOLS,
+  PREREQ_SAMPLE,
   PREREQS,
   readCertAtlasLinks,
   readCsv,
   readDifficulty,
+  readDownwardLinks,
   readSeeds,
   readTable,
   readText,
@@ -77,6 +80,11 @@ const seInverted = (depTags: string, preTags: string) => {
   const d = seLevels(depTags), p = seLevels(preTags);
   return d.length > 0 && p.length > 0 && Math.min(...p) > Math.max(...d);
 };
+
+// R2: a skill from grade 7 up takes no prereq that ends by grade 3. -2 is an
+// unknown grade.
+const gradeGap = (depStart: number, preEnd: number) =>
+  depStart >= 7 && preEnd !== -2 && preEnd <= 3;
 
 type SkillWithDiff = {
   id: string;
@@ -299,12 +307,6 @@ export function candidateShare(
     return sorted[Math.floor(sorted.length * 0.8)] ?? Infinity;
   })();
 
-  // R2 grade-gap filter: target grade_start>=6 (diff>=7) rejects candidate grade_end<=2 (diff<=3)
-  const gradeGapReject = (i: number, j: number): boolean => {
-    const ts = skills[i].gradeStart, ce = skills[j].gradeEnd;
-    return ts >= 7 && ce !== -2 && ce <= 3;
-  };
-
   const candOk = (i: number, j: number): boolean => {
     if (i === j) return false;
     if (isPathological[j] || isTopic[j]) return false;
@@ -312,7 +314,7 @@ export function candidateShare(
     if (isStudyMeta[j] && !isStudyMeta[i]) return false; // R4
     const lj = slugLangs[j];
     if (lj && slugLangs[i] && lj !== slugLangs[i]) return false; // R6
-    if (gradeGapReject(i, j)) return false; // R2
+    if (gradeGap(skills[i].gradeStart, skills[j].gradeEnd)) return false; // R2
     if (seTags[i] && seTags[j] && seInverted(skills[i].tags, skills[j].tags)) {
       return false;
     }
@@ -705,17 +707,52 @@ export async function stagePrereq() {
     hasPools ? readTable(PREREQ_POOLS).map((r) => [r.skill, r.pool]) : [],
   );
   const poolOf = new Map(pools.map(([s, h]) => [s, h]));
+  // NOTE: A run whose sample skills have a changed pool asks only the sample
+  // (PREREQ_SAMPLE): the skills that the graded pairs name, each with its full
+  // pool. It keeps the other rows, stale or not, and their old pool hashes, so
+  // stage status then grades the new sample picks among the old ones. The
+  // next run finds the sample fresh and asks the rest. Alternative: a flag or
+  // a stage for the sample. It is a second way to run one stage.
+  const ids = new Set(skills.map((s) => s.id));
+  const sampleRows = readTable(PREREQ_SAMPLE);
+  const sample = new Set(
+    sampleRows.map((r) => r.id).filter((id) => ids.has(id) && !topic.has(id)),
+  );
+  const stale = pools.filter(([s, h]) =>
+    candidates.get(s)!.length && asked.get(s) !== h
+  ).map(([s]) => s);
+  const sampleStale = stale.filter((s) => sample.has(s)).length;
+  const sampleRun = sampleStale > 0;
+  console.log(
+    `[prereq] ${stale.length} of ${pools.length} skills have a changed candidate pool, ${sampleStale} of the ${sample.size} sample skills (${sampleRows.length} rows of ${PREREQ_SAMPLE.path}; the others are gone or of class area or other)`,
+  );
   prune(
     PREREQS,
     (s) =>
-      topic.has(s) || candidates.get(s)?.length === 0 ||
-      asked.get(s) === poolOf.get(s),
+      (sampleRun && !sample.has(s)) || topic.has(s) ||
+      candidates.get(s)?.length === 0 || asked.get(s) === poolOf.get(s),
     "a changed candidate pool",
   );
-  writeTable(PREREQ_POOLS, pools);
+  writeTable(
+    PREREQ_POOLS,
+    sampleRun
+      ? pools.flatMap(([s, h]) => {
+        const old = asked.get(s);
+        return sample.has(s) ? [[s, h]] : old ? [[s, old]] : [];
+      })
+      : pools,
+  );
+  if (sampleRun) {
+    console.log(
+      `[prereq] sample run: only the sample skills ask. Grade them: sh chain.sh snap. Then sh chain.sh prereq asks the other ${
+        stale.length - sampleStale
+      } skills.`,
+    );
+  }
+  const asks = (id: string) => !sampleRun || sample.has(id);
   const jobs = skills.flatMap((s) => {
     const cands = candidates.get(s.id);
-    return cands?.length ? [{ ...s, cands }] : [];
+    return cands?.length && asks(s.id) ? [{ ...s, cands }] : [];
   });
   await resumableClaude(
     "prereq",
@@ -752,7 +789,7 @@ export async function stagePrereq() {
   await resumableClaude(
     "prereq:expand",
     EXPAND.path,
-    skills.filter((s) => !topic.has(s.id)),
+    skills.filter((s) => !topic.has(s.id) && asks(s.id)),
     (s) =>
       `${EXPAND_PROMPT}\n\nSkill: ${s.title}${
         s.description ? `\nDescription: ${s.description.slice(0, 2500)}` : ""
@@ -1368,6 +1405,45 @@ export function stagePostproc() {
   }
   console.log(`[postproc] cross-domain: dropped ${droppedCross}`);
 
+  // Stage downward's links: each linked school standard is a prereq of its
+  // ESCO row. A link passes the band, raw, and grade guards of a pick, and the
+  // cycle breaker below; the other pick filters judge a pair that the
+  // downward judge already judged, across domains by design.
+  // NOTE: A row under an ESCO row through `parent` takes the ESCO row's links
+  // as its own edges (readDownwardLinks). `parent` is no prereq edge, so
+  // otherwise an O*NET or Lightcast row under a linked skill reaches no
+  // standard. Alternative: edges on the ESCO row only. It adds fewer edges,
+  // but each row under it loses the path to school that the hand-gold
+  // condition of stage downward already counts.
+  {
+    const own = new Set(readTable(DOWNWARD_LINKS).map((r) => r.id));
+    const gradeEnds = (id: string) => {
+      const g = tagGrades(skill.get(id)!.tags);
+      return g.length ? [Math.min(...g), Math.max(...g)] : [-2, -2];
+    };
+    const existing = new Set(final.map(([s, p]) => `${s}\t${p}`));
+    let links = 0, inherited = 0, band = 0, rawInv = 0, gap = 0, added = 0;
+    for (const [s, ps] of readDownwardLinks(tagged)) {
+      for (const p of ps) {
+        links++;
+        if (!own.has(s)) inherited++;
+        const ds = diffOf(s), dp = diffOf(p);
+        if (dp.band > ds.band) band++;
+        else if (dp.raw > ds.raw - RAW_EPS && dp.band === ds.band) rawInv++;
+        else if (gradeGap(gradeEnds(s)[0], gradeEnds(p)[1])) gap++;
+        else if (!existing.has(`${s}\t${p}`)) {
+          existing.add(`${s}\t${p}`);
+          origin.set(`${s}\t${p}`, "downward");
+          final.push([s, p]);
+          added++;
+        }
+      }
+    }
+    console.log(
+      `[postproc] downward: ${links} links (${inherited} through parent); dropped ${band} band-inverted, ${rawInv} raw-inverted, ${gap} past the grade gap; added ${added}`,
+    );
+  }
+
   // Seed ingestion
   let seedAdded = 0, seedDup = 0, seedMissing = 0, courseInverted = 0;
   {
@@ -1415,7 +1491,7 @@ export function stagePostproc() {
   }
 
   // Cycle breaker (Tarjan + rank-based back-edge drop)
-  let cyclesBroken = 0, cyclesSeedDropped = 0;
+  let cyclesBroken = 0, cyclesSeedDropped = 0, cyclesDownward = 0;
   for (let round = 0;; round++) {
     const adj = new Map<string, string[]>();
     for (const [s, p] of final) {
@@ -1482,6 +1558,7 @@ export function stagePostproc() {
         if ((rankFor.get(e.p)!) >= (rankFor.get(e.s)!)) {
           toDrop.add(`${e.s}\t${e.p}`);
           if (e.seed) cyclesSeedDropped++;
+          if (origin.get(`${e.s}\t${e.p}`) === "downward") cyclesDownward++;
         }
       }
     }
@@ -1497,7 +1574,7 @@ export function stagePostproc() {
     cyclesBroken += before - final.length;
   }
   console.log(
-    `[postproc] cycle-breaker: ${cyclesBroken} edges (${cyclesSeedDropped} seed)`,
+    `[postproc] cycle-breaker: ${cyclesBroken} edges (${cyclesSeedDropped} seed, ${cyclesDownward} downward)`,
   );
 
   // Transitive reduction: drop s -> p when another prereq of s reaches p.
@@ -1569,8 +1646,11 @@ export function stagePostproc() {
     }
     final = final.filter(([s, p]) => !redundant.has(`${s}\t${p}`));
     const seedsImplied = [...redundant].filter((k) => seedEdgeKeys.has(k));
+    const downImplied = [...redundant].filter((k) =>
+      origin.get(k) === "downward"
+    );
     console.log(
-      `[postproc] transitive reduction: dropped ${redundant.size} edges (${seedsImplied.length} seed, each implied by a path) in ${steps} visits`,
+      `[postproc] transitive reduction: dropped ${redundant.size} edges (${seedsImplied.length} seed, ${downImplied.length} downward, each implied by a path) in ${steps} visits`,
     );
   }
 

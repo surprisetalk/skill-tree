@@ -34,6 +34,9 @@ build files.
   `certatlas`, `downward`) that Claude refuses on both rounds of one run caches
   `refused`; stage `dedupe` rejects its row or objective (`claude-refused`), and
   stage `downward` links its skill to no standard.
+- A paid stage `prereq` run asks only the sample skills (`8_prereq_sample.tsv`,
+  written by stage `status`) while their pools changed; the next run asks the
+  rest. Quote its cost from a pool-hash diff, not from the SKIP_LLM drop count.
 - Errors: a missing build file names the stage that writes it. A missing cache
   reads as empty. Any other read error, a ragged TSV or CSV row, or an Ollama or
   Claude call that fails twice stops the stage.

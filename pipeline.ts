@@ -50,6 +50,7 @@ import {
   ONET_LINKS,
   ONET_MAP,
   onetTechRef,
+  PREREQ_SAMPLE,
   PREREQS,
   readCertAtlas,
   readCertAtlasLinks,
@@ -85,6 +86,7 @@ import {
   topoOrder,
   withRawEmbeddingsMemo,
   writeAtomic,
+  writeTable,
 } from "./lib.ts";
 import {
   ESCO_BROADER,
@@ -291,7 +293,7 @@ function statusInputs(): Fingerprint {
     if (
       // Finder writes .DS_Store when someone opens the folder. No stage reads it.
       e.isFile && e.name !== ".DS_Store" && !path.startsWith(STATUS) &&
-      path !== CACHE_PATH &&
+      path !== CACHE_PATH && path !== PREREQ_SAMPLE.path &&
       !path.endsWith(".batches")
     ) add(path);
   }
@@ -2228,6 +2230,66 @@ async function stageStatus() {
       report[name] = { "0": score };
     }
   });
+  // The skills that the graded pairs name, for stage prereq's sample run
+  // (PREREQ_SAMPLE, lib.ts). Names resolve against 3b_tagged_deduped.tsv, as
+  // the hand-gold condition of stage downward does: a build stops before
+  // finalize until stage prereq pays for the classes of new rows. A source
+  // that cannot resolve leaves no file, so stage prereq stops rather than ask
+  // a partial sample.
+  try {
+    const named = new Map<string, string[]>();
+    const add = (source: string, ids: string[]) => {
+      for (const id of new Set(ids)) {
+        named.set(id, [...named.get(id) ?? [], source]);
+      }
+    };
+    add("heldout", held().flatMap((p) => [p.pre, p.dep]));
+    const rows = tagged();
+    const idx = skillIndex(rows, loadAliasesCollapsed());
+    const labels = [
+      ["gold", goldPairs()],
+      ["lecturebank", readLectureBank().pairs],
+      ["junyi", readJunyi().pairs],
+    ] as const;
+    const ids = new Map<string, string>();
+    const misses: string[] = [];
+    for (
+      const l of new Set(
+        labels.flatMap(([, ps]) => ps.flatMap((p) => [p.pre, p.dep])),
+      )
+    ) {
+      const id = resolveConcept(l, idx);
+      if (id) ids.set(l, id);
+      else misses.push(l);
+    }
+    if (misses.length) {
+      const fb = await embeddingFallback(misses, rows, "status");
+      for (const [l, id] of fb.matched) ids.set(l, id);
+    }
+    for (const [source, ps] of labels) {
+      add(
+        source,
+        ps.flatMap((p) => [p.pre, p.dep]).flatMap((l) => ids.get(l) ?? []),
+      );
+    }
+    writeTable(
+      PREREQ_SAMPLE,
+      [...named].map(([id, sources]) => [id, sources.join(",")]),
+    );
+    console.error(
+      `[status] ${PREREQ_SAMPLE.path}: ${named.size} skills that the graded pairs name`,
+    );
+  } catch (e) {
+    if (!(e instanceof Deno.errors.NotFound)) throw e;
+    try {
+      Deno.removeSync(PREREQ_SAMPLE.path);
+    } catch (r) {
+      if (!(r instanceof Deno.errors.NotFound)) throw r;
+    }
+    console.error(
+      `[status] ${PREREQ_SAMPLE.path}: not written, so stage prereq stops. ${e.message}`,
+    );
+  }
   if (skipped.length) {
     const why = new Map<string, number>();
     for (const m of skipped) why.set(m, (why.get(m) ?? 0) + 1);

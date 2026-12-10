@@ -101,6 +101,7 @@ export const STAGE_OF: Record<string, string> = {
   [`${BUILD}/5d_testable.tsv.gz`]: "prereq",
   [`${BUILD}/5c_snap.tsv.gz`]: "prereq",
   [`${BUILD}/6_edges.tsv`]: "postproc",
+  [`${BUILD}/8_prereq_sample.tsv`]: "status",
   "skills.tsv": "finalize",
 };
 
@@ -1632,8 +1633,9 @@ export const DIFFICULTY = table({
 });
 // `source` names the step that wrote the edge: the seed's source (khan,
 // courses, …), `pick` (5_prereqs.tsv.gz), `snap` (a named prereq through
-// 5c_snap.tsv.gz), or `orphan` (postproc's orphan fix). A seed outranks the
-// other origins of its edge. Stage finalize ignores the column.
+// 5c_snap.tsv.gz), `downward` (3j_downward_links.tsv), or `orphan` (postproc's
+// orphan fix). A seed outranks the other origins of its edge. Stage finalize
+// ignores the column.
 export const EDGES = table({
   path: `${BUILD}/6_edges.tsv`,
   empty: true,
@@ -1684,6 +1686,15 @@ export const PREREQ_POOLS = table({
       parse: (v: string) => /^[0-9a-f]{12}$/.test(v) ? v : undefined,
     },
   },
+});
+// The skills that the graded pairs of stage status name, and the sources of
+// those pairs: `heldout` (held-out seeds), `gold` (data/_gold_edges.tsv),
+// `lecturebank`, `junyi`. Stage status writes it from the build it grades;
+// stage prereq asks these skills first.
+export const PREREQ_SAMPLE = table({
+  path: `${BUILD}/8_prereq_sample.tsv`,
+  key: "id",
+  columns: { id: SLUG, sources: slugList },
 });
 export const poolHash = async (ids: string[]) =>
   hex(

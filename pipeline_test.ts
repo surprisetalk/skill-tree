@@ -827,13 +827,19 @@ const runIn = async (
 };
 
 Deno.test(
-  "status: a healthy build passes every condition",
+  "status: a healthy build passes every condition, and names the skills of its graded pairs for stage prereq",
   early(async () => {
-    const { code, stderr, stdout } = await runIn("status", goodBuild());
+    const { code, stderr, stdout, files } = await runIn("status", goodBuild(), [
+      "build/8_prereq_sample.tsv",
+    ]);
     const report: Record<string, { "0": number }> = JSON.parse(stdout);
     const names = Object.keys(report);
     assertEquals(names.filter((n) => report[n]["0"] < 1), [], stderr);
     assertEquals(code, 0, stderr);
+    assertEquals(
+      files["build/8_prereq_sample.tsv"],
+      "id\tsources\ncounting\theldout,gold,lecturebank,junyi\ncalculus\theldout,gold,lecturebank,junyi\naddition\tgold,lecturebank,junyi\ncell-division\tgold\nmultiplication\tgold,lecturebank,junyi\ncalculate-derivatives\tgold\n",
+    );
   }),
 );
 
@@ -1651,6 +1657,9 @@ const finalBuild = (): Fixture => {
     "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
     "build/3h_certatlas_links.tsv":
       "ref\ttargets\treason\ncertatlas:e/0\t\tcertatlas-none\n",
+    "build/3j_downward_links.tsv":
+      "id\tstandards\treason\tsubject\ncounting\t\tdownward-none\t\n",
+    "build/8_prereq_sample.tsv": "id\tsources\naddition\tgold\n",
   };
 };
 
@@ -1830,10 +1839,19 @@ const staleCases = [
   ["addition\tghost\n", ["counting"]],
   ["addition\tcounting\ncounting\taddition\n", ["counting"]],
   ["addition\tcounting\noldadd\tcounting\n", ["counting"]],
-  ["addition\tcounting\n", ["counting", "multiplication"]],
   // Counting has no easier skill, so its pool is empty: its row stays.
   ["addition\tcounting\ncounting\tnone\n", ["counting"]],
-].map(([cache, pool]) =>
+  // Addition is the sample. Its pool changed, so its row drops and only it
+  // asks, and multiplication keeps its stale row and pool hash.
+  ["addition\tcounting\nmultiplication\tcounting\n", [
+    "counting",
+    "multiplication",
+  ], "multiplication\tffffffffffff\n"],
+  // With the sample fresh, the stale rest asks.
+  ["addition\tcounting\nmultiplication\tcounting\n", [
+    "counting",
+  ], "multiplication\tffffffffffff\n"],
+].map(([cache, pool, rest = ""]) =>
   early(async () =>
     runIn("prereq", {
       ...finalBuild(),
@@ -1847,8 +1865,8 @@ const staleCases = [
       "build/5_prereqs.tsv.gz": cache as string,
       "build/5_prereq_pools.tsv.gz": `addition\t${await poolHash(
         pool as string[],
-      )}\n`,
-    }, ["build/5_prereqs.tsv.gz"])
+      )}\n${rest}`,
+    }, ["build/5_prereqs.tsv.gz", "build/5_prereq_pools.tsv.gz"])
   )
 );
 // Counting and multiplication are areas. Addition's one easier skill is
@@ -2049,9 +2067,34 @@ Deno.test("prereq: a cache row that names a gone id drops and asks again", async
     snap.stderr,
   );
   assert(stderr.includes("expected ANTHROPIC_API_KEY"), stderr);
-  const [dup, none, drifted, merged, moved, empty] = await Promise.all(
+  const [dup, none, drifted, merged, empty, sampled, rest] = await Promise.all(
     staleCases.map((c) => c()),
   );
+  assertEquals(
+    sampled.files["build/5_prereqs.tsv.gz"],
+    "multiplication\tcounting\n",
+    sampled.stderr,
+  );
+  assertEquals(
+    sampled.files["build/5_prereq_pools.tsv.gz"],
+    `addition\t${await poolHash(["counting"])}\nmultiplication\tffffffffffff\n`,
+  );
+  assertEquals(rest.files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
+  for (
+    const [out, lines] of [
+      [sampled, [
+        "[prereq] 2 of 3 skills have a changed candidate pool, 1 of the 1 sample skills",
+        "[prereq] sample run: only the sample skills ask. Grade them: sh chain.sh snap. Then sh chain.sh prereq asks the other 1 skills.",
+        "[prereq] targets=1 todo=1 prompts",
+      ]],
+      [rest, [
+        "[prereq] 1 of 3 skills have a changed candidate pool, 0 of the 1 sample skills",
+        "[prereq] targets=2 todo=1 prompts",
+      ]],
+    ] as const
+  ) {
+    for (const l of lines) assert(out.stdout.includes(l), out.stdout);
+  }
   assertEquals(
     empty.files["build/5_prereqs.tsv.gz"],
     "addition\tcounting\ncounting\tnone\n",
@@ -2059,8 +2102,7 @@ Deno.test("prereq: a cache row that names a gone id drops and asks again", async
   );
   assertEquals(drifted.files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
   assertEquals(merged.files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
-  assertEquals(moved.files["build/5_prereqs.tsv.gz"], "", moved.stderr);
-  assert(moved.stderr.includes("expected ANTHROPIC_API_KEY"), moved.stderr);
+  assert(sampled.stderr.includes("expected ANTHROPIC_API_KEY"), sampled.stderr);
   assertEquals(
     dup.files["build/5_prereqs.tsv.gz"],
     "addition\tcounting\n",
@@ -2070,21 +2112,53 @@ Deno.test("prereq: a cache row that names a gone id drops and asks again", async
 });
 
 // An edge that another path implies is gone, and every closure is unchanged.
-const reduceP = early(() =>
-  runIn("postproc", {
-    ...finalBuild(),
+// Stage downward links four ESCO rows to school standards. count-money's link
+// to multiplication becomes an edge, and so does the link that tally-coins
+// takes through `parent`. keep-tally (band 1) links a harder standard,
+// measure-dose (grade 9) a grade 1 one past the grade gap, and read-scales a
+// standard whose Khan seed needs read-scales: a cycle.
+const reduceP = early(() => {
+  const b = finalBuild();
+  const extra: [string, string, string, number][] = [
+    ["count-money", "", "", 4],
+    ["tally-coins", "", "count-money", 5],
+    ["keep-tally", "", "", 1],
+    ["measure-dose", "grade:9", "", 6],
+    ["read-scales", "", "", 4],
+  ];
+  b["build/3b_tagged_deduped.tsv"] += extra.map(([id, tags, parent]) =>
+    `${id}\t${id}\tThe skill ${id}.\tesco\t${tags}\t\tarithmetic\t\t${parent}\t\n`
+  ).join("");
+  b["build/4_difficulty.tsv"] += extra.map(([id, , , band]) =>
+    `${id}\t${band}\t${band}\t0\n`
+  ).join("");
+  b["build/3j_downward_links.tsv"] += [
+    "count-money\tmultiplication\t\tin",
+    "keep-tally\tmultiplication\t\tin",
+    "measure-dose\taddition\t\t",
+    "read-scales\tmultiplication\t\tout",
+  ].join("\n") + "\n";
+  return runIn("postproc", {
+    ...b,
     "build/5_prereqs.tsv.gz":
       "addition\tcounting\nmultiplication\taddition,counting\n",
-    "build/1e_seed_edges.tsv": seedHeader,
-  }, ["build/6_edges.tsv"])
-);
-Deno.test("postproc: keeps direct prereqs only, with every closure unchanged", async () => {
+    "build/1e_seed_edges.tsv": seedHeader +
+      "read-scales\tmultiplication\tkhan\t1.00\t0\t0\n",
+  }, ["build/6_edges.tsv"]);
+});
+Deno.test("postproc: keeps direct prereqs only, with every closure unchanged; a downward link, own or through parent, is an edge under the band, grade, and DAG guards", async () => {
   const out = await reduceP();
   assertEquals(out.code, 0, out.stderr);
   assertEquals(
     out.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\n",
+    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\ncount-money\tmultiplication\tdownward\nmultiplication\taddition\tpick\nmultiplication\tread-scales\tkhan\ntally-coins\tmultiplication\tdownward\n",
   );
+  for (
+    const line of [
+      "[postproc] downward: 5 links (1 through parent); dropped 1 band-inverted, 0 raw-inverted, 1 past the grade gap; added 3",
+      "[postproc] cycle-breaker: 1 edges (0 seed, 1 downward)",
+    ]
+  ) assert(out.stdout.includes(line), out.stdout);
 });
 
 // Addition is class area, so finalize drops multiplication → addition →

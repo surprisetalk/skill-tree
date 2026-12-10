@@ -722,8 +722,11 @@ Caches for per-stage resumption. Key files:
   each dependent, and drops each edge through it.
 - `6_edges.tsv` — post-processed DAG edges (skill_id, prereq_id, source),
   transitively reduced: no edge is implied by a path of other edges. `source`
-  names the step that wrote the edge: a seed source, `pick`, `snap`, or
-  `orphan`.
+  names the step that wrote the edge: a seed source, `pick`, `snap`, `downward`,
+  or `orphan`.
+- `8_prereq_sample.tsv` — `id, sources`: each skill that a graded pair of stage
+  status names, and the sources of those pairs (`PREREQ_SAMPLE`, `lib.ts`).
+  Stage status writes it; stage prereq asks these skills first.
 - `status.json` — stage `status`'s grades, its start time, and the mtime and
   size of each file it graded. `deno task status` reads it.
 
@@ -806,11 +809,13 @@ Evidence for each note: `research.md`.
      stage list, with the list guards and sub-standard parents of step 8a,
      graded the same way; the LC row now grades `3b_tagged_deduped.tsv` too. The
      step 5 column of the two new rows grades the step 5 build after the fact.
-     After step 8b: the paid version 2 links of 9 Dec, before the subject
-     decoder fixes of the same day; only the three downward rows are graded.
-     Coverage: ESCO, O\*NET, Lightcast, Cert Atlas, and standards. LC: Learning
-     Commons alignments on one row, or a parent and its child. Merged rows over
-     2 grades: rows that stage dedupe merged whose members start more than 2
+     After step 8b: the paid version 2 links of 9 Dec, after the subject decoder
+     fixes of the same day and their paid re-ask of 302 rows; only the three
+     downward rows are graded. The academic-bridge row stays red because tier 1
+     shows generic standards (the retrieval `TODO:` in step 8b). Coverage: ESCO,
+     O\*NET, Lightcast, Cert Atlas, and standards. LC: Learning Commons
+     alignments on one row, or a parent and its child. Merged rows over 2
+     grades: rows that stage dedupe merged whose members start more than 2
      grades apart. Framework clashes: rows that hold two Learning Commons
      standards of one framework (two codes, two statements), of the rows that
      hold two or more.
@@ -832,8 +837,8 @@ Evidence for each note: `research.md`.
      | Merged rows over 2 grades | waiting        | waiting              | 11/21,671             | 0/21,843              | not graded            | 0         |
      | Framework clashes         | waiting        | waiting              | 236/3,063             | 0/2,992               | not graded            | 0         |
      | Reach a K–12 skill        | 98.8%          | 93.5%                | skipped               | skipped               | not graded            | 95%       |
-     | ESCO rows linked down     | waiting        | waiting              | waiting               | waiting               | 13,447/13,939 (96.5%) | 80%       |
-     | Links in academic bridge  | waiting        | waiting              | waiting               | waiting               | 2,042/2,577 (79.2%)   | 80%       |
+     | ESCO rows linked down     | waiting        | waiting              | waiting               | waiting               | 13,428/13,939 (96.3%) | 80%       |
+     | Links in academic bridge  | waiting        | waiting              | waiting               | waiting               | 1,926/2,488 (77.4%)   | 80%       |
      | Gold pairs linked down    | waiting        | waiting              | waiting               | waiting               | 0/16                  | 80%       |
      | Gold positives as paths   | 23/82 (28%)    | 23/82 (28%)          | skipped               | skipped               | not graded            | 90%       |
      | Gold negatives as paths   | 0/75           | 0/75                 | skipped               | skipped               | not graded            | under 10% |
@@ -944,12 +949,6 @@ Evidence for each note: `research.md`.
         every row (step 3 table). Hand checks of two 40-row samples found 28%
         and 37% true prerequisites, 10–15% restatements of the skill (39% in
         version 1), and 13–17% unrelated standards.
-        - TODO: You: run stage `downward` without `SKIP_LLM`, then
-          `sh chain.sh seed-edges`. The subject decoder fixes of 9 Dec (Quebec's
-          mixed domain, Ontario food courses, the bare word "social") stale 302
-          cached answers: a pick that left the pool, or a row whose bridge
-          changed. At 1,430 input and 25 output tokens each, Haiku 5.5 batch
-          rates ($0.05 in, $0.25 out per MTok), that is about $0.02.
         - TODO: Each ESCO row's candidates show the foundations the skill builds
           on, not siblings of the skill. On version 2, 81% of rows have no
           academic bridge, so tier 1 never runs for them. About 8 of 15 sampled
@@ -978,23 +977,30 @@ Evidence for each note: `research.md`.
      follows a link, then the linked standard's seed chain; only 57 of 21,608
      standards that version 1 linked have a seed chain. The condition becomes
      meaningful once stage `prereq` supplies the chains between standards.
-     1. Stage `postproc` reads `readDownwardLinks` (`lib.ts`) and adds each link
-        as an edge with source `downward`, under the DAG, band, and grade guards
-        of a pick edge, not the keep-always rule of a seed. NOTE: Links enter as
-        edges, not as candidates of stage `prereq`. Alternative: candidate-pool
-        entries. Each ESCO row's pool hash then changes, and its paid pick asks
-        again (about 14,000 prompts) for a pair that the downward judge already
-        judged. Alternative: seed edges. Stage `difficulty` then pushes each
-        ESCO row above its standards' band, and stage `postproc` keeps a wrong
-        link past every guard.
+     1. Built: stage `postproc` reads `readDownwardLinks` (`lib.ts`) and adds
+        each link as an edge with source `downward`, under the band, raw, and
+        grade-gap guards of a pick edge and the cycle breaker, not the
+        keep-always rule of a seed. A row under an ESCO row through `parent`
+        takes its links as its own edges (NOTE in `stagePostproc`, `prereq.ts`).
+        NOTE: Links enter as edges, not as candidates of stage `prereq`.
+        Alternative: candidate-pool entries. Each ESCO row's pool hash then
+        changes, and its paid pick asks again (about 14,000 prompts) for a pair
+        that the downward judge already judged. Alternative: seed edges. Stage
+        `difficulty` then pushes each ESCO row above its standards' band, and
+        stage `postproc` keeps a wrong link past every guard.
      1. Quote the full run from a pool-hash diff against
         `5_prereq_pools.tsv.gz`, not from the SKIP_LLM drop count: topic changes
         stale most picks.
-     1. First run a sample: only the skills that the graded pairs name
-        (held-out, hand gold, LectureBank, Junyi), each with its full candidate
-        pool. Grade precision and recall on those pairs alone. NOTE: The sample
-        grades order quality for a few dollars before the full run. Alternative:
-        a random sample. It touches few graded pairs, so it measures nothing.
+     1. Built: the sample run. Stage status writes the skills that its graded
+        pairs name (held-out, hand gold, LectureBank, Junyi) to
+        `build/8_prereq_sample.tsv`. A paid run of stage prereq whose sample
+        skills have a changed pool asks only the sample, each with its full
+        candidate pool, and keeps every other row; the next run asks the rest
+        (NOTE in `stagePrereq`, `prereq.ts`). Stage status then grades the
+        held-out, gold, LectureBank, and Junyi conditions as before. NOTE: The
+        sample grades order quality for a few dollars before the full run.
+        Alternative: a random sample. It touches few graded pairs, so it
+        measures nothing.
      1. Pay for the full run only when the sample beats the baseline in step 3.
 - TODO: Work the audit items in this order, because each one changes the input
   of the next. Each code item holds its own steps.
