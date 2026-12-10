@@ -1458,24 +1458,6 @@ export function escoRef(uri: string, where: string): string {
   return `esco:${m[1] ?? m[2]}`;
 }
 
-const LIST_COLUMNS = {
-  id: SLUG,
-  title: filled,
-  description: text,
-  sources: filled,
-  tags: text,
-  refs: refList,
-};
-const TAGGED_COLUMNS = {
-  id: SLUG,
-  title: filled,
-  description: text,
-  sources: filled,
-  tags: text,
-  occupations: text,
-  topics: text,
-  refs: refList,
-};
 // NOTE: skills.tsv names the sources of each skill, and this map gives the
 // licence and the credit of each source. A source outside the map fails
 // writeTable, so a new source needs an entry first. Alternative: drop every
@@ -1515,10 +1497,47 @@ const sourceList: Cell<string[]> = {
       : undefined;
   },
 };
+// The sources and tags cells of LIST and TAGGED rows stay strings, because
+// each stage splits them as it needs.
+const sourceText: Cell<string> = {
+  as: sourceList.as,
+  parse: (s) => sourceList.parse(s) && s,
+};
+const tagText: Cell<string> = {
+  as: "distinct non-empty tags joined by commas, or empty",
+  parse: (s) => {
+    if (s === "") return s;
+    const xs = s.split(",");
+    return new Set(xs).size === xs.length && xs.every((x) => x !== "")
+      ? s
+      : undefined;
+  },
+};
+const LIST_COLUMNS = {
+  id: SLUG,
+  title: filled,
+  description: text,
+  sources: sourceText,
+  tags: tagText,
+  refs: refList,
+};
+const TAGGED_COLUMNS = {
+  id: SLUG,
+  title: filled,
+  description: text,
+  sources: sourceText,
+  tags: tagText,
+  occupations: text,
+  topics: text,
+  refs: refList,
+};
 const SKILLS_COLUMNS = {
   id: SLUG,
   title: filled,
-  display_title: filled,
+  display_title: {
+    as: "text with a letter",
+    parse: (s: string) => /\p{L}/u.test(s) ? s : undefined,
+  },
   description: text,
   difficulty: int(1, 20),
   prereqs: slugList,
@@ -1918,6 +1937,17 @@ export function readOnetLinks(): {
 // Written by data/download.ts (escoOnet).
 export const CROSSWALK = "data/esco/onet_crosswalk.tsv.gz";
 const CROSSWALK_HEADER = "O*NET Id\tESCO or ISCO URI\tType of Match";
+// NOTE: The crosswalk names two occupations that ESCO v1.2 marks obsolete,
+// with no successor link. "residential care home worker" maps to "care home
+// worker", which holds it as an alt label. "contact tracing agent" has no
+// successor, so its rows drop. Alternative: drop both. Then home health aides
+// (31-1121.00) lose their care home worker pair.
+const ESCO_OCC = "http://data.europa.eu/esco/occupation/";
+const RETIRED_OCCUPATIONS: Record<string, string | null> = {
+  [`${ESCO_OCC}81309031-dad2-4a7a-bde6-7f6e518f89ff`]:
+    `${ESCO_OCC}f4525ed8-54eb-4a3b-90db-55cc01b0d9fd`,
+  [`${ESCO_OCC}46d0568d-7415-4643-94aa-89d2470fbe3c`]: null,
+};
 // ESCO–O*NET occupation crosswalk: ESCO occupation URI → O*NET-SOC codes.
 export function readCrosswalk(): Map<string, string[]> {
   const fix = "Re-download it: deno run -A data/download.ts";
@@ -1931,7 +1961,15 @@ export function readCrosswalk(): Map<string, string[]> {
   }
   const m = new Map<string, string[]>();
   lines.slice(1).forEach((l, k) => {
-    const [code, uri, match, extra] = l.split("\t");
+    const [code, raw, match, extra] = l.split("\t");
+    // NOTE: An exactISCO row names an ISCO group, not an occupation, so it
+    // drops: each ISCO group holds many occupations. Alternative: map it to
+    // every occupation of the group. It adds pairs the crosswalk does not state.
+    if (match === "exactISCO") return;
+    const uri = Object.hasOwn(RETIRED_OCCUPATIONS, raw)
+      ? RETIRED_OCCUPATIONS[raw]
+      : raw;
+    if (uri === null) return;
     if (
       !/^\d\d-\d{4}\.\d\d$/.test(code) || !uri?.startsWith("http") ||
       !match || extra !== undefined
@@ -2284,7 +2322,10 @@ export function readTable<C extends Columns>(s: Schema<C>): Row<C>[] {
   return parseTable(s, readText(need(s.path)));
 }
 
-function parseTable<C extends Columns>(s: Schema<C>, body: string): Row<C>[] {
+export function parseTable<C extends Columns>(
+  s: Schema<C>,
+  body: string,
+): Row<C>[] {
   const fix = rerun(s.path);
   const fail = (line: number | null, msg: string): never => {
     throw new Error(`${s.path}${line ? `:${line}` : ""}: ${msg}. ${fix}`);
@@ -2654,6 +2695,50 @@ export function readLearningCommons(): LearningCommons {
         `${LC_EXTRACT}: expected both ends of ${e.rel} ${e.from} -> ${e.to} among the items, received a missing one. ${fix}`,
       );
     }
+  }
+  // buildsTowards feeds seed edges (lcSeedEdges), so its order must hold.
+  const item = new Map(lc.items.map((it) => [it.id, it]));
+  const low = (id: string) => {
+    const gs = (item.get(id)?.grades ?? []).map((g) =>
+      g === "PK" ? -1 : g === "K" ? 0 : /^\d+$/.test(g) ? Number(g) : NaN
+    ).filter((g) => !Number.isNaN(g));
+    return gs.length ? Math.min(...gs) : undefined;
+  };
+  const builds = lc.edges.filter((e) => e.rel === "buildsTowards");
+  const keys = new Set(builds.map((e) => `${e.from}\t${e.to}`));
+  const seen = new Set<string>();
+  const next = new Map<string, string[]>();
+  const bad: string[] = [];
+  builds.forEach((e) => {
+    const a = item.get(e.from), b = item.get(e.to);
+    const la = low(e.from), lb = low(e.to);
+    const key = `${e.from}\t${e.to}`;
+    const why = e.from === e.to
+      ? "a self-loop"
+      : seen.has(key)
+      ? "a duplicate"
+      : keys.has(`${e.to}\t${e.from}`)
+      ? "a two-way pair"
+      : !a || !b
+      ? "an end that is no item"
+      : a.framework !== b.framework
+      ? "two frameworks"
+      : la !== undefined && lb !== undefined && la > lb
+      ? `a prereq at grade ${la} above its dependent at ${lb}`
+      : "";
+    if (why) bad.push(`${a?.code ?? e.from} -> ${b?.code ?? e.to}: ${why}`);
+    seen.add(key);
+    next.set(e.from, [...next.get(e.from) ?? [], e.to]);
+  });
+  for (const c of stronglyConnected(next)) {
+    bad.push(`a cycle through ${c.map((id) => item.get(id)?.code ?? id)}`);
+  }
+  if (bad.length) {
+    throw new Error(
+      `${LC_EXTRACT}: expected buildsTowards edges with no self-loop, duplicate, two-way pair, cycle, cross-framework edge, or prereq whose lowest grade exceeds its dependent's, received ${bad.length}, first ${
+        bad.slice(0, 5).join("; ")
+      }. The Learning Commons export changed; ${fix}. If the fresh export still fails, drop such edges in readLearningCommons with a NOTE.`,
+    );
   }
   return lc;
 }

@@ -741,6 +741,7 @@ export function oakThreadPairs(
 export function oakJudgedPairs(
   pairs: { src: string; dst: string }[],
   judged: Map<string, string>,
+  yearOf: Map<string, number>,
 ): { src: string; dst: string }[] {
   return pairs.filter((p) => {
     const verdict = judged.get(`${p.src}>${p.dst}`);
@@ -749,6 +750,12 @@ export function oakJudgedPairs(
         `Oak thread pair ${p.src}>${p.dst}: expected "yes" or "no" in ${OAK_THREAD_CACHE}, received ${
           JSON.stringify(verdict)
         }. Run stage enrich: deno run -A pipeline.ts enrich`,
+      );
+    }
+    const [a, b] = [yearOf.get(p.src), yearOf.get(p.dst)];
+    if (verdict === "yes" && !(a !== undefined && b !== undefined && a <= b)) {
+      throw new Error(
+        `Oak thread pair ${p.src}>${p.dst}: expected a prereq unit from an earlier or the same year as its dependent, received year ${a} before year ${b}, judged "yes" in ${OAK_THREAD_CACHE}. The thread order of readOak (sources.ts) broke, or the cache row is stale: delete it and run stage enrich.`,
       );
     }
     return verdict === "yes";
@@ -1277,6 +1284,31 @@ export function stageList() {
     console.log(`  esco: ${n}`);
   }
 
+  // O*NET files come from one release: each SOC code names an occupation of
+  // Occupation Data. The pre-commit test checks the files no stage list
+  // reader holds (Tasks to DWAs, UNSPSC Reference, Read Me).
+  const ONET_OCC = "data/onet/Occupation Data.txt";
+  const onetOcc = (() => {
+    const rows = readTsv(ONET_OCC);
+    const i = col(rows, "O*NET-SOC Code", ONET_OCC);
+    return new Set(rows.slice(1).map((r) => r[i]));
+  })();
+  const onetFix =
+    "The O*NET files come from two releases; re-download them all: rm -r data/onet; deno run -A data/download.ts";
+  const needOcc = (path: string, rows: string[][]) => {
+    const i = col(rows, "O*NET-SOC Code", path);
+    const k = rows.findIndex((r, j) => j > 0 && !onetOcc.has(r[i]));
+    if (k > 0) {
+      throw new Error(
+        `${path}:${
+          k + 1
+        }: expected an O*NET-SOC Code of ${ONET_OCC}, received "${
+          rows[k][i]
+        }". ${onetFix}`,
+      );
+    }
+  };
+
   // O*NET Skills/Knowledge/Abilities
   {
     const cmrRows = readTsv("data/onet/Content Model Reference.txt");
@@ -1296,6 +1328,14 @@ export function stageList() {
       const r = cmrRows[i];
       cmr.set(r[ci], { name: r[cn], desc: r[cd] || "" });
     }
+    const SCALES = "data/onet/Scales Reference.txt";
+    const scaleRows = readTsv(SCALES);
+    const [si, slo, shi] = ["Scale ID", "Minimum", "Maximum"].map((c) =>
+      col(scaleRows, c, SCALES)
+    );
+    const scales = new Map(
+      scaleRows.slice(1).map((r) => [r[si], [Number(r[slo]), Number(r[shi])]]),
+    );
     for (
       const { path, tag } of [
         { path: "data/onet/Skills.txt", tag: "onet:skill" },
@@ -1305,20 +1345,33 @@ export function stageList() {
     ) {
       const rows = readTsv(path);
       const idI = col(rows, "Element ID", path);
+      needOcc(path, rows);
+      const [nameI, scaleI, valueI] = ["Element Name", "Scale ID", "Data Value"]
+        .map((c) => col(rows, c, path));
+      rows.forEach((r, k) => {
+        if (k === 0) return;
+        const range = scales.get(r[scaleI]);
+        const v = r[valueI] === "" ? NaN : Number(r[valueI]);
+        const name = cmr.get(r[idI])?.name;
+        if (name !== r[nameI] || !range || !(v >= range[0] && v <= range[1])) {
+          throw new Error(
+            `${path}:${
+              k + 1
+            }: expected an Element ID of data/onet/Content Model Reference.txt with its Element Name, and a Data Value within the range of its Scale ID in ${SCALES}, received ${
+              JSON.stringify([r[idI], r[nameI], r[scaleI], r[valueI]])
+            }; the reference gives name ${JSON.stringify(name)} and range ${
+              JSON.stringify(range)
+            }. ${onetFix}`,
+          );
+        }
+      });
       const seen = new Set<string>();
       let n = 0;
       for (let i = 1; i < rows.length; i++) {
         const eid = rows[i][idI];
-        if (!eid || seen.has(eid)) continue;
+        if (seen.has(eid)) continue;
         seen.add(eid);
-        const m = cmr.get(eid);
-        if (!m) {
-          throw new Error(
-            `${path}:${
-              i + 1
-            }: expected element "${eid}" in data/onet/Content Model Reference.txt, received none. Re-download both files.`,
-          );
-        }
+        const m = cmr.get(eid)!;
         raw.push({
           id: "",
           title: m.name.trim(),
@@ -1337,6 +1390,7 @@ export function stageList() {
   {
     const path = "data/onet/Task Statements.txt";
     const rows = readTsv(path);
+    needOcc(path, rows);
     const iTask = col(rows, "Task", path),
       iId = col(rows, "Task ID", path),
       iType = col(rows, "Task Type", path);
@@ -1395,6 +1449,21 @@ export function stageList() {
     const rows = readTsv(path);
     const iTitle = col(rows, "DWA Title", path),
       iId = col(rows, "DWA ID", path);
+    {
+      const IWA = "data/onet/IWA Reference.txt";
+      const iwaRows = readTsv(IWA);
+      const ii = col(iwaRows, "IWA ID", IWA);
+      const iwas = new Set(iwaRows.slice(1).map((r) => r[ii]));
+      const di = col(rows, "IWA ID", path);
+      const k = rows.findIndex((r, j) => j > 0 && !iwas.has(r[di]));
+      if (k > 0) {
+        throw new Error(
+          `${path}:${k + 1}: expected an IWA ID of ${IWA}, received "${
+            rows[k][di]
+          }". ${onetFix}`,
+        );
+      }
+    }
     const seen = new Map<string, Skill>();
     let n = 0;
     for (let i = 1; i < rows.length; i++) {
@@ -1434,6 +1503,7 @@ export function stageList() {
   {
     const path = "data/onet/Tools Used.txt";
     const rows = readTsv(path);
+    needOcc(path, rows);
     const [iEx, iCode, iTitle] = [
       "Example",
       "Commodity Code",
@@ -1475,6 +1545,7 @@ export function stageList() {
   {
     const path = "data/onet/Technology Skills.txt";
     const rows = readTsv(path);
+    needOcc(path, rows);
     const iEx = col(rows, "Example", path),
       iCat = col(rows, "Commodity Title", path);
     const seen = new Map<string, { orig: string; desc: string }>();
@@ -1511,26 +1582,33 @@ export function stageList() {
         }. Re-download the file.`,
       );
     }
-    let n = 0, infilled = 0, placeholdered = 0, certsDropped = 0;
+    let n = 0, infilled = 0, certsDropped = 0;
+    const TYPES: Record<string, string> = {
+      ST1: "Specialized Skill",
+      ST2: "Common Skill",
+      ST3: "Certification",
+    };
     for (const s of j.data) {
-      if (typeof s.name !== "string" || !s.name.trim()) {
+      const ok = typeof s === "object" && s !== null &&
+        Object.keys(s).sort().join() === "id,infoUrl,name,type" &&
+        typeof s.id === "string" && /^[A-Z0-9]{20}$/.test(s.id) &&
+        typeof s.infoUrl === "string" && s.infoUrl.endsWith(`/${s.id}`) &&
+        typeof s.name === "string" && s.name.trim() !== "" &&
+        typeof s.type === "object" && s.type !== null &&
+        Object.keys(s.type).sort().join() === "id,name" &&
+        Object.hasOwn(TYPES, s.type.id) && TYPES[s.type.id] === s.type.name;
+      if (!ok) {
         throw new Error(
-          `${path}: expected every skill to have a name, received ${
-            JSON.stringify(s).slice(0, 120)
-          }. Re-download the file.`,
+          `${path}: expected each skill as {id: 20 capital letters or digits, infoUrl ending in "/<id>", name: non-empty text, type: {id, name} as one of ${
+            JSON.stringify(TYPES)
+          }}, received ${
+            JSON.stringify(s).slice(0, 200)
+          }. Re-download the file (rm ${path}; deno run -A data/download.ts); if the API changed its shape, update this reader in stageList (sources.ts).`,
         );
       }
       const title = s.name.trim();
       const id = slugify(title);
-      const typeName = s.type?.name ?? "";
-      const category = s.category?.name ?? s.subcategory?.name ?? "";
-      if (typeof s.id !== "string" || !/^\w+$/.test(s.id)) {
-        throw new Error(
-          `${path}: expected every skill to have an id of letters and digits, received ${
-            JSON.stringify(s).slice(0, 120)
-          }. Re-download the file.`,
-        );
-      }
+      const typeName: string = s.type.name;
       const refs = [`lightcast:${s.id}`];
       // NOTE: A Lightcast certification (type ST3) becomes no row: a
       // certification is a credential that tests skills, not a skill, so it
@@ -1547,14 +1625,10 @@ export function stageList() {
       }
       let desc = infill.get(id) ?? "";
       if (desc === INFILL_SKIP) desc = "";
-      const tags = typeName ? [`lightcast:${typeName}`] : ["lightcast"];
+      const tags = [`lightcast:${typeName}`];
       if (desc && desc.trim() !== typeName) infilled++;
       else {
         desc = "";
-        if (category) {
-          desc = `${title} — ${category}`;
-          placeholdered++;
-        }
         tags.push("desc:placeholder");
       }
       raw.push({
@@ -1568,7 +1642,7 @@ export function stageList() {
       n++;
     }
     console.log(
-      `  lightcast: ${n} (infilled=${infilled}, placeholder=${placeholdered}, certs=${certsDropped})`,
+      `  lightcast: ${n} (infilled=${infilled}, certs=${certsDropped})`,
     );
   }
 
@@ -1770,13 +1844,16 @@ export function stageList() {
         if (isSced) tags.push("sced:catalog");
         if (ungraded) tags.push("opensalt:ungraded-framework");
         for (const g of levels(it)) {
+          // "PR" and "PK" both normalize to PK.
           const gv = normGrade(String(g));
-          if (gv) tags.push(`grade:${gv}`);
+          if (gv && !tags.includes(`grade:${gv}`)) tags.push(`grade:${gv}`);
         }
         if (Array.isArray(it.conceptKeywords)) {
           for (const kw of it.conceptKeywords) {
             const kwSlug = slugify(String(kw));
-            if (kwSlug) tags.push(`topic:${kwSlug}`);
+            if (kwSlug && !tags.includes(`topic:${kwSlug}`)) {
+              tags.push(`topic:${kwSlug}`);
+            }
           }
         }
         if (it.humanCodingScheme) {
@@ -3242,10 +3319,12 @@ export async function stageSeedEdges() {
   // tag. Its prior-knowledge statements are free text: stage snap matches them.
   {
     const bySlug = oakSkillOf(tagged);
+    const oak = readOak();
     for (
       const p of oakJudgedPairs(
-        oakThreadPairs(readOak().tracks),
+        oakThreadPairs(oak.tracks),
         loadTsvCache(OAK_THREAD_CACHE),
+        new Map(oak.units.map((u) => [u.slug, u.year])),
       )
     ) {
       const src = bySlug.get(p.src), dst = bySlug.get(p.dst);

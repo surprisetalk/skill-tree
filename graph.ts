@@ -20,6 +20,7 @@ import {
   isJunkTopic,
   ivfIndex,
   ivfTop,
+  type JudgeAnswer,
   LC_IDS,
   lcClashes,
   type LcNode,
@@ -597,7 +598,7 @@ export async function stageTag() {
     let topics: Picked[] = topicPass.out[i]
       .filter((r) => topicMask[r.idx])
       .map((r) => ({ slug: slugify(topicRefs[r.idx]), score: r.score }))
-      .filter((p) => !!p.slug);
+      .filter((p) => !!p.slug && p.slug !== s.id);
 
     const wordCount = s.title.split(/\s+/).filter((w) => w.length > 1).length;
     if (wordCount <= 2) {
@@ -635,7 +636,7 @@ export async function stageTag() {
         topics = withDirect(
           topics,
           dTopic.slice(0, DIRECT_TOPIC_CAP).map((t) => slugify(t))
-            .filter(Boolean),
+            .filter((t) => t && t !== s.id),
           DIRECT_TOPIC_CAP,
         );
       }
@@ -670,6 +671,13 @@ export async function stageTag() {
     const s = skills[i];
     const occSlugs = pickedOccs[i].map((p) => p.slug);
     const topicSlugs = pickedTopics[i].map((p) => p.slug);
+    if (topicSlugs.includes(s.id)) {
+      throw new Error(
+        `tag: expected no topic of ${s.id} to be its own id, received ${
+          topicSlugs.join(",")
+        }. A topic source in stageTag (graph.ts) skips the self filter; add it there.`,
+      );
+    }
     rows.push([
       s.id,
       s.title,
@@ -3378,6 +3386,80 @@ export function stageDedupe() {
   console.log(
     `[dedupe] Cert Atlas: ${cert.tags.size} refs tag rows, ${cert.rejected.size} objectives rejected`,
   );
+
+  // Conservation: no input id or ref vanishes, and each judge answer holds.
+  {
+    const live = new Set(canons.map((c) => rows[c.idx].id));
+    const rowOfRef = new Map(
+      canons.flatMap((c) => c.refs.map((x) => [x, rows[c.idx].id] as const)),
+    );
+    const rejected = new Set(rejectedRows.map(([x]) => x));
+    const bad: string[] = [];
+    for (const [d, k] of alias) {
+      if (live.has(d) || !live.has(k)) {
+        bad.push(`alias ${d} -> ${k} (dropped id live or canonical gone)`);
+      }
+    }
+    for (const r of tagged) {
+      if (
+        !live.has(r.id) && !alias.has(r.id) &&
+        !(r.refs.length && r.refs.every((x) => rejected.has(x)))
+      ) bad.push(`row ${r.id} neither kept, aliased, nor rejected`);
+      for (const x of r.refs) {
+        if (!rowOfRef.has(x) && !rejected.has(x)) {
+          bad.push(`ref ${x} of row ${r.id} on no row and not rejected`);
+        }
+      }
+    }
+    const lcMap = loadTsvCache(LIGHTCAST_MAP.path);
+    const answerText = (a: JudgeAnswer) =>
+      "target" in a ? `${a.label} ${a.target}` : a.label;
+    for (const [ref, a] of lcLinks) {
+      const cached = lcMap.get(ref);
+      if (cached !== undefined && cached !== answerText(a)) {
+        bad.push(
+          `${ref}: ${LIGHTCAST_LINKS.path} says "${
+            answerText(a)
+          }", ${LIGHTCAST_MAP.path} says "${cached}"`,
+        );
+      }
+    }
+    for (const { ref, link, target, path } of judged) {
+      const at = rowOfRef.get(ref), to = rowOfRef.get(target);
+      if (link === "same" ? at !== to : parentOf.get(at!) !== to) {
+        bad.push(
+          `${path}: ${ref} ${link} ${target}, but the ref sits on ${at} with parent ${
+            parentOf.get(at!)
+          }, and the target on ${to}`,
+        );
+      }
+    }
+    const nones = [
+      ...[...links].filter(([, l]) => l.link === "none").map(([x]) => x),
+      ...[...lcLinks].filter(([, a]) => a.label === "none").map(([x]) => x),
+    ];
+    for (const x of nones) {
+      const at = rowOfRef.get(x);
+      if (at === undefined) continue;
+      const c = canonOf.get(at)!;
+      if (parentOf.has(at) || c.refs.some((y) => y.startsWith("esco:"))) {
+        bad.push(
+          `${x} none, but its row ${at} has parent ${
+            parentOf.get(at) ?? "none"
+          } and refs ${c.refs.join(",")}`,
+        );
+      }
+    }
+    if (bad.length) {
+      throw new Error(
+        `dedupe: expected each id of ${TAGGED_RAW.path} kept, aliased to a kept row, or rejected with all its refs, each ref on a row or rejected, and each answer of ${ONET_LINKS.path} and ${LIGHTCAST_LINKS.path} applied (same: one row; child: the target's row as parent; none: no parent and no ESCO ref), received ${bad.length} breaks, first ${
+          bad.slice(0, 5).join("; ")
+        }. A merge or parent step in stageDedupe (graph.ts) broke this; if the links and the map disagree, ${
+          rerun(LIGHTCAST_LINKS.path)
+        }.`,
+      );
+    }
+  }
 
   // TAGGED_DEDUPED marks the stage complete, so it goes last.
   writeTables([

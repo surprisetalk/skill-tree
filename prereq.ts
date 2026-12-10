@@ -1693,6 +1693,16 @@ export function stagePostproc() {
     perSource.set(o, (perSource.get(o) ?? 0) + 1);
     return [s, p, o];
   });
+  const twin = final.findIndex((e, i) =>
+    i > 0 && e[0] === final[i - 1][0] && e[1] === final[i - 1][1]
+  );
+  if (twin >= 0) {
+    throw new Error(
+      `postproc: expected each (skill_id, prereq_id) pair once in ${EDGES.path}, received ${
+        final[twin].join(" ← ")
+      } twice. A step in stagePostproc (prereq.ts) pushes an edge to final without the seen-pair check; dedupe it there.`,
+    );
+  }
   console.log(
     `[postproc] edges per source: ${
       [...perSource].sort((a, b) => b[1] - a[1]).map(([o, n]) => `${o}=${n}`)
@@ -1945,19 +1955,23 @@ export function stageFinalize() {
     return false;
   };
 
+  // A period after a single capital or a common abbreviation ends no
+  // sentence: "U.S.", "Robert E.", "e.g.", "vs.".
+  const ABBREV = /(\b[A-Z]|\b(etc|vs|e\.g|i\.e|Dr|St|Mr|Mrs|Ms|No))$/;
   const deriveDisplay = (title: string, tags: string): string => {
     if (title.length <= 80) return title;
     for (const t of tags.split(",")) {
       if (t.startsWith("code:")) {
         const code = t.slice(5).trim();
-        if (code && code.length <= 80) return code;
+        if (code.length <= 80 && /\p{L}/u.test(code)) return code;
       }
     }
     const head = title.slice(0, 80);
     const lastDot = Math.max(
-      head.lastIndexOf(". "),
-      head.lastIndexOf("? "),
-      head.lastIndexOf("! "),
+      -1,
+      ...[...head.matchAll(/[.?!] /g)].filter((m) =>
+        m[0][0] !== "." || !ABBREV.test(head.slice(0, m.index))
+      ).map((m) => m.index),
     );
     if (lastDot > 30) return head.slice(0, lastDot + 1).trim();
     const trim = title.slice(0, 79);
@@ -1990,6 +2004,7 @@ export function stageFinalize() {
     parent: string;
     spineTopics: string[];
     refs: string[];
+    group: boolean;
   };
   const pending: Row[] = [];
   let cruft = 0;
@@ -2019,7 +2034,7 @@ export function stageFinalize() {
       }
     }
     const filtered = existing.filter((t) =>
-      !isJunkTopic(t) &&
+      t !== s.id && !isJunkTopic(t) &&
       sigTokens(t).size > 0
     );
     // LCSH/DBpedia ancestor enrichment
@@ -2028,9 +2043,7 @@ export function stageFinalize() {
       const anc = lcshTree.get(cand);
       if (!anc) continue;
       for (const a of anc) {
-        if (
-          lcshTopics.includes(a) || isJunkTopic(a)
-        ) continue;
+        if (lcshTopics.includes(a) || a === s.id || isJunkTopic(a)) continue;
         if (![...sigTokens(a)].some((tok) => skillTokens.has(tok))) continue;
         lcshTopics.push(a);
         if (lcshTopics.length >= 3) break;
@@ -2064,6 +2077,7 @@ export function stageFinalize() {
       parent: s.parent,
       spineTopics: s.spine_topics,
       refs: s.refs,
+      group: s.tags.split(",").includes(ESCO_GROUP),
     });
   }
 
@@ -2176,6 +2190,54 @@ export function stageFinalize() {
       );
     }
   }
+  // NOTE: An ESCO group whose display title equals a child's takes the suffix
+  // " (field)": "Physics (field)" holds the skill "Physics". Children go
+  // first, so in a chain of three equal labels only the middle group takes
+  // it. Alternative: collapse the chain into one row. It breaks the rule of
+  // one row per ESCO concept (spineApart).
+  {
+    const byId = new Map(pending.map((r) => [r.id, r]));
+    const depth = (r: Row) => {
+      let d = 0;
+      for (let p = r.parent; p; p = byId.get(p)!.parent) {
+        if (++d > pending.length) {
+          throw new Error(
+            `finalize: expected a parent chain of at most ${pending.length} rows above ${r.id}, received a cycle. ${
+              rerun(TAGGED_DEDUPED.path)
+            }`,
+          );
+        }
+      }
+      return d;
+    };
+    const children = new Map<string, Row[]>();
+    for (const r of pending) {
+      if (r.parent) {
+        children.set(r.parent, [...children.get(r.parent) ?? [], r]);
+      }
+    }
+    const deepest = pending.map((r) => [depth(r), r] as const)
+      .sort((a, b) => b[0] - a[0]);
+    for (const [, r] of deepest) {
+      if (
+        r.group &&
+        (children.get(r.id) ?? []).some((c) => c.display === r.display)
+      ) r.display += " (field)";
+    }
+    const twins = pending.filter((r) =>
+      r.parent && byId.get(r.parent)!.display === r.display
+    );
+    if (twins.length) {
+      throw new Error(
+        `finalize: expected each child row's display_title to differ from its parent's, received ${twins.length} children that repeat it, first ${
+          twins.slice(0, 5).map((r) =>
+            `${r.id} under ${r.parent} ("${r.display}")`
+          )
+            .join(", ")
+        }. Only an ESCO group parent takes the " (field)" suffix; a parent of another kind holds a child with its own name, which the judge of stage onet or lightcast should have called "same".`,
+      );
+    }
+  }
   // NOTE: A row that a Cert Atlas objective tags takes the slug of the exam
   // id as a topic ("comptia-a-plus-core-1"), past the topic filters, as a
   // badge of the exam. The id leads with the certifying body. Two ids with
@@ -2190,6 +2252,24 @@ export function stageFinalize() {
   const rows: string[][] = [];
   for (const r of pending) {
     const exams = r.refs.flatMap(examOf);
+    const topics = [...new Set([...r.topics, ...r.spineTopics, ...exams])];
+    // NOTE: A row credits each source it holds a ref of, so a merge or a
+    // Lightcast tag ref never adds data without its licence credit (lightcast:
+    // refs on 205 rows had none). Alternative: carry the merged sources only.
+    // A ref that a later step adds then goes uncredited.
+    const sources = [
+      ...new Set([
+        ...r.sources.split(","),
+        ...r.refs.map((x) => x.slice(0, x.indexOf(":"))),
+      ]),
+    ].sort();
+    if (topics.includes(r.id)) {
+      throw new Error(
+        `finalize: expected no topic of ${r.id} to be its own id, received ${
+          topics.join(",")
+        }. A topic source in stageFinalize (prereq.ts) skips the self filter; add it there.`,
+      );
+    }
     const clash = exams.find((e) => kept.has(e));
     if (clash !== undefined) {
       throw new Error(
@@ -2204,12 +2284,10 @@ export function stageFinalize() {
       r.d.toString(),
       r.ps,
       r.occ,
-      [...new Set([...r.topics, ...r.spineTopics, ...exams])].join(","),
+      topics.join(","),
       r.gStart,
       r.gEnd,
-      exams.length && !r.sources.split(",").includes("certatlas")
-        ? `${r.sources},certatlas`
-        : r.sources,
+      sources.join(","),
       r.parent,
       r.refs.join(","),
     ]);
@@ -2232,6 +2310,24 @@ export function stageFinalize() {
     once.add(ref);
     return true;
   });
+  // A held-out seed pair may come out reversed: the eval grades it. A training
+  // seed pair may not.
+  const reversed = pending.flatMap((r) =>
+    r.ps
+      ? r.ps.split(",").filter((p) => seedKeys.has(`${p}\t${r.id}`)).map((p) =>
+        `${r.id} ← ${p}`
+      )
+      : []
+  );
+  if (reversed.length) {
+    throw new Error(
+      `finalize: expected no skills.tsv edge to reverse a training seed pair of ${SEEDS.path}, received ${reversed.length}, first ${
+        reversed.slice(0, 5).join(", ")
+      }. Stage postproc keeps each seed edge and orders the rest by it; check its seed and DAG steps (stagePostproc, prereq.ts), then ${
+        rerun(EDGES.path)
+      }.`,
+    );
+  }
   writeTables([[FINAL_REJECTED, rejectedOnce], [SKILLS_OUT, rows]]);
   const gz = new Deno.Command("gzip", { args: ["-kf", "skills.tsv"] })
     .outputSync();
