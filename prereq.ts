@@ -241,6 +241,12 @@ export function candidateShare(
   // clef-flash p ≥ 0.5 8/8, Haiku 5/5; too few graded edges to decide. Expert labels resolve at most 1
   // in 6 even with loose matching: about 60% name a concept the graph lacks
   // (LectureBank is ML, NLP, vision, bio). Study scripts: build/clef/.
+  // NOTE: Clef neither imputes grades nor rescues guard-dropped edges (10 Dec
+  // trials, 389 calls). Grades: it reads "first taught by grade g" as "taught
+  // at grade g"; best estimator MAE 2.4 grades, 44% within ±1, overconfident.
+  // Order: AUC 0.56 on 195 training seeds that guards drop, against cosine
+  // neighbours. Its job-only question separates workplace rows (12/20 at p ≥
+  // 0.5) from school rows (2%).
   //   1. Rerun the Junyi and LectureBank pick trials on the pools with COS_K
   //      cosine slots. Switch prereq to clef-flash only if its precision holds
   //      on at least 20 graded edges.
