@@ -1005,23 +1005,60 @@ Evidence for each note: `research.md`.
         measures nothing.
      1. Pay for the full run only when the sample beats the baseline in step 3.
      1. Done: filter 0a keeps a same-band prereq up to `RAW_DELTA` (0.5) above
-        its dependent in raw score (NOTE in `stagePostproc`). On the sample
-        build, δ 0, 0.25, 0.5, and 1.0 give 121, 124, 128, and 129 held-out
-        paths of 749, with 18, 18, 19, and 20 backwards. Hypernym off: 130 and
-        22. Lift cap 8: 118 and 19.
+        its dependent in raw score (NOTE at `RAW_DELTA`, `lib.ts`). On the
+        sample build, δ 0, 0.25, 0.5, and 1.0 give 121, 124, 128, and 129
+        held-out paths of 749, with 18, 18, 19, and 20 backwards. Hypernym off:
+        130 and 22. Lift cap 8: 118 and 19.
      1. The full paid run waits until the held-out eval can pass. After the
         sample, 116 of 749 held-out pairs were paths (15.5%). A full run fixes
         only the 91 pairs that run through stale rows: its ceiling is 27.6%, a
         likely result 18–20%, at $26–31.
-     1. Retrieval comes first: only 62 of 749 held-out prereqs (8%) and 3 of 80
-        gold prereqs reach the candidate pool, and 298 held-out pairs reach no
-        pool within 3 hops. Do the `candidateShare` `TODO:` in `prereq.ts` (20
-        exact-cosine slots) before the full run.
-     1. The easier-than order is the other lever: about half of the pool misses
-        and most guard drops have the expert prereq at or above its dependent in
-        raw score or band. Fix it in stage `difficulty`: Khan
-        `add-polynomials-intro` (raw 9.93) sits above
-        `add-subtract-complex-numbers` (9.76).
+     1. Done: pool reach. Each pool takes `COS_K` (20) cosine slots after its 15
+        topic-gated ones (NOTE in `candidateShare`), and `easier` (`lib.ts`)
+        follows postproc: a lower band, or the same band at most `RAW_DELTA`
+        above. Reach of the recomputed pools of the 749 held-out, 82 gold, and
+        75 gold-negative pairs (a scratch harness on the repo's
+        `candidateShare`; pool size over the 606 graded dependents, except the
+        two full recomputes):
+
+        | Variant                         | Held-out | Gold | Gold neg | Pool size |
+        | ------------------------------- | -------- | ---- | -------- | --------- |
+        | Before                          | 62       | 3    | 1        | 12.8      |
+        | 10 cosine slots                 | 98       | 4    | 3        | 22.1      |
+        | 20 cosine slots                 | 119      | 4    | 3        | 32.1      |
+        | 30 cosine slots                 | 133      | 4    | 3        | 42.1      |
+        | Raw within δ counts as easier   | 84       | 4    | 3        | 12.2      |
+        | Postproc rule as easier         | 90       | 4    | 2        | 12.2      |
+        | Postproc rule, 10 slots         | 136      | 6    | 3        | 22.1      |
+        | Postproc rule, 20 slots (built) | 161      | 6    | 3        | 32.8      |
+        | Postproc rule, 30 slots         | 182      | 6    | 4        | 42.1      |
+        | Postproc rule with δ 1.0, 20    | 170      | 7    | 3        | 32.1      |
+
+        Held-out misses left: 279 share no topic and rank below the cosine
+        slots, 227 are not easier, 76 rank below the topic slots, 6 fail another
+        guard. Cost: all 365,403 pools change (358,738 were stale already), and
+        a prompt grows from about 1,190 to 2,270 characters (470 → about 900
+        input tokens). If output stays at 190 tokens and costs 5× input, the
+        full run costs about $35–41, not $26–31; at most $51–60. The candidate
+        search takes 20 min on 6 workers, not 7.
+     1. NOTE: Stage `difficulty` keeps its same-band order; Khan rows do not
+        order by `H-Position`. Alternative: order by it, which grades the
+        held-out Khan pairs on their own input. 120 of the 286 Khan held-out
+        pairs sit in one band with the prereq higher in raw, 61 of them more
+        than `RAW_DELTA` higher. Stage difficulty anchors Khan rows on
+        `V-Position`, a layout row that orders 518 of 1,436 Khan edges and
+        reverses 426; `H-Position` orders 1,382. Only 9 rows take a Khan anchor
+        (a grade anchor wins), so the switch alone moves little. To order Khan
+        rows inside a band by `H-Position` reads the order of the held-out Khan
+        pairs: the held-out eval would grade its own input.
+     1. Then the paid sample run: `sh chain.sh prereq` asks only the 1,111
+        sample skills, now with about 33 candidates each, then
+        `sh chain.sh snap` and `sh chain.sh status`. Compare the held-out paths
+        with the 128 of the sample build.
+     1. Then the full run, at about $35–41, only if the sample beats 128. Until
+        it runs, the status condition on cached picks reads 0.90: 32,046 of
+        316,764 rows of `5_prereqs.tsv.gz` hold a pick of a higher band, which
+        the old rule allowed and postproc dropped.
      1. Sanity misses: unanchored ESCO, O\*NET, and Lightcast rows split from
         their graded CSP twins (`reading-comprehension` in band 13, `grammar` in
         band 16), and the anchor of a grade 9–12 span pins the row at grade 9.

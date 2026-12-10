@@ -1869,29 +1869,56 @@ const staleCases = [
     }, ["build/5_prereqs.tsv.gz", "build/5_prereq_pools.tsv.gz"])
   )
 );
-// Counting and multiplication are areas. Addition's one easier skill is
-// counting, so addition has no candidate, and no area is a dependent: no
-// prompt goes out, and the run needs no key. Only addition gets a pool.
-const areaP = early(() =>
+// Counting is an area and subtraction is other: neither is a candidate nor a
+// dependent. Addition and multiplication share band 2, and multiplication's
+// raw sits 0.2 below addition's, within RAW_DELTA: each is easier than the
+// other. Multiplication has two sources and no topic, so its topic pool is
+// empty and it gets no full scan: addition enters only through a cosine slot.
+// The cached rows match the pools, so no prompt goes out and the run needs no
+// key.
+const areaIds = ["counting", "addition", "multiplication", "subtraction"];
+const areaP = early(async () =>
   runIn("prereq", {
     ...finalBuild(),
-    "build/2_ids.tsv": "counting\naddition\nmultiplication\n",
+    "build/3b_tagged_deduped.tsv": [
+      TAGGED_HEAD,
+      ...areaIds.map((id) =>
+        id === "multiplication"
+          ? `${id}\t${id}\tThe arithmetic skill ${id}.\tdigcomp,foundation\tgrade:1\t\t\t\t\t`
+          : `${id}\t${id}\tThe arithmetic skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics\t\t\t`
+      ),
+    ].join("\n") + "\n",
+    "build/4_difficulty.tsv":
+      "id\tdifficulty\tdifficulty_raw\tanchored\ncounting\t1\t1\t0\naddition\t2\t2\t0\nmultiplication\t2\t1.8\t0\nsubtraction\t1\t1\t0\n",
+    "build/2_ids.tsv": areaIds.join("\n") + "\n",
     "build/2_embeddings.bin": goodBuild()["build/2_embeddings.bin"].slice(
       0,
-      3 * 768 * 4,
+      4 * 768 * 4,
     ),
     "build/2_pathological.tsv": "",
-    "build/5b_expand.tsv.gz": "addition\tnone\n",
+    "build/5b_expand.tsv.gz": "addition\tnone\nmultiplication\tnone\n",
     "build/5d_testable.tsv.gz":
-      "counting\tarea\naddition\ttask\nmultiplication\tother\n",
-  }, ["build/5_prereq_pools.tsv.gz"])
+      "counting\tarea\naddition\ttask\nmultiplication\ttask\nsubtraction\tother\n",
+    "build/5_prereqs.tsv.gz":
+      "addition\tmultiplication\nmultiplication\taddition\n",
+    "build/5_prereq_pools.tsv.gz": `addition\t${await poolHash([
+      "multiplication",
+    ])}\nmultiplication\t${await poolHash(["addition"])}\n`,
+  }, ["build/5_prereqs.tsv.gz", "build/5_prereq_pools.tsv.gz"])
 );
-Deno.test("prereq: no area or other skill is a candidate or a dependent", async () => {
+Deno.test("prereq: no area or other skill is a candidate or a dependent; a same-band skill within RAW_DELTA enters through a cosine slot", async () => {
   const { code, stderr, files } = await areaP();
   assertEquals(code, 0, stderr);
   assertEquals(
     files["build/5_prereq_pools.tsv.gz"],
-    `addition\t${await poolHash([])}\n`,
+    `addition\t${await poolHash([
+      "multiplication",
+    ])}\nmultiplication\t${await poolHash(["addition"])}\n`,
+    stderr,
+  );
+  assertEquals(
+    files["build/5_prereqs.tsv.gz"],
+    "addition\tmultiplication\nmultiplication\taddition\n",
   );
 });
 

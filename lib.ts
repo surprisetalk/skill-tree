@@ -2372,15 +2372,33 @@ export function writeTables(writes: Write[]) {
 export const writeTable = <C extends Columns>(s: Schema<C>, rows: string[][]) =>
   writeTables([[s, rows]]);
 
-// REVIEW: A prereq is easier than its skill when it has a lower raw or a lower
-// band. Raw (kNN, no seeds) squeezes college topics into 9-10: linear-algebra
-// (raw 9.89, band 8) sat above logistic-regression (raw 8.92, band 15).
-// Alternative: raw only. It barred linear-algebra and probability from most
-// machine-learning skills, and expert recall fell from 11 to 7 of 258.
+// NOTE: A same-band prereq may sit up to RAW_DELTA above its dependent in raw
+// score. 0.5 is about the median raw excess (0.48) of the 595 same-band seed
+// pairs, held-out pairs out, whose prereq scores higher: the raw score is that
+// noisy inside a band. In the 9 Dec sample build it lifts held-out paths 116 →
+// 128 of 749 and gold positives 22 → 25 of 82, with backwards (19) and gold
+// negatives (0) unchanged. Alternative: 1.0 (near the 75th percentile, 0.94).
+// It adds 1 held-out path and 1 backwards pair. Alternative: the old margin,
+// −0.05. It drops 106,029 edges, not 57,076, and loses the 12 held-out paths.
+export const RAW_DELTA = 0.5;
+
+// NOTE: A prereq is easier than its skill when it sits in a lower band, or in
+// the same band at most RAW_DELTA above it in raw score: the rule of postproc
+// filters 0 and 0a, so stage prereq offers no candidate that postproc drops.
+// Without the cosine slots it lifts held-out pool reach from 62 to 90 of 749.
+// Alternative: a lower raw or a lower band, as before. It offered a candidate
+// of a higher band, which postproc drops, and barred a same-band prereq a
+// little above its skill: Khan `add-polynomials-intro` (raw 9.93) from
+// `add-subtract-complex-numbers` (9.76). Alternative: raw only. Raw (kNN, no
+// seeds) squeezes college topics into 9-10, so it barred linear-algebra (raw
+// 9.89, band 8) from logistic-regression (raw 8.92, band 15), and expert
+// recall fell from 11 to 7 of 258.
 export const easier = (
   p: { band: number; raw: number } | undefined,
   s: { band: number; raw: number } | undefined,
-): boolean => !!p && !!s && (p.raw < s.raw || p.band < s.band);
+): boolean =>
+  !!p && !!s &&
+  (p.band < s.band || (p.band === s.band && p.raw <= s.raw + RAW_DELTA));
 
 export function readDifficulty(): Map<
   string,

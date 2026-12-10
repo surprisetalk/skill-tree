@@ -31,6 +31,7 @@ import {
   PREREQ_POOLS,
   PREREQ_SAMPLE,
   PREREQS,
+  RAW_DELTA,
   readCertAtlasLinks,
   readCsv,
   readDifficulty,
@@ -230,28 +231,29 @@ export function candidateShare(
   // as linked, not orphans. Alternative: prompt it as a dependent. It costs a
   // prompt for each of its 43,677 cached rows, for edges that finalize drops.
   const topicClass = topicClassIds(skills);
-  // TODO: Stage prereq reaches more expert prereq pairs in its candidate
-  // pool, and classifies with Cloudflare Clef where Clef beats Haiku 5.5.
+  // TODO: Stage prereq classifies with Cloudflare Clef where Clef beats Haiku
+  // 5.5.
   // Facts: `@cf/cloudflare/clef-flash` (9B), `noul` yes/no questions, 1–64 per
   // call, $0.038/M input, 10k neurons a day free. CLOUDFLARE_API_TOKEN is in
   // .env. Snap stays on Haiku: on 50 disagreements an Opus judge finds Haiku
   // right 35 times, Clef 13 (build/clef/snap_labels.tsv; you spot-check rows
-  // 2, 4, 11, 14, 22, 26, 29, 32, 49, 50). Pool (14 Nov, LectureBank 258
-  // positives): 44% fail the easier-than guard in candOk, 37% share no topic
-  // with the dependent, 15% rank past the top slots, 2% reach the pool. Junyi:
-  // 17 of 70 reach it. Picks on Junyi (68 dependents): clef-flash p ≥ 0.5 8/8,
-  // Haiku 5/5; too few graded edges to decide. Expert labels resolve at most 1
+  // 2, 4, 11, 14, 22, 26, 29, 32, 49, 50). Picks on Junyi (68 dependents):
+  // clef-flash p ≥ 0.5 8/8, Haiku 5/5; too few graded edges to decide. Expert labels resolve at most 1
   // in 6 even with loose matching: about 60% name a concept the graph lacks
   // (LectureBank is ML, NLP, vision, bio). Study scripts: build/clef/.
-  //   1. Add 20 exact-cosine slots from all valid skills, any topic, at the
-  //      end of candidateShare (K 15 → 35). Measured: LectureBank 5 → 12 of
-  //      258, Junyi 17 → 24 of 70. Cost: 2.3× prompt tokens a skill, which
-  //      voids the CSP spend estimate. Leave the easier-than guard on: a
-  //      harder candidate yields inverted edges.
-  //   2. Rerun the Junyi and LectureBank pick trials on the 35-candidate
-  //      pools. Switch prereq to clef-flash only if its precision holds on at
-  //      least 20 graded edges.
+  //   1. Rerun the Junyi and LectureBank pick trials on the pools with COS_K
+  //      cosine slots. Switch prereq to clef-flash only if its precision holds
+  //      on at least 20 graded edges.
   const K = 15;
+  // NOTE: After the K topic-gated slots, each pool takes the COS_K nearest
+  // skills by plain cosine (IVF), any topic, under candOk. With the
+  // `easier` rule of postproc in candOk, pool reach goes from 62 to 161 of
+  // 749 held-out pairs and from 3 to 6 of 82 gold pairs; gold negatives go
+  // from 1 to 3 of 75. A pool then holds 33 skills, not 13: a prompt takes
+  // about 1.9× the input tokens, and the search takes 3× as long.
+  // Alternative: 10 slots. Reach 136, pool 22. Alternative: 30 slots. Reach
+  // 182, pool 42.
+  const COS_K = 20;
   // Shorter tokens ("prepar") link prepare-medication to prepare-pasta.
   const TOK_MIN = 7;
   // Each skill's fields, split once: the filters read them for every pair.
@@ -318,12 +320,14 @@ export function candidateShare(
     if (seTags[i] && seTags[j] && seInverted(skills[i].tags, skills[j].tags)) {
       return false;
     }
-    // REVIEW: A candidate only needs a lower raw than its target. Expert seed
-    // pairs sit close in difficulty: a 1.5 gap admitted 22% of them, fewer than
-    // the 38% of random pairs it admitted, and a 0 gap admits 60%. Alternative:
-    // read the seed-ordered band (51%), or restore the old seed raw, which set
-    // a prereq 1.0 below its dependent and so still failed the 1.5 gap.
-    return raw[j] < raw[i] || diff[j] < diff[i]; // DR1 hard guard, as `easier`
+    // REVIEW: A candidate needs no gap below its target. Expert seed pairs sit
+    // close in difficulty: a 1.5 gap admitted 22% of them, fewer than the 38%
+    // of random pairs it admitted, and a 0 gap admits 60%. Alternative: read
+    // the seed-ordered band (51%), or restore the old seed raw, which set a
+    // prereq 1.0 below its dependent and so still failed the 1.5 gap.
+    // As `easier` (lib.ts), on the arrays: this loop runs for every pair.
+    return diff[j] < diff[i] ||
+      (diff[j] === diff[i] && raw[j] <= raw[i] + RAW_DELTA);
   };
 
   const out: [number, number[]][] = [];
@@ -506,8 +510,19 @@ export function candidateShare(
     }
     const kept = allPicks.filter((_, k) => !dropped.has(k));
     const idxs = kept.map((p) => p.idx).slice(0, K);
-    out.push([i, idxs]);
     lap("dedupe");
+    const have = new Set([...idxs, i]);
+    for (
+      const { idx } of ivfTop(
+        ivf,
+        vecs,
+        vecs.subarray(sOff, sOff + EMBED_DIM),
+        COS_K,
+        (j) => !have.has(j) && candOk(i, j),
+      )
+    ) idxs.push(idx);
+    out.push([i, idxs]);
+    lap("cosine_slots");
   }
   lap("other");
   return { out, secs, fullScans };
@@ -1132,16 +1147,7 @@ export function stagePostproc() {
 
   // Filter 0a: raw-difficulty monotonicity (catches same-band reversals)
   const RAW_EPS = 0.05;
-  // NOTE: A same-band prereq may sit up to RAW_DELTA above its dependent in
-  // raw score. 0.5 is about the median raw excess (0.48) of the 595
-  // same-band seed pairs, held-out pairs out, whose prereq scores higher: the
-  // raw score is that noisy inside a band. In the 9 Dec sample build it lifts held-out paths
-  // 116 → 128 of 749 and gold positives 22 → 25 of 82, with backwards (19)
-  // and gold negatives (0) unchanged. Alternative: 1.0 (near the 75th
-  // percentile, 0.94). It adds 1 held-out path and 1 backwards pair.
-  // Alternative: the old margin, −0.05. It drops 106,029 edges, not 57,076,
-  // and loses the 12 held-out paths.
-  const RAW_DELTA = 0.5;
+  // A same-band prereq may sit up to RAW_DELTA above its dependent (lib.ts).
   let rawExempt = 0;
   const beforeRaw = raw.length;
   raw = raw.filter(([s, p]) => {
