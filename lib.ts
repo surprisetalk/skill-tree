@@ -99,6 +99,8 @@ export const STAGE_OF: Record<string, string> = {
   [`${BUILD}/5d_testable.tsv.gz`]: "prereq",
   [`${BUILD}/5c_snap.tsv.gz`]: "snap",
   [`${BUILD}/6_edges.tsv`]: "postproc",
+  [`${BUILD}/6_stats.json`]: "postproc",
+  [`${BUILD}/7_stats.json`]: "finalize",
   [`${BUILD}/8_prereq_sample.tsv`]: "status",
   "skills.tsv": "finalize",
 };
@@ -1415,6 +1417,7 @@ export const REF_SOURCES = [
   "csp",
   "digcomp",
   "esco",
+  "khan",
   "learningcommons",
   "lightcast",
   "oak",
@@ -1470,6 +1473,8 @@ export const SOURCE_LICENCE: Record<string, string> = {
   esco:
     'Commission Decision 2011/833/EU. Credit "This service uses the ESCO classification of the European Commission." This version is modified.',
   foundation: "Written for this project (data/_foundations.json).",
+  khan:
+    "Licence not stated: the community data map (a Google Sheet) names none. Credit the Khan Academy Math Prerequisite Graph data map and Khan Academy.",
   learningcommons:
     "CC BY 4.0. Credit the attribution statement of each row, Learning Commons Knowledge Graph.",
   lightcast:

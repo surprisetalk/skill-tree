@@ -3,9 +3,9 @@
 skill-tree aggregates open datasets to build a skill prerequisite graph. See
 `TODO:` comments and readme `TODO:` items for the backlog, `research.md` for
 prior work, and `readme.md` for the dataset catalog, schemas, stage details, and
-build files. Rows come from ESCO, O\*NET, Lightcast, and Learning Commons only;
-the readme's "Parked sources" section lists each parked source, its reader or
-the commit to restore it from, and its paid caches.
+build files. Rows come from ESCO, O\*NET, Lightcast, Learning Commons, and Khan
+Academy exercises only; the readme's "Parked sources" section lists each parked
+source, its reader or the commit to restore it from, and its paid caches.
 
 ## Commands
 
@@ -56,9 +56,10 @@ the commit to restore it from, and its paid caches.
   Stages `onet` and `lightcast` under `SKIP_LLM=1` throw on a ref with no cached
   answer, with the count per kind; stage `downward` links such a skill to
   nothing (`unasked`), stage `postproc` an unsnapped name, and stage `finalize`
-  keeps an unclassified skill as a node. It keeps a pick row whose candidate
-  pool changed: only a paid run computes the pools (`5_prereq_pools.tsv.gz`) and
-  drops such rows.
+  keeps an unclassified skill as a node; `6_stats.json` and `7_stats.json` store
+  the counts, and two status conditions go red. It keeps a pick row whose
+  candidate pool changed: only a paid run computes the pools
+  (`5_prereq_pools.tsv.gz`) and drops such rows.
 - The version sits in one constant, `LC_VERSION`, in `data/download.ts`.
 - Git tracks the gzips, because jj refuses a new file over 1 MiB. A new gzip
   over 1 MiB needs

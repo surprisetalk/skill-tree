@@ -1318,6 +1318,26 @@ export function stageList() {
     );
   }
 
+  // Khan Academy: one row per exercise, titled by its Display Name.
+  // NOTE: A Khan row carries no grade tag: the data map has none, and its
+  // depth in the prereq tree sets its band. Alternative: a grade from the
+  // V-Position of the map. It encodes where Khan teaches a skill, not what
+  // the skill needs.
+  {
+    const k = readKhan();
+    for (const e of k.exercises) {
+      raw.push({
+        id: "",
+        title: e.display,
+        description: "",
+        sources: ["khan"],
+        tags: ["khan:exercise"],
+        refs: [`khan:${e.code}`],
+      });
+    }
+    console.log(`  khan: ${k.exercises.length} exercises`);
+  }
+
   // ESCO skill groups: one row each, so that every ESCO skill has a chain of
   // `parent` rows up to a root (stage finalize). They come last, so a group
   // whose slug an older row holds takes the -N suffix, and no older row
@@ -1721,6 +1741,7 @@ export function stageList() {
       "lightcast",
       "foundation",
       "learningcommons",
+      "khan",
     ]
       .map((
         src,
@@ -2116,6 +2137,134 @@ export async function stageTrees() {
 
 // ---------- stage seed-edges ----------
 
+const KHAN = "data/khanacademy/khandata.tsv";
+// Prereq refs in khandata.tsv that name no Code or Data Name: the slug of a
+// retired exercise, mapped to the nearest live exercise by display name. The
+// first 7 stand alone in a cell; the last 8 sit inside concatenated refs.
+const KHAN_ALIAS: Record<string, string> = {
+  "addition-and-subtraction-within-10": "put-together",
+  "comparing-lengths": "order-by-length",
+  "scientific_notation_intuition": "orders-of-magnitude",
+  "measurement-precision": "rounding_numbers",
+  "factoring_polynomials_with_two_variables": "factoring-polynomials",
+  "exp-log-trig-radical-composite-diff": "differentiate-composite-functions",
+  "equivalent-ratio-word-problems--basic-": "ratio_word_problems",
+  "select-strategies-for-adding-within-1000":
+    "select-strategies-for-adding-within-100",
+  "select-strategies-for-subtracting-within-1000":
+    "subtract-within-1000--level-2",
+  "break-apart-3-digit-subtraction-problems": "subtract-within-1000--level-2",
+  "subtract-on-a-number-line":
+    "adding-and-subtracting-within-1000-using-a-number-line",
+  "writing-expressions-3": "writing_expressions_1",
+  "understanding-the-process-for-solving-linear-equations":
+    "linear_equations_3",
+  "graphing_linear_equations": "graph-from-slope-intercept-equation",
+  "domain-and-range-piecewise": "piecewise-graphs-linear",
+};
+// NOTE: Drop one pair of each Khan prereq cycle: slope needs the secant
+// (average rate of change), and trig-identity limits need piecewise limits.
+// The dropped pair is the one that puts the later course first. Alternative:
+// keep both and let stage seed-edges quarantine the cycle. Then the whole
+// cycle leaves the seeds, and its sound pairs with it.
+const KHAN_CYCLE_DROPS = new Set([
+  "recognizing_slope->secants-and-average-rate-of-change",
+  "find-limits-using-trig-identities->limits-of-piecewise-functions",
+]);
+
+// Each Khan exercise, keyed by Code, and its prereq pairs as Codes. A prereq
+// cell lists Codes and Data Names by semicolon; some entries lack the
+// semicolon ("factoring_polynomials_2factoring_difference_of_squares_3"),
+// so an unknown entry splits by greedy longest-prefix match on the Data
+// Names and KHAN_ALIAS keys.
+export function readKhan(): {
+  exercises: { code: string; name: string; display: string }[];
+  pairs: { pre: string; dep: string }[];
+} {
+  const rows = readTsv(KHAN);
+  const [iCode, iName, iPre, iDisp] = [
+    "Code",
+    "Data Name",
+    "Prereq(s)",
+    "Display Name",
+  ].map((c) => col(rows, c, KHAN));
+  const exercises: { code: string; name: string; display: string }[] = [];
+  const pres: string[] = [];
+  rows.slice(1).forEach((r, k) => {
+    if (r.every((x) => !x.trim())) return;
+    const [code, name, display] = [iCode, iName, iDisp].map((i) =>
+      (r[i] ?? "").trim()
+    );
+    if (!/^\d+$/.test(code) || !name || !display) {
+      throw new Error(
+        `${KHAN}:${
+          k + 2
+        }: expected a numeric Code, a Data Name, and a Display Name, received ${
+          JSON.stringify([code, name, display])
+        }. Re-download it: deno run -A data/download.ts`,
+      );
+    }
+    exercises.push({ code, name, display });
+    pres.push((r[iPre] ?? "").trim());
+  });
+  const codeOf = new Map<string, string>();
+  for (const e of exercises) codeOf.set(e.code, e.code).set(e.name, e.code);
+  for (const [from, to] of Object.entries(KHAN_ALIAS)) {
+    codeOf.set(from, codeOf.get(to)!);
+  }
+  const known = [...codeOf.keys()].filter((k) => !/^\d+$/.test(k))
+    .sort((a, b) => b.length - a.length);
+  const split = (ref: string, dep: string): string[] => {
+    const out: string[] = [];
+    for (let rest = ref; rest;) {
+      const hit = known.find((k) => rest.startsWith(k));
+      if (!hit) {
+        throw new Error(
+          `${KHAN}: expected each prereq of ${dep} to name a Code or Data Name, received "${ref}" (no name starts "${rest}"). Add the retired slug to KHAN_ALIAS (sources.ts).`,
+        );
+      }
+      out.push(codeOf.get(hit)!);
+      rest = rest.slice(hit.length);
+    }
+    return out;
+  };
+  const nameOf = new Map(exercises.map((e) => [e.code, e.name]));
+  const seen = new Set<string>();
+  const pairs: { pre: string; dep: string }[] = [];
+  exercises.forEach((e, k) => {
+    if (!pres[k] || pres[k] === "root") return;
+    for (const p of pres[k].split(";").map((x) => x.trim()).filter(Boolean)) {
+      for (const pre of codeOf.has(p) ? [codeOf.get(p)!] : split(p, e.name)) {
+        if (KHAN_CYCLE_DROPS.has(`${nameOf.get(pre)}->${e.name}`)) continue;
+        if (pre === e.code || seen.has(`${pre}\t${e.code}`)) continue;
+        seen.add(`${pre}\t${e.code}`);
+        pairs.push({ pre, dep: e.code });
+      }
+    }
+  });
+  return { exercises, pairs };
+}
+
+const METACADEMY =
+  "data/metacademy/Metacademy-prerequisite-pairs-transformed-to-wikipedia.csv";
+// NOTE: Read Metacademy's own concept pairs (columns "MA preq" and "MA
+// concept"), once each. Alternative: the Wikipedia titles of columns 1 and 4.
+// Each concept maps to several titles, and their cross product made noise
+// pairs ("covariance" → "Angola") and U+FFFD labels.
+export function readMetacademy(): { pre: string; dep: string }[] {
+  const rows = readCsv(METACADEMY);
+  const [iPre, iDep] = ["MA preq", "MA concept"].map((c) =>
+    col(rows, c, METACADEMY)
+  );
+  const seen = new Set<string>();
+  return rows.slice(1).flatMap((r) => {
+    const pre = r[iPre].trim(), dep = r[iDep].trim();
+    if (!pre || !dep || seen.has(`${pre}\t${dep}`)) return [];
+    seen.add(`${pre}\t${dep}`);
+    return [{ pre, dep }];
+  });
+}
+
 // Each buildsTowards edge runs prereq (source) to dependent (target). The export
 // links misconceptions with hinders and symmetric ties with relatesTo; the
 // extract holds neither. Aliases fold a skill that stage dedupe merged.
@@ -2141,6 +2290,40 @@ export function lcSeedEdges(
     if (src === dst) {
       dropped.push({ from: e.from, to: e.to, raw, reason: "self-loop" });
     } else edges.push({ src, dst, raw });
+  }
+  return { edges, dropped };
+}
+
+// Khan pairs carry exercise Codes: each end resolves to the row that holds its
+// khan:<Code> ref, as Learning Commons resolves by node id. A dropped pair is
+// a 1e_unresolved.tsv line. `raw` is the text of the old label reader, which
+// heldOut hashes: "<prereq Data Name>-><Data Name>".
+export function khanSeedEdges(
+  rows: { id: string; refs: string[] }[],
+  khan: ReturnType<typeof readKhan>,
+): { edges: { src: string; dst: string; raw: string }[]; dropped: string[] } {
+  const rowOf = new Map(
+    rows.flatMap((s) =>
+      s.refs.filter((r) => r.startsWith("khan:")).map((r) => [r, s.id])
+    ),
+  );
+  const nameOf = new Map(khan.exercises.map((e) => [e.code, e.name]));
+  const edges: { src: string; dst: string; raw: string }[] = [];
+  const dropped: string[] = [];
+  for (const p of khan.pairs) {
+    const raw = `${nameOf.get(p.pre)}->${nameOf.get(p.dep)}`;
+    const src = rowOf.get(`khan:${p.pre}`), dst = rowOf.get(`khan:${p.dep}`);
+    if (src && dst && src !== dst) {
+      edges.push({ src, dst, raw });
+      continue;
+    }
+    const reason = (id: string | undefined) =>
+      !id ? "no-skill" : src === dst ? "self-loop" : "ok";
+    dropped.push(
+      `khan:${p.pre}\tkhan:${p.dep}\tkhan\t${raw}\t${reason(src)}\t${
+        reason(dst)
+      }`,
+    );
   }
   return { edges, dropped };
 }
@@ -2189,49 +2372,8 @@ export async function stageSeedEdges() {
       .total++;
   };
 
-  // Khan Academy
-  {
-    const path = "data/khanacademy/khandata.tsv";
-    const rows = readTsv(path);
-    const iName = col(rows, "Data Name", path),
-      iPre = col(rows, "Prereq(s)", path),
-      iCode = col(rows, "Code", path),
-      iDisp = col(rows, "Display Name", path);
-    const codeToName = new Map<string, string>(),
-      nameToDisplay = new Map<string, string>();
-    for (const c of rows.slice(1)) {
-      if (c[iCode] && c[iName]) {
-        codeToName.set(c[iCode].trim(), c[iName].trim());
-      }
-      if (c[iName] && c[iDisp]) {
-        nameToDisplay.set(c[iName].trim(), c[iDisp].trim());
-      }
-    }
-    // An exercise slug that a khan:<slug> tag names resolves to that skill
-    // id; resolveConcept matches ids directly.
-    const bySlug = new Map<string, string>();
-    for (const s of tagged) {
-      for (const t of s.tags.split(",")) {
-        if (t.startsWith("khan:") && !bySlug.has(t.slice(5))) {
-          bySlug.set(t.slice(5), s.id);
-        }
-      }
-    }
-    const label = (name: string) =>
-      bySlug.get(name) ?? nameToDisplay.get(name) ?? name;
-    for (const c of rows.slice(1)) {
-      const target = (c[iName] || "").trim();
-      const pre = (c[iPre] || "").trim();
-      if (!target || !pre || pre === "root") continue;
-      for (const p of pre.split(";").map((x) => x.trim()).filter(Boolean)) {
-        const pName = codeToName.get(p) || p;
-        addRaw(label(pName), label(target), "khan", `${pName}->${target}`);
-      }
-    }
-  }
-
   // Oak: the thread pairs that Claude judged prereqs. Each unit resolves by
-  // its title, as a Khan exercise does by its display name.
+  // its title.
   // NOTE: Oak units are parked as rows (readme, Parked sources), so a thread
   // pair joins the spine and Learning Commons rows that its unit titles name.
   // Alternative: drop Oak threads with the rows. It loses an expert order
@@ -2276,15 +2418,8 @@ export async function stageSeedEdges() {
     }
   }
 
-  // Metacademy — Wikipedia-mapped CSV
-  {
-    const rows = readCsv(
-      "data/metacademy/Metacademy-prerequisite-pairs-transformed-to-wikipedia.csv",
-    );
-    for (let i = 1; i < rows.length; i++) {
-      const pre = rows[i][0], tgt = rows[i][3];
-      if (pre && tgt) addRaw(pre, tgt, "metacademy", `${pre}->${tgt}`);
-    }
+  for (const p of readMetacademy()) {
+    addRaw(p.pre, p.dep, "metacademy", `${p.pre}->${p.dep}`);
   }
 
   // University course prerequisites
@@ -2443,6 +2578,24 @@ export async function stageSeedEdges() {
       );
     }
   }
+  {
+    const k = khanSeedEdges(tagged, readKhan());
+    perSource.khan = {
+      total: k.edges.length + k.dropped.length,
+      resolved: k.edges.length,
+    };
+    for (const e of k.edges) {
+      edges.push({
+        src: e.src,
+        dst: e.dst,
+        source: "khan",
+        confidence: 1,
+        holdout: heldOut("khan", e.raw),
+        fallback: false,
+      });
+    }
+    quarantine.push(...k.dropped);
+  }
   // Course edges whose code has no sure title carry no label to resolve.
   (perSource.courses ??= { total: 0, resolved: 0 }).total +=
     courses.dropped.length;
@@ -2519,14 +2672,16 @@ export async function stageSeedEdges() {
   // it, so a lost source stops the stage, and embedding jitter does not.
   // Alternative: a status condition. It lets a quarantined source ship.
   const SEED_FLOORS: Record<string, number> = {
-    // Khan and Oak threads resolve by title alone: their OpenSALT and Oak rows
-    // are parked (readme, Parked sources).
-    khan: 0.014,
+    // Oak threads resolve by title alone: their Oak rows are parked (readme,
+    // Parked sources).
+    khan: 0.9,
     alcpl_data_mining: 0.172,
     alcpl_geometry: 0.029,
     alcpl_physics: 0.044,
     alcpl_precalculus: 0.072,
-    metacademy: 0.04,
+    // Metacademy's own concept names resolve less often than the Wikipedia
+    // titles did (16 of 418 pairs on 10 Dec, against 205 of 3,101 noisy ones).
+    metacademy: 0.034,
     courses: 0.065,
     foundation: 0.9,
     learningcommons: 0.71,

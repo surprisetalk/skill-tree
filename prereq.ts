@@ -54,6 +54,7 @@ import {
   TESTABLE_CLASSES,
   topicClassIds,
   topoOrder,
+  writeStats,
   writeTable,
   writeTables,
 } from "./lib.ts";
@@ -1009,9 +1010,12 @@ export function stagePostproc() {
   // A rejected snap reply stays unanswered, as a rejected prereq reply does.
   // More than that means stage prereq did not finish.
   // NOTE: Under SKIP_LLM=1 an unsnapped name links to nothing, as an unasked
-  // downward skill does: the prune drops each snap row whose match left the
-  // build, and only a paid snap asks again. Alternative: throw. A free build
-  // after any row change then cannot run.
+  // downward skill does, and 6_stats.json stores the count: the status
+  // condition "Under 5% of named prereqs are unsnapped." goes red. The prune
+  // drops each snap row whose match left the build, and only a paid snap asks
+  // again. Alternative: the hard stop of a paid run. It blocks every free
+  // rebuild after an id rename (a slug that no longer collides loses its
+  // suffix), so no regression build runs until a paid snap.
   if (Deno.env.get("SKIP_LLM") === "1") {
     console.log(
       `[postproc] SKIP_LLM=1: ${unsnapped} of ${names} names have no snap answer and link to nothing. A paid run asks them: sh chain.sh prereq`,
@@ -1023,6 +1027,7 @@ export function stagePostproc() {
       }`,
     );
   }
+  writeStats(6, { names, unsnapped });
   // Each edge's first origin; a seed overwrites it at seed ingestion.
   const origin = new Map<string, string>();
   for (const [s, p] of raw) origin.set(`${s}\t${p}`, "pick");
@@ -1682,9 +1687,11 @@ export function stageFinalize() {
   ).map((s) => s.id);
   const firstIds = unclassified.slice(0, 5).join(", ");
   // NOTE: Under SKIP_LLM=1 an unclassified skill stays a node, as an unsnapped
-  // name links to nothing: a row change renames ids (a slug that no longer
-  // collides loses its suffix), and only a paid run classifies them.
-  // Alternative: throw. A free build after any row change then cannot run.
+  // name links to nothing, and 7_stats.json stores the count: the status
+  // condition "Under 100 skills have no class." goes red. Only a paid run
+  // classifies them. Alternative: the hard stop of a paid run. It blocks every
+  // free rebuild after an id rename (a slug that no longer collides loses its
+  // suffix), so no regression build runs until a paid prereq run.
   if (Deno.env.get("SKIP_LLM") === "1") {
     console.log(
       `[finalize] SKIP_LLM=1: ${unclassified.length} skills have no class (${firstIds}). A paid run asks them: sh chain.sh prereq`,
@@ -1696,6 +1703,7 @@ export function stageFinalize() {
       }`,
     );
   }
+  writeStats(7, { skills: skills.length, unclassified: unclassified.length });
   if (topicIds.size === skills.length) {
     throw new Error(
       `${TESTABLE.path}: expected at least one skill of class task or knowledge, received every one of the ${skills.length} skills as class area or other. ${

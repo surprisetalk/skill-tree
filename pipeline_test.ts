@@ -1,7 +1,12 @@
 import { assert, assertEquals, assertGreater } from "@std/assert";
 import { parse as parseCsv } from "@std/csv";
 import { judgeAnswer, pickAnswer } from "./graph.ts";
-import { unseenHeld } from "./sources.ts";
+import {
+  khanSeedEdges,
+  readKhan,
+  readMetacademy,
+  unseenHeld,
+} from "./sources.ts";
 import {
   cleanDef,
   col,
@@ -229,6 +234,23 @@ Deno.test("list: each source ref sits on one row or one rejection; each ESCO con
   );
 });
 
+Deno.test("list: each Khan exercise is a khan:<Code> ref on a row of its Display Name, or a rejection", () => {
+  const rejected = new Set(
+    Deno.readTextFileSync(`${LIST}/build/1n_rejected.tsv`).split("\n")
+      .map((l) => l.split("\t")[0]),
+  );
+  const titleOf = new Map(
+    rows.flatMap((c) => c[5].split(",").map((r) => [r, c[1]])),
+  );
+  const k = readKhan();
+  const lost = k.exercises.filter((e) =>
+    !titleOf.has(`khan:${e.code}`) && !rejected.has(`khan:${e.code}`)
+  );
+  assertEquals(lost, []);
+  // Code 14 "Add within 10" titles its row.
+  assertEquals(titleOf.get("khan:14"), "Add within 10");
+});
+
 Deno.test("list: a summary names a task whose slug overflows", () => {
   // O*NET task "Design or implement plant warehousing strategies for
   // production materials or finished products" (slug over 80 characters).
@@ -304,6 +326,7 @@ Deno.test("list stats: every source contributes, and dedupe merged rows", () => 
       "lightcast",
       "learningcommons",
       "foundation",
+      "khan",
     ]
   ) {
     assertGreater(s.per_source[src], 0, `${src} has 0 rows`);
@@ -326,6 +349,68 @@ Deno.test("list: no bad title prefix, emphasis, short code:* tag, or double-enco
   assert(
     rows.some((c) => c[1] === "Encode words with or after w read /er/"),
     "emphasis around single letters stayed",
+  );
+});
+
+// The cycles of a pair list: stronglyConnected leaves out a node in no cycle.
+const cyclesOf = (pairs: { pre: string; dep: string }[]) => {
+  const succ = new Map<string, string[]>();
+  for (const p of pairs) succ.set(p.pre, [...succ.get(p.pre) ?? [], p.dep]);
+  return stronglyConnected(succ);
+};
+
+Deno.test("readKhan: every prereq names an exercise, through a split or an alias; no self-loop or cycle", () => {
+  const k = readKhan();
+  assertEquals(k.exercises.length, 1486);
+  const pre = (dep: string) =>
+    k.pairs.filter((p) => p.dep === dep).map((p) => p.pre).sort();
+  // polynomial-identities: three names with no semicolon between them.
+  assertEquals(pre("927"), ["797", "838", "872"]);
+  // addition_2: the retired slug addition-and-subtraction-within-10.
+  assertEquals(pre("33"), ["14"]);
+  assertEquals(k.pairs.filter((p) => p.pre === p.dep), []);
+  assertEquals(cyclesOf(k.pairs), []);
+});
+
+Deno.test("khanSeedEdges: each end resolves by its khan:<Code> ref; a missing or merged end is quarantined", () => {
+  const ex = (code: string, name: string) => ({ code, name, display: name });
+  const k = khanSeedEdges(
+    [
+      { id: "counting", refs: ["khan:1"] },
+      // Exercises 2 and 3 merged into one row.
+      { id: "add", refs: ["esco:x", "khan:2", "khan:3"] },
+    ],
+    {
+      exercises: [
+        ex("1", "count"),
+        ex("2", "add-a"),
+        ex("3", "add-b"),
+        ex("4", "gone"),
+      ],
+      pairs: [
+        { pre: "1", dep: "2" },
+        { pre: "2", dep: "3" },
+        { pre: "1", dep: "4" },
+      ],
+    },
+  );
+  assertEquals(k.edges, [{ src: "counting", dst: "add", raw: "count->add-a" }]);
+  assertEquals(k.dropped, [
+    "khan:2\tkhan:3\tkhan\tadd-a->add-b\tself-loop\tself-loop",
+    "khan:1\tkhan:4\tkhan\tcount->gone\tok\tno-skill",
+  ]);
+});
+
+Deno.test("readMetacademy: Metacademy's own concept pairs, with no self-loop, two-way pair, cycle, or U+FFFD", () => {
+  const ps = readMetacademy();
+  assertEquals(ps.length, 419);
+  const keys = new Set(ps.map((p) => `${p.pre}\t${p.dep}`));
+  assertEquals(ps.filter((p) => p.pre === p.dep), []);
+  assertEquals(ps.filter((p) => keys.has(`${p.dep}\t${p.pre}`)), []);
+  assertEquals(cyclesOf(ps), []);
+  assertEquals(
+    ps.filter((p) => `${p.pre}${p.dep}`.includes("�")),
+    [],
   );
 });
 
@@ -466,8 +551,13 @@ const goodBuild = (): Fixture => {
   // The spine topics: the other broader concepts and the O*NET element topics.
   const spine: Record<string, [string, string, string]> = {
     calculus: ["", `esco:${ESCO_G}`, ""],
-    // Lightcast KS1 sits on A's row: stage list matched its name.
-    counting: ["calculus", `esco:${ESCO_A},lightcast:KS1`, "cell-division"],
+    // Lightcast KS1 sits on A's row: stage list matched its name, as did
+    // Khan exercise 1.
+    counting: [
+      "calculus",
+      `esco:${ESCO_A},lightcast:KS1,khan:1`,
+      "cell-division",
+    ],
     addition: ["counting", `esco:${ESCO_B},learningcommons:n1`, ""],
     // A DWA that stage onet put under B (child).
     multiplication: ["addition", "onet:4.A.1.a.1.I01.D01", ""],
@@ -503,7 +593,7 @@ const goodBuild = (): Fixture => {
   };
   return {
     "build/1_skills.tsv":
-      "id\ttitle\tdescription\tsources\ttags\trefs\naddition\tAddition\t\tlearningcommons\tgrade:1\tlearningcommons:n1\n",
+      "id\ttitle\tdescription\tsources\ttags\trefs\naddition\tAddition\t\tlearningcommons\tgrade:1\tlearningcommons:n1\ncounting\tCounting\t\tkhan\tkhan:exercise\tkhan:1\n",
     "build/1n_rejected.tsv":
       "ref\treason\nlearningcommons:n9\tpure-verb\nonet:100\tsupplemental-task\n",
     "build/7_rejected.tsv": "ref\treason\n",
@@ -617,8 +707,15 @@ const goodBuild = (): Fixture => {
         onet: 1,
         lightcast: 0,
         learningcommons: 2,
+        khan: 1,
       },
     }),
+    // Stage postproc snapped every named prereq, and stage finalize
+    // classified every skill.
+    "build/6_stats.json": JSON.stringify({ names: 100, unsnapped: 0 }),
+    "build/7_stats.json": JSON.stringify({ skills: 7, unclassified: 0 }),
+    "data/khanacademy/khandata.tsv":
+      "Code\tData Name\tPrereq(s)\tH-Position\tV-Position\tDisplay Name\tLink to Practice problem\n1\tcounting\troot\t0\t0\tCounting\t\n",
     "build/5_prereqs.tsv.gz":
       "addition\tcounting\nmultiplication\taddition\ncell-division\tnone\n",
     "build/5d_testable.tsv.gz": skills.map(([id]) => `${id}\ttask\n`).join("") +
@@ -846,9 +943,27 @@ Deno.test(
         "cell-division\tcell-division\t\tfoundation\t\t",
         "cell-division\tcell-division\t\tfoundation\tgrade:02\t",
       );
+    // In skills.tsv, counting (A) holds no Khan exercise and has no prereq;
+    // addition (B) holds a Learning Commons standard.
+    build["skills.tsv"] = (build["skills.tsv"] as string).replace(
+      ",khan:1\n",
+      "\n",
+    );
+    // 10 of 100 named prereqs unsnapped; 200 of 1,000 skills with no class.
+    build["build/6_stats.json"] = JSON.stringify({ names: 100, unsnapped: 10 });
+    build["build/7_stats.json"] = JSON.stringify({
+      skills: 1000,
+      unclassified: 200,
+    });
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1, stderr);
     const expected: [string, number][] = [
+      [
+        "At least 95% of ESCO skill and knowledge rows reach a Learning Commons or Khan row through prereq edges.",
+        1 / 2 / 0.95,
+      ],
+      ["Under 5% of named prereqs are unsnapped.", (0.1 - 1) / (0.05 - 1)],
+      ["Under 100 skills have no class.", (200 - 1000) / (100 - 1000)],
       [
         "At least 90% of hand-gold prereq pairs (data/_gold_edges.tsv) are prereq paths in skills.tsv.",
         3 / 5 / 0.9,
@@ -890,8 +1005,8 @@ Deno.test(
       ],
       // 7 rows: multiplication's parent is a ghost.
       ["`parent` forms a forest.", 1 - 1 / 7],
-      // 15 distinct refs: lightcast:KS1 sits on two rows.
-      ["Each source ref sits on one row.", 1 - 1 / 15],
+      // 16 distinct refs: lightcast:KS1 sits on two rows.
+      ["Each source ref sits on one row.", 1 - 1 / 16],
       ["No merged row joins rows that start more than 2 grades apart.", 0],
       [
         "No row holds two Learning Commons standards of one framework with two codes and two statements.",
@@ -985,10 +1100,10 @@ Deno.test(
         "An O*NET element topic of each essential ESCO skill rates importance 3+ for 80% of crosswalk occupation pairs.",
         0,
       ],
-      // 9 distinct refs on 3b_tagged_deduped.tsv rows.
+      // 10 distinct refs on 3b_tagged_deduped.tsv rows.
       [
         "Every ref on a 3b_tagged_deduped.tsv row lands on a skills.tsv row or a rejection of stage finalize.",
-        1 - 1 / 9,
+        1 - 1 / 10,
       ],
       [
         "No skills.tsv row outside the ESCO spine is a skill of class area or other.",
@@ -1261,7 +1376,7 @@ Deno.test(
     build["build/6_edges.tsv"] += "french-i\tloop-a\tpick\n";
     build["build/5d_testable.tsv.gz"] =
       "loop-a\tarea\nwelding\tarea\ncounting\ttask\n";
-    // Two of three list rows carry a defect: mojibake, then a scaffold lead.
+    // Two of four list rows carry a defect: mojibake, then a scaffold lead.
     build["build/1_skills.tsv"] +=
       "resume\tPrepare a rÃ©sumÃ©\t\tcsp\tcsp\t\nsyllables\tWith modeling and support break words\t\tcsp\tcsp\t\n";
     // Seeds: counting > addition is an edge, counting > multiplication is a
@@ -1279,7 +1394,7 @@ Deno.test(
       score(
         "No list title has a junk prefix, emphasis, a short code:* tag, or double-encoded UTF-8.",
       ),
-      1 - 2 / 3,
+      1 - 2 / 4,
     );
     assert(stderr.includes("mojibake 1"), stderr);
     // 12 edges: loop-a, loop-b, self, and ghost are bad.
@@ -1302,12 +1417,6 @@ Deno.test(
     assertEquals(
       score("Addition is a transitive prereq of multiplication."),
       1,
-    );
-    assertEquals(
-      score(
-        "At least 95% of occupational skills reach a skill of depth 2 or less.",
-      ),
-      0,
     );
     assertEquals(
       score("At least 95% of occupational skills reach a K–12 skill."),
@@ -2153,6 +2262,39 @@ Deno.test("postproc: a named prereq past the grade gap drops, a harder one stays
   );
 });
 
+// Two of the three named prereqs have no snap answer: past the 5% bound.
+const unsnappedBuild = (): Fixture => ({
+  ...finalBuild(),
+  "build/5_prereqs.tsv.gz": "addition\tcounting\nmultiplication\taddition\n",
+  "build/5b_expand.tsv.gz": "addition\tCounting; Tally\nmultiplication\tSums\n",
+  "build/5c_snap.tsv.gz": "counting\tcounting\n",
+  "build/1e_seed_edges.tsv": seedHeader,
+});
+const unsnappedFreeP = early(() =>
+  runIn("postproc", unsnappedBuild(), [
+    "build/6_edges.tsv",
+    "build/6_stats.json",
+  ], { SKIP_LLM: "1" })
+);
+const unsnappedPaidP = early(() => runIn("postproc", unsnappedBuild()));
+Deno.test("postproc: unsnapped names link to nothing and count in 6_stats.json under SKIP_LLM=1; past 5% a paid run stops", async () => {
+  const free = await unsnappedFreeP();
+  assertEquals(free.code, 0, free.stderr);
+  assertEquals(JSON.parse(free.files["build/6_stats.json"]), {
+    names: 3,
+    unsnapped: 2,
+  });
+  assert(free.files["build/6_edges.tsv"].includes("addition\tcounting\t"));
+  const paid = await unsnappedPaidP();
+  assert(
+    paid.code !== 0 &&
+      paid.stderr.includes(
+        "build/5c_snap.tsv.gz: expected an answer for at least 95% of the 3 names in build/5b_expand.tsv.gz, received none for 2.",
+      ),
+    paid.stderr,
+  );
+});
+
 // Two picks that one alias folds into one edge are one edge, not a redundant pair.
 const reduceDupP = early(() =>
   runIn("postproc", {
@@ -2357,6 +2499,17 @@ Deno.test(
       const { code, stderr } = await runIn("finalize", bad);
       assert(code !== 0 && stderr.includes(expected), `${expected}: ${stderr}`);
     }));
+    // Under SKIP_LLM=1 the 101 skills stay nodes, and 7_stats.json counts them.
+    const free = await runIn("finalize", many, [
+      "skills.tsv",
+      "build/7_stats.json",
+    ], { SKIP_LLM: "1" });
+    assertEquals(free.code, 0, free.stderr);
+    assertEquals(JSON.parse(free.files["build/7_stats.json"]), {
+      skills: 104,
+      unclassified: 101,
+    });
+    assert(free.files["skills.tsv"].includes("\nextra-0\t"));
   }),
 );
 

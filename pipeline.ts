@@ -197,6 +197,7 @@ const ONET_TOOLS = "data/onet/Tools Used.txt";
 const ONET_TECH = "data/onet/Technology Skills.txt";
 const LIGHTCAST = "data/lightcast/skills.json";
 const ESCO_GROUPS = "data/esco/skillGroups_en.csv";
+const KHAN = "data/khanacademy/khandata.tsv";
 // The share of all (crosswalk pair, essential ESCO skill) pairs that the
 // crosswalk condition must grade.
 const CROSSWALK_FLOOR = 0.5;
@@ -992,17 +993,56 @@ async function stageStatus() {
         ],
       ] as [string, () => Promise<number>][]
     ),
-    // The live condition and the two `TODO:` conditions below share one
-    // sample, `occ` (above).
+    // NOTE: An ESCO skill or knowledge row passes when it holds, or reaches
+    // through prereq edges, a Learning Commons or Khan row: the school layer
+    // that a learner starts from. Pass at 95%, as for the K–12 reach below.
+    // Alternative: reach a skill of depth 2 or less. Any skill with one prereq
+    // passes it, so it grades nothing.
     [
-      "At least 95% of occupational skills reach a skill of depth 2 or less.",
+      "At least 95% of ESCO skill and knowledge rows reach a Learning Commons or Khan row through prereq edges.",
       () => {
-        const reach = occ().filter((s) =>
-          [...above()(s.id)].some((p) => depth().get(p)! <= 2)
+        const concepts = new Set(
+          readCsvCols(ESCO_SKILLS, ["conceptUri"]).map(([u], k) =>
+            escoRef(u, `${ESCO_SKILLS}:${k + 2}`)
+          ),
         );
-        return grade(reach.length / occ().length, 0.95, 0);
+        const m = byId(), reach = new Set<string>();
+        // order() puts each prereq before its skill.
+        for (const id of order()) {
+          const s = m.get(id)!;
+          if (
+            s.refs.some((r) =>
+              r.startsWith("learningcommons:") || r.startsWith("khan:")
+            ) || s.prereqs.some((p) => reach.has(p))
+          ) reach.add(id);
+        }
+        const rows = skills().filter((s) =>
+          !topicIds().has(s.id) && s.refs.some((r) => concepts.has(r))
+        );
+        const hits = rows.filter((s) => reach.has(s.id)).length;
+        console.error(
+          `school reach: ${hits}/${rows.length} ESCO skill and knowledge rows reach a Learning Commons or Khan row`,
+        );
+        return grade(hits / rows.length, 0.95, 0);
       },
     ],
+    // A SKIP_LLM build links an unsnapped name to nothing and keeps an
+    // unclassified skill (NOTEs in stagePostproc and stageFinalize,
+    // prereq.ts); these two conditions show it.
+    ["Under 5% of named prereqs are unsnapped.", () =>
+      grade(
+        stat("unsnapped", "6_stats.json") / stat("names", "6_stats.json"),
+        0.05,
+        1,
+      )],
+    // Total failure: every skill unclassified. A build of 100 skills or
+    // fewer cannot fail it.
+    ["Under 100 skills have no class.", () => {
+      const all = stat("skills", "7_stats.json");
+      return all <= 100
+        ? 1
+        : grade(stat("unclassified", "7_stats.json"), 100, all);
+    }],
     // ---------- ESCO spine evals (readme TODO, step 2) ----------
     // NOTE: The parent links form a forest: no row is its own ancestor, and
     // every parent names a row. Pass at 0 defects: a cycle breaks every
@@ -1097,6 +1137,14 @@ async function stageStatus() {
         }
         return j.data.map((x) => `lightcast:${x.id}`);
       }],
+      [
+        "Khan exercises",
+        ["khan"],
+        () =>
+          readTsvCols(KHAN, ["Code"]).flatMap(([c]) =>
+            c.trim() ? [`khan:${c.trim()}`] : []
+          ),
+      ],
       [
         "Learning Commons standards",
         ["learningcommons"],
@@ -1717,7 +1765,8 @@ async function stageStatus() {
     ],
     // NOTE: Pass at 95%: every job rests on school skills, but a few
     // occupational skills (lift heavy loads, tolerate stress) have no K–12
-    // standard below them. Same sample as the band 2 condition above.
+    // standard below them. It and the first `TODO:` condition below share one
+    // sample, `occ` (above).
     ["At least 95% of occupational skills reach a K–12 skill.", () => {
       const m = byId();
       const k12 = (id: string) => {
