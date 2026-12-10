@@ -2116,21 +2116,25 @@ Deno.test("prereq: a cache row that names a gone id drops and asks again", async
 // to multiplication becomes an edge, and so does the link that tally-coins
 // takes through `parent`. keep-tally (band 1) links a harder standard,
 // measure-dose (grade 9) a grade 1 one past the grade gap, and read-scales a
-// standard whose Khan seed needs read-scales: a cycle.
+// standard whose Khan seed needs read-scales: a cycle. In band 4, sum-coins
+// picks count-money 0.3 above it in raw score, within RAW_DELTA; sort-coins
+// picks it 0.6 above, past RAW_DELTA.
 const reduceP = early(() => {
   const b = finalBuild();
-  const extra: [string, string, string, number][] = [
+  const extra: [string, string, string, number, number?][] = [
     ["count-money", "", "", 4],
     ["tally-coins", "", "count-money", 5],
     ["keep-tally", "", "", 1],
     ["measure-dose", "grade:9", "", 6],
     ["read-scales", "", "", 4],
+    ["sum-coins", "", "", 4, 3.7],
+    ["sort-coins", "", "", 4, 3.4],
   ];
   b["build/3b_tagged_deduped.tsv"] += extra.map(([id, tags, parent]) =>
     `${id}\t${id}\tThe skill ${id}.\tesco\t${tags}\t\tarithmetic\t\t${parent}\t\n`
   ).join("");
-  b["build/4_difficulty.tsv"] += extra.map(([id, , , band]) =>
-    `${id}\t${band}\t${band}\t0\n`
+  b["build/4_difficulty.tsv"] += extra.map(([id, , , band, raw]) =>
+    `${id}\t${band}\t${raw ?? band}\t0\n`
   ).join("");
   b["build/3j_downward_links.tsv"] += [
     "count-money\tmultiplication\t\tin",
@@ -2141,17 +2145,17 @@ const reduceP = early(() => {
   return runIn("postproc", {
     ...b,
     "build/5_prereqs.tsv.gz":
-      "addition\tcounting\nmultiplication\taddition,counting\n",
+      "addition\tcounting\nmultiplication\taddition,counting\nsum-coins\tcount-money\nsort-coins\tcount-money\n",
     "build/1e_seed_edges.tsv": seedHeader +
       "read-scales\tmultiplication\tkhan\t1.00\t0\t0\n",
   }, ["build/6_edges.tsv"]);
 });
-Deno.test("postproc: keeps direct prereqs only, with every closure unchanged; a downward link, own or through parent, is an edge under the band, grade, and DAG guards", async () => {
+Deno.test("postproc: keeps direct prereqs only, with every closure unchanged; a downward link, own or through parent, is an edge under the band, grade, and DAG guards; a same-band pick keeps a prereq at most RAW_DELTA above it in raw score", async () => {
   const out = await reduceP();
   assertEquals(out.code, 0, out.stderr);
   assertEquals(
     out.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\ncount-money\tmultiplication\tdownward\nmultiplication\taddition\tpick\nmultiplication\tread-scales\tkhan\ntally-coins\tmultiplication\tdownward\n",
+    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\ncount-money\tmultiplication\tdownward\nmultiplication\taddition\tpick\nmultiplication\tread-scales\tkhan\nsum-coins\tcount-money\tpick\ntally-coins\tmultiplication\tdownward\n",
   );
   for (
     const line of [

@@ -1132,12 +1132,22 @@ export function stagePostproc() {
 
   // Filter 0a: raw-difficulty monotonicity (catches same-band reversals)
   const RAW_EPS = 0.05;
+  // NOTE: A same-band prereq may sit up to RAW_DELTA above its dependent in
+  // raw score. 0.5 is about the median raw excess (0.48) of the 595
+  // same-band seed pairs, held-out pairs out, whose prereq scores higher: the
+  // raw score is that noisy inside a band. In the 9 Dec sample build it lifts held-out paths
+  // 116 → 128 of 749 and gold positives 22 → 25 of 82, with backwards (19)
+  // and gold negatives (0) unchanged. Alternative: 1.0 (near the 75th
+  // percentile, 0.94). It adds 1 held-out path and 1 backwards pair.
+  // Alternative: the old margin, −0.05. It drops 106,029 edges, not 57,076,
+  // and loses the 12 held-out paths.
+  const RAW_DELTA = 0.5;
   let rawExempt = 0;
   const beforeRaw = raw.length;
   raw = raw.filter(([s, p]) => {
     const sR = diffOf(s).raw;
     const pR = diffOf(p).raw;
-    if (pR <= sR - RAW_EPS || diffOf(p).band < diffOf(s).band) return true;
+    if (pR - sR <= RAW_DELTA || diffOf(p).band < diffOf(s).band) return true;
     if (isSeed(s, p)) {
       rawExempt++;
       return true;

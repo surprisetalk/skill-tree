@@ -818,30 +818,32 @@ Evidence for each note: `research.md`.
      grades: rows that stage dedupe merged whose members start more than 2
      grades apart. Framework clashes: rows that hold two Learning Commons
      standards of one framework (two codes, two statements), of the rows that
-     hold two or more.
+     hold two or more. After step 9 sample: the paid sample run of 9 Dec (step
+     9), with `RAW_DELTA` and the repointed research-project sanity row, graded
+     after stages postproc, finalize, and status reran.
 
-     | Measure                   | Baseline       | After step 4         | After step 5          | After step 8a         | After step 8b         | Pass      |
-     | ------------------------- | -------------- | -------------------- | --------------------- | --------------------- | --------------------- | --------- |
-     | `parent` forest defects   | waiting        | 0                    | 0                     | 0                     | not graded            | 0         |
-     | Refs on two rows          | waiting        | 0                    | 0                     | 0                     | not graded            | 0         |
-     | Coverage of each source   | waiting        | 100% each            | 100% each             | 100% each             | not graded            | 100%      |
-     | ESCO broader pairs kept   | waiting        | 20,819/20,819 (100%) | 20,819/20,819 (100%)  | 20,819/20,819 (100%)  | not graded            | 100%      |
-     | Crosswalk importance 3+   | waiting        | 410/477 (86.0%)      | 55,368/58,591 (94.5%) | 55,368/58,591 (94.5%) | not graded            | 80%       |
-     | DWAs on an ESCO concept   | waiting        | waiting              | 2,027/2,087 (97.1%)   | 2,027/2,087 (97.1%)   | not graded            | 90%       |
-     | Job zone ρ                | −0.08 (11,594) | −0.11 (12,969)       | skipped               | skipped               | not graded            | 0.3       |
-     | Sanity skills in band     | 12/23          | 12/23                | skipped               | skipped               | not graded            | 80%       |
-     | Held-out pairs as paths   | 24.7%          | 17.3%                | skipped               | skipped               | not graded            | 50%       |
-     | Held-out pairs backwards  | 0.5%           | 2.0%                 | skipped               | skipped               | not graded            | under 2%  |
-     | Edges from a later grade  | 0.2%           | 0.2%                 | skipped               | skipped               | not graded            | 0         |
-     | LC alignments joined      | 8,551/25,371   | 8,551/25,371 (33.7%) | skipped               | 18,251/25,371 (71.9%) | not graded            | 95%       |
-     | Merged rows over 2 grades | waiting        | waiting              | 11/21,671             | 0/21,843              | not graded            | 0         |
-     | Framework clashes         | waiting        | waiting              | 236/3,063             | 0/2,992               | not graded            | 0         |
-     | Reach a K–12 skill        | 98.8%          | 93.5%                | skipped               | skipped               | not graded            | 95%       |
-     | ESCO rows linked down     | waiting        | waiting              | waiting               | waiting               | 13,428/13,939 (96.3%) | 80%       |
-     | Links in academic bridge  | waiting        | waiting              | waiting               | waiting               | 1,926/2,488 (77.4%)   | 80%       |
-     | Gold pairs linked down    | waiting        | waiting              | waiting               | waiting               | 0/16                  | 80%       |
-     | Gold positives as paths   | 23/82 (28%)    | 23/82 (28%)          | skipped               | skipped               | not graded            | 90%       |
-     | Gold negatives as paths   | 0/75           | 0/75                 | skipped               | skipped               | not graded            | under 10% |
+     | Measure                   | Baseline       | After step 4         | After step 5          | After step 8a         | After step 8b         | After step 9 sample   | Pass      |
+     | ------------------------- | -------------- | -------------------- | --------------------- | --------------------- | --------------------- | --------------------- | --------- |
+     | `parent` forest defects   | waiting        | 0                    | 0                     | 0                     | not graded            | 0                     | 0         |
+     | Refs on two rows          | waiting        | 0                    | 0                     | 0                     | not graded            | 0                     | 0         |
+     | Coverage of each source   | waiting        | 100% each            | 100% each             | 100% each             | not graded            | 100% each             | 100%      |
+     | ESCO broader pairs kept   | waiting        | 20,819/20,819 (100%) | 20,819/20,819 (100%)  | 20,819/20,819 (100%)  | not graded            | 20,819/20,819 (100%)  | 100%      |
+     | Crosswalk importance 3+   | waiting        | 410/477 (86.0%)      | 55,368/58,591 (94.5%) | 55,368/58,591 (94.5%) | not graded            | 55,368/58,591 (94.5%) | 80%       |
+     | DWAs on an ESCO concept   | waiting        | waiting              | 2,027/2,087 (97.1%)   | 2,027/2,087 (97.1%)   | not graded            | 2,027/2,087 (97.1%)   | 90%       |
+     | Job zone ρ                | −0.08 (11,594) | −0.11 (12,969)       | skipped               | skipped               | not graded            | −0.10 (13,007)        | 0.3       |
+     | Sanity skills in band     | 12/23          | 12/23                | skipped               | skipped               | not graded            | 10/23                 | 80%       |
+     | Held-out pairs as paths   | 24.7%          | 17.3%                | skipped               | skipped               | not graded            | 128/749 (17.1%)       | 50%       |
+     | Held-out pairs backwards  | 0.5%           | 2.0%                 | skipped               | skipped               | not graded            | 19/749 (2.5%)         | under 2%  |
+     | Edges from a later grade  | 0.2%           | 0.2%                 | skipped               | skipped               | not graded            | 0.2%                  | 0         |
+     | LC alignments joined      | 8,551/25,371   | 8,551/25,371 (33.7%) | skipped               | 18,251/25,371 (71.9%) | not graded            | 18,251/25,371 (71.9%) | 95%       |
+     | Merged rows over 2 grades | waiting        | waiting              | 11/21,671             | 0/21,843              | not graded            | 0                     | 0         |
+     | Framework clashes         | waiting        | waiting              | 236/3,063             | 0/2,992               | not graded            | 0                     | 0         |
+     | Reach a K–12 skill        | 98.8%          | 93.5%                | skipped               | skipped               | not graded            | 96.5%                 | 95%       |
+     | ESCO rows linked down     | waiting        | waiting              | waiting               | waiting               | 13,428/13,939 (96.3%) | 13,428/13,939 (96.3%) | 80%       |
+     | Links in academic bridge  | waiting        | waiting              | waiting               | waiting               | 1,926/2,488 (77.4%)   | 1,926/2,488 (77.4%)   | 80%       |
+     | Gold pairs linked down    | waiting        | waiting              | waiting               | waiting               | 0/16                  | 0/16                  | 80%       |
+     | Gold positives as paths   | 23/82 (28%)    | 23/82 (28%)          | skipped               | skipped               | not graded            | 25/82 (30%)           | 90%       |
+     | Gold negatives as paths   | 0/75           | 0/75                 | skipped               | skipped               | not graded            | 0/74                  | under 10% |
   4. ESCO spine: one row per ESCO skill and skill group, `parent` from the ESCO
      hierarchy, and a `refs` column are done; ESCO `essential` relations stay
      out (architecture NOTE). NOTE: ESCO gives 4,759 concepts two or more
@@ -1002,6 +1004,30 @@ Evidence for each note: `research.md`.
         Alternative: a random sample. It touches few graded pairs, so it
         measures nothing.
      1. Pay for the full run only when the sample beats the baseline in step 3.
+     1. Done: filter 0a keeps a same-band prereq up to `RAW_DELTA` (0.5) above
+        its dependent in raw score (NOTE in `stagePostproc`). On the sample
+        build, δ 0, 0.25, 0.5, and 1.0 give 121, 124, 128, and 129 held-out
+        paths of 749, with 18, 18, 19, and 20 backwards. Hypernym off: 130 and
+        22. Lift cap 8: 118 and 19.
+     1. The full paid run waits until the held-out eval can pass. After the
+        sample, 116 of 749 held-out pairs were paths (15.5%). A full run fixes
+        only the 91 pairs that run through stale rows: its ceiling is 27.6%, a
+        likely result 18–20%, at $26–31.
+     1. Retrieval comes first: only 62 of 749 held-out prereqs (8%) and 3 of 80
+        gold prereqs reach the candidate pool, and 298 held-out pairs reach no
+        pool within 3 hops. Do the `candidateShare` `TODO:` in `prereq.ts` (20
+        exact-cosine slots) before the full run.
+     1. The easier-than order is the other lever: about half of the pool misses
+        and most guard drops have the expert prereq at or above its dependent in
+        raw score or band. Fix it in stage `difficulty`: Khan
+        `add-polynomials-intro` (raw 9.93) sits above
+        `add-subtract-complex-numbers` (9.76).
+     1. Sanity misses: unanchored ESCO, O\*NET, and Lightcast rows split from
+        their graded CSP twins (`reading-comprehension` in band 13, `grammar` in
+        band 16), and the anchor of a grade 9–12 span pins the row at grade 9.
+     1. The baseline is not like for like: it trained on 80% of the AL-CPL and
+        Metacademy pairs, which the held-out eval now holds out whole. Compare
+        the sample columns with each other, not with the baseline.
 - TODO: Work the audit items in this order, because each one changes the input
   of the next. Each code item holds its own steps.
   1. Low-band duplicates and long edges: two `TODO:` conditions at the end of
