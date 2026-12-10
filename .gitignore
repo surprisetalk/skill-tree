@@ -49,3 +49,4 @@ skills.tsv.tmp
 # course prerequisites: git tracks the gzip only
 data/courses/*.csv
 
+.claude/audit/
