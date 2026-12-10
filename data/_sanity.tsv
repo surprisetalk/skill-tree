@@ -1,24 +1,18 @@
-id	subject	grade_from	grade_to	why
-make-drawings	arts	K	2	Children draw before they write.
-read-the-notes-of-a-c-major-scale-on-a-staff	arts	3	8	Notes, rhythm, and scales start in elementary music class.
-reading-comprehension	ela	K	3	Taught as soon as children decode words. You (8 Dec) admit the source grade: CSP tags it grade K.
-grammar	ela	1	4	Parts of speech and sentences start in early grades.
-deliver-a-speech	ela	3	8	Class presentations start in elementary school.
-conduct-short-research-projects-to-answer-a-question-drawing-on-several-sources	ela	6	9	Sourced reports start in middle school.
-decimals	math	4	5	CCSS 4.NF.C.6 and grade 5 operations.
-probability	math	1	7	CCSS 7.SP.C. You (8 Dec) admit the source grade: CSP tags it grades 1–3.
-linear-equations	math	7	8	CCSS 7.EE.B.4 and 8.EE.C.7.
-pythagorean-theorem	math	7	8	CCSS 8.G.B. You (8 Dec) admit the source grade: its source tags it grade 7.
-chemical-reactions	science	5	8	NGSS 5-PS1-4 and MS-PS1-2.
-cell-division	science	6	8	NGSS MS-LS1, before high-school mitosis detail.
-supply-and-demand	social	6	9	C3 economics in middle school.
-manage-budgets	finance	4	8	Jump$tart standards start in elementary grades.
-manage-personal-finances	finance	5	9	Middle-school financial literacy.
-identify-the-food-groups	health	1	5	Food groups in early health class. You (8 Dec) admit the source grade: its source tags it grade 1.
-perform-basic-first-aid-skills	health	5	8	Basic first aid in middle-school health.
-type-on-electronic-devices	digital	2	4	Keyboarding starts in early elementary grades.
-create-a-spreadsheet-using-formatting-and-editing	digital	5	8	Middle-school computer class.
-write-analyze-and-explain-javascript-syntax	cs	8	12	A first programming language, middle or high school.
-develop-project-plan	work	9	12	High-school CTE; adults learn it on the job.
-record-transactions-in-a-journal	work	10	13	High-school business elective or first college course.
-machine-learning	cs	13	16	College; grade 13+ means post-secondary.
+id	subject	grade_from	grade_to	above	max_gap	why
+counting	math	K	1			Counting is the root of the number chain.
+addition	math	K	2			Addition follows counting.
+subtraction	math	K	3			Subtraction follows addition.
+multiplication	math	2	5			Multiplication is repeated addition.
+fractions	math	3	6			Fractions follow division and multiplication.
+decimals	math	4	7			CCSS 4.NF.C.6 and grade 5 operations.
+probability	math	6	9			CCSS 7.SP.C: probability needs fractions.
+linear-equations	math	7	10			CCSS 7.EE.B.4 and 8.EE.C.7.
+pythagorean-theorem	math	7	10			CCSS 8.G.B: needs squares and roots.
+chemical-reactions	science	5	9			NGSS 5-PS1-4 and MS-PS1-2.
+phonics	ela	K	1			Phonics starts reading.
+reading-comprehension	ela	K	4			Comprehension follows decoding.
+grammar	ela	1	5			Parts of speech follow early writing.
+manage-budgets	finance			subtraction,addition	12	A budget needs arithmetic.
+accounting	work			addition,subtraction	14	Bookkeeping needs arithmetic.
+manage-personal-finances	finance			addition	12	Personal finance needs arithmetic.
+machine-learning	cs			statistics,probability	12	Models fit data by probability and statistics.

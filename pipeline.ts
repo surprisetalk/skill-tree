@@ -3,9 +3,6 @@
 // the order of `stages` below. `report` prints what stage status stored.
 
 import {
-  fitSeeds,
-  gradeTop,
-  stageCertatlas,
   stageDedupe,
   stageDifficulty,
   stageDownward,
@@ -18,17 +15,11 @@ import {
   ancestorsOf,
   BUILD,
   CACHE_PATH,
-  CERTATLAS,
-  CERTATLAS_LINKS,
-  CERTATLAS_MAP,
   col,
   CROSSWALK,
   DEDUPE_REJECTED,
-  DIFFICULTY,
   DOWNWARD_LINKS,
   DOWNWARD_MAP,
-  easier,
-  EDGES,
   EMBED_DIM,
   embeddingFallback,
   escoRef,
@@ -51,12 +42,8 @@ import {
   ONET_MAP,
   onetTechRef,
   PREREQ_SAMPLE,
-  PREREQS,
-  readCertAtlas,
-  readCertAtlasLinks,
   readCrosswalk,
   readCsv,
-  readDifficulty,
   readDownwardLinks,
   readJson,
   readJunyi,
@@ -75,7 +62,6 @@ import {
   SKILL_LIST,
   skillIndex,
   SKILLS_OUT,
-  slugify,
   spineKind,
   STAGE_OF,
   TAGGED_DEDUPED,
@@ -197,9 +183,6 @@ const GOLD_LIGHTCAST = "data/_gold_lightcast.tsv";
 // Alternative: grade any count. Then a handful of rows passes or fails the
 // build by chance.
 const GOLD_LIGHTCAST_MIN = 100;
-const JOB_ZONES = "data/onet/Job Zones.txt";
-const ONET_OCCUPATIONS = "data/onet/Occupation Data.txt";
-const ESCO_OCCUPATIONS = "data/esco/occupations_en.csv";
 const ESCO_SKILLS = "data/esco/skills_en.csv";
 const ESCO_OCC_SKILLS = "data/esco/occupationSkillRelations_en.csv";
 // O*NET's rated elements: importance (scale IM) per occupation.
@@ -217,19 +200,6 @@ const ESCO_GROUPS = "data/esco/skillGroups_en.csv";
 // The share of all (crosswalk pair, essential ESCO skill) pairs that the
 // crosswalk condition must grade.
 const CROSSWALK_FLOOR = 0.5;
-const DIGCOMP = "data/digcomp/digcomp3.jsonld";
-// The ref prefixes of the standards.
-const STANDARDS = [
-  "csp",
-  "learningcommons",
-  "opensalt",
-  "oak",
-  "bncc",
-  "skillsengland",
-];
-
-const ANOMALOUS_HUB_RE =
-  /retell-stories-related-to.*-day|^sced-|language-immersion-prior|understand-object-naming-and-naming-conventions|^(leadership|assisted-reading|corrective-reading|study-hall)$/;
 
 // REVIEW: Floors from the first full Claude build: 258 positives, precision
 // 6/12, recall 10/258 (0.039). Each floor tightens a placeholder and never
@@ -304,16 +274,12 @@ function statusInputs(): Fingerprint {
     const f of [
       GOLD,
       CROSSWALK,
-      JOB_ZONES,
-      ONET_OCCUPATIONS,
-      ESCO_OCCUPATIONS,
       ESCO_SKILLS,
       ESCO_OCC_SKILLS,
       ESCO_BROADER,
       ...ONET_RATED,
       ONET_DWAS,
       LIGHTCAST,
-      CERTATLAS,
       LC_EXTRACT,
     ]
   ) add(f);
@@ -433,7 +399,6 @@ async function stageStatus() {
         LIST_REJECTED.path,
         ONET_LINKS.path,
         LIGHTCAST_LINKS.path,
-        CERTATLAS_LINKS.path,
       ]);
       return tagged().map((r) => ({
         id: r.id,
@@ -452,7 +417,6 @@ async function stageStatus() {
         SKILL_LIST.path,
         ONET_LINKS.path,
         LIGHTCAST_LINKS.path,
-        CERTATLAS_LINKS.path,
         TAGGED_DEDUPED.path,
       ]);
       return readSkillsTsv();
@@ -464,6 +428,20 @@ async function stageStatus() {
   const seeds = () => seedsCached ??= readSeeds();
   let orderCached: string[] | undefined;
   const order = () => orderCached ??= topoOrder(skills());
+  // Each skill's depth: the longest prereq path from a root (stage finalize
+  // sets the band from it).
+  let depthCached: Map<string, number> | undefined;
+  const depth = () =>
+    depthCached ??= (() => {
+      const m = byId(), d = new Map<string, number>();
+      for (const id of order()) {
+        d.set(
+          id,
+          Math.max(-1, ...m.get(id)!.prereqs.map((p) => d.get(p) ?? -1)) + 1,
+        );
+      }
+      return d;
+    })();
   let listCached: ReturnType<typeof listTable> | undefined;
   const listRows = () => listCached ??= listTable();
   let aboveFn: ((id: string) => Set<string>) | undefined;
@@ -540,15 +518,6 @@ async function stageStatus() {
       ...spine().flatMap((s) => s.refs),
       ...rejected(),
     ]);
-  // The refs that stage certatlas puts on rows as tags, and their targets: a
-  // Cert Atlas objective, or a Lightcast certification that names one exam.
-  let certTagsCached: Map<string, string[]> | undefined;
-  const certTags = () => certTagsCached ??= readCertAtlasLinks().tags;
-  let objectivesCached: string[] | undefined;
-  const objectiveRefs = () =>
-    objectivesCached ??= readCertAtlas().flatMap((e) =>
-      e.objectives.map((o) => o.ref)
-    );
   // The row of each ESCO concept.
   let escoRowCached: Map<string, string> | undefined;
   const escoRow = () =>
@@ -783,44 +752,6 @@ async function stageStatus() {
       for (const n of groups.values()) most = Math.max(most, n);
       return grade(most, 5, Math.max(ids.length, 6));
     }],
-    // REVIEW: One check, the rule stage prereq's purge applies: every row
-    // names skills of this build, and every pick sits below its skill. It
-    // fails when difficulty reruns after prereq. Alternative: keep "Under 8% of
-    // LLM prereq picks sit above their skill's difficulty". The purge re-asks
-    // those picks, and candidates are all easier, so it could not fail.
-    [
-      "Every 5_prereqs.tsv row names skills of the current difficulty stage, each pick easier than its skill.",
-      () => {
-        const d = readDifficulty();
-        const rows = readTable(PREREQS);
-        const stale = rows.filter((r) =>
-          !d.has(r.skill) ||
-          r.picks.some((p) => !easier(d.get(p), d.get(r.skill)))
-        );
-        return grade(stale.length / rows.length, 0, 1);
-      },
-    ],
-    // A wrong edge lifts every skill above it. Stage finalize caps the lift
-    // (LIFT_CAP) and drops each edge it cannot order, so many drops mean noisy
-    // edges.
-    ["Under 10% of postproc edges drop in the chain lift.", () => {
-      const m = byId();
-      const all = readTable(EDGES);
-      const edges = all.filter((e) =>
-        !topicIds().has(e.skill_id) && !topicIds().has(e.prereq_id)
-      );
-      if (all.length && !edges.length) {
-        throw new Error(
-          `expected postproc edges outside skills of class area or other, received none: ${TESTABLE.path} puts an end of each of the ${all.length} edges in ${EDGES.path} in class area or other. ${
-            rerun(TESTABLE.path)
-          }`,
-        );
-      }
-      const gone = edges.filter((e) =>
-        !m.get(e.skill_id)?.prereqs.includes(e.prereq_id)
-      );
-      return grade(gone.length / edges.length, 0.10, 1);
-    }],
     ["Under 10% of seed edges put the prereq in a higher band.", () => {
       const m = byId();
       const both = seeds().filter((e) => m.has(e.pre) && m.has(e.dep));
@@ -846,29 +777,6 @@ async function stageStatus() {
       const kept = all.filter((e) => above()(e.dep).has(e.pre));
       return grade(kept.length / all.length, 0.8, 0);
     }],
-    [
-      "At least 95% of skills sit at or above every transitive prereq's band.",
-      () => {
-        const m = byId();
-        const maxAbove = new Map<string, number>();
-        let withPrereqs = 0, clean = 0;
-        for (const id of order()) {
-          const s = m.get(id)!;
-          let top = -Infinity;
-          for (const p of s.prereqs) {
-            const ps = m.get(p);
-            // The DAG condition grades a dangling prereq.
-            if (!ps || p === id) continue;
-            top = Math.max(top, ps.band, maxAbove.get(p) ?? -Infinity);
-          }
-          maxAbove.set(id, top);
-          if (!s.prereqs.length) continue;
-          withPrereqs++;
-          if (top <= s.band) clean++;
-        }
-        return grade(clean / withPrereqs, 0.95, 0);
-      },
-    ],
     ["Under 20% of skills have no prereqs and no dependents.", () => {
       const used = usedAsPrereq();
       const alone = skills().filter((s) =>
@@ -882,109 +790,6 @@ async function stageStatus() {
       return grade(roots.length / skills().length, 0.2, 1);
     }],
     [
-      "Difficulty agrees with grade anchors: Kendall τ above 0.5.",
-      () => grade(stat("kendall_tau_vs_anchor"), 0.5, 0),
-    ],
-    [
-      "Under 5% of grade-anchored skills miss their band by more than 5.",
-      () =>
-        grade(
-          stat("grade_band_inversions") / stat("grade_anchored_skills"),
-          0.05,
-          1,
-        ),
-    ],
-    // REVIEW: Two anchors in one band count as a tie (seed_anchor_ties), not a
-    // conflict. Alternative: count ties too. Then a grade-3 standard that
-    // builds towards another grade-3 standard fails the condition, and only
-    // half-grade bands could pass it.
-    // TODO: You: Seed pairs fit the grade anchors: under 1% conflict. Fact (8
-    // Dec): 258 of 7,135 (3.6%) conflict. Leaving out each pair with an area
-    // or other skill leaves 129 of 4,729 (2.7%). Of those 129, a wrong anchor
-    // causes 81: the lowest merged grade tag sets the band, so a true pair
-    // whose grade ranges overlap fails by one band (learningcommons 41). A
-    // broad skill before its own sub-skill causes 27 (foundation 22), a
-    // reversed source pair 13, courses 3. Every anchor rule tried (median,
-    // mode, drop a lone low tag, a free band between lowest and highest
-    // grade) raises the count to 167–342. Counting a failed pair as a tie
-    // when the dependent's highest grade band reaches the prereq's anchor
-    // leaves 54 (1.14%). Scripts: build files only, replay of graph.ts
-    // stageDifficulty greedy pass.
-    //   1. Fix the 13 reversed source pairs (opensalt_grade 11).
-    // NOTE: Stage status runs the greedy pass of stage difficulty again,
-    // without the pairs that have a skill of class area or other: stage
-    // finalize turns such a skill into a topic, so the pair never reaches
-    // skills.tsv. Stage prereq writes the classes after stage difficulty, so
-    // stage difficulty cannot leave them out. Alternative: stage difficulty
-    // writes each failed pair, and status drops the area/other ones. It reads
-    // 57 of 4,729, not 54, because the left-out pairs still took bands in the
-    // pass and pushed other pairs out.
-    // TODO: You: the seed count left out area/other pairs and counts overlap pairs as ties since 8 Dec (your choice): it now passes pairs it failed before.
-    [
-      "Under 1% of seed pairs fail to fit bands 1–20 around the anchors.",
-      () => {
-        const diff = readTable(DIFFICULTY);
-        const idx = new Map(diff.map((r, i) => [r.id, i]));
-        const tags = new Map(
-          tagged().map((r) => [r.id, r.tags]),
-        );
-        const fixed = diff.map((r) => r.anchored ? r.difficulty : 0);
-        const top = diff.map((r, i) => {
-          if (!fixed[i]) return 0;
-          const t = tags.get(r.id);
-          if (t === undefined) {
-            throw new Error(
-              `${DIFFICULTY.path}: expected each skill id in ${TAGGED_DEDUPED.path}, received "${r.id}". ${
-                rerun(DIFFICULTY.path)
-              }`,
-            );
-          }
-          return gradeTop(t) ?? fixed[i];
-        });
-        // Aliases map some seed pairs to one pair of skills: count it once.
-        // An expert source outranks a course catalog, as in fitSeeds.
-        const byKey = new Map<
-          string,
-          { si: number; di: number; course: boolean; counted: boolean }
-        >();
-        for (const { pre, dep, source } of seeds()) {
-          const si = idx.get(pre), di = idx.get(dep);
-          if (si === undefined || di === undefined) {
-            throw new Error(
-              `${SEEDS.path}: expected both ids of seed pair ${pre} > ${dep} in ${DIFFICULTY.path}, received no row for ${
-                si === undefined ? pre : dep
-              }. ${rerun(DIFFICULTY.path)}`,
-            );
-          }
-          const key = `${si}>${di}`;
-          const old = byKey.get(key);
-          const course = source === "courses";
-          if (old) old.course &&= course;
-          else {
-            byKey.set(key, {
-              si,
-              di,
-              course,
-              counted: !topicIds().has(pre) && !topicIds().has(dep),
-            });
-          }
-        }
-        const pairs = [...byKey.values()];
-        const counted = pairs.filter((p) => p.counted).length;
-        if (!counted) {
-          throw new Error(
-            `${SEEDS.path}: expected seed pairs between two skills that are not of class area or other, received ${pairs.length} unique pairs and none counted: ${
-              pairs.length
-                ? "every pair touches an area or other skill"
-                : "the file holds no seed pairs"
-            }. Check stage seed-edges and the classes of stage prereq (${TESTABLE.path}), then rerun: deno run -A pipeline.ts`,
-          );
-        }
-        const fit = fitSeeds(fixed, top, pairs);
-        return grade(fit.conflicts.length / counted, 0.01, 1);
-      },
-    ],
-    [
       "Under 1% of seed pairs sit inside a cycle.",
       () => grade(stat("seed_cycle_pairs") / stat("seed_pairs"), 0.01, 1),
     ],
@@ -996,40 +801,6 @@ async function stageStatus() {
         0.001,
         0.01,
       )],
-    // REVIEW: This check is narrower now. It leaves out rows from frameworks
-    // that grade no item (SCED, Praxis, nursing: about 2,200 of 11,594 rows),
-    // so it reads 99% where every OpenSALT row reads about 80%. isChildOf
-    // inheritance added only a few hundred grades. Alternative: keep every
-    // row. Then it stays red until those rows get grades their source does
-    // not give.
-    [
-      "At least 95% of OpenSALT skills from graded frameworks carry a grade tag.",
-      () => {
-        const rows = listRows().filter((r) =>
-          r.sources.split(",").includes("opensalt") &&
-          (/(^|,)grade:/.test(r.tags) ||
-            !/(^|,)opensalt:ungraded-framework(,|$)/.test(r.tags))
-        );
-        const tagged = rows.filter((r) => /(^|,)grade:/.test(r.tags));
-        return grade(tagged.length / rows.length, 0.95, 0);
-      },
-    ],
-    [
-      "No anomalous hub (holiday retells, SCED catalog) has over 200 dependents.",
-      () => {
-        const indeg = new Map<string, number>();
-        for (const s of skills()) {
-          for (const p of s.prereqs) indeg.set(p, (indeg.get(p) ?? 0) + 1);
-        }
-        const worst = Math.max(
-          0,
-          ...[...indeg].filter(([id]) => ANOMALOUS_HUB_RE.test(id)).map((
-            [, n],
-          ) => n),
-        );
-        return grade(worst, 200, Math.max(skills().length, 201));
-      },
-    ],
     ["No language skill has another language as a prereq.", () => {
       let bad = 0;
       for (const s of skills()) {
@@ -1080,58 +851,56 @@ async function stageStatus() {
         return grade(junk.length / skills().length, 0, 1);
       },
     ],
-    // REVIEW: data/_sanity.tsv holds 23 skills across subjects, each with the
-    // grades where a learner first meets it. Claude wrote the ranges from its
-    // sense of curricula, after it saw each skill's band, and cited standard
-    // codes from memory. Correct any row, then drop this prefix. Do not tune a
-    // stage to the list; it is the check, not the target. Alternative: no
-    // sanity goal, and judge the band fix by eye on the overview page. When
-    // area skills became topics, each area id gave way to a testable skill on
-    // the same subject, picked by meaning and not by band.
-    // TODO: A skill's band says when a typical learner can first learn it. Decision (you, 11 Nov): no college-level anchors. Decision (you, 20
-    // Nov): trust CSP's anchors. Fact (8 Dec): fit 9/23 (goal 80%). No shared
-    // cause covers most misses:
-    // - 7 misses (deliver-a-speech, spreadsheets, first-aid,
-    //   record-transactions, budgeting, manage-personal-finances,
-    //   chemical-reactions) sit in band 11 or 12: 30% of anchors carry the
-    //   span grade:09.10.11.12, and the lowest-grade rule pins each at grade 9.
-    //   Band 11 holds 144k of 411k skills. Rejected: no anchor for a 9–12
-    //   span. Offline it fits 11/23 against 10/23, but grade inversions rise
-    //   from 2.5% to 4.1%, and PAV moves the pile to bands 12–13.
-    // - 4 rows contradicted the skill's own source grade tags, and now admit
-    //   them (you, 8 Dec), so fit is 13/23:
-    //   reading-comprehension band 2 (CSP grade K), probability band 3 (CSP
-    //   1–3), identify-the-food-groups band 3 (tag 1), pythagorean-theorem
-    //   band 9 (tag 7).
-    // - drawing band 9: topic `mechanical-drawing` gives technical-drawing
-    //   anchors (topic `TODO:` in graph.ts stageTag).
-    // - grammar band 12: course seed morphology → grammar from a college
-    //   linguistics catalog (course-seed `TODO:` in sources.ts).
-    // - machine-learning band 12: no anchors above grade 12 (11 Nov).
-    //   1. Find a band rule for the 9–12 span that keeps inversions under
-    //      3%: for example, the span anchors at its mean grade only when the
-    //      skill's topic pool holds no grade 9 anchor.
-    // TODO: You: data/_sanity.tsv widened 4 rows to their source grades on 8
-    // Dec (your choice): the check now passes bands it failed before.
+    // NOTE: data/_sanity.tsv holds two kinds of row. A placement row (grade_from,
+    // grade_to) puts a skill whose depth follows the school chain (math and
+    // science chains, early literacy) in the bands of those grades: band =
+    // grade + 2. A relative row (above, max_gap) puts a skill above each named
+    // skill, by at most max_gap bands: accounting needs arithmetic, wherever
+    // schools teach it. Claude wrote the rows; do not tune a stage to them.
+    // Alternative: placement rows for every skill. They grade where schools
+    // teach a skill, which depth bands do not claim (user, 10 Dec).
     ["At least 80% of the sanity skills sit in their expected band.", () => {
       const path = "data/_sanity.tsv";
       const rows = readTsv(path);
-      const [iId, iFrom, iTo] = ["id", "grade_from", "grade_to"].map((c) =>
-        col(rows, c, path)
-      );
+      const [iId, iFrom, iTo, iAbove, iGap] = [
+        "id",
+        "grade_from",
+        "grade_to",
+        "above",
+        "max_gap",
+      ].map((c) => col(rows, c, path));
       const m = byId();
-      // Band = grade + 2: K is band 2, grade 12 band 14.
-      const band = (g: string) => (g === "K" ? 0 : Number(g)) + 2;
-      const fit = rows.slice(1).filter((r, k) => {
-        const s = m.get(r[iId]);
+      const bandOf = (id: string, k: number) => {
+        const s = m.get(id);
         if (!s) {
           throw new Error(
-            `${path}:${k + 2}: expected a skill id in skills.tsv, received "${
-              r[iId]
-            }". A rename moved it: put its new id in the file.`,
+            `${path}:${
+              k + 2
+            }: expected a skill id in skills.tsv, received "${id}". A rename moved it, or its source is parked: put its new id in the file.`,
           );
         }
-        return band(r[iFrom]) <= s.band && s.band <= band(r[iTo]);
+        return s.band;
+      };
+      // Band = grade + 2: K is band 2, grade 12 band 14.
+      const gradeBand = (g: string) => (g === "K" ? 0 : Number(g)) + 2;
+      const fit = rows.slice(1).filter((r, k) => {
+        const b = bandOf(r[iId], k);
+        const placed = /^(K|\d+)$/.test(r[iFrom]) && /^(K|\d+)$/.test(r[iTo]);
+        const relative = r[iAbove] !== "" && /^\d+$/.test(r[iGap]);
+        if (placed === relative || (placed && (r[iAbove] || r[iGap]))) {
+          throw new Error(
+            `${path}:${
+              k + 2
+            }: expected grade_from and grade_to (K or a number) with empty above and max_gap, or comma-joined ids in above and a number in max_gap with empty grades, received ${
+              JSON.stringify([r[iFrom], r[iTo], r[iAbove], r[iGap]])
+            }. Fix the row.`,
+          );
+        }
+        if (placed) return gradeBand(r[iFrom]) <= b && b <= gradeBand(r[iTo]);
+        return r[iAbove].split(",").every((a) => {
+          const ba = bandOf(a, k);
+          return ba < b && b - ba <= Number(r[iGap]);
+        });
       });
       return grade(fit.length / (rows.length - 1), 0.8, 0);
     }],
@@ -1181,7 +950,7 @@ async function stageStatus() {
         return grade(checks.filter((c) => !c).length / checks.length, 0, 1);
       },
     ],
-    // The list test sees a sample of CSP sets; this sees every row.
+    // The list test sees fixture rows; this sees every row.
     [
       "No list title has a junk prefix, emphasis, a short code:* tag, or double-encoded UTF-8.",
       () => {
@@ -1226,11 +995,10 @@ async function stageStatus() {
     // The live condition and the two `TODO:` conditions below share one
     // sample, `occ` (above).
     [
-      "At least 95% of occupational skills reach a skill in band 2 or below.",
+      "At least 95% of occupational skills reach a skill of depth 2 or less.",
       () => {
-        const m = byId();
         const reach = occ().filter((s) =>
-          [...above()(s.id)].some((p) => m.get(p)!.band <= 2)
+          [...above()(s.id)].some((p) => depth().get(p)! <= 2)
         );
         return grade(reach.length / occ().length, 0.95, 0);
       },
@@ -1260,27 +1028,11 @@ async function stageStatus() {
     }],
     // NOTE: Pass at 0 refs on two rows: a ref on two rows means two rows hold
     // one source item, so a merge failed. A ref on a row and on a rejection
-    // counts too. A tag ref of stage certatlas instead sits on the rows of its
-    // targets: on at least one, on at most one per target, and a Cert Atlas
-    // objective on no rejection besides. A tagged Lightcast certification
-    // keeps its rejection of stage list: it is still no row.
+    // counts too.
     ["Each source ref sits on one row.", () => {
-      const tags = certTags();
       const n = new Map<string, number>();
-      const onRows = new Map<string, number>();
-      for (const r of spine().flatMap((s) => s.refs)) {
-        const m = tags.has(r) ? onRows : n;
-        m.set(r, (m.get(r) ?? 0) + 1);
-      }
-      for (const r of rejected()) {
-        if (!tags.has(r) || r.startsWith("certatlas:")) {
-          n.set(r, (n.get(r) ?? 0) + 1);
-        }
-      }
-      for (const [r, ts] of tags) {
-        const k = onRows.get(r) ?? 0;
-        // One more than any item ref may hold: a defect.
-        n.set(r, k >= 1 && k <= ts.length ? (n.get(r) ?? 0) + 1 : 2);
+      for (const r of [...spine().flatMap((s) => s.refs), ...rejected()]) {
+        n.set(r, (n.get(r) ?? 0) + 1);
       }
       const twice = [...n].filter(([, k]) => k > 1);
       if (twice.length) {
@@ -1295,8 +1047,8 @@ async function stageStatus() {
     // NOTE: Pass at 100%: a rejection with a reason counts as landed, so
     // nothing excuses an item that vanishes. The standards are the items that
     // stage list read: refs of 1_skills.tsv and its rejections. Alternative:
-    // read each standard from data/. CSP alone takes most of a minute to
-    // gunzip, past the 30 s limit of this stage. So each condition also
+    // read each standard from data/. The Learning Commons dump takes most of
+    // the 30 s limit of this stage to read. So each condition also
     // compares, per source, the refs that stage list read (read_refs,
     // 1_stats.json) with the refs on its rows and rejections: a drop inside
     // stage list shows there.
@@ -1326,18 +1078,6 @@ async function stageStatus() {
           e.trim() ? [onetTechRef(e.trim().toLowerCase())] : []
         ),
       ]],
-      ["DigComp outcomes", ["digcomp"], () => {
-        const j = readJson(DIGCOMP) as { "@graph"?: Record<string, unknown>[] };
-        if (!Array.isArray(j?.["@graph"])) {
-          throw new Error(
-            `${DIGCOMP}: expected a JSON-LD object with an @graph array, received keys ${
-              JSON.stringify(Object.keys(j ?? {}))
-            }. Re-download it: deno run -A data/download.ts`,
-          );
-        }
-        return j["@graph"].filter((n) => n["@type"] === "LearningOutcome")
-          .map((n) => `digcomp:${n["@id"]}`);
-      }],
       ["O*NET elements and DWAs", ["onet"], () => [
         ...new Set(
           ONET_RATED.flatMap((f) =>
@@ -1357,15 +1097,11 @@ async function stageStatus() {
         }
         return j.data.map((x) => `lightcast:${x.id}`);
       }],
-      // Stage list reads no Cert Atlas file: stage certatlas tags rows.
-      ["Cert Atlas objectives", [], objectiveRefs],
       [
-        "standards (CSP, Learning Commons, OpenSALT, Oak, BNCC, Skills England)",
-        STANDARDS,
+        "Learning Commons standards",
+        ["learningcommons"],
         () =>
-          [...listed().refs].filter((r) =>
-            STANDARDS.includes(r.slice(0, r.indexOf(":")))
-          ),
+          [...listed().refs].filter((r) => r.startsWith("learningcommons:")),
       ],
     ] as [string, string[], () => string[]][]).map((
       [what, sources, universe],
@@ -1580,12 +1316,8 @@ async function stageStatus() {
             r.reason === "claude-refused" && r.ref.startsWith("lightcast:")
           ).length;
         let mapped = 0;
-        // A tagged certification (stage certatlas) is no Lightcast skill.
-        const tags = certTags();
         for (const s of spine()) {
-          const k = s.refs.filter((r) =>
-            r.startsWith("lightcast:") && !tags.has(r)
-          ).length;
+          const k = s.refs.filter((r) => r.startsWith("lightcast:")).length;
           n += k;
           if (s.parent || s.refs.some((r) => r.startsWith("esco:"))) {
             mapped += k;
@@ -1595,109 +1327,8 @@ async function stageStatus() {
         return grade(mapped / n, 0.95, 0.5);
       },
     ],
-    // NOTE: Pass at 90% of Cert Atlas objectives on at least one row, fail
-    // at 50%, as for DWAs: the ESCO skills and the O*NET and Lightcast rows
-    // under them span the work of every occupation, so an objective that tags
-    // nothing points at a retrieval miss or a strict judge. The 10% leaves
-    // room for objectives that test no skill (exam logistics, "Overview") and
-    // for the copies with no Latin letter. A rejected objective counts as not
-    // tagged. Alternative: 100%, as for coverage. Coverage already counts
-    // each rejection as landed; this condition grades the judge.
-    [
-      "At least 90% of Cert Atlas objectives tag a row.",
-      () => {
-        const on = new Set(
-          spine().flatMap((s) =>
-            s.refs.filter((r) => r.startsWith("certatlas:"))
-          ),
-        );
-        const all = objectiveRefs();
-        const tagged = all.filter((r) => on.has(r)).length;
-        console.error(
-          `Cert Atlas: ${tagged}/${all.length} objectives tag a row`,
-        );
-        return grade(tagged / all.length, 0.9, 0.5);
-      },
-    ],
-    // NOTE: Pass when 80% of the tagged Cert Atlas objectives sit under the
-    // home branch of their exam, fail at 50%. A branch is the ancestor one
-    // level below an ESCO root (skills, knowledge, transversal, language):
-    // "working with computers", or ISCED-F field "information and
-    // communication technologies". An exam's home branch under each root is
-    // the branch that most of its objectives reach there, so CompTIA A+ may
-    // sit under one skills branch and one knowledge branch, and an objective
-    // that lands under cooking fails. An objective passes when one of its
-    // rows sits under the home branch of that row's root. One parent walk per
-    // tagged row keeps it cheap. Alternative: one home branch per exam. An
-    // exam then fails for testing both the skill and the knowledge side of
-    // one subject. Alternative: the root alone. Four roots tell nothing apart.
-    [
-      "At least 80% of tagged Cert Atlas objectives sit under the home ESCO branch of their exam.",
-      () => {
-        const m = spineById();
-        // The root and the branch of a row: its two topmost ancestors.
-        const place = (id: string) => {
-          const chain = [id];
-          for (let p = m.get(id)?.parent ?? ""; p; p = m.get(p)?.parent ?? "") {
-            chain.push(p);
-            if (chain.length > 100) {
-              throw new Error(
-                `${TAGGED_DEDUPED.path}: expected a parent chain under 100 rows from ${id}, received a longer one. A cycle: ${
-                  rerun(TAGGED_DEDUPED.path)
-                }`,
-              );
-            }
-          }
-          const root = chain[chain.length - 1];
-          return { root, branch: chain[chain.length - 2] ?? root };
-        };
-        const rowsOf = new Map<string, string[]>();
-        for (const s of spine()) {
-          for (const r of s.refs) {
-            if (r.startsWith("certatlas:")) {
-              (rowsOf.get(r) ?? rowsOf.set(r, []).get(r)!).push(s.id);
-            }
-          }
-        }
-        const examOf = (ref: string) => ref.slice(10, ref.lastIndexOf("/"));
-        const placesOf = new Map(
-          [...rowsOf].map(([r, ids]) => [r, ids.map(place)]),
-        );
-        // Exam and root → branch → objectives that reach it.
-        const votes = new Map<string, Map<string, number>>();
-        for (const [r, ps] of placesOf) {
-          const seen = new Set<string>();
-          for (const { root, branch } of ps) {
-            const k = `${examOf(r)}\t${root}`;
-            if (seen.has(`${k}\t${branch}`)) continue;
-            seen.add(`${k}\t${branch}`);
-            const v = votes.get(k) ?? votes.set(k, new Map()).get(k)!;
-            v.set(branch, (v.get(branch) ?? 0) + 1);
-          }
-        }
-        const home = new Map(
-          [...votes].map(([k, v]) => [
-            k,
-            [...v].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0],
-          ]),
-        );
-        let ok = 0;
-        for (const [r, ps] of placesOf) {
-          if (
-            ps.some(({ root, branch }) =>
-              home.get(`${examOf(r)}\t${root}`) === branch
-            )
-          ) ok++;
-        }
-        console.error(
-          `Cert Atlas: ${ok}/${placesOf.size} tagged objectives sit under the home branch of their exam`,
-        );
-        // No tagged objective: stage certatlas has not run paid.
-        return placesOf.size ? grade(ok / placesOf.size, 0.8, 0.5) : 0;
-      },
-    ],
     // NOTE: Pass when Claude refused under 0.1% of the prompts of each judge
-    // (stages onet, lightcast, certatlas, and downward), fail at 1%. A refusal names a skill that
+    // (stages onet, lightcast, and downward), fail at 1%. A refusal names a skill that
     // no build maps: its row drops in stage dedupe, and no rerun asks again
     // (JUDGE_REFUSAL_ASKS). Lightcast refused 1 of 28,865 (8 Dec).
     // Alternative: 0 refusals. Then one prompt that Claude will never answer
@@ -1709,7 +1340,6 @@ async function stageStatus() {
           ...([
             [ONET_MAP, () => readTable(ONET_MAP)],
             [LIGHTCAST_MAP, () => readTable(LIGHTCAST_MAP)],
-            [CERTATLAS_MAP, () => readTable(CERTATLAS_MAP)],
             [DOWNWARD_MAP, () => readTable(DOWNWARD_MAP)],
           ] as const).map(([map, read]) => {
             // A judge not yet paid has no cache: the condition scores 0.
@@ -1805,64 +1435,24 @@ async function stageStatus() {
         return grade(1 - off.length / gold.length, 0.85, 0);
       },
     ],
-    // NOTE: Pass at Spearman ρ 0.3, a medium effect. Job zone measures the
-    // preparation an occupation needs, not each skill's: a surgeon's skills
-    // include "communicate with patients". So the link is real but loose, and
-    // a strong ρ would be suspect. A skill's zone is the mean over its
-    // occupations; an occupation's zone is the mean over its O*NET codes, its
-    // own code or the crosswalk's.
-    ["Difficulty rises with O*NET job zone: Spearman ρ above 0.3.", () => {
-      const zone = new Map(
-        readTsvCols(JOB_ZONES, ["O*NET-SOC Code", "Job Zone"]).map((
-          [c, z],
-          k,
-        ) => {
-          if (!/^[1-5]$/.test(z)) {
-            throw new Error(
-              `${JOB_ZONES}:${
-                k + 2
-              }: expected a job zone from 1 to 5, received "${z}". Re-download O*NET: deno run -A data/download.ts`,
-            );
-          }
-          return [c, Number(z)];
-        }),
+    // NOTE: Pass at Spearman ρ 0.5 between depth and official start grade
+    // (grade_start) over the graded rows. Depth sets the band and never reads a
+    // grade, so the grades are evidence: a skill that schools teach later should
+    // sit deeper on the whole. 0.5, not near 1: a skill can need little and
+    // still come late in school. Alternative: O*NET job zone, as before. It
+    // rates an occupation's preparation, not a skill's.
+    ["Depth rises with official grade: Spearman ρ above 0.5.", () => {
+      const graded = skills().filter((s) => s.grade_start !== null);
+      const rho = spearman(
+        graded.map((s) => depth().get(s.id)!),
+        graded.map((s) => s.grade_start!),
       );
-      const codes = new Map<string, string[]>();
-      const add = (slug: string, cs: string[]) =>
-        (codes.get(slug) ?? codes.set(slug, []).get(slug)!).push(...cs);
-      for (
-        const [c, title] of readTsvCols(ONET_OCCUPATIONS, [
-          "O*NET-SOC Code",
-          "Title",
-        ])
-      ) add(slugify(title), [c]);
-      {
-        const rows = readCsv(ESCO_OCCUPATIONS);
-        const [iUri, iLabel] = ["conceptUri", "preferredLabel"].map((c) =>
-          col(rows, c, ESCO_OCCUPATIONS)
-        );
-        for (const r of rows.slice(1)) {
-          add(slugify(r[iLabel]), crosswalk().get(r[iUri]) ?? []);
-        }
-      }
-      const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-      const bands: number[] = [], zones: number[] = [];
-      for (const s of skills()) {
-        const occZones = s.occupations.flatMap((o) => {
-          const zs = (codes.get(o) ?? []).flatMap((c) => zone.get(c) ?? []);
-          return zs.length ? [mean(zs)] : [];
-        });
-        if (!occZones.length) continue;
-        bands.push(s.band);
-        zones.push(mean(occZones));
-      }
-      const rho = spearman(bands, zones);
       console.error(
-        `job zone: ${bands.length} skills have a zoned occupation; Spearman ρ ${
+        `depth: ${graded.length} graded skills; Spearman ρ(depth, grade_start) ${
           rho.toFixed(3)
         }`,
       );
-      return grade(rho, 0.3, 0);
+      return grade(rho, 0.5, 0);
     }],
     // NOTE: Pass at 50%: the build never saw a held-out pair, so recovering
     // one is evidence; under half means the graph misses most true prereqs.
@@ -1970,8 +1560,7 @@ async function stageStatus() {
     // NOTE: Pass at 0: two Learning Commons standards of one framework with
     // two codes and two statements (lcClashes, lib.ts) are two skills, as
     // CCSS 3.OA.A.1 and 3.OA.A.2 are. The rows that hold two or more nodes are
-    // the denominator. Learning Commons only: CSP and OpenSALT refs carry no
-    // per-ref code on a row.
+    // the denominator.
     [
       "No row holds two Learning Commons standards of one framework with two codes and two statements.",
       () => {
@@ -2167,8 +1756,7 @@ async function stageStatus() {
     // 17% of an even closure, and the grade allows twice that.
     //   1. Take 200 band 1 skills. For each, print its 5 nearest band 1
     //      neighbours with the cosine and the reason stage dedupe kept them
-    //      apart (graph.ts, stageDedupe: threshold, grade tags, the CSP
-    //      word-Jaccard rule at "Merge a CSP pair").
+    //      apart (graph.ts, stageDedupe: threshold, grade tags).
     //   2. Fix the rule that blocks the most true twins. Do not lower the
     //      threshold for every band.
     //   3. Rerun from stage dedupe with SKIP_LLM=1, then restore the paid
@@ -2326,7 +1914,6 @@ const stages: Record<string, () => void | Promise<void>> = {
   // Reads the list, the embeddings, and the O*NET links; stage dedupe applies
   // its links.
   lightcast: stageLightcast,
-  certatlas: stageCertatlas,
   dedupe: stageDedupe,
   // Reads the deduped rows and the embeddings; stage prereq is to read its
   // links (readme, ESCO spine step 9).

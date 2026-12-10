@@ -38,7 +38,6 @@ import {
   slugify,
   spineApart,
   spineKind,
-  STOPWORDS,
   stronglyConnected,
   TAGGED_DEDUPED,
   tagGrades,
@@ -125,12 +124,6 @@ const stripStudentPrefix = (s: string): string => {
   return t[0].toUpperCase() + t.slice(1);
 };
 
-// Deno.readDirSync order is the filesystem's; sort so builds match across hosts.
-const readDirSorted = (path: string): Deno.DirEntry[] =>
-  [...Deno.readDirSync(path)].sort((a, b) =>
-    a.name < b.name ? -1 : a.name > b.name ? 1 : 0
-  );
-
 function pct(arr: number[], p: number): number {
   if (!arr.length) return 0;
   const s = [...arr].sort((a, b) => a - b);
@@ -147,273 +140,6 @@ const SUMMARIZE_CACHE = `${BUILD}/1c_summarize.tsv`;
 const isSummary = (t: string) =>
   t.split(/\s+/).filter(Boolean).length <= 15 && slugBase(t).length <= 80;
 const ONET_DESC_CACHE = `${BUILD}/1d_onet_desc.tsv`;
-const OPENSALT_DESC_CACHE = `${BUILD}/1e_opensalt_desc.tsv`;
-
-// ---------- CSP (Common Standards Project) ----------
-
-// Stage enrich asks Claude whether each set reads as English (keyed by set
-// id), then translates the standards of each set that does not (keyed by
-// standard id). Stage list titles such a standard by its translation.
-// NOTE: Claude names the language, one prompt per set. Alternative: a
-// language-detection library. It costs nothing per run but adds a
-// dependency, and a short statement misleads it. Alternative: one prompt per
-// standard. It finds a mixed set's English statements, at about 40 times the
-// prompts.
-const CSP_ENGLISH_CACHE = `${BUILD}/1h_csp_english.tsv`;
-const CSP_TRANSLATE_CACHE = `${BUILD}/1i_csp_translate.tsv`;
-
-// deno-lint-ignore no-explicit-any -- CSP standards, read field by field
-type CspStandard = any;
-// Plain text: a JavaScript standard names "<script>" as text.
-const cspText = (st: CspStandard): string =>
-  unmojibake(String(st.description ?? "")).replace(/\s+/g, " ").trim();
-
-// Calls `each` with every current set's leaf standards: a standard that
-// parents another is a heading. Each file is one JSON line. `subject` is the
-// set's normalizedSubject ("Math"), or "" when it has none. `names` joins its
-// raw subject, document title, and set title with " | " ("CTE (2009-) |
-// Agriculture | Grade 9").
-function forEachCspSet(
-  each: (
-    set: {
-      id: string;
-      levels: string[];
-      subject: string;
-      names: string;
-      leaves: CspStandard[];
-    },
-  ) => void,
-): { sets: number; deprecated: number; headings: number } {
-  const files = readDirSorted("data/csp").filter((e) =>
-    e.name.endsWith(".json.gz")
-  ).map((e) => `data/csp/${e.name}`);
-  let sets = 0, deprecated = 0, headings = 0;
-  for (let c = 0; c < files.length; c += 2000) {
-    const chunk = files.slice(c, c + 2000);
-    gunzipJson(chunk).forEach((body, k) => {
-      const path = chunk[k];
-      // deno-lint-ignore no-explicit-any -- CSP sets, read field by field
-      const set = body as any;
-      if (
-        typeof set?.standards !== "object" || !set.standards ||
-        typeof set.id !== "string" || !set.id
-      ) {
-        throw new Error(
-          `${path}: expected a CSP set with an id and a standards object, received keys ${
-            JSON.stringify(Object.keys(set ?? {}))
-          }. Re-download it: deno run -A data/download.ts`,
-        );
-      }
-      const subject = set.normalizedSubject ?? "";
-      if (typeof subject !== "string") {
-        throw new Error(
-          `${path}: expected normalizedSubject as text or null, received ${
-            JSON.stringify(subject)
-          }. Re-download it: deno run -A data/download.ts`,
-        );
-      }
-      const names = [set.subject, set.document?.title, set.title].map((v) => {
-        if (v !== undefined && v !== null && typeof v !== "string") {
-          throw new Error(
-            `${path}: expected subject, document.title, and title as text or null, received ${
-              JSON.stringify(v)
-            }. Re-download it: deno run -A data/download.ts`,
-          );
-        }
-        return v ?? "";
-      }).join(" | ");
-      sets++;
-      if (set.document?.publicationStatus === "Deprecated") {
-        deprecated++;
-        return;
-      }
-      const stds = Object.values(set.standards) as CspStandard[];
-      const parents = new Set(stds.map((st) => st.parentId));
-      const leaves = stds.filter((st) => !parents.has(st.id));
-      headings += stds.length - leaves.length;
-      each({
-        id: set.id,
-        levels: Array.isArray(set.educationLevels)
-          ? set.educationLevels.map(String)
-          : [],
-        subject,
-        names,
-        leaves,
-      });
-    });
-  }
-  return { sets, deprecated, headings };
-}
-
-// The subject fields of each current CSP set: set id → its normalizedSubject
-// ("" when it has none) and its names (forEachCspSet). Stage downward decodes
-// them.
-export function cspSubjects(): Map<string, { subject: string; names: string }> {
-  const out = new Map<string, { subject: string; names: string }>();
-  forEachCspSet((set) => {
-    out.set(set.id, { subject: set.subject, names: set.names });
-  });
-  return out;
-}
-
-// The title and subjects of each OpenSALT item's framework, joined with
-// " | ": item identifier → "Florida Science Standards - Grade 3 | Science".
-// Stage downward decodes them.
-export function opensaltFrameworks(): Map<string, string> {
-  const out = new Map<string, string>();
-  for (const e of readDirSorted("data/opensalt")) {
-    if (!e.name.endsWith(".json") || e.name === "index.json") continue;
-    const path = `data/opensalt/${e.name}`;
-    // deno-lint-ignore no-explicit-any -- CASE packages, read field by field
-    const j = readJson(path) as any;
-    const subject = j?.CFDocument?.subject ?? [];
-    if (
-      typeof j?.CFDocument?.title !== "string" || !Array.isArray(j.CFItems) ||
-      !Array.isArray(subject) ||
-      !subject.every((x: unknown) => typeof x === "string")
-    ) {
-      throw new Error(
-        `${path}: expected a CASE package with a CFDocument title, CFItems, and subject as an array of text or absent, received keys ${
-          JSON.stringify(Object.keys(j ?? {}))
-        }. Re-download it: deno run -A data/download.ts`,
-      );
-    }
-    const names = [j.CFDocument.title, ...subject].join(" | ");
-    for (const it of j.CFItems) out.set(String(it?.identifier), names);
-  }
-  return out;
-}
-
-// ---------- BNCC (Brazil's national curriculum) ----------
-
-const BNCC_TRANSLATE_CACHE = `${BUILD}/1g_bncc_translate.tsv`;
-// A Portuguese function word means the model echoed or half-translated.
-const PORTUGUESE_RE = /\b(?:não|para|uma|pelos?|pelas?|dos|das)\b|ções\b/i;
-const isBnccTranslation = (t: string | undefined): t is string =>
-  !!t?.trim() && !PORTUGUESE_RE.test(t) && !/[\t\r\n]/.test(t);
-
-const BNCC_SUBJECTS: Record<string, string> = {
-  AR: "Art",
-  CI: "Science",
-  EF: "Physical education",
-  ER: "Religious education",
-  GE: "Geography",
-  HI: "History",
-  LI: "English language",
-  LP: "Portuguese language",
-  MA: "Mathematics",
-  LGG: "Languages",
-  MAT: "Mathematics",
-  CNT: "Natural sciences",
-  CHS: "Human and social sciences",
-};
-// Early-childhood fields of experience: EI01CG01 is field CG.
-const BNCC_FIELDS: Record<string, string> = {
-  CG: "Body, gestures, and movement",
-  EO: "The self, the other, and us",
-  TS: "Traces, sounds, colors, and shapes",
-  EF: "Listening, speaking, thinking, and imagination",
-  ET: "Spaces, times, quantities, relations, and transformations",
-};
-
-type BnccRow = {
-  code: string;
-  text: string;
-  grades: string[];
-  subject: string;
-};
-
-// The code carries grade and subject: EF67LP08 is grades 6–7, Portuguese.
-// EI01–EI03 are age bands from babies to 5-year-olds; all three map to PK.
-// EM13 spans the three upper-secondary years, grades 10–12.
-function readBncc(): BnccRow[] {
-  const rows: BnccRow[] = [];
-  const seen = new Map<string, string>();
-  const fix = "Re-download it: rm -r data/bncc; deno run -A data/download.ts";
-  for (
-    const [file, key] of [
-      ["educacao-infantil", "objetivos"],
-      ["ensino-fundamental", "habilidades"],
-      ["ensino-medio", "habilidades"],
-    ]
-  ) {
-    const path = `data/bncc/${file}.json.gz`;
-    const gunzipped = gunzipText(path, fix);
-    let doc: Record<string, unknown>;
-    try {
-      doc = JSON.parse(gunzipped);
-    } catch (e) {
-      throw new Error(
-        `${path}: expected gzipped JSON, received ${
-          (e as Error).message
-        }. ${fix}`,
-      );
-    }
-    const list = doc[key];
-    if (!Array.isArray(list) || !list.length) {
-      throw new Error(
-        `${path}: expected a non-empty "${key}" array, received ${
-          JSON.stringify(list)?.slice(0, 80)
-        }. ${fix}`,
-      );
-    }
-    for (const r of list as Record<string, unknown>[]) {
-      const where = `${path} ${JSON.stringify(r.codigo)}`;
-      const code = String(r.codigo);
-      const text = typeof r.texto === "string" ? r.texto.trim() : "";
-      const status = (r.vigencia as { status?: unknown } | undefined)?.status;
-      if (!text || status !== "vigente") {
-        throw new Error(
-          `${where}: expected a non-empty texto and vigencia.status "vigente", received ${
-            JSON.stringify([r.texto, status]).slice(0, 120)
-          }. A revoked row needs a filter here. ${fix}`,
-        );
-      }
-      const ei = code.match(/^EI0([1-3])(CG|EO|TS|EF|ET)\d{2}$/);
-      const ef = code.match(/^EF(\d)(\d)(AR|CI|EF|ER|GE|HI|LI|LP|MA)\d{2}$/);
-      // Areas number with 3 digits (EM13MAT101), Portuguese with 2 (EM13LP01).
-      const em = code.match(/^EM13(?:(LGG|MAT|CNT|CHS)\d{3}|(LP)\d{2})$/);
-      let row: BnccRow | undefined;
-      if (ei && r.grupo_etario === `ei-grupo-0${ei[1]}`) {
-        row = { code, text, grades: ["PK"], subject: BNCC_FIELDS[ei[2]] };
-      } else if (ef) {
-        const [lo, hi] = ef[1] === "0" ? [+ef[2], +ef[2]] : [+ef[1], +ef[2]];
-        const anos = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-        if (JSON.stringify(anos) === JSON.stringify(r.anos)) {
-          row = {
-            code,
-            text,
-            grades: anos.map(String),
-            subject: BNCC_SUBJECTS[ef[3]],
-          };
-        }
-      } else if (em) {
-        row = {
-          code,
-          text,
-          grades: ["10", "11", "12"],
-          subject: BNCC_SUBJECTS[em[1] ?? em[2]],
-        };
-      }
-      if (!row) {
-        throw new Error(
-          `${where}: expected a code EI0[1-3]<field>NN with its age group, EF<years><subject>NN with matching anos, EM13<area>NNN, or EM13LPNN, received ${
-            JSON.stringify([code, r.grupo_etario ?? r.anos])
-          }. ${fix}`,
-        );
-      }
-      const first = seen.get(code);
-      if (first) {
-        throw new Error(
-          `${where}: expected a unique code, received a second "${code}" (first in ${first}). ${fix}`,
-        );
-      }
-      seen.set(code, path);
-      rows.push(row);
-    }
-  }
-  return rows;
-}
 
 // Each file holds one JSON line, as data/download.ts writes it.
 function gunzipJson(paths: string[]): unknown[] {
@@ -680,33 +406,6 @@ export function readOak(): {
   return { units, tracks, subjectOf };
 }
 
-// Unit slug → the skill that carries its oak:<slug> tag.
-const oakSkillOf = (tagged: { id: string; tags: string }[]) => {
-  const bySlug = new Map<string, string>();
-  for (const s of tagged) {
-    for (const t of s.tags.split(",")) {
-      if (t.startsWith("oak:") && !bySlug.has(t.slice(4))) {
-        bySlug.set(t.slice(4), s.id);
-      }
-    }
-  }
-  return bySlug;
-};
-
-// REVIEW: Each Oak prior-knowledge statement is a named prereq of its unit's
-// skill, matched by stage snap as Claude's expand names are. Alternative: a
-// seed pair through the seed-edges resolver. It resolved 390 of 8,800, and
-// 110 of those 388 kept edges contradicted the grade anchors.
-export function oakPriorNames(
-  tagged: { id: string; tags: string }[],
-): { dep: string; name: string }[] {
-  const bySlug = oakSkillOf(tagged);
-  return readOak().units.flatMap((u) => {
-    const dep = bySlug.get(u.slug);
-    return dep ? u.prior.map((name) => ({ dep, name })) : [];
-  });
-}
-
 // NOTE: A thread pair is a seed edge only when Claude judges the first unit
 // a prereq of the second (stage enrich, Sonnet 5.5, keyed by "src>dst"). On a
 // sample of 200 pairs it accepted 27: a thread is a strand such as "Number",
@@ -760,129 +459,6 @@ export function oakJudgedPairs(
     }
     return verdict === "yes";
   });
-}
-
-// ---------- Skills England (apprenticeship standards) ----------
-
-type SeItem = {
-  text: string;
-  // The standard's code and the statement's id: ST0001/K1.
-  ref: string;
-  occupation: string;
-  // The standard's level, 2 (GCSE) to 7 (master's).
-  level: number;
-};
-
-// The API leaves out a list that a standard does not have: 147 occupations
-// (one approved) have none.
-// REVIEW: Read knowledge and skill statements, not behaviours. A behaviour
-// ("Collaborative and inclusive - builds strong working relationships") is a
-// trait, not a learnable skill. Alternative: keep the 7,662 behaviours. They
-// add prereq spend and no prereq order.
-function readSkillsEngland(): { items: SeItem[]; empty: number } {
-  const dir = "data/skillsengland";
-  const codes = unique(
-    arr(gunzipJson([`${dir}/index.json.gz`])[0], `${dir}/index.json.gz`)
-      .map((c) => str(c, `${dir}/index.json.gz`)),
-    `${dir}/index.json.gz`,
-  );
-  const paths = codes.map((c) => `${dir}/occupations/${c}.json.gz`);
-  const bodies = gunzipJson(paths);
-  const fullNames = bodies.map((b, i) =>
-    str(obj(b, paths[i]).name, `${paths[i]} name`)
-  );
-  // NOTE: A name whose slug passes the 80-character cap goes by its option
-  // alone: "Base - Option", code OCC0154G. That holds when no other standard
-  // has the option's name; else, or when the option still passes the cap,
-  // the name loses whole words from its end. So slugify adds no hex suffix.
-  // Alternative: name every option by the option alone. It renames 443
-  // standards that fit, and their names lose the base occupation.
-  const optionOf = (i: number) =>
-    /^OCC\d+[A-Z]$/.test(codes[i]) && fullNames[i].includes(" - ")
-      ? fullNames[i].slice(fullNames[i].indexOf(" - ") + 3)
-      : "";
-  const uses = new Map<string, number>();
-  for (const n of [...fullNames, ...codes.map((_, i) => optionOf(i))]) {
-    if (n) uses.set(slugBase(n), (uses.get(slugBase(n)) ?? 0) + 1);
-  }
-  const occupations = fullNames.map((full, i) => {
-    const opt = optionOf(i);
-    let n = slugBase(full).length <= 80
-      ? full
-      : opt && uses.get(slugBase(opt)) === 1
-      ? opt
-      : full;
-    // Each pass drops the last word, so the loop ends.
-    while (slugBase(n).length > 80 && n.includes(" ")) {
-      n = n.slice(0, n.lastIndexOf(" "));
-    }
-    if (!slugBase(n) || slugBase(n).length > 80) {
-      bodyFail(
-        `${paths[i]} name`,
-        "a name whose first words fit an 80-character slug",
-        full,
-      );
-    }
-    return n;
-  });
-  const indexOf = new Map<string, number>();
-  occupations.forEach((n, i) => {
-    const s = slugBase(n), prev = indexOf.get(s);
-    if (prev !== undefined) {
-      throw new Error(
-        `${dir}: expected one standard per occupation slug, received "${s}" for ${
-          codes[prev]
-        } ("${fullNames[prev]}") and ${codes[i]} ("${
-          fullNames[i]
-        }"). The names match, or match in their first 80 slug characters; name one apart in readSkillsEngland.`,
-      );
-    }
-    indexOf.set(s, i);
-  });
-  const items: SeItem[] = [];
-  let empty = 0;
-  bodies.forEach(
-    (body, i) => {
-      const w = paths[i];
-      const o = obj(body, w);
-      const keys = ["knowledges", "skills", "behaviours"] as const;
-      // A renamed list would read as missing; any other array key stops.
-      for (const [k, v] of Object.entries(o)) {
-        if (Array.isArray(v) && ![...keys, "duties"].includes(k)) {
-          bodyFail(w, "list keys knowledges, skills, behaviours, duties", k);
-        }
-      }
-      const occupation = occupations[i];
-      const stdCode = str(o.stdCode, `${w} stdCode`);
-      const level = int(o.level, `${w} level`);
-      if (level < 2 || level > 7) {
-        bodyFail(`${w} level`, "a level of 2-7", level);
-      }
-      if (keys.every((k) => !(k in o))) empty++;
-      for (const key of ["knowledges", "skills"] as const) {
-        if (!(key in o)) continue;
-        for (const [j, x] of arr(o[key], `${w} ${key}`).entries()) {
-          const dw = `${w} ${key}[${j}].detail`;
-          const idKey = key === "skills" ? "skillId" : "knowledgeId";
-          const sid = str(obj(x, dw)[idKey], `${w} ${key}[${j}].${idKey}`);
-          items.push({
-            ref: `${stdCode}/${sid}`,
-            level,
-            // "Core - " and "Option 2 - " name the part of the standard. The
-            // source writes "manufacturer™s" for "manufacturer's" 13 times.
-            text: str(
-              str(obj(x, dw).detail, dw)
-                .replace(/^(Core|Option \d+)\s*[-–:]\s*/, "")
-                .replace(/™s\b/g, "'s"),
-              `${dw} after its "Core -" or "Option N -" label`,
-            ),
-            occupation,
-          });
-        }
-      }
-    },
-  );
-  return { items, empty };
 }
 
 const SHORT_TECH_WHITELIST = new Set([
@@ -1067,36 +643,6 @@ const unmark = (t: string) =>
     "",
   ).replace(EMPHASIS, "$1$2").replace(/^\*+\s*/, "");
 
-// Some CSP text is UTF-8 that went through cp1252 once: "rÃ©sumÃ©" for
-// "résumé". Each run of non-ASCII characters maps back to its cp1252 bytes,
-// and the run becomes their UTF-8 text when they decode; "café" stays, since
-// a lone "é" byte is no UTF-8. The platform's codecs supply both tables.
-const CP1252 = new Map(
-  [
-    ...new TextDecoder("windows-1252").decode(
-      Uint8Array.from({ length: 256 }, (_, b) => b),
-    ),
-  ].map((ch, b) => [ch, b]),
-);
-const HIGH_RUN = new RegExp(
-  `[${
-    [...CP1252].filter(([, b]) => b >= 0x80).map(([ch]) =>
-      `\\u${ch.charCodeAt(0).toString(16).padStart(4, "0")}`
-    ).join("")
-  }]+`,
-  "g",
-);
-const UTF8 = new TextDecoder("utf-8", { fatal: true });
-const unmojibake = (t: string) =>
-  t.replace(HIGH_RUN, (run) => {
-    // One byte of 0x80 or more is never valid UTF-8, and a throw is slow.
-    if (run.length < 2) return run;
-    try {
-      return UTF8.decode(Uint8Array.from([...run], (ch) => CP1252.get(ch)!));
-    } catch {
-      return run;
-    }
-  });
 // CASE educationLevel uses "KG" and "TK"; stage difficulty expects "K".
 const normGrade = (g: string): string => {
   const u = g.trim().toUpperCase();
@@ -1225,9 +771,8 @@ export function stageList() {
   const infill = loadTsvCache(INFILL_CACHE);
   const summarize = loadTsvCache(SUMMARIZE_CACHE);
   const onetDesc = loadTsvCache(ONET_DESC_CACHE);
-  const opensaltDesc = loadTsvCache(OPENSALT_DESC_CACHE);
   console.log(
-    `[list] caches: infill=${infill.size} summarize=${summarize.size} onet_desc=${onetDesc.size} opensalt_desc=${opensaltDesc.size}`,
+    `[list] caches: infill=${infill.size} summarize=${summarize.size} onet_desc=${onetDesc.size}`,
   );
   const raw: Skill[] = [];
   // Each source item this stage drops, with the reason (LIST_REJECTED).
@@ -1611,10 +1156,7 @@ export function stageList() {
       const typeName: string = s.type.name;
       const refs = [`lightcast:${s.id}`];
       // NOTE: A Lightcast certification (type ST3) becomes no row: a
-      // certification is a credential that tests skills, not a skill, so it
-      // belongs with Cert Atlas, whose objectives tag the skills they test.
-      // Stage certatlas puts the ref of a certification whose name matches one
-      // Cert Atlas exam on the rows that the exam tags (certLinks, graph.ts).
+      // certification is a credential that tests skills, not a skill.
       // Alternative: a row under the spine. Then stage lightcast pays to place
       // 3,411 credentials that teach nothing, and stage prereq pays again for
       // their edges.
@@ -1646,8 +1188,8 @@ export function stageList() {
     );
   }
 
-  // OpenSALT splits hub concepts (addition, fractions, loops) into many grade
-  // variants and emits no hub, so data/_foundations.json supplies them.
+  // Standards split hub concepts (addition, fractions, loops) into many grade
+  // variants and emit no hub, so data/_foundations.json supplies them.
   {
     const f = foundations;
     const gradeTag = (g: number) =>
@@ -1671,321 +1213,6 @@ export function stageList() {
       });
     }
     console.log(`  foundations: ${f.foundations.length}`);
-  }
-
-  // OpenSALT CFItems
-  {
-    // Test, template, and duplicate frameworks.
-    const FRAMEWORK_BLOCKLIST = new Set([
-      "pcg-georgia-s-k-12-mathematics-standards-implementation-sy2023-2024-2",
-      "florida-math-scope-and-sequence",
-      "florida-science-scope-and-sequence-grade-3",
-      "florida-social-studies-scope-and-sequence",
-      "al-ela-alabama-ela-test",
-      "al-mth-alabama-math-test",
-      "al-sc-alabama-science-test",
-      "al-ss-alabama-social-studies-test",
-      "normalized-data-schema",
-      "scope-and-sequence-framework-template",
-      "norm-webb-s-depth-of-knowledge-dok-levels-of-cognitive-difficulty",
-      "florida-ela-standards-best-3rd-grade",
-      "florida-ela-standards-lafs-3rd-grade",
-      "florida-science-standards-grade-3",
-      "florida-social-studies-standards-grade-3",
-      "gcps-aks-language-arts-2021-2022",
-      "gcps-aks-mathematics-2022-2023",
-      "indiana-academic-standards-for-mathematics-2020",
-      "mathematics-b-e-s-t",
-    ]);
-    let n = 0,
-      scaffType = 0,
-      scaffPat = 0,
-      truncated = 0,
-      perFrameDup = 0,
-      stuPrefix = 0,
-      pureVerb = 0,
-      frameDropped = 0,
-      danglingParent = 0;
-    for (const e of readDirSorted("data/opensalt")) {
-      if (!e.name.endsWith(".json") || e.name === "index.json") continue;
-      const path = `data/opensalt/${e.name}`;
-      // deno-lint-ignore no-explicit-any -- CASE items, read field by field
-      const j = readJson(path) as any;
-      if (!Array.isArray(j?.CFItems) || !j.CFItems.length) {
-        throw new Error(
-          `${path}: expected a CASE package with CFItems, received keys ${
-            JSON.stringify(Object.keys(j ?? {}))
-          }. Re-download it: deno run -A data/download.ts`,
-        );
-      }
-      const items = j.CFItems;
-      // deno-lint-ignore no-explicit-any -- CASE items, read field by field
-      const refOf = (it: any) => {
-        if (
-          typeof it?.identifier !== "string" || !/^[\w-]+$/.test(it.identifier)
-        ) {
-          throw new Error(
-            `${path}: expected each CFItem to have an identifier of letters, digits, and hyphens, received ${
-              JSON.stringify(it?.identifier)
-            }. Re-download it: deno run -A data/download.ts`,
-          );
-        }
-        return [`opensalt:${it.identifier}`];
-      };
-      const docSlug = slugify(j.CFDocument?.title || "opensalt");
-      if (FRAMEWORK_BLOCKLIST.has(docSlug)) {
-        for (const it of items) reject(refOf(it), "blocklisted-framework");
-        frameDropped += items.length;
-        continue;
-      }
-      const isSced = docSlug.startsWith("sced-");
-      // An item with no educationLevel takes its nearest isChildOf ancestors'.
-      const byId = new Map(items.map((it: { identifier: string }) => [
-        it.identifier,
-        it,
-      ]));
-      const docId = j.CFDocument?.identifier;
-      const parentsOf = new Map<string, string[]>();
-      for (const [k, a] of (j.CFAssociations ?? []).entries()) {
-        if (a?.associationType !== "isChildOf") continue;
-        const child = a.originNodeURI?.identifier;
-        const parent = a.destinationNodeURI?.identifier;
-        if (typeof child !== "string" || typeof parent !== "string") {
-          throw new Error(
-            `${path} CFAssociations[${k}]: expected an isChildOf association with string originNodeURI.identifier and destinationNodeURI.identifier, received ${
-              JSON.stringify(a).slice(0, 120)
-            }. Re-download it: deno run -A data/download.ts`,
-          );
-        }
-        // A top-level item is a child of the CFDocument: it is a root.
-        if (parent === docId) continue;
-        if (!byId.has(parent)) {
-          danglingParent++;
-          continue;
-        }
-        parentsOf.set(child, [...parentsOf.get(child) ?? [], parent]);
-      }
-      // CASE trees run under 20 deep; a longer chain is an isChildOf cycle.
-      // deno-lint-ignore no-explicit-any -- CASE items, read field by field
-      const levels = (it: any, depth = 0): string[] => {
-        if (depth >= 50) {
-          throw new Error(
-            `${path}: expected an isChildOf chain under 50 deep from item ${it.identifier}, received 50 or more. The framework has an isChildOf cycle: fix it, or re-download it.`,
-          );
-        }
-        if (Array.isArray(it.educationLevel) && it.educationLevel.length) {
-          return it.educationLevel.map(String);
-        }
-        const found = [
-          ...new Set(
-            (parentsOf.get(it.identifier) ?? []).map((p) =>
-              levels(byId.get(p), depth + 1).join(",")
-            ).filter(Boolean),
-          ),
-        ];
-        if (found.length > 1) {
-          throw new Error(
-            `${path} item ${it.identifier}: expected its isChildOf parents to give one educationLevel, received ${
-              found.map((f) => `[${f}]`).join(" and ")
-            }. Give the item its own educationLevel, or pick one parent here.`,
-          );
-        }
-        return found[0] ? found[0].split(",") : [];
-      };
-      // REVIEW: Tag the items of a framework that grades no item (SCED course
-      // codes, Praxis, nursing courses). Stage status leaves them out of the
-      // grade-tag share. Alternative: tag SCED 9-12 (its codes 01-24 are
-      // secondary) and the rest grade:UG. Stage difficulty anchors at the
-      // lowest grade, so AP Calculus would anchor at 9: an anchor the source
-      // does not give.
-      const ungraded =
-        // deno-lint-ignore no-explicit-any -- CASE items
-        !items.some((it: any) =>
-          Array.isArray(it.educationLevel) && it.educationLevel.length
-        );
-      const seenInFrame = new Map<string, Skill>();
-      for (const it of items) {
-        const refs = refOf(it);
-        if (it.CFItemType && SCAFFOLDING_TYPES.has(it.CFItemType)) {
-          reject(refs, "scaffolding-type");
-          scaffType++;
-          continue;
-        }
-        const where = `${path} item ${it.identifier}`;
-        const cleaned = cleanStandard(
-          htmlText(it.fullStatement || "", where).trim(),
-          htmlText(it.abbreviatedStatement || "", where).trim(),
-          htmlText(it.notes || "", where).trim(),
-          Boolean(it.CFItemType),
-        );
-        if (cleaned === "scaffPat") {
-          reject(refs, "scaffolding-pattern");
-          scaffPat++;
-          continue;
-        }
-        if (cleaned === "pureVerb") {
-          reject(refs, "pure-verb");
-          pureVerb++;
-          continue;
-        }
-        const { title, description } = cleaned;
-        if (cleaned.stuPrefix) stuPrefix++;
-        if (cleaned.truncated) truncated++;
-        const localKey = title.toLowerCase();
-        const twin = seenInFrame.get(localKey);
-        if (twin) {
-          twin.refs.push(...refs);
-          perFrameDup++;
-          continue;
-        }
-
-        // Stage prereq keeps sced:catalog entries out of candidate pools.
-        const tags: string[] = ["opensalt"];
-        if (isSced) tags.push("sced:catalog");
-        if (ungraded) tags.push("opensalt:ungraded-framework");
-        for (const g of levels(it)) {
-          // "PR" and "PK" both normalize to PK.
-          const gv = normGrade(String(g));
-          if (gv && !tags.includes(`grade:${gv}`)) tags.push(`grade:${gv}`);
-        }
-        if (Array.isArray(it.conceptKeywords)) {
-          for (const kw of it.conceptKeywords) {
-            const kwSlug = slugify(String(kw));
-            if (kwSlug && !tags.includes(`topic:${kwSlug}`)) {
-              tags.push(`topic:${kwSlug}`);
-            }
-          }
-        }
-        if (it.humanCodingScheme) {
-          const t = codeTag(String(it.humanCodingScheme));
-          if (t) tags.push(t);
-        }
-        if (it.CFItemType) tags.push(`opensalt:${slugify(it.CFItemType)}`);
-        // khandata.tsv names an exercise by this slug, and its display name
-        // can differ from the title here ("Subtract decimals like 0.9-0.7" vs
-        // "Subtract tenths like 0.9-0.7"). Stage seed-edges resolves by it.
-        const khan = (it.notes || "").match(/khanacademy\.org\/e\/([\w.-]+)/);
-        if (khan) tags.push(`khan:${khan[1]}`);
-
-        const skill: Skill = {
-          id: "",
-          title,
-          description,
-          sources: ["opensalt"],
-          tags,
-          refs,
-        };
-        seenInFrame.set(localKey, skill);
-        raw.push(skill);
-        n++;
-      }
-    }
-    console.log(
-      `  opensalt: ${n} (scaff_type=${scaffType}, scaff_pat=${scaffPat}, pure_verb=${pureVerb}, stu_prefix=${stuPrefix}, trunc=${truncated}, dup=${perFrameDup}, framework_dropped=${frameDropped}, dangling_parent=${danglingParent})`,
-    );
-  }
-
-  // Common Standards Project: one skill per leaf standard of a current set.
-  // REVIEW: A set's grades tag its standards only when it names at most 4
-  // grades, as for Learning Commons components; a K-6 set would anchor its
-  // grade-6 standards at K. Alternative: tag every set's grades.
-  {
-    const english = loadTsvCache(CSP_ENGLISH_CACHE);
-    const translated = loadTsvCache(CSP_TRANSLATE_CACHE);
-    let n = 0, scaff = 0, dup = 0, listCodes = 0, foreign = 0;
-    const { sets, deprecated, headings } = forEachCspSet((set) => {
-      const grades = set.levels.length <= 4
-        ? set.levels.map((g) => normGrade(g)).filter(Boolean).map((g) =>
-          `grade:${g}`
-        )
-        : [];
-      const seen = new Map<string, Skill>();
-      for (const st of set.leaves) {
-        if (typeof st.id !== "string" || !/^\w+$/.test(st.id)) {
-          throw new Error(
-            `CSP set ${set.id}: expected each standard to have an id of letters and digits, received ${
-              JSON.stringify(st.id)
-            }. Re-download data/csp: deno run -A data/download.ts`,
-          );
-        }
-        // NOTE: A CSP ref names the set and the standard: 9 pairs of current
-        // sets share 454 standard ids, and 134 of those differ in text.
-        // Alternative: the standard id alone, and skip a repeat. It drops the
-        // later set's edited statements.
-        const refs = [`csp:${set.id}/${st.id}`];
-        if (st.statementLabel && SCAFFOLDING_TYPES.has(st.statementLabel)) {
-          reject(refs, "scaffolding-type");
-          scaff++;
-          continue;
-        }
-        let text = cspText(st);
-        if (text) {
-          const e = english.get(set.id);
-          if (e !== "yes" && e !== "no") {
-            throw new Error(
-              `CSP set ${set.id}: expected "yes" or "no" in ${CSP_ENGLISH_CACHE}, received ${
-                JSON.stringify(e)
-              }. Run stage enrich: deno run -A pipeline.ts enrich`,
-            );
-          }
-          if (e === "no") {
-            const t = translated.get(String(st.id));
-            if (!t) {
-              throw new Error(
-                `CSP standard ${st.id} of set ${set.id}: expected an English translation in ${CSP_TRANSLATE_CACHE}, received none for "${
-                  text.slice(0, 80)
-                }". Run stage enrich: deno run -A pipeline.ts enrich`,
-              );
-            }
-            text = t;
-            foreign++;
-          }
-        }
-        const cleaned = cleanStandard(
-          text,
-          "",
-          "",
-          Boolean(st.statementLabel),
-        );
-        if (cleaned === "scaffPat" || cleaned === "pureVerb") {
-          reject(
-            refs,
-            cleaned === "scaffPat" ? "scaffolding-pattern" : "pure-verb",
-          );
-          scaff++;
-          continue;
-        }
-        const key = cleaned.title.toLowerCase();
-        const twin = seen.get(key);
-        if (twin) {
-          twin.refs.push(...refs);
-          dup++;
-          continue;
-        }
-        const tags = ["csp", ...grades];
-        // A notation can list several codes ("6.EE.B.6, MS-ESS3-1"): no tag.
-        const code = String(st.statementNotation ?? "").trim();
-        if (/[\s,()]/.test(code)) listCodes++;
-        else {
-          const t = code && codeTag(code);
-          if (t) tags.push(t);
-        }
-        const skill: Skill = {
-          id: "",
-          title: cleaned.title,
-          description: cleaned.description,
-          sources: ["csp"],
-          tags,
-          refs,
-        };
-        seen.set(key, skill);
-        raw.push(skill);
-        n++;
-      }
-    });
-    console.log(
-      `  csp: ${n} (sets=${sets}, deprecated=${deprecated}, headings=${headings}, scaffolding=${scaff}, dup=${dup}, list_codes=${listCodes}, translated=${foreign})`,
-    );
   }
 
   // Learning Commons: learning components and the standards of current
@@ -2091,153 +1318,6 @@ export function stageList() {
     );
   }
 
-  // DigComp 3.0: one skill per LearningOutcome, tagged with area, competence,
-  // and proficiency level. Stage difficulty reads the level tag.
-  // Read LearningOutcome nodes only. Alternative: also read the 362
-  // CompetenceStatement nodes. Each repeats an outcome's sentence, so they
-  // would add no skills and cost a join.
-  {
-    const path = "data/digcomp/digcomp3.jsonld";
-    const j = readJson<{ "@graph": Record<string, unknown>[] }>(path);
-    if (!Array.isArray(j["@graph"])) {
-      throw new Error(
-        `${path}: expected a JSON-LD object with an @graph array, received keys ${
-          Object.keys(j)
-        }. Fetch the file again with data/download.ts.`,
-      );
-    }
-    const str = (n: Record<string, unknown>, k: string): string => {
-      const v = n[k];
-      if (typeof v !== "string" || !v.trim()) {
-        throw new Error(
-          `${path} ${n["@id"]}: expected ${k} as a non-empty string, received ${
-            JSON.stringify(v)
-          }. Fetch the file again with data/download.ts.`,
-        );
-      }
-      return v;
-    };
-    const byType = (t: string) => j["@graph"].filter((n) => n["@type"] === t);
-    const names = (t: string) =>
-      new Map(byType(t).map((n) => [str(n, "@id"), str(n, "name")]));
-    const areas = names("CompetenceArea"), comps = names("Competence");
-    const levels = new Set(
-      byType("ProficiencyLevel").map((n) => str(n, "four_levels_name")),
-    );
-    let nDig = 0;
-    for (const n of byType("LearningOutcome")) {
-      const where = `${path} ${n["@id"]}`;
-      const area = areas.get(str(n, "competence_area_id")),
-        comp = comps.get(str(n, "competence_id"));
-      const level = str(n, "four_levels_proficiency_name").replace(
-        /^ProficiencyLevel\//,
-        "",
-      );
-      if (!area || !comp || !levels.has(level)) {
-        throw new Error(
-          `${where}: expected a known area, competence, and level, received ${
-            JSON.stringify([n.competence_area_id, n.competence_id, level])
-          }. Fetch the file again with data/download.ts.`,
-        );
-      }
-      raw.push({
-        id: "",
-        title: str(n, "description"),
-        description: "",
-        sources: ["digcomp"],
-        tags: [
-          "digcomp:outcome",
-          `digcomp:area:${slugify(area)}`,
-          `digcomp:competence:${slugify(comp)}`,
-          `digcomp:level:${slugify(level)}`,
-        ],
-        refs: [`digcomp:${str(n, "@id")}`],
-      });
-      nDig++;
-    }
-    console.log(`  digcomp: ${nDig} outcomes`);
-  }
-
-  // BNCC: one skill per learning objective, titled by its English translation.
-  // REVIEW: BNCC skips the long-title drop; stage enrich names each title over
-  // 120 characters in 3-7 words, and the full statement becomes the
-  // description. Alternative: drop long titles as for OpenSALT. Most BNCC
-  // objectives are long, so the source would lose most of its rows.
-  {
-    const english = loadTsvCache(BNCC_TRANSLATE_CACHE);
-    const rows = readBncc();
-    for (const r of rows) {
-      const t = english.get(r.code);
-      if (!isBnccTranslation(t)) {
-        throw new Error(
-          `BNCC ${r.code}: expected an English translation in ${BNCC_TRANSLATE_CACHE}, received ${
-            JSON.stringify(t)
-          }. Delete that row if present, then run: deno run -A pipeline.ts enrich`,
-        );
-      }
-      raw.push({
-        id: "",
-        title: t,
-        description: "",
-        sources: ["bncc"],
-        tags: [
-          "bncc:objective",
-          `bncc:subject:${slugify(r.subject)}`,
-          ...r.grades.map((g) => `grade:${g}`),
-          `code:${r.code}`,
-        ],
-        refs: [`bncc:${r.code}`],
-      });
-    }
-    console.log(`  bncc: ${rows.length} objectives`);
-  }
-
-  // Oak: one skill per unit. The oak:<slug> tag lets stage seed-edges find
-  // the unit's skill, as khan:<slug> does for a Khan exercise.
-  {
-    const { units } = readOak();
-    for (const u of units) {
-      // England's Year 1 starts at age 5, as US kindergarten does.
-      const grade = u.year === 1 ? "K" : String(u.year - 1);
-      raw.push({
-        id: "",
-        title: unquestion(u.title, `data/oak/units/${u.slug}.json.gz`),
-        description: u.description,
-        sources: ["oak"],
-        tags: [`oak:${u.slug}`, `grade:${grade}`],
-        refs: [`oak:${u.slug}`],
-      });
-    }
-    console.log(`  oak: ${units.length} units`);
-  }
-
-  // Skills England: one skill per knowledge or skill statement of an
-  // apprenticeship standard. Stage tag reads the occupation:<slug> tags, and
-  // stage prereq reads skillsengland:level:<n>.
-  // REVIEW: The standard's level (2-7) anchors no difficulty, as O*NET job
-  // zones do not. Alternative: level 2 at grade 10 and level 3 at grade 12.
-  // A workplace skill is then pinned to a school grade, and levels 4-7 are
-  // college levels, which you ruled out as anchors (11 Nov).
-  {
-    const { items, empty } = readSkillsEngland();
-    for (const it of items) {
-      raw.push({
-        id: "",
-        title: unquestion(it.text, `skillsengland ${it.occupation}`),
-        description: "",
-        sources: ["skillsengland"],
-        tags: [
-          `occupation:${slugify(it.occupation)}`,
-          `skillsengland:level:${it.level}`,
-        ],
-        refs: [`skillsengland:${it.ref}`],
-      });
-    }
-    console.log(
-      `  skillsengland: ${items.length} statements (${empty} occupations list none)`,
-    );
-  }
-
   // ESCO skill groups: one row each, so that every ESCO skill has a chain of
   // `parent` rows up to a root (stage finalize). They come last, so a group
   // whose slug an older row holds takes the -N suffix, and no older row
@@ -2289,8 +1369,7 @@ export function stageList() {
   let normalized = 0, denoised = 0;
   for (const s of raw) {
     const t0 = s.title, d0 = s.description;
-    const decode = !s.sources.includes("opensalt") &&
-      !s.sources.includes("learningcommons");
+    const decode = !s.sources.includes("learningcommons");
     s.title = normalizeText(s.title, decode);
     s.description = normalizeText(s.description, decode);
     if (/^The SCED provides a series of unused codes/i.test(s.description)) {
@@ -2332,8 +1411,8 @@ export function stageList() {
   }
   console.log(`[list] normalized=${normalized}, denoised=${denoised}`);
 
-  // Apply summarize + onet-desc + opensalt-desc caches
-  let summarized = 0, onetEnriched = 0, opensaltEnriched = 0;
+  // Apply summarize + onet-desc caches
+  let summarized = 0, onetEnriched = 0;
   // Each row's source statement, before its summary: the key merge's grade
   // guard compares them.
   const statementOf = new Map<Skill, string>();
@@ -2360,16 +1439,9 @@ export function stageList() {
         onetEnriched++;
       }
     }
-    if (!s.description && s.sources.includes("opensalt")) {
-      const d = opensaltDesc.get(k);
-      if (d) {
-        s.description = d;
-        opensaltEnriched++;
-      }
-    }
   }
   console.log(
-    `[list] applied ${summarized} summaries, ${onetEnriched} onet descs, ${opensaltEnriched} opensalt descs`,
+    `[list] applied ${summarized} summaries, ${onetEnriched} onet descs`,
   );
 
   // Long-title drop: anything that would overflow an 80-char slug and
@@ -2382,21 +1454,19 @@ export function stageList() {
       longTitleDropped++;
       continue;
     }
-    const fromOpensalt = s.sources.includes("opensalt") ||
-      s.sources.includes("csp") ||
-      s.tags.includes("learningcommons:standard");
+    const fromStandard = s.tags.includes("learningcommons:standard");
     const fromOnetTask = s.tags.some((t) => t === "onet:task");
     const wc = s.title.split(/\s+/).filter(Boolean).length;
     const exempt = s.tags.includes("learningcommons:coherence");
     if (
-      (fromOpensalt || fromOnetTask) && !exempt &&
+      (fromStandard || fromOnetTask) && !exempt &&
       (wc > 12 || s.title.length > 100)
     ) {
       reject(s.refs, "long-title");
       longTitleDropped++;
       continue;
     }
-    if (fromOpensalt && !exempt) {
+    if (fromStandard && !exempt) {
       if (slugBase(s.title).length > 80) {
         // Still overflows post-summarize: summarization didn't fire or didn't help.
         reject(s.refs, "slug-overflow");
@@ -2649,14 +1719,8 @@ export function stageList() {
       "esco",
       "onet",
       "lightcast",
-      "opensalt",
       "foundation",
       "learningcommons",
-      "digcomp",
-      "bncc",
-      "csp",
-      "oak",
-      "skillsengland",
     ]
       .map((
         src,
@@ -2736,86 +1800,6 @@ export function stageList() {
 
 export async function stageEnrich() {
   // First, because stage list throws without these and the rest reads its output.
-  await resumableClaude(
-    "enrich:bncc",
-    BNCC_TRANSLATE_CACHE,
-    readBncc().map((r) => ({ id: r.code, text: r.text, subject: r.subject })),
-    (t) =>
-      `Translate this learning objective from Brazil's national curriculum (subject: ${t.subject}) from Portuguese into plain English. Keep every idea and add none. Output only the translation.\n\nObjective: ${t.text}\n\nEnglish:`,
-    {
-      // The longest objective is 1,500 characters, about 400 tokens in English.
-      numPredict: 700,
-      clean: (raw) => {
-        const c = raw.replace(/^["“]|["”]$/g, "").trim();
-        return isBnccTranslation(c) ? c : "";
-      },
-    },
-  );
-  const langTargets: { id: string; sample: string[] }[] = [];
-  forEachCspSet((set) => {
-    const texts = set.leaves.map(cspText).filter(Boolean);
-    if (texts.length) {
-      langTargets.push({
-        id: set.id,
-        // 8 statements of 200 characters name the language.
-        sample: texts.slice(0, 8).map((t) => t.slice(0, 200)),
-      });
-    }
-  });
-  await resumableClaude(
-    "enrich:csp-english",
-    CSP_ENGLISH_CACHE,
-    langTargets,
-    (t) =>
-      `These statements come from one set of curriculum standards. Is the set written in English? Answer "no" when the statements are in another language. A statement in English that quotes foreign words, as in a language course, counts as English.\n\n${
-        t.sample.map((x) => `- ${x}`).join("\n")
-      }`,
-    {
-      numPredict: 20,
-      schema: {
-        type: "object",
-        properties: { english: { type: "string", enum: ["yes", "no"] } },
-        required: ["english"],
-        additionalProperties: false,
-      },
-      parse: (raw) => {
-        const e = (JSON.parse(raw) as { english?: unknown })?.english;
-        return e === "yes" || e === "no" ? e : "";
-      },
-    },
-  );
-  const cspEnglish = loadTsvCache(CSP_ENGLISH_CACHE);
-  const foreign: { id: string; text: string }[] = [];
-  forEachCspSet((set) => {
-    if (cspEnglish.get(set.id) !== "no") return;
-    for (const st of set.leaves) {
-      const text = cspText(st);
-      if (text) foreign.push({ id: String(st.id), text });
-    }
-  });
-  await resumableClaude(
-    "enrich:csp-translate",
-    CSP_TRANSLATE_CACHE,
-    foreign,
-    (t) =>
-      `Translate this curriculum standard into plain English. Keep every idea and add none. If it is already English, output it unchanged. Output only the translation.\n\nStandard: ${t.text}\n\nEnglish:`,
-    {
-      // The longest standard is a few thousand characters.
-      numPredict: 1500,
-      // The schema leaves no room for a preamble: without it, about 1 reply
-      // in 100 began "The standard is in French, so here is the translation".
-      schema: {
-        type: "object",
-        properties: { translation: { type: "string" } },
-        required: ["translation"],
-        additionalProperties: false,
-      },
-      parse: (raw) => {
-        const t = (JSON.parse(raw) as { translation?: unknown })?.translation;
-        return typeof t === "string" ? t.replace(/\s+/g, " ").trim() : "";
-      },
-    },
-  );
   const oak = readOak();
   const oakUnit = new Map(oak.units.map((u) => [u.slug, u]));
   const oakCard = (slug: string) => {
@@ -2854,7 +1838,6 @@ export async function stageEnrich() {
   const infillTargets: { id: string; title: string }[] = [];
   const sumTargets: { id: string; title: string }[] = [];
   const onetTargets: { id: string; title: string }[] = [];
-  const opensaltTargets: { id: string; title: string }[] = [];
   let opaqueSkipped = 0;
   for (
     const { id, title, description: desc, sources, tags } of readTable(
@@ -2876,15 +1859,9 @@ export async function stageEnrich() {
     if (sources === "onet" && !desc && title.length < 120) {
       onetTargets.push({ id, title });
     }
-    if (
-      sources === "opensalt" && !desc && title.length >= 8 &&
-      title.length <= 120
-    ) {
-      opensaltTargets.push({ id, title });
-    }
   }
   console.log(
-    `[enrich] infill=${infillTargets.length} (opaque=${opaqueSkipped}), summarize=${sumTargets.length}, onet-desc=${onetTargets.length}, opensalt-desc=${opensaltTargets.length}`,
+    `[enrich] infill=${infillTargets.length} (opaque=${opaqueSkipped}), summarize=${sumTargets.length}, onet-desc=${onetTargets.length}`,
   );
 
   // Summaries rename skills, so they run before the slow infill (about 28k
@@ -2934,15 +1911,6 @@ export async function stageEnrich() {
     (t) =>
       `Describe this workplace task in one sentence (<150 chars). Start with the action verb. Do not use "This task involves". No preamble, no quotation marks.\n\nTask: ${t.title}\n\nDescription:`,
     { numPredict: 120 },
-  );
-
-  await resumableClaude(
-    "enrich:opensalt-desc",
-    OPENSALT_DESC_CACHE,
-    opensaltTargets,
-    (t) =>
-      `Describe this K-12 academic standard in one sentence (<150 chars) that a teacher would use to explain what a student learns. Start with a noun or verb. Do not use "Students will". No preamble, no quotation marks.\n\nStandard: ${t.title}\n\nDescription:`,
-    { numPredict: 140 },
   );
 }
 
@@ -3177,57 +2145,6 @@ export function lcSeedEdges(
   return { edges, dropped };
 }
 
-const DIGCOMP_LEVELS = ["basic", "intermediate", "advanced", "highly-advanced"];
-
-// REVIEW: Within one DigComp competence, each outcome of a level is a seed
-// prereq of each outcome of the next level. DigComp orders its levels per
-// competence, not per outcome. Alternative: order the levels inside stage
-// difficulty only, with no edge. It adds no edge that DigComp never states,
-// but it needs an ordering path apart from the seeds.
-export function digcompSeedEdges(
-  tagged: { id: string; tags: string }[],
-): { src: string; dst: string; raw: string }[] {
-  const byComp = new Map<string, string[][]>();
-  for (const s of tagged) {
-    const comps = new Set(
-      [...s.tags.matchAll(/(?:^|,)digcomp:competence:([^,]+)/g)].map((m) =>
-        m[1]
-      ),
-    );
-    const ks = [...s.tags.matchAll(/(?:^|,)digcomp:level:([^,]+)/g)].map((
-      m,
-    ) => DIGCOMP_LEVELS.indexOf(m[1]));
-    if (!comps.size && !ks.length) continue;
-    // Dedupe merges one statement at two levels; it is first learnable at
-    // the lower one.
-    const k = Math.min(...ks);
-    if (comps.size !== 1 || !ks.length || ks.includes(-1)) {
-      throw new Error(
-        `${TAGGED_DEDUPED.path}: expected a DigComp skill to carry one digcomp:competence:* tag and digcomp:level:* tags of ${
-          DIGCOMP_LEVELS.join(", ")
-        }, received "${s.tags}" on "${s.id}". Rerun: deno run -A pipeline.ts list`,
-      );
-    }
-    const comp = [...comps][0];
-    const levels = byComp.get(comp) ??
-      byComp.set(comp, DIGCOMP_LEVELS.map(() => [])).get(comp)!;
-    levels[k].push(s.id);
-  }
-  const edges: { src: string; dst: string; raw: string }[] = [];
-  for (const [comp, levels] of byComp) {
-    for (let k = 0; k + 1 < levels.length; k++) {
-      for (const src of levels[k]) {
-        for (const dst of levels[k + 1]) {
-          if (src !== dst) {
-            edges.push({ src, dst, raw: `${comp}:${src}>${dst}` });
-          }
-        }
-      }
-    }
-  }
-  return edges;
-}
-
 // NOTE: A held-out pair whose two ids a training seed also joins, from another
 // source or spelling, leaves the held-out set: the eval stays isolated.
 // Alternative: drop the seed from training. That changes what the build learns.
@@ -3313,13 +2230,20 @@ export async function stageSeedEdges() {
     }
   }
 
-  const oakDropped: string[] = [];
-  // Oak: the thread pairs that Claude judged prereqs. A unit resolves through
-  // its oak:<slug>
-  // tag. Its prior-knowledge statements are free text: stage snap matches them.
+  // Oak: the thread pairs that Claude judged prereqs. Each unit resolves by
+  // its title, as a Khan exercise does by its display name.
+  // NOTE: Oak units are parked as rows (readme, Parked sources), so a thread
+  // pair joins the spine and Learning Commons rows that its unit titles name.
+  // Alternative: drop Oak threads with the rows. It loses an expert order
+  // source that costs nothing more.
   {
-    const bySlug = oakSkillOf(tagged);
     const oak = readOak();
+    const title = new Map(
+      oak.units.map((u) => [
+        u.slug,
+        unquestion(u.title, `data/oak/units/${u.slug}.json.gz`),
+      ]),
+    );
     for (
       const p of oakJudgedPairs(
         oakThreadPairs(oak.tracks),
@@ -3327,17 +2251,12 @@ export async function stageSeedEdges() {
         new Map(oak.units.map((u) => [u.slug, u.year])),
       )
     ) {
-      const src = bySlug.get(p.src), dst = bySlug.get(p.dst);
-      const raw = `${p.src}->${p.dst}`;
-      // A unit with no skill (stage list dropped it, or a merge hit the tag
-      // cap) goes to quarantine as no-skill, like a Learning Commons node.
-      if (src && dst) addRaw(src, dst, "oak_thread", raw);
-      else {
-        oakDropped.push(
-          `${p.src}\t${p.dst}\toak_thread\t${raw}\tno-skill\tno-skill`,
-        );
-        (perSource.oak_thread ??= { total: 0, resolved: 0 }).total++;
-      }
+      addRaw(
+        title.get(p.src)!,
+        title.get(p.dst)!,
+        "oak_thread",
+        `${p.src}->${p.dst}`,
+      );
     }
   }
 
@@ -3378,114 +2297,6 @@ export async function stageSeedEdges() {
   console.log(
     `[seed-edges] courses: ${courses.pairs.length} title pairs from ${courses.timingCounts.before} before-edges (${courses.timingCounts.concurrent} concurrent and ${courses.timingCounts.before_or_concurrent} before_or_concurrent edges skipped), ${courses.dropped.length} dropped`,
   );
-
-  // OpenSALT within-framework grade ordering
-  {
-    const STOPT = new Set([
-      ...STOPWORDS,
-      "which",
-      "can",
-      "will",
-      "should",
-      "about",
-      "each",
-      "student",
-      "students",
-      "their",
-      "they",
-      "them",
-      "are",
-      "use",
-      "uses",
-    ]);
-    const sigT = (s: string) =>
-      new Set(
-        s.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) =>
-          w.length >= 4 && !STOPT.has(w)
-        ),
-      );
-    let emitted = 0;
-    let capDroppedPairs = 0;
-    const capDroppedFrameworks = new Set<string>();
-    for (const f of readDirSorted("data/opensalt")) {
-      if (!f.name.endsWith(".json") || f.name === "index.json") continue;
-      const doc: {
-        CFItems?: {
-          identifier: string;
-          humanCodingScheme?: string;
-          fullStatement?: string;
-          educationLevel?: string[];
-        }[];
-      } = readJson(`data/opensalt/${f.name}`);
-      type Node = { label: string; grade: number; code: string };
-      const nodes: Node[] = [];
-      for (const it of doc.CFItems || []) {
-        if (!it.fullStatement || it.fullStatement.length < 15) continue;
-        const grades: number[] = [];
-        for (const el of it.educationLevel || []) {
-          const v = (el || "").toUpperCase();
-          if (v === "KG" || v === "K") grades.push(0);
-          else if (v === "PK") grades.push(-1);
-          else if (/^\d+$/.test(v)) grades.push(Number(v));
-        }
-        if (!grades.length) continue;
-        const minG = Math.min(...grades);
-        if (minG < 0 || minG > 12) continue;
-        nodes.push({
-          label: it.fullStatement.slice(0, 120),
-          grade: minG,
-          code: it.humanCodingScheme || "",
-        });
-      }
-      if (nodes.length < 10) continue;
-      nodes.sort((a, b) => a.grade - b.grade);
-      const sigs = nodes.map((n) => sigT(n.label));
-      const PAIR_CAP = 5;
-      const perGradePair = new Map<string, number>();
-      for (let i = 0; i < nodes.length; i++) {
-        const ai = nodes[i];
-        const ta = sigs[i];
-        if (ta.size < 3) continue;
-        for (let j = i + 1; j < nodes.length; j++) {
-          const aj = nodes[j];
-          if (aj.grade > ai.grade + 3) break;
-          if (aj.grade === ai.grade) continue;
-          // The cap check sits before the overlap count: a pair counts only
-          // after it passes the overlap and Jaccard gates, so a capped grade
-          // pair skips the count and nothing else changes.
-          const k = `${ai.grade}->${aj.grade}`;
-          const c = perGradePair.get(k) ?? 0;
-          if (c >= PAIR_CAP) continue;
-          const tb = sigs[j];
-          let overlap = 0;
-          for (const t of ta) if (tb.has(t)) overlap++;
-          if (overlap < 3) continue;
-          // Jaccard ≥0.80: the same standard at two grades, not a prereq.
-          const jaccard = overlap / (ta.size + tb.size - overlap);
-          if (jaccard >= 0.80) continue;
-          if (emitted > 50000) {
-            capDroppedPairs++;
-            capDroppedFrameworks.add(f.name);
-            continue;
-          }
-          perGradePair.set(k, c + 1);
-          addRaw(
-            ai.label,
-            aj.label,
-            "opensalt_grade",
-            `${ai.code || "c"}_g${ai.grade}->${aj.code || "c"}_g${aj.grade}`,
-          );
-          emitted++;
-        }
-      }
-    }
-    console.log(`[seed-edges] opensalt_grade: ${emitted} pairs`);
-    if (capDroppedPairs) {
-      console.log(
-        `[seed-edges] opensalt_grade: 50000 cap dropped ${capDroppedPairs} pairs in ${capDroppedFrameworks.size} frameworks`,
-      );
-    }
-  }
 
   // Foundation wiring: each hub becomes a prereq of its variants (add-within-5).
   {
@@ -3632,20 +2443,6 @@ export async function stageSeedEdges() {
       );
     }
   }
-  {
-    const dig = digcompSeedEdges(tagged);
-    perSource.digcomp = { total: dig.length, resolved: dig.length };
-    for (const e of dig) {
-      edges.push({
-        ...e,
-        source: "digcomp",
-        confidence: 1,
-        holdout: heldOut("digcomp", e.raw),
-        fallback: false,
-      });
-    }
-  }
-  quarantine.push(...oakDropped);
   // Course edges whose code has no sure title carry no label to resolve.
   (perSource.courses ??= { total: 0, resolved: 0 }).total +=
     courses.dropped.length;
@@ -3690,15 +2487,13 @@ export async function stageSeedEdges() {
   // school concept: academic-writing → drawing, songwriting → music-theory,
   // medical-nutrition-therapy → nutrition, calculus → probability. These are
   // course seeds, not named prereqs: only 18 named edges put a specialisation
-  // first. Dropping every course seed is rejected: at CSP scale recall falls
-  // 54 → 31 and sanity stays 13/23. 97% of course pairs come from one
-  // institution, so a two-institution rule drops nearly all of them.
-  //   1. Wait for the CSP prereq run (TODO at stagePrereq): recall decides.
-  //   2. The resolver fold (14 Nov) grades 382 LectureBank positives, not 258:
-  //      rerun the drop-all-course-seeds comparison on it.
-  //   3. Read the 80 course seeds that conflict with an anchor at CSP scale
-  //      (seed_anchor_conflicts_by_source in build/4_stats.json), and find a
-  //      rule that drops those without the recall loss.
+  // first. Dropping every course seed is rejected: with CSP rows recall fell
+  // 54 → 31. 97% of course pairs come from one institution, so a
+  // two-institution rule drops nearly all of them.
+  //   1. After the paid prereq run, rerun the drop-all-course-seeds comparison
+  //      on LectureBank recall.
+  //   2. Read the course seeds that `gradeGap` drops in stage postproc, and
+  //      find a rule that drops the bad ones without the recall loss.
   // stronglyConnected leaves out a node in no cycle, so comp.has guards the
   // comparison.
   const succ = new Map<string, string[]>();
@@ -3724,20 +2519,18 @@ export async function stageSeedEdges() {
   // it, so a lost source stops the stage, and embedding jitter does not.
   // Alternative: a status condition. It lets a quarantined source ship.
   const SEED_FLOORS: Record<string, number> = {
-    khan: 0.675,
+    // Khan and Oak threads resolve by title alone: their OpenSALT and Oak rows
+    // are parked (readme, Parked sources).
+    khan: 0.014,
     alcpl_data_mining: 0.172,
     alcpl_geometry: 0.029,
     alcpl_physics: 0.044,
     alcpl_precalculus: 0.072,
     metacademy: 0.04,
     courses: 0.065,
-    opensalt_grade: 0.201,
     foundation: 0.9,
     learningcommons: 0.71,
-    // Ids from tags, so every pair resolves.
-    digcomp: 0.9,
-    // Ids from tags, as for DigComp.
-    oak_thread: 0.9,
+    oak_thread: 0.003,
   };
   const short = Object.entries(perSource).flatMap(([src, s]) => {
     const floor = SEED_FLOORS[src];

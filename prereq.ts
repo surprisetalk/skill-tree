@@ -3,10 +3,8 @@ import {
   appendRows,
   BUILD,
   col,
-  DIFFICULTY,
   dot,
   DOWNWARD_LINKS,
-  easier,
   EDGES,
   EMBED_DIM,
   embedBatch,
@@ -31,8 +29,6 @@ import {
   PREREQ_POOLS,
   PREREQ_SAMPLE,
   PREREQS,
-  RAW_DELTA,
-  readCertAtlasLinks,
   readCsv,
   readDifficulty,
   readDownwardLinks,
@@ -62,30 +58,20 @@ import {
   writeTables,
 } from "./lib.ts";
 import type { Columns, Schema } from "./lib.ts";
-import { oakPriorNames } from "./sources.ts";
 
 // ---------- stage prereq ----------
 
-// A skill's Skills England levels, 2 (GCSE) to 7 (master's): one per standard
-// that states it.
-const seLevels = (tags: string): number[] =>
-  [...tags.matchAll(/(?:^|,)skillsengland:level:(\d)/g)].map((m) =>
-    Number(m[1])
-  );
-// REVIEW: A prereq whose lowest Skills England level sits above its
-// dependent's highest level is no prereq: a level-6 statement does not lead
-// to a level-2 one. Stage prereq leaves it out of the candidate pool, and
-// stage postproc drops such a named edge. Alternative: a status condition
-// that counts them. It reports such edges but ships them.
-const seInverted = (depTags: string, preTags: string) => {
-  const d = seLevels(depTags), p = seLevels(preTags);
-  return d.length > 0 && p.length > 0 && Math.min(...p) > Math.max(...d);
-};
-
-// R2: a skill from grade 7 up takes no prereq that ends by grade 3. -2 is an
-// unknown grade.
-const gradeGap = (depStart: number, preEnd: number) =>
-  depStart >= 7 && preEnd !== -2 && preEnd <= 3;
+// A prereq whose official grades start more than 2 grades after its skill's
+// is no prereq. -2 is an unknown grade.
+// NOTE: The only grade veto: both ends carry official grades (grade:* tags),
+// and the prereq starts more than 2 grades later. It vetoes candidates, named
+// (snap) edges, and downward links; a pick gets no direction veto. A skill's
+// band comes from its depth in the tree (stage finalize), so no band vetoes an
+// edge. Alternative: the old bands, a lower band or the same band within a
+// raw margin. They encode where schools teach a skill, and barred
+// linear-algebra (band 8) from nothing but school order.
+const gradeGap = (depStart: number, preStart: number) =>
+  depStart !== -2 && preStart !== -2 && preStart > depStart + 2;
 
 type SkillWithDiff = {
   id: string;
@@ -101,7 +87,6 @@ type SkillWithDiff = {
 
 function parseSkillsWithDifficulty(): {
   skills: SkillWithDiff[];
-  diff: Int32Array;
   raw: Float32Array;
 } {
   const skills: SkillWithDiff[] = readTable(TAGGED_DEDUPED).map((s) => {
@@ -113,7 +98,6 @@ function parseSkillsWithDifficulty(): {
     };
   });
   const dm = readDifficulty();
-  const diff = new Int32Array(skills.length);
   const raw = new Float32Array(skills.length);
   for (let i = 0; i < skills.length; i++) {
     const e = dm.get(skills[i].id);
@@ -124,10 +108,9 @@ function parseSkillsWithDifficulty(): {
         }", received none. ${rerun(`${BUILD}/4_difficulty.tsv`)}`,
       );
     }
-    diff[i] = e.band;
     raw[i] = e.raw;
   }
-  return { skills, diff, raw };
+  return { skills, raw };
 }
 
 // One language is never a prereq of another.
@@ -210,7 +193,7 @@ export function candidateShare(
       (_, c) => [...members.subarray(starts[c], starts[c + 1])],
     ),
   };
-  const { skills, diff, raw } = parseSkillsWithDifficulty();
+  const { skills, raw } = parseSkillsWithDifficulty();
   const topicIdx = new Map<string, number[]>();
   for (let i = 0; i < skills.length; i++) {
     for (const t of skills[i].topics.split(",")) {
@@ -252,11 +235,11 @@ export function candidateShare(
   //      on at least 20 graded edges.
   const K = 15;
   // NOTE: After the K topic-gated slots, each pool takes the COS_K nearest
-  // skills by plain cosine (IVF), any topic, under candOk. With the
-  // `easier` rule of postproc in candOk, pool reach goes from 62 to 161 of
-  // 749 held-out pairs and from 3 to 6 of 82 gold pairs; gold negatives go
-  // from 1 to 3 of 75. A pool then holds 33 skills, not 13: a prompt takes
-  // about 1.9× the input tokens, and the search takes 3× as long.
+  // skills by plain cosine (IVF), any topic, under candOk. With the band rule
+  // of 9 Dec in candOk, pool reach went from 62 to 161 of 749 held-out pairs
+  // and from 3 to 6 of 82 gold pairs; gold negatives went from 1 to 3 of 75. A
+  // pool then held 33 skills, not 13: a prompt takes about 1.9× the input
+  // tokens, and the search takes 3× as long.
   // Alternative: 10 slots. Reach 136, pool 22. Alternative: 30 slots. Reach
   // 182, pool 42.
   const COS_K = 20;
@@ -309,7 +292,6 @@ export function candidateShare(
     !/\b(esco|onet|lightcast)\b/.test(s.sources)
   );
   const isStudyMeta = skills.map((s) => STUDY_SKILL_RE.test(s.id));
-  const seTags = skills.map((s) => s.tags.includes("skillsengland:level:"));
   const topQuintileRaw = (() => {
     const sorted = [...raw].sort((a, b) => a - b);
     return sorted[Math.floor(sorted.length * 0.8)] ?? Infinity;
@@ -322,18 +304,8 @@ export function candidateShare(
     if (isStudyMeta[j] && !isStudyMeta[i]) return false; // R4
     const lj = slugLangs[j];
     if (lj && slugLangs[i] && lj !== slugLangs[i]) return false; // R6
-    if (gradeGap(skills[i].gradeStart, skills[j].gradeEnd)) return false; // R2
-    if (seTags[i] && seTags[j] && seInverted(skills[i].tags, skills[j].tags)) {
-      return false;
-    }
-    // REVIEW: A candidate needs no gap below its target. Expert seed pairs sit
-    // close in difficulty: a 1.5 gap admitted 22% of them, fewer than the 38%
-    // of random pairs it admitted, and a 0 gap admits 60%. Alternative: read
-    // the seed-ordered band (51%), or restore the old seed raw, which set a
-    // prereq 1.0 below its dependent and so still failed the 1.5 gap.
-    // As `easier` (lib.ts), on the arrays: this loop runs for every pair.
-    return diff[j] < diff[i] ||
-      (diff[j] === diff[i] && raw[j] <= raw[i] + RAW_DELTA);
+    if (gradeGap(skills[i].gradeStart, skills[j].gradeStart)) return false;
+    return true;
   };
 
   const out: [number, number[]][] = [];
@@ -595,7 +567,7 @@ async function prereqCandidates(
 }
 
 const PREREQ_PROMPT =
-  `You identify true prerequisites for a skill. Given a skill and a numbered list of candidate prerequisites (all from easier/earlier material), return the numbers of candidates that MUST be understood first before learning the skill. Be strict — only include genuinely foundational dependencies, not merely related or adjacent topics. Return ONLY a comma-separated list of numbers (e.g. "2,5,9") or the word "none". No explanation.`;
+  `You identify true prerequisites for a skill. Given a skill and a numbered list of candidate prerequisites, return the numbers of candidates that MUST be understood first before learning the skill. Be strict — only include genuinely foundational dependencies, not merely related or adjacent topics. A candidate that needs this skill, or is a harder form of it, is not a prerequisite. Return ONLY a comma-separated list of numbers (e.g. "2,5,9") or the word "none". No explanation.`;
 
 const PREREQ_PICK_CAP = 8;
 
@@ -633,18 +605,16 @@ export function prune<C extends Columns>(
 }
 
 export async function stagePrereq() {
-  const { skills, diff, raw } = parseSkillsWithDifficulty();
+  const { skills } = parseSkillsWithDifficulty();
   // A cache row is stale when it names an id outside this build (a rename or
-  // a merge), or a pick no easier than its skill: raw difficulty moved, and
-  // the pool the pick came from is gone.
-  const dOf = new Map(
-    skills.map((s, i) => [s.id, { band: diff[i], raw: raw[i] }]),
+  // a merge).
+  const dOf = new Set(skills.map((s) => s.id));
+  prune(
+    PREREQS,
+    (s, ps) =>
+      dOf.has(s) && (ps === "none" || ps.split(",").every((p) => dOf.has(p))),
+    "a gone id",
   );
-  prune(PREREQS, (s, ps) => {
-    const ds = dOf.get(s);
-    return ds !== undefined &&
-      (ps === "none" || ps.split(",").every((p) => easier(dOf.get(p), ds)));
-  }, "a gone id or a pick no easier than its skill");
   prune(EXPAND, (s) => dOf.has(s), "a gone id");
   prune(TESTABLE, (s) => dOf.has(s), "a gone id");
   // SKIP_LLM=1 reuses the caches, less stale rows: a regression build needs no
@@ -699,7 +669,7 @@ export async function stagePrereq() {
   // candidate. Alternative: hash the whole prompt. A new title or description
   // then re-asks too.
   // NOTE: A row of a skill whose pool is now empty stays: no prompt can ask
-  // again, and the gone-id and easier prunes above still check its picks.
+  // again, and the gone-id prune above still checks its picks.
   // Alternative: drop it. The 8 Dec paid run lost 734 rows that way, 472 of
   // them with picks, until they were restored from the cache before it.
   // The prune below runs before resumableClaude's key check: resumableClaude
@@ -828,8 +798,7 @@ export async function stagePrereq() {
 
 // ---------- stage snap ----------
 
-// Matches each named prereq to a skill: Claude's expand names, and Oak's
-// prior-knowledge statements. An exact match needs no prompt; else Claude
+// Matches each named prereq to a skill: Claude's expand names. An exact match needs no prompt; else Claude
 // picks from the name's SNAP_K nearest skills.
 // REVIEW: Every inexact name gets a prompt. Alternative: take the nearest
 // skill above a cosine gate without one. Over 21,634 cached answers, 0.5% of
@@ -863,14 +832,11 @@ export async function stageSnap() {
     console.log("[snap] SKIP_LLM=1: using existing caches only");
     return;
   }
-  const named: { dep: string; name: string }[] = [
-    ...[...loadTsvCache(EXPAND.path)].flatMap(([dep, names]) =>
-      names === "none" || !ids.has(dep)
-        ? []
-        : names.split("; ").map((name) => ({ dep, name }))
-    ),
-    ...oakPriorNames(skills),
-  ];
+  const named = [...loadTsvCache(EXPAND.path)].flatMap(([dep, names]) =>
+    names === "none" || !ids.has(dep)
+      ? []
+      : names.split("; ").map((name) => ({ dep, name }))
+  );
   const vecs = normalizedEmbeddingsForSkills(skills.map((s) => s.id));
   const ivf = ivfIndex(vecs, skills.length);
   const idx = skillIndex(
@@ -1040,12 +1006,17 @@ export function stagePostproc() {
     inSkills(s0, EXPAND.path, i + 1);
     for (const name of ns.split("; ")) addNamed(alias.get(s0) ?? s0, name);
   });
-  for (const { dep, name } of oakPriorNames(tagged)) {
-    addNamed(dep, name);
-  }
   // A rejected snap reply stays unanswered, as a rejected prereq reply does.
   // More than that means stage prereq did not finish.
-  if (unsnapped > names * 0.05) {
+  // NOTE: Under SKIP_LLM=1 an unsnapped name links to nothing, as an unasked
+  // downward skill does: the prune drops each snap row whose match left the
+  // build, and only a paid snap asks again. Alternative: throw. A free build
+  // after any row change then cannot run.
+  if (Deno.env.get("SKIP_LLM") === "1") {
+    console.log(
+      `[postproc] SKIP_LLM=1: ${unsnapped} of ${names} names have no snap answer and link to nothing. A paid run asks them: sh chain.sh prereq`,
+    );
+  } else if (unsnapped > names * 0.05) {
     throw new Error(
       `${SNAP.path}: expected an answer for at least 95% of the ${names} names in ${EXPAND.path}, received none for ${unsnapped}. ${
         rerun(SNAP.path)
@@ -1069,11 +1040,12 @@ export function stagePostproc() {
   const seedEdgeKeys = new Set(seeds.map((e) => `${e.dep}\t${e.pre}`));
   const isSeed = (s: string, p: string): boolean =>
     seedEdgeKeys.has(`${s}\t${p}`);
-  // REVIEW: A course-catalog seed whose prereq sits in a higher band than its
-  // dependent drops; an expert seed stays. A catalog names a course
-  // requirement ("calculus → probability"), and stage difficulty orders course
-  // seeds last, so an inverted one contradicts the anchors and expert pairs.
-  // Alternative: drop every course seed. Recall fell 54 → 31 at CSP scale.
+  // NOTE: A course-catalog seed whose prereq starts more than 2 official
+  // grades after its dependent drops (gradeGap); an expert seed stays. A
+  // catalog names a course requirement ("calculus → probability"). Before
+  // depth bands, the rule dropped a course seed whose prereq sat in a higher
+  // band. Alternative: drop every course seed. Recall fell 54 → 31 at CSP
+  // scale.
   const expertKeys = new Set(
     seeds.filter((e) => e.source !== "courses").map((e) =>
       `${e.dep}\t${e.pre}`
@@ -1110,74 +1082,42 @@ export function stagePostproc() {
   console.log(
     `[postproc] dropped ${beforeLang - raw.length} cross-language edges`,
   );
-  const beforeSe = raw.length;
+  // Official grades of each skill, [start, end], or [-2, -2] for none.
+  const gradeEnds = (id: string) => {
+    const g = tagGrades(skill.get(id)!.tags);
+    return g.length ? [Math.min(...g), Math.max(...g)] : [-2, -2];
+  };
+  // A named (snap) edge drops when its prereq starts more than 2 official
+  // grades after its skill (gradeGap). A pick gets no direction veto.
+  const beforeGap = raw.length;
   raw = raw.filter(([s, p]) =>
-    isSeed(s, p) || !seInverted(skill.get(s)!.tags, skill.get(p)!.tags)
+    origin.get(`${s}\t${p}`) !== "snap" || isSeed(s, p) ||
+    !gradeGap(gradeEnds(s)[0], gradeEnds(p)[0])
   );
   console.log(
     `[postproc] dropped ${
-      beforeSe - raw.length
-    } edges whose prereq has a higher Skills England level`,
+      beforeGap - raw.length
+    } named edges whose prereq starts over 2 grades after its skill`,
   );
-
-  // Filter 0: band-inverted
-  let bandExempt = 0;
-  const beforeBand = raw.length;
-  // REVIEW: A named prereq of an unanchored skill skips filters 0 and 0a.
-  // The dependent sits in the band-11 pile, so a true prereq (linear-algebra
-  // for computer-vision) is rarely easier; the chain lift in stage finalize
-  // then orders the bands. In the trial the guard blocked half the named
-  // prereqs, 90% with an unanchored dependent, and all 14 lost expert pairs.
-  // Alternative: the guard for every edge; recall stays under the floor.
-  // You approved this on 11 Nov.
-  const liftable = (s: string, p: string) =>
-    named.has(`${s}\t${p}`) && !diffOf(s).anchored;
-  let namedExempt = 0;
-  raw = raw.filter(([s, p]) => {
-    if (diffOf(p).band <= diffOf(s).band) return true;
-    if (isSeed(s, p)) {
-      bandExempt++;
-      return true;
-    }
-    if (liftable(s, p)) {
-      namedExempt++;
-      return true;
-    }
-    return false;
-  });
-  console.log(
-    `[postproc] dropped ${
-      beforeBand - raw.length
-    } band-inverted (${bandExempt} seed exempt)`,
-  );
-
-  // Filter 0a: raw-difficulty monotonicity (catches same-band reversals)
-  const RAW_EPS = 0.05;
-  // A same-band prereq may sit up to RAW_DELTA above its dependent (lib.ts).
-  let rawExempt = 0;
-  const beforeRaw = raw.length;
-  raw = raw.filter(([s, p]) => {
-    const sR = diffOf(s).raw;
-    const pR = diffOf(p).raw;
-    if (pR - sR <= RAW_DELTA || diffOf(p).band < diffOf(s).band) return true;
-    if (isSeed(s, p)) {
-      rawExempt++;
-      return true;
-    }
-    if (liftable(s, p)) {
-      namedExempt++;
-      return true;
-    }
-    return false;
-  });
-  console.log(
-    `[postproc] dropped ${
-      beforeRaw - raw.length
-    } raw-inverted (${rawExempt} seed exempt)`,
-  );
-  console.log(
-    `[postproc] filters 0 and 0a kept ${namedExempt} named prereqs of unanchored skills`,
-  );
+  // A pair picked both ways gives no order: both edges drop, as a seed pair
+  // that one source names both ways does (contested-order).
+  {
+    const picked = new Set(
+      raw.filter(([s, p]) => origin.get(`${s}\t${p}`) === "pick").map((
+        [s, p],
+      ) => `${s}\t${p}`),
+    );
+    const before = raw.length;
+    raw = raw.filter(([s, p]) =>
+      isSeed(s, p) || !picked.has(`${s}\t${p}`) ||
+      !picked.has(`${p}\t${s}`)
+    );
+    console.log(
+      `[postproc] dropped ${
+        before - raw.length
+      } picks of pairs picked both ways`,
+    );
+  }
 
   // NOTE: A short skill (1-2 words) keeps a long prereq. Alternative: drop
   // each such edge as a sub-concept picked as a prereq. That filter cut
@@ -1185,7 +1125,7 @@ export function stagePostproc() {
   // 50 are right (`calipers` ← measure length with standard tools,
   // `travel-insurance` ← how insurance protects a person) and 2 are the
   // sub-concept it aimed at (`define-bacteria` ← compare prokaryotic and
-  // eukaryotic cells). Filters 0 and 0a already drop a harder prereq.
+  // eukaryotic cells).
   // Filter 0b: hypernym
   const sigSlugToks = (id: string): Set<string> => {
     const out = new Set<string>();
@@ -1428,7 +1368,7 @@ export function stagePostproc() {
   console.log(`[postproc] cross-domain: dropped ${droppedCross}`);
 
   // Stage downward's links: each linked school standard is a prereq of its
-  // ESCO row. A link passes the band, raw, and grade guards of a pick, and the
+  // ESCO row. A link passes the grade veto of a named edge (gradeGap), and the
   // cycle breaker below; the other pick filters judge a pair that the
   // downward judge already judged, across domains by design.
   // NOTE: A row under an ESCO row through `parent` takes the ESCO row's links
@@ -1439,20 +1379,13 @@ export function stagePostproc() {
   // condition of stage downward already counts.
   {
     const own = new Set(readTable(DOWNWARD_LINKS).map((r) => r.id));
-    const gradeEnds = (id: string) => {
-      const g = tagGrades(skill.get(id)!.tags);
-      return g.length ? [Math.min(...g), Math.max(...g)] : [-2, -2];
-    };
     const existing = new Set(final.map(([s, p]) => `${s}\t${p}`));
-    let links = 0, inherited = 0, band = 0, rawInv = 0, gap = 0, added = 0;
+    let links = 0, inherited = 0, gap = 0, added = 0;
     for (const [s, ps] of readDownwardLinks(tagged)) {
       for (const p of ps) {
         links++;
         if (!own.has(s)) inherited++;
-        const ds = diffOf(s), dp = diffOf(p);
-        if (dp.band > ds.band) band++;
-        else if (dp.raw > ds.raw - RAW_EPS && dp.band === ds.band) rawInv++;
-        else if (gradeGap(gradeEnds(s)[0], gradeEnds(p)[1])) gap++;
+        if (gradeGap(gradeEnds(s)[0], gradeEnds(p)[0])) gap++;
         else if (!existing.has(`${s}\t${p}`)) {
           existing.add(`${s}\t${p}`);
           origin.set(`${s}\t${p}`, "downward");
@@ -1462,7 +1395,7 @@ export function stagePostproc() {
       }
     }
     console.log(
-      `[postproc] downward: ${links} links (${inherited} through parent); dropped ${band} band-inverted, ${rawInv} raw-inverted, ${gap} past the grade gap; added ${added}`,
+      `[postproc] downward: ${links} links (${inherited} through parent); dropped ${gap} past the grade gap; added ${added}`,
     );
   }
 
@@ -1478,7 +1411,9 @@ export function stagePostproc() {
         continue;
       }
       const key = `${dst}\t${src}`;
-      if (!expertKeys.has(key) && diffOf(src).band > diffOf(dst).band) {
+      if (
+        !expertKeys.has(key) && gradeGap(gradeEnds(dst)[0], gradeEnds(src)[0])
+      ) {
         courseInverted++;
         continue;
       }
@@ -1714,24 +1649,9 @@ export function stagePostproc() {
 
 // ---------- stage finalize ----------
 
-// The chain lift moves an unanchored skill at most 4 bands (decision, 12 Nov).
-// At 93k skills, cap 4 recovers 37 expert pairs and cap 3 recovers 36;
-// precision is 7/26 and 7/24.
-const LIFT_CAP = 4;
-
 export function stageFinalize() {
   const skills = readTable(TAGGED_DEDUPED);
-  const dm = readDifficulty();
   const skillIdSet = new Set<string>(skills.map((s) => s.id));
-  [...dm.keys()].forEach((id, i) => {
-    if (!skillIdSet.has(id)) {
-      throw new Error(
-        `${DIFFICULTY.path}:${i + 2}: expected a skill id, received "${id}". ${
-          rerun(DIFFICULTY.path)
-        }`,
-      );
-    }
-  });
 
   // NOTE: A skill of class "area" or "other" leaves skills.tsv, and its id
   // becomes a topic of each dependent. Each edge through it drops; its prereqs
@@ -1761,7 +1681,15 @@ export function stageFinalize() {
     !classOf.has(s.id) && !s.tags.split(",").includes(ESCO_GROUP)
   ).map((s) => s.id);
   const firstIds = unclassified.slice(0, 5).join(", ");
-  if (unclassified.length > 100) {
+  // NOTE: Under SKIP_LLM=1 an unclassified skill stays a node, as an unsnapped
+  // name links to nothing: a row change renames ids (a slug that no longer
+  // collides loses its suffix), and only a paid run classifies them.
+  // Alternative: throw. A free build after any row change then cannot run.
+  if (Deno.env.get("SKIP_LLM") === "1") {
+    console.log(
+      `[finalize] SKIP_LLM=1: ${unclassified.length} skills have no class (${firstIds}). A paid run asks them: sh chain.sh prereq`,
+    );
+  } else if (unclassified.length > 100) {
     throw new Error(
       `${TESTABLE.path}: expected a class for all but at most 100 of the ${skills.length} skills in ${TAGGED_DEDUPED.path}, received none for ${unclassified.length} (${firstIds}). ${
         rerun(TESTABLE.path)
@@ -1843,14 +1771,13 @@ export function stageFinalize() {
     }`,
   );
 
-  // REVIEW: Chain lift. In prereq order, an unanchored skill sits at least one
-  // band above each prereq, and below each anchored skill that depends on it
-  // through a chain. A long chain then carries a skill past grade 12 with no
-  // anchor there: algebra (8) → linear algebra → regression → neural networks
-  // (12+). Alternative: college-level anchors (you, 11 Nov: no). Risk: one
-  // wrong edge lifts each skill above it, so status bounds the lifts. A tight
-  // ceiling can leave a prereq in its dependent's band: an anchor outranks the
-  // lift, and status allows equal bands.
+  // NOTE: A skill's band comes from its depth: the longest prereq path from a
+  // root, after the DAG is built. Band = min(20, 1 + round(19 · depth / D)),
+  // where D is the 99th-percentile depth of the rows this build emits. A skill
+  // needs what its prereqs need, wherever schools teach it. Alternative: a log
+  // map fitted to the official-grade medians. It puts grades back in as an
+  // input, and it compresses the middle bands. Official grades and job zones
+  // stay evidence that stage status checks depth against.
   const order = topoOrder(
     nodes.map((s) => ({ id: s.id, prereqs: prereqs.get(s.id) ?? [] })),
   );
@@ -1861,59 +1788,14 @@ export function stageFinalize() {
       } of them. ${rerun(edgesPath)}`,
     );
   }
-  const bandOf = (id: string) => {
-    const d = dm.get(id);
-    if (d === undefined) {
-      throw new Error(
-        `${DIFFICULTY.path}: expected a row for skill "${id}", received none. ${
-          rerun(DIFFICULTY.path)
-        }`,
-      );
-    }
-    return d;
-  };
-  const dependents = new Map<string, string[]>();
-  for (const [s, ps] of prereqs) {
-    for (const p of ps) dependents.set(p, [...dependents.get(p) ?? [], s]);
-  }
-  // The highest band each skill may take: one below its lowest anchored
-  // dependent through any chain, and never below its own band.
-  const ceiling = new Map<string, number>();
-  for (const id of order.toReversed()) {
-    const d = bandOf(id);
-    let c = d.anchored ? d.band : 20;
-    if (!d.anchored) {
-      for (const x of dependents.get(id) ?? []) {
-        c = Math.min(c, ceiling.get(x)! - 1);
-      }
-    }
-    ceiling.set(id, Math.max(c, d.band));
-  }
-  // REVIEW: An edge the lift cannot order drops: its prereq ends above the
-  // dependent's ceiling or cap. Seeds stay. Each drop counts in status. The
-  // transitive reduction ran before this step, so a dropped edge also loses
-  // each edge its path implied. Alternative: keep the edge inverted; one
-  // inverted edge puts every skill above it below a transitive prereq.
-  const seedKeys = new Set(readSeeds().map((e) => `${e.dep}\t${e.pre}`));
-  const diff = new Map<string, number>();
-  let unfit = 0;
+  const depth = new Map<string, number>();
   for (const id of order) {
-    const d = bandOf(id);
-    const top = d.anchored
-      ? d.band
-      : Math.min(ceiling.get(id)!, d.band + LIFT_CAP);
-    const kept: string[] = [];
-    for (const p of prereqs.get(id) ?? []) {
-      if (diff.get(p)! <= top || seedKeys.has(`${id}\t${p}`)) kept.push(p);
-      else unfit++;
-    }
-    if (kept.length) prereqs.set(id, kept);
-    else prereqs.delete(id);
-    let b = d.band;
-    for (const p of kept) b = Math.max(b, diff.get(p)! + 1);
-    diff.set(id, Math.min(b, top));
+    depth.set(
+      id,
+      Math.max(-1, ...(prereqs.get(id) ?? []).map((p) => depth.get(p)!)) + 1,
+    );
   }
-  console.log(`[finalize] chain lift dropped ${unfit} edges it cannot order`);
+  const seedKeys = new Set(readSeeds().map((e) => `${e.dep}\t${e.pre}`));
 
   const STOP = new Set([...STOPWORDS, "these", "those"]);
   const sigTokens = (id: string) =>
@@ -2015,7 +1897,7 @@ export function stageFinalize() {
       cruft++;
       continue;
     }
-    const d = diff.get(s.id)!;
+    const d = depth.get(s.id)!;
     const ps = (prereqs.get(s.id) ?? []).join(",");
     const existing = s.topics.split(",").filter(Boolean);
     const skillTokens = sigTokens(s.id);
@@ -2079,6 +1961,15 @@ export function stageFinalize() {
       refs: s.refs,
       group: s.tags.split(",").includes(ESCO_GROUP),
     });
+  }
+
+  {
+    const ds = pending.map((r) => r.d).sort((a, b) => a - b);
+    const D = Math.max(1, ds[Math.floor(0.99 * (ds.length - 1))] ?? 0);
+    for (const r of pending) r.d = Math.min(20, 1 + Math.round(19 * r.d / D));
+    console.log(
+      `[finalize] depth: 99th percentile ${D}, max ${ds.at(-1) ?? 0}`,
+    );
   }
 
   // Topic frequency cap
@@ -2238,21 +2129,9 @@ export function stageFinalize() {
       );
     }
   }
-  // NOTE: A row that a Cert Atlas objective tags takes the slug of the exam
-  // id as a topic ("comptia-a-plus-core-1"), past the topic filters, as a
-  // badge of the exam. The id leads with the certifying body. Two ids with
-  // one slug (google_cloud-x, google-cloud-x) name one exam, and share the
-  // topic. Alternative: a `certatlas:<exam>` ref. A ref names one source item,
-  // and the coverage and one-row conditions of stage status would count the
-  // exam as one.
-  const examOf = (ref: string) =>
-    ref.startsWith("certatlas:")
-      ? [slugify(ref.slice(10, ref.lastIndexOf("/")))]
-      : [];
   const rows: string[][] = [];
   for (const r of pending) {
-    const exams = r.refs.flatMap(examOf);
-    const topics = [...new Set([...r.topics, ...r.spineTopics, ...exams])];
+    const topics = [...new Set([...r.topics, ...r.spineTopics])];
     // NOTE: A row credits each source it holds a ref of, so a merge or a
     // Lightcast tag ref never adds data without its licence credit (lightcast:
     // refs on 205 rows had none). Alternative: carry the merged sources only.
@@ -2268,12 +2147,6 @@ export function stageFinalize() {
         `finalize: expected no topic of ${r.id} to be its own id, received ${
           topics.join(",")
         }. A topic source in stageFinalize (prereq.ts) skips the self filter; add it there.`,
-      );
-    }
-    const clash = exams.find((e) => kept.has(e));
-    if (clash !== undefined) {
-      throw new Error(
-        `${TAGGED_DEDUPED.path}: expected each Cert Atlas exam id to name no skill, received "${clash}", a topic of ${r.id} and a skill id. Rename the topic in stage finalize (examOf, prereq.ts).`,
       );
     }
     rows.push([
@@ -2298,18 +2171,6 @@ export function stageFinalize() {
     );
   }
 
-  // A tag ref (stage certatlas) sits on several rows: it lands in the
-  // rejections only when no kept row holds it, and once. Any other ref sits on
-  // one row, and a second rejection of it stops the write.
-  const tagRefs = readCertAtlasLinks().tags;
-  const keptRefs = new Set(pending.flatMap((r) => r.refs));
-  const once = new Set<string>();
-  const rejectedOnce = finalRejected.filter(([ref]) => {
-    if (!tagRefs.has(ref)) return true;
-    if (keptRefs.has(ref) || once.has(ref)) return false;
-    once.add(ref);
-    return true;
-  });
   // A held-out seed pair may come out reversed: the eval grades it. A training
   // seed pair may not.
   const reversed = pending.flatMap((r) =>
@@ -2328,7 +2189,7 @@ export function stageFinalize() {
       }.`,
     );
   }
-  writeTables([[FINAL_REJECTED, rejectedOnce], [SKILLS_OUT, rows]]);
+  writeTables([[FINAL_REJECTED, finalRejected], [SKILLS_OUT, rows]]);
   const gz = new Deno.Command("gzip", { args: ["-kf", "skills.tsv"] })
     .outputSync();
   if (!gz.success) {

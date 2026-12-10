@@ -391,8 +391,8 @@ Florida, etc.), plus specialty frameworks (CASEL, 21st Century Skills, AP CS).
 ### pipeline.ts — Unified Skill Extraction Pipeline
 
 `deno run -A pipeline.ts [stage]` runs one stage, or every stage in order:
-`list`, `enrich`, `trees`, `embed`, `tag`, `onet`, `lightcast`, `certatlas`,
-`dedupe`, `downward`, `seed-edges`, `difficulty`, `prereq`, `snap`, `postproc`,
+`list`, `enrich`, `trees`, `embed`, `tag`, `onet`, `lightcast`, `dedupe`,
+`downward`, `seed-edges`, `difficulty`, `prereq`, `snap`, `postproc`,
 `finalize`, `status`.
 
 | File          | Holds                                                                  |
@@ -405,9 +405,10 @@ Florida, etc.), plus specialty frameworks (CASEL, 21st Century Skills, AP CS).
 | `worker.ts`   | One core's share of the prereq candidate or nearest-skill search.      |
 
 Parses datasets into a unified schema, embeds via Ollama `nomic-embed-text`,
-assigns occupations/topics, dedupes, infers difficulty (isotonic PAV + kNN
-smoothing), ranks prerequisites via Claude Haiku 5.5, breaks cycles, and emits
-`skills.tsv`. Stage outputs live in `build/`.
+assigns occupations/topics, dedupes, scores a raw difficulty for tiebreaks (kNN
+over grade and Khan anchors), ranks prerequisites via Claude Haiku 5.5, breaks
+cycles, sets each band from tree depth, and emits `skills.tsv`. Stage outputs
+live in `build/`.
 
 **Parsers**:
 
@@ -420,74 +421,55 @@ smoothing), ranks prerequisites via Claude Haiku 5.5, breaks cycles, and emits
 - Stage `list`: each O\*NET element, DWA, task, tool commodity, and technology
   example is its own row, which merges with no other row (`onetItem`, `lib.ts`);
   a supplemental task is rejected. A Lightcast skill merges with a row of the
-  same name, an ESCO row included; a Lightcast certification is rejected, and
-  stage `certatlas` may tag rows with it.
+  same name, an ESCO row included; a Lightcast certification is rejected.
 - Stage `list`: ESCO, O\*NET (Skills/Knowledge/Abilities/Tasks/DWAs/Tools/Tech),
-  Lightcast, OpenSALT, Learning Commons, DigComp, BNCC, CSP, Oak, Skills
-  England, and the hubs in `data/_foundations.json`. Each Oak unit is one skill
-  with source `oak`, tags `oak:<unitSlug>` and `grade:*` (Year N is grade N−1;
-  Year 1 is K). Each Skills England knowledge or skill statement is one skill
-  with source `skillsengland`, tag `occupation:<slug>`, which stage `tag` reads
-  as a direct occupation, and tag `skillsengland:level:<n>`. Each leaf standard
-  of a current CSP set is one skill with source `csp`, tags `csp`, `grade:*`
-  when the set names at most 4 grades, and `code:<statementNotation>` unless the
-  notation lists several codes; a standard that parents another is a heading.
-  Each BNCC objective is one skill with source `bncc`, tags `bncc:objective`,
-  `bncc:subject:*`, `grade:*`, and `code:<codigo>`. Each DigComp LearningOutcome
-  is one skill with tags `digcomp:outcome`, `digcomp:area:*`,
-  `digcomp:competence:*`, and `digcomp:level:*`; stage `seed-edges` turns the
-  levels into seed order. An OpenSALT item with no `educationLevel` takes its
-  nearest `isChildOf` ancestor's. Each item of a framework that grades no item
-  (SCED, Praxis) gets `opensalt:ungraded-framework`. OpenSALT statements parse
-  as HTML with `deno-dom`; a `script`, `style`, or head element in one stops the
-  stage. Learning Commons statements parse the same way and pass the same
-  scaffolding filters (`cleanStandard`). A component is one skill with tag
-  `learningcommons:component`, plus `grade:*` when it names at most 4 grades. A
-  standard is one skill per distinct statement, tags `learningcommons:standard`,
-  `grade:*` from each item that names at most 4 grades, and
-  `code:<statementCode>`. A `buildsTowards` endpoint also gets
+  Lightcast, Learning Commons, and the hubs in `data/_foundations.json` (Parked
+  sources lists the rest). Learning Commons statements parse as HTML with
+  `deno-dom` and pass the scaffolding filters (`cleanStandard`). A component is
+  one skill with tag `learningcommons:component`, plus `grade:*` when it names
+  at most 4 grades. A standard is one skill per distinct statement, tags
+  `learningcommons:standard`, `grade:*` from each item that names at most 4
+  grades, and `code:<statementCode>`. A `buildsTowards` endpoint also gets
   `learningcommons:coherence` and skips the long-title drop. Other sources keep
   `<…>` as text.
 - Stage `seed-edges`: Khan Academy, AL-CPL, Metacademy, course prerequisites,
   Oak (`oak_thread`: within one track — primary, then one exam board, exam
   subject, and tier — a unit precedes the next unit of each of its threads, and
   the pair is a seed edge only when Claude judged it a prereq in stage `enrich`,
-  `1f_oak_thread.tsv`), OpenSALT within-framework grade ordering, Learning
-  Commons `buildsTowards`, DigComp level order (within one competence, each
-  outcome of a level precedes each outcome of the next; a merged outcome sits at
-  its lowest level). Learning Commons resolves through `build/1m_lc_ids.tsv` and
-  `3b_aliases.tsv`, not by label. A pair with an end that stage `list` dropped
-  goes to `build/1e_unresolved.tsv` with reason `no-skill`. Pairs resolve to
-  skill IDs by exact match (case, plurals, and -ing/-ed folded, unless two
-  skills share the fold), then by embedding (cosine ≥ 0.90 and a shared token).
-  An exact scan, split across one worker per core, finds each label's nearest
-  skill. Unresolved pairs go to `build/1e_unresolved.tsv` with a reason for each
-  end. A source that gives both A → B and B → A loses both, as does a course
-  pair inside a seed cycle (`contested-order`): expert sources outrank course
-  catalogs. Each Khan exercise resolves through the `khan:<slug>` tag of its
-  OpenSALT item.
+  `1f_oak_thread.tsv`; each unit resolves by its title, as a label), Learning
+  Commons `buildsTowards`. Learning Commons resolves through
+  `build/1m_lc_ids.tsv` and `3b_aliases.tsv`, not by label. A pair with an end
+  that stage `list` dropped goes to `build/1e_unresolved.tsv` with reason
+  `no-skill`. Pairs resolve to skill IDs by exact match (case, plurals, and
+  -ing/-ed folded, unless two skills share the fold), then by embedding (cosine
+  ≥ 0.90 and a shared token). An exact scan, split across one worker per core,
+  finds each label's nearest skill. Unresolved pairs go to
+  `build/1e_unresolved.tsv` with a reason for each end. A source that gives both
+  A → B and B → A loses both, as does a course pair inside a seed cycle
+  (`contested-order`): expert sources outrank course catalogs. Each Khan
+  exercise resolves by its display name.
 - Stage `trees`: LCSH (gunzip) and DBpedia (bzcat) SKOS broader chains, cached
   as `slug → ancestors[]`. The same pass picks each dump's 5000 most-used
   broader targets as the topic refs of stage `tag`.
 
 **LLM enrichment** (stage `enrich`): fill missing Lightcast descriptions;
 summarize each title over 120 characters or with a slug over 80 into a 3-7 word
-name; expand short O\*NET task statements and OpenSALT standards; translate BNCC
-objectives (first, since stage `list` needs them). Resumable via the `1b`–`1g`
-caches. Stage `list` applies them on its next run.
+name; expand short O\*NET task statements; judge Oak thread pairs. Resumable via
+the `1b`–`1f` caches. Stage `list` applies them on its next run.
 
 **Prereq inference** (stage `prereq`): per-skill top-K candidates by cosine
 similarity (within-topic + ancestor + cross-topic pools; an IVF index serves the
-big pools), then the LLM picks true prerequisites. Then Claude names each
-skill's prereqs (`5b_expand.tsv.gz`). Stage `snap` matches each name, and each
-Oak `priorKnowledgeRequirements` statement, to a skill: an exact match, else
-Claude picks from the name's 10 nearest skills (`5c_snap.tsv.gz`, keyed by name
-slug). Stage `postproc` adds these named edges, less one whose prereq has a
-higher Skills England level than its dependent (stage `prereq` keeps such a pair
-out of the candidate pool too); one whose dependent has no anchor skips the
-easier-than check, and the chain lift orders its bands. One across two languages
-drops. Resumable via the three caches; a row that names an id outside the build,
-or a pick no easier than its skill, drops, and its prompt goes out again.
+big pools), then the LLM picks true prerequisites. A candidate may sit at any
+difficulty; the prompt bars one that needs the skill or is a harder form of it,
+and `gradeGap` (`prereq.ts`) bars one whose official grades start more than 2
+grades after the skill's. Then Claude names each skill's prereqs
+(`5b_expand.tsv.gz`). Stage `snap` matches each name to a skill: an exact match,
+else Claude picks from the name's 10 nearest skills (`5c_snap.tsv.gz`, keyed by
+name slug). Stage `postproc` adds these named edges, less one past `gradeGap` or
+across two languages. A pair picked both ways loses both picks. Resumable via
+the three caches; a row that names an id outside the build drops, and its prompt
+goes out again, as does a row whose candidate pool hash (`poolHash`, which folds
+in `PREREQ_VERSION`) changed.
 
 **O\*NET mapping** (stage `onet`): Claude Haiku 5.5 judges each DWA, tool, and
 technology, then each task, against 10 ESCO skills by embedding: first the ESCO
@@ -513,49 +495,36 @@ ref on an ESCO row is `same` that row. Stage `dedupe` merges each `same` row
 into its target row and sets the `parent` of each `child` row; a `none` row
 keeps no parent.
 
-**Cert Atlas tags** (stage `certatlas`): each Cert Atlas objective is one prompt
-to Claude Haiku 5.5, with its exam, domain, and sub-objectives, and the 10
-nearest spine rows by embedding: ESCO skills, and the O\*NET and Lightcast rows
-that stages `onet` and `lightcast` put under the spine. Claude picks 1 to 3 rows
-that the objective tests, or `none` (`build/3g_certatlas_map.tsv.gz`, a paid
-cache keyed by ref). An objective adds no row: stage `dedupe` puts its ref
-`certatlas:<exam id>/<index>` on the row of each pick, and stage `finalize` adds
-the slug of the exam id as a topic and `certatlas` as a source. An objective
-with no pick, a refused prompt, or a title with no Latin letter lands in
-`3b_rejected.tsv`. A Lightcast certification whose name matches exactly one exam
-tags the rows of that exam, with no prompt (`certLinks`, `graph.ts`); stage
-`certatlas` logs how many name no exam, several, or an exam that tagged nothing.
-
 **Downward links** (stage `downward`): each ESCO skill and knowledge row is one
 prompt to Claude Haiku 5.5, with 10 school standards (`schoolRow`, `lib.ts`: a
 K–12 `grade:*` tag and no ESCO concept), each shown with its grade. The pool
-holds each standard with a ref and a decoded subject other than CTE: CSP
-`normalizedSubject`, else the CSP set's subject and titles; the Learning Commons
-framework or component attribution; the Oak and BNCC subjects; the OpenSALT
-framework title. The stage log prints the pool and what it leaves out. First
-come the 6 nearest in an academic subject (math, ELA, science, social studies)
-that the row's O\*NET Knowledge and Skills elements bridge to, queried with the
-sum of the skill's and the element's embeddings; then the nearest of all to the
-skill. An element bridges to an academic subject that is over-represented among
-its nearest standards; a soft skill such as Persuasion bridges to none, and the
-stage log prints the bridge. A row with no element takes those of its nearest
-ancestor. Claude picks 1 to 3 standards that hold foundational knowledge of the
-skill, never one that restates it, or `none` (`build/3i_downward_map.tsv.gz`, a
-paid cache keyed by ESCO ref; NOTEs at `DOWNWARD_K` and `CSP_SUBJECT`,
-`graph.ts`, and `downwardHash`, `lib.ts`). The stage writes
-`build/3j_downward_links.tsv`. `readDownwardLinks` (`lib.ts`) gives each row its
-own links, else those of its nearest ancestor, so an O\*NET or Lightcast row
-under an ESCO skill takes the skill's.
+holds each standard with a ref and a subject that its Learning Commons framework
+or component attribution names. The stage log prints the pool and what it leaves
+out. First come the 6 nearest in an academic subject (math, ELA, science, social
+studies) that the row's O\*NET Knowledge and Skills elements bridge to, queried
+with the sum of the skill's and the element's embeddings; then the nearest of
+all to the skill. An element bridges to an academic subject that is
+over-represented among its nearest standards; a soft skill such as Persuasion
+bridges to none, and the stage log prints the bridge. A row with no element
+takes those of its nearest ancestor. Claude picks 1 to 3 standards that hold
+foundational knowledge of the skill, never one that restates it, or `none`
+(`build/3i_downward_map.tsv.gz`, a paid cache keyed by ESCO ref; NOTEs at
+`DOWNWARD_K`, `graph.ts`, and `downwardHash`, `lib.ts`). Under `SKIP_LLM=1` a
+skill with no fresh answer links to nothing, with reason `unasked`. The stage
+writes `build/3j_downward_links.tsv`. `readDownwardLinks` (`lib.ts`) gives each
+row its own links, else those of its nearest ancestor, so an O\*NET or Lightcast
+row under an ESCO skill takes the skill's.
 
 **Merge step** (stage `dedupe`): token-sort signature merge + per-topic
-Jaccard+cosine merge + code candidates (a Learning Commons or CSP row and an
-OpenSALT row that share a `code:*` tag, cosine ≥ 0.90; a `hasStandardAlignment`
-pair, cosine ≥ 0.96). Two groups whose `grade:*` tags share no grade never
-merge: they are two steps of a progression. Two rows that hold an ESCO concept
-never merge, an ESCO group merges with no row, and an O\*NET or Lightcast item
-merges only through its `same` link. Canonical ID = shortest title; the
-canonical row holds the refs of its group. Dropped IDs become aliases in
-`3b_aliases.tsv`; stages `postproc` and `finalize` remap edges through it.
+Jaccard+cosine merge + each Learning Commons `hasStandardAlignment` pair. Two
+groups whose `grade:*` tags share no grade never merge: they are two steps of a
+progression. Two rows that hold an ESCO concept never merge, an ESCO group
+merges with no row, and an O\*NET or Lightcast item merges only through its
+`same` link, or through a `child` link to a parent of the same slugged title
+(O\*NET tool "Milling machines" under ESCO "milling machines"). Canonical ID =
+shortest title; the canonical row holds the refs of its group. Dropped IDs
+become aliases in `3b_aliases.tsv`; stages `postproc` and `finalize` remap edges
+through it.
 
 ### data/download.ts — Dataset Downloader
 
@@ -568,11 +537,10 @@ Downloads all datasets from their sources; the command sits in `claude.md`.
   `.githooks/pre-push` runs `deno audit`, which needs the network.
 - `deno task check` — fmt, lint, typecheck.
 - `deno task test` — runs stage `list` for real (no Ollama) in a temp dir, on
-  every source but a fixed sample of 200 CSP sets, and asserts on its output
-  (stage `status` reruns its title checks, `listDefects`, on every row), plus
-  fixture runs of the other stages. Keep it under 10 s: start each fixture run
-  at module load so the runs overlap; `run` lets `RUN_SLOTS` go at once, so the
-  full list run keeps a core.
+  every source, and asserts on its output (stage `status` reruns its title
+  checks, `listDefects`, on every row), plus fixture runs of the other stages.
+  Keep it under 10 s: start each fixture run at module load so the runs overlap;
+  `run` lets `RUN_SLOTS` go at once, so the full list run keeps a core.
 - `deno task status` — prints the grades that stage `status` stored in
   `build/status.json` at the end of the last build, plus one condition that
   fails when a file it graded, or the code that grades it, changed since. Exits
@@ -604,31 +572,19 @@ Columns:
 - `display_title` — the title when it has ≤80 chars; else the first `code:*` tag
   value of ≤80 chars; else the title cut at a sentence end, or at a word with a
   closing `…`. For UIs that can't render long compliance statements.
-- `difficulty` — integer band 1-20: when a typical learner can first learn the
-  skill. Grade anchors (OpenSALT `educationLevel`, Learning Commons and BNCC
-  grades) and Khan V-Position set it through kNN smoothing and isotonic PAV
-  calibration; job zones and DigComp levels anchor nothing. One pass then puts
-  each expert seed prereq at least one band below its dependent. A skill with
-  its own label (grade, Khan position) sits in that label's band and never
-  moves; kNN sets the others, workplace skills included. Pairs join in file
-  order while every skill still fits a band; a pair that cannot fit, or sits in
-  a cycle, is dropped and counted in `4_stats.json` (`seed_anchor_ties` when two
-  anchors share a band, else `seed_anchor_conflicts`, per source in
-  `seed_anchor_conflicts_by_source`). Stage `postproc` keeps every seed edge
-  either way, as an edge or as a path after the transitive reduction, except an
-  edge from a subject area (a skill whose id is the topic of 50 or more skills,
-  `SUBJECT_MIN`) to a skill that carries it as a topic, and a course seed whose
-  prereq sits in a higher band than its dependent. Stage `finalize` then lifts
-  along the final edges: an unanchored skill sits at least one band above each
-  prereq, and below each anchored skill above it, so a long chain carries a
-  skill past grade 12. The lift moves a skill at most 4 bands (`LIFT_CAP`). A
-  non-seed edge whose prereq ends above that limit drops; one that ends in the
-  same band stays as a tie.
+- `difficulty` — integer band 1-20 from the skill's depth, the longest prereq
+  path from a root: `min(20, 1 + round(19 · depth / D))`, where D is the
+  99th-percentile depth of the same build (stage `finalize`). A band says how
+  much a skill needs, not when schools teach it: official grades and job zones
+  set nothing, and stage `status` checks depth against the grades. Stage
+  `postproc` keeps every seed edge, as an edge or as a path after the transitive
+  reduction, except an edge from a subject area (a skill whose id is the topic
+  of 50 or more skills, `SUBJECT_MIN`) to a skill that carries it as a topic,
+  and a course seed past `gradeGap`.
 - `prereqs` — comma-separated prereq IDs. Strict DAG, no self-loops, all IDs
   resolve within the file.
-- `occupations` — comma-separated slugs that the source names: ESCO, O\*NET, or
-  Skills England. A dedupe group lists the first 3 of the union of its members'
-  occupations.
+- `occupations` — comma-separated slugs that the source names: ESCO or O\*NET. A
+  dedupe group lists the first 3 of the union of its members' occupations.
 - `topics` — comma-separated slugs from embedding match + ESCO direct tags. It
   also holds the id of each prereq of class area or other
   (`5d_testable.tsv.gz`), and on an ESCO row the row of each broader ESCO
@@ -644,15 +600,11 @@ Columns:
 - `refs` — comma-joined persistent ids of the source items the row holds:
   `esco:<uuid>` (or `esco:isced-f/<code>`), `onet:<element, DWA, or task id>`,
   `onet:tool/<UNSPSC commodity code>`, `onet:tech/<escaped lowercase example>`,
-  `lightcast:<id>`, `certatlas:<exam id>/<objective index>`,
-  `csp:<set id>/<standard id>`, `learningcommons:<node id>`,
-  `opensalt:<CFItem identifier>`, `oak:<unit slug>`, `bncc:<code>`,
-  `skillsengland:<stdCode>/<K or S id>`, `digcomp:<@id>`. Foundations have none.
-  An item that no row holds sits in `build/1n_rejected.tsv`,
-  `build/3b_rejected.tsv`, or `build/7_rejected.tsv` with a reason. A
-  `certatlas:` ref tags each row its objective tests, up to 3, and the ref of a
-  Lightcast certification that names one exam tags each row of that exam (stage
-  `certatlas`).
+  `lightcast:<id>`, `learningcommons:<node id>`. Foundations have none. An item
+  that no row holds sits in `build/1n_rejected.tsv`, `build/3b_rejected.tsv`, or
+  `build/7_rejected.tsv` with a reason. `REF_SOURCES` and `SOURCE_LICENCE`
+  (`lib.ts`) keep the prefixes of the parked sources, so a restored reader needs
+  no schema change.
 - `sources` — comma-joined source names, each a key of `SOURCE_LICENCE`
   (`lib.ts`): its licence and credit. See Attributions.
 
@@ -665,17 +617,15 @@ Caches for per-stage resumption. Key files:
 - `1n_rejected.tsv` — each source item that stage list drops (`ref, reason`):
   long-title, scaffolding-type, certification, and so on. `7_rejected.tsv` — the
   same for stage finalize: `class-area`, `class-other`, `orphan-cruft`.
-  `3b_rejected.tsv` — the same for stage dedupe: `onet-rare`, `claude-refused`,
-  and for Cert Atlas objectives `certatlas-none` and `no-latin-letter`.
+  `3b_rejected.tsv` — the same for stage dedupe: `onet-rare`, `claude-refused`.
 - `1m_lc_ids.tsv` — Learning Commons node id to skill id (`node_id, skill_id`),
   written by stage `list`.
-- `1b_infill.tsv`, `1c_summarize.tsv`, `1d_onet_desc.tsv`,
-  `1e_opensalt_desc.tsv`, `1f_oak_thread.tsv`, `1g_bncc_translate.tsv`,
-  `1h_csp_english.tsv`, `1i_csp_translate.tsv` — LLM enrichment caches,
-  `key<TAB>value`.
+- `1b_infill.tsv`, `1c_summarize.tsv`, `1d_onet_desc.tsv`, `1f_oak_thread.tsv` —
+  LLM enrichment caches, `key<TAB>value`. The caches of parked sources stay on
+  disk (Parked sources).
 - `1e_seed_edges.tsv` — resolved expert-labeled prereq pairs from
-  Khan/AL-CPL/Metacademy/courses/Oak/OpenSALT/Learning Commons/DigComp. A pair
-  with `holdout` 1 (`heldOut`, `lib.ts`) is for stage `status` only.
+  Khan/AL-CPL/Metacademy/courses/Oak/Learning Commons. A pair with `holdout` 1
+  (`heldOut`, `lib.ts`) is for stage `status` only.
 - `1e_unresolved.tsv` — seed pairs that failed to resolve, with a reason for
   each end (`src_reason`, `dst_reason`).
 - `1j_lcsh_tree.tsv`, `1k_dbpedia_tree.tsv` — SKOS broader-chain caches:
@@ -691,13 +641,6 @@ Caches for per-stage resumption. Key files:
 - `3e_lightcast_map.tsv.gz` — Claude's Lightcast answers, in the form of
   `3c_onet_map.tsv.gz`; git tracks it with the paid caches.
   `3f_lightcast_links.tsv` — `ref, answer`: the answer of each Lightcast ref.
-- `3g_certatlas_map.tsv.gz` — Claude's Cert Atlas answers,
-  `ref<TAB><hash> tag <ref> <ref>`, `ref<TAB><hash> none`, or
-  `ref<TAB><hash> refused`, where `<hash>` is the objective's `certatlasHash`
-  (`lib.ts`); stage `certatlas` drops an answer whose objective changed. Git
-  tracks it with the paid caches. `3h_certatlas_links.tsv` —
-  `ref, targets, reason`: the targets of each objective, and of each Lightcast
-  certification that names one exam, or the reason an objective tags nothing.
 - `3i_downward_map.tsv.gz` — Claude's downward answers,
   `esco ref<TAB><hash> tag <ref> <ref>`, `<hash> none`, or `<hash> refused`,
   where `<hash>` is the `downwardHash` (`lib.ts`) of the prompt version and the
@@ -705,11 +648,12 @@ Caches for per-stage resumption. Key files:
   tracks it with the paid caches. `3j_downward_links.tsv` —
   `id, standards, reason, subject`: the standards of each ESCO skill and
   knowledge row, best first, or the reason it has none (`downward-none`,
-  `claude-refused`); `subject` is `in` or `out` when the row has an academic
-  bridge and a pick.
-- `4_difficulty.tsv` (id, band, raw, anchored), `4_stats.json` (anchor agreement
-  and seed counts, read by stage `status`). `raw` ignores seeds; only `band`
-  holds the seed order, and `skills.tsv` adds the chain lift.
+  `claude-refused`, `unasked`); `subject` is `in` or `out` when the row has an
+  academic bridge and a pick.
+- `4_difficulty.tsv` (id, raw), `4_stats.json` (anchor and seed counts, and the
+  seed pairs inside a cycle, read by stage `status`). `raw` breaks ties only:
+  the cycle breaker's rank, the hub caps' nearness, the onet:tech gap, and the
+  orphan gap.
 - `5_prereqs.tsv.gz` — LLM picks: `skill<TAB>p1,p2` or `skill<TAB>none`.
   `5_prereq_pools.tsv.gz` — `skill<TAB>hash` of the candidate pool behind each
   pick row; a row whose pool hash changed asks again. Git tracks it with the
@@ -730,9 +674,75 @@ Caches for per-stage resumption. Key files:
 - `status.json` — stage `status`'s grades, its start time, and the mtime and
   size of each file it graded. `deno task status` reads it.
 
+## Parked sources
+
+Rows come from ESCO, O\*NET, Lightcast, and Learning Commons only (decision, 10
+Dec). The seeds of Khan, courses, Oak threads, foundations, and Learning Commons
+coherence stay as evidence, and LectureBank, Junyi, AL-CPL, Metacademy, and hand
+gold stay as evals. Each parked source below keeps its data folder and its paid
+caches in git; nothing reads them. To restore one, take its reader from commit
+`e240a25b` (the last commit before parking), with its tests and status
+conditions, and rerun from stage `enrich` or `list`.
+
+- NOTE: Park the non-spine row sources. Alternative: keep them. CSP alone gave
+  most rows, and their school placements set the bands, the candidate rules, and
+  most stage `list` time; the spine evals do not need them.
+
+| Source         | Reader at `e240a25b`                                                                                                                                        | Paid caches                                            |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| CSP            | `sources.ts`: the CSP section of stage `list`, `cspSubjects`, `unmojibake`; enrich's English and translate calls; `graph.ts`: `CSP_SUBJECT`, `SUBJECT_TEXT` | `1h_csp_english.tsv`, `1i_csp_translate.tsv`           |
+| Skills England | `sources.ts`: `readSkillsEngland` and its list block; `prereq.ts`: `seLevels`, `seInverted`                                                                 | none                                                   |
+| OpenSALT       | `sources.ts`: the OpenSALT list block, `opensaltFrameworks`, the `opensalt_grade` seeds, the Khan tag lookup; enrich's description call                     | `1e_opensalt_desc.tsv`                                 |
+| BNCC           | `sources.ts`: `readBncc` and its list block; enrich's translate call; `graph.ts`: `BNCC_SUBJECT`                                                            | `1g_bncc_translate.tsv`                                |
+| Oak rows       | `sources.ts`: the Oak list block, `oakSkillOf`, `oakPriorNames` (stage `snap`); `graph.ts`: `OAK_SUBJECT`. Oak threads stay as seeds.                       | none (`1f_oak_thread.tsv` stays live)                  |
+| DigComp        | `sources.ts`: the DigComp list block, `DIGCOMP_LEVELS`, `digcompSeedEdges`                                                                                  | none                                                   |
+| Cert Atlas     | `graph.ts`: `stageCertatlas`, `certLinks`, the dedupe tag join; `lib.ts`: `readCertAtlas`, `CERTATLAS_MAP`, `CERTATLAS_LINKS`; `prereq.ts`: exam topics     | `3g_certatlas_map.tsv.gz` (4,829 prompts, about $0.21) |
+
+Stage `downward` keeps its paid answers in `3i_downward_map.tsv.gz`; most of
+them pick a parked standard, so a free build links such a skill to nothing
+(`unasked`) until a paid `sh chain.sh downward` re-asks it against the Learning
+Commons pool.
+
+Parked, not passing: these status conditions and tests graded only parked
+sources, and left with them.
+
+- Conditions: "At least 95% of OpenSALT skills from graded frameworks carry a
+  grade tag."; "No anomalous hub (holiday retells, SCED catalog) has over 200
+  dependents." (its ids are CSP and SCED rows); the coverage rows of DigComp
+  outcomes and Cert Atlas objectives; "At least 90% of Cert Atlas objectives tag
+  a row."; "At least 80% of tagged Cert Atlas objectives sit under the home ESCO
+  branch of their exam.". The standards coverage row now grades Learning Commons
+  only.
+- Tests: the OpenSALT markup, grade, Khan-item, and title-folding list tests;
+  the DigComp, BNCC, Oak-unit and Skills England, Cert Atlas, empty-CSP-folder,
+  and CSP-translation list tests; `digcompSeedEdges`; `certLinks`; the two
+  `certatlas` stage tests and the bad-exam-file test; the dedupe Cert Atlas tag
+  test; the postproc Oak prior and Skills England level test; the dedupe code
+  candidates (OpenSALT or CSP with Learning Commons on a `code:*` tag); the CSP
+  subject decoders of stage `downward`.
+
 ## Architecture
 
 Evidence for each note: `research.md`.
+
+- NOTE: A skill's band comes from its depth in the final DAG: band =
+  `min(20, 1 + round(19 · depth / D))`, with D the 99th-percentile depth of the
+  build. Stage `difficulty` keeps a raw kNN score only to break ties (the cycle
+  breaker's rank, the hub caps' nearness, the onet:tech gap, the orphan gap). No
+  band or raw score vetoes a content edge. Alternative: a log map fitted to the
+  official-grade medians. It puts grades back in as an input and compresses the
+  middle bands. The old bands encoded where schools teach a skill:
+  `linear-algebra` sat in band 8 and `machine-learning` could not take it. A
+  scratch rebuild with depth bands (10 Dec) raised held-out paths from 138 to
+  149, LectureBank recall from 23 to 44, and ρ(depth, grade) from 0.62 to 0.65.
+- NOTE: The only direction rule left is `gradeGap` (`prereq.ts`): when both ends
+  carry official grades, a prereq that starts more than 2 grades after its skill
+  is no prereq. It bars candidates, named (snap) edges, downward links, and
+  course seeds; a pick gets no direction veto in stage `postproc`. The prompt
+  bars a candidate that needs the skill or is a harder form of it, and a pair
+  picked both ways loses both picks. Alternative: the old easier-than rule
+  (lower band, or the same band within `RAW_DELTA`), the chain lift, and
+  `LIFT_CAP`. They tied content edges to school placement.
 
 - NOTE: The prereq DAG stays the source of truth. Embeddings serve only
   candidate retrieval, dedupe, and interest ranking. Alternative: learned box or
@@ -776,19 +786,20 @@ Evidence for each note: `research.md`.
      - Structure: a DAG, every id resolves, `parent` forms a forest, each source
        ref sits on one row.
      - Coverage per source: the share of ESCO skills and skill groups, O\*NET
-       elements, DWAs, tasks, tools, and technologies, Lightcast skills, Cert
-       Atlas objectives, DigComp outcomes, and standards that land on a row, or
-       on a rejection with a reason; and the refs that stage list read
-       (`read_refs`, `1_stats.json`) against the refs on its rows and
-       rejections. Each ref of `3b_tagged_deduped.tsv` lands on a `skills.tsv`
-       row or a rejection of stage finalize.
+       elements, DWAs, tasks, tools, and technologies, Lightcast skills, and
+       Learning Commons standards that land on a row, or on a rejection with a
+       reason; and the refs that stage list read (`read_refs`, `1_stats.json`)
+       against the refs on its rows and rejections. Each ref of
+       `3b_tagged_deduped.tsv` lands on a `skills.tsv` row or a rejection of
+       stage finalize.
      - ESCO hierarchy: each ESCO broader pair stays an ancestor pair, or the
        broader concept is a topic of the row.
      - Occupation crosswalk: the official ESCO–O\*NET crosswalk. For each
        occupation pair, the O\*NET element of each essential ESCO skill rates
        importance 3 or more.
-     - Difficulty: it rises with the O\*NET job zone of the occupations that
-       need the skill (rank correlation), and `data/_sanity.tsv` holds.
+     - Difficulty: depth rises with official grade (Spearman ρ above 0.5), and
+       `data/_sanity.tsv` holds: placement rows for skills whose depth follows
+       the school chain, and relative rows (a skill above named skills).
      - Held-out prereq pairs: LectureBank, Junyi, AL-CPL, and Metacademy whole,
        plus 20% of Khan, Learning Commons coherence, Oak, and course pairs by a
        hash of the pair. No stage reads a held-out pair.
@@ -820,30 +831,40 @@ Evidence for each note: `research.md`.
      standards of one framework (two codes, two statements), of the rows that
      hold two or more. After step 9 sample: the paid sample run of 9 Dec (step
      9), with `RAW_DELTA` and the repointed research-project sanity row, graded
-     after stages postproc, finalize, and status reran.
+     after stages postproc, finalize, and status reran. After parking and depth:
+     the free build of 10 Dec (SKIP_LLM=1) with the parked sources out and depth
+     bands in (Parked sources, Architecture). It is no quality reading: a row
+     change renamed many ids (a slug that no longer collides loses its suffix),
+     so the prune dropped 265,146 of 284,868 cached picks and 79,490 of 337,167
+     named prereqs went unsnapped; 847 skills have no class; most downward
+     answers named parked standards (`unasked`). Depth ρ grades depth against
+     official grade (pass 0.5), not job zone; the sanity file now holds 13
+     placement and 4 relative rows. LectureBank: precision 39.6%, recall 19.1%;
+     Junyi: precision 100%, recall 6/11. A paid `sh chain.sh prereq` asks every
+     row: `PREREQ_VERSION` changes each pool hash.
 
-     | Measure                   | Baseline       | After step 4         | After step 5          | After step 8a         | After step 8b         | After step 9 sample   | Pass      |
-     | ------------------------- | -------------- | -------------------- | --------------------- | --------------------- | --------------------- | --------------------- | --------- |
-     | `parent` forest defects   | waiting        | 0                    | 0                     | 0                     | not graded            | 0                     | 0         |
-     | Refs on two rows          | waiting        | 0                    | 0                     | 0                     | not graded            | 0                     | 0         |
-     | Coverage of each source   | waiting        | 100% each            | 100% each             | 100% each             | not graded            | 100% each             | 100%      |
-     | ESCO broader pairs kept   | waiting        | 20,819/20,819 (100%) | 20,819/20,819 (100%)  | 20,819/20,819 (100%)  | not graded            | 20,819/20,819 (100%)  | 100%      |
-     | Crosswalk importance 3+   | waiting        | 410/477 (86.0%)      | 55,368/58,591 (94.5%) | 55,368/58,591 (94.5%) | not graded            | 55,368/58,591 (94.5%) | 80%       |
-     | DWAs on an ESCO concept   | waiting        | waiting              | 2,027/2,087 (97.1%)   | 2,027/2,087 (97.1%)   | not graded            | 2,027/2,087 (97.1%)   | 90%       |
-     | Job zone ρ                | −0.08 (11,594) | −0.11 (12,969)       | skipped               | skipped               | not graded            | −0.10 (13,007)        | 0.3       |
-     | Sanity skills in band     | 12/23          | 12/23                | skipped               | skipped               | not graded            | 10/23                 | 80%       |
-     | Held-out pairs as paths   | 24.7%          | 17.3%                | skipped               | skipped               | not graded            | 128/749 (17.1%)       | 50%       |
-     | Held-out pairs backwards  | 0.5%           | 2.0%                 | skipped               | skipped               | not graded            | 19/749 (2.5%)         | under 2%  |
-     | Edges from a later grade  | 0.2%           | 0.2%                 | skipped               | skipped               | not graded            | 0.2%                  | 0         |
-     | LC alignments joined      | 8,551/25,371   | 8,551/25,371 (33.7%) | skipped               | 18,251/25,371 (71.9%) | not graded            | 18,251/25,371 (71.9%) | 95%       |
-     | Merged rows over 2 grades | waiting        | waiting              | 11/21,671             | 0/21,843              | not graded            | 0                     | 0         |
-     | Framework clashes         | waiting        | waiting              | 236/3,063             | 0/2,992               | not graded            | 0                     | 0         |
-     | Reach a K–12 skill        | 98.8%          | 93.5%                | skipped               | skipped               | not graded            | 96.5%                 | 95%       |
-     | ESCO rows linked down     | waiting        | waiting              | waiting               | waiting               | 13,428/13,939 (96.3%) | 13,428/13,939 (96.3%) | 80%       |
-     | Links in academic bridge  | waiting        | waiting              | waiting               | waiting               | 1,926/2,488 (77.4%)   | 1,926/2,488 (77.4%)   | 80%       |
-     | Gold pairs linked down    | waiting        | waiting              | waiting               | waiting               | 0/16                  | 0/16                  | 80%       |
-     | Gold positives as paths   | 23/82 (28%)    | 23/82 (28%)          | skipped               | skipped               | not graded            | 25/82 (30%)           | 90%       |
-     | Gold negatives as paths   | 0/75           | 0/75                 | skipped               | skipped               | not graded            | 0/74                  | under 10% |
+     | Measure                   | Baseline       | After step 4         | After step 5          | After step 8a         | After step 8b         | After step 9 sample   | After parking and depth | Pass      |
+     | ------------------------- | -------------- | -------------------- | --------------------- | --------------------- | --------------------- | --------------------- | ----------------------- | --------- |
+     | `parent` forest defects   | waiting        | 0                    | 0                     | 0                     | not graded            | 0                     | 0                       | 0         |
+     | Refs on two rows          | waiting        | 0                    | 0                     | 0                     | not graded            | 0                     | 0                       | 0         |
+     | Coverage of each source   | waiting        | 100% each            | 100% each             | 100% each             | not graded            | 100% each             | 100% each               | 100%      |
+     | ESCO broader pairs kept   | waiting        | 20,819/20,819 (100%) | 20,819/20,819 (100%)  | 20,819/20,819 (100%)  | not graded            | 20,819/20,819 (100%)  | 100%                    | 100%      |
+     | Crosswalk importance 3+   | waiting        | 410/477 (86.0%)      | 55,368/58,591 (94.5%) | 55,368/58,591 (94.5%) | not graded            | 55,368/58,591 (94.5%) | 94.5%                   | 80%       |
+     | DWAs on an ESCO concept   | waiting        | waiting              | 2,027/2,087 (97.1%)   | 2,027/2,087 (97.1%)   | not graded            | 2,027/2,087 (97.1%)   | 97.1%                   | 90%       |
+     | Job zone ρ, then depth ρ  | −0.08 (11,594) | −0.11 (12,969)       | skipped               | skipped               | not graded            | −0.10 (13,007)        | depth ρ 0.27            | 0.3       |
+     | Sanity skills in band     | 12/23          | 12/23                | skipped               | skipped               | not graded            | 10/23                 | 3/17 (new file)         | 80%       |
+     | Held-out pairs as paths   | 24.7%          | 17.3%                | skipped               | skipped               | not graded            | 128/749 (17.1%)       | 18.4% (69/760)          | 50%       |
+     | Held-out pairs backwards  | 0.5%           | 2.0%                 | skipped               | skipped               | not graded            | 19/749 (2.5%)         | 4.8% (18/760)           | under 2%  |
+     | Edges from a later grade  | 0.2%           | 0.2%                 | skipped               | skipped               | not graded            | 0.2%                  | 14.2%                   | 0         |
+     | LC alignments joined      | 8,551/25,371   | 8,551/25,371 (33.7%) | skipped               | 18,251/25,371 (71.9%) | not graded            | 18,251/25,371 (71.9%) | 72.0%                   | 95%       |
+     | Merged rows over 2 grades | waiting        | waiting              | 11/21,671             | 0/21,843              | not graded            | 0                     | 0                       | 0         |
+     | Framework clashes         | waiting        | waiting              | 236/3,063             | 0/2,992               | not graded            | 0                     | 0                       | 0         |
+     | Reach a K–12 skill        | 98.8%          | 93.5%                | skipped               | skipped               | not graded            | 96.5%                 | 100%                    | 95%       |
+     | ESCO rows linked down     | waiting        | waiting              | waiting               | waiting               | 13,428/13,939 (96.3%) | 13,428/13,939 (96.3%) | 0.2% (unasked)          | 80%       |
+     | Links in academic bridge  | waiting        | waiting              | waiting               | waiting               | 1,926/2,488 (77.4%)   | 1,926/2,488 (77.4%)   | 66.7%                   | 80%       |
+     | Gold pairs linked down    | waiting        | waiting              | waiting               | waiting               | 0/16                  | 0/16                  | 0/16                    | 80%       |
+     | Gold positives as paths   | 23/82 (28%)    | 23/82 (28%)          | skipped               | skipped               | not graded            | 25/82 (30%)           | 14/82 (17%)             | 90%       |
+     | Gold negatives as paths   | 0/75           | 0/75                 | skipped               | skipped               | not graded            | 0/74                  | 0/75                    | under 10% |
   4. ESCO spine: one row per ESCO skill and skill group, `parent` from the ESCO
      hierarchy, and a `refs` column are done; ESCO `essential` relations stay
      out (architecture NOTE). NOTE: ESCO gives 4,759 concepts two or more
@@ -881,37 +902,23 @@ Evidence for each note: `research.md`.
        that the search never offered.
        1. Then the gold condition also reports how many gold targets sat outside
           the judge's candidates: a retrieval miss, not a judge miss.
-  7. Cert Atlas: stage `certatlas` is built (code and fixture tests): each
-     objective tags the 1 to 3 spine rows it tests (`refs`), and adds no row; a
-     Lightcast certification that names one exam tags that exam's rows (NOTEs at
-     `CERTATLAS_K` and `certLinks`, `graph.ts`). Stage status grades the share
-     of objectives that tag a row (90%), and the share of tagged objectives
-     under the home ESCO branch of their exam (80%). Until stage `certatlas`
-     runs paid, a build has no `3h_certatlas_links.tsv`, and each spine eval
-     scores 0.
-     - TODO: You: run stage `list`, then stage `certatlas` without `SKIP_LLM`:
-       4,829 prompts (4,867 objectives, 38 with no Latin letter) at about 700
-       input tokens each (1,580 characters on average, scaled by the O\*NET and
-       Lightcast calibration) and about 30 output tokens. At Haiku 5.5 batch
-       rates ($0.05 in, $0.25 out per MTok) that is about $0.21. Then
-       `sh chain.sh dedupe`.
+  7. Cert Atlas: parked (Parked sources).
   8. Education, downward.
      1. Done (8a): standards that agree merge into one row. Stage list puts a
         dropped Learning Commons standard on the row of a standard that an
         alignment ties it to; stage dedupe merges each aligned pair at any
-        cosine, within the grade rule, and a CSP row with a Learning Commons row
-        on a Common Core code (NOTEs at `attached`, `sources.ts`, and
-        `GRADE_SPAN` and the code candidates, `graph.ts`). No row holds two
-        standards of one framework (`lcClashes`, `lib.ts`): stage list's text
-        merge of Learning Commons and its key merge refuse a clash, and the key
-        merge keeps two rows apart that share no grade and no source statement.
-        A Lightcast item merges by name with no graded row (NOTE at the key
-        merge, `sources.ts`). A sub-standard row ("7.RP.A.2.c") takes the row of
-        its parent code as `parent`, and stage finalize keeps each parent row
-        (NOTEs in `stageDedupe`, `graph.ts`, and `stageFinalize`, `prereq.ts`).
-        Stage status grades the alignments from `3b_tagged_deduped.tsv`, the
-        grade span of each merged row, and the framework clashes. NOTE: Oak and
-        BNCC merge by no cosine rule. Of 3,297 Oak and BNCC rows, 14 have a US
+        cosine, within the grade rule (NOTEs at `attached`, `sources.ts`, and
+        `GRADE_SPAN`, `graph.ts`). No row holds two standards of one framework
+        (`lcClashes`, `lib.ts`): stage list's text merge of Learning Commons and
+        its key merge refuse a clash, and the key merge keeps two rows apart
+        that share no grade and no source statement. A Lightcast item merges by
+        name with no graded row (NOTE at the key merge, `sources.ts`). A
+        sub-standard row ("7.RP.A.2.c") takes the row of its parent code as
+        `parent`, and stage finalize keeps each parent row (NOTEs in
+        `stageDedupe`, `graph.ts`, and `stageFinalize`, `prereq.ts`). Stage
+        status grades the alignments from `3b_tagged_deduped.tsv`, the grade
+        span of each merged row, and the framework clashes. NOTE: Oak and BNCC
+        merge by no cosine rule. Of 3,297 Oak and BNCC rows, 14 have a US
         standard of the same start grade at cosine 0.90 or more; of 20 read by
         hand at 0.88 or more, 15 are one skill, and 3 of the 5 misses are an Oak
         unit against one of its standards (a parent and a child). Alternative:
@@ -980,16 +987,16 @@ Evidence for each note: `research.md`.
      standards that version 1 linked have a seed chain. The condition becomes
      meaningful once stage `prereq` supplies the chains between standards.
      1. Built: stage `postproc` reads `readDownwardLinks` (`lib.ts`) and adds
-        each link as an edge with source `downward`, under the band, raw, and
-        grade-gap guards of a pick edge and the cycle breaker, not the
-        keep-always rule of a seed. A row under an ESCO row through `parent`
-        takes its links as its own edges (NOTE in `stagePostproc`, `prereq.ts`).
-        NOTE: Links enter as edges, not as candidates of stage `prereq`.
-        Alternative: candidate-pool entries. Each ESCO row's pool hash then
-        changes, and its paid pick asks again (about 14,000 prompts) for a pair
-        that the downward judge already judged. Alternative: seed edges. Stage
-        `difficulty` then pushes each ESCO row above its standards' band, and
-        stage `postproc` keeps a wrong link past every guard.
+        each link as an edge with source `downward`, under `gradeGap` and the
+        cycle breaker, not the keep-always rule of a seed. A row under an ESCO
+        row through `parent` takes its links as its own edges (NOTE in
+        `stagePostproc`, `prereq.ts`). NOTE: Links enter as edges, not as
+        candidates of stage `prereq`. Alternative: candidate-pool entries. Each
+        ESCO row's pool hash then changes, and its paid pick asks again (about
+        14,000 prompts) for a pair that the downward judge already judged.
+        Alternative: seed edges. Stage `difficulty` then pushes each ESCO row
+        above its standards' band, and stage `postproc` keeps a wrong link past
+        every guard.
      1. Quote the full run from a pool-hash diff against
         `5_prereq_pools.tsv.gz`, not from the SKIP_LLM drop count: topic changes
         stale most picks.
@@ -1004,22 +1011,16 @@ Evidence for each note: `research.md`.
         Alternative: a random sample. It touches few graded pairs, so it
         measures nothing.
      1. Pay for the full run only when the sample beats the baseline in step 3.
-     1. Done: filter 0a keeps a same-band prereq up to `RAW_DELTA` (0.5) above
-        its dependent in raw score (NOTE at `RAW_DELTA`, `lib.ts`). On the
-        sample build, δ 0, 0.25, 0.5, and 1.0 give 121, 124, 128, and 129
-        held-out paths of 749, with 18, 18, 19, and 20 backwards. Hypernym off:
-        130 and 22. Lift cap 8: 118 and 19.
      1. The full paid run waits until the held-out eval can pass. After the
         sample, 116 of 749 held-out pairs were paths (15.5%). A full run fixes
         only the 91 pairs that run through stale rows: its ceiling is 27.6%, a
         likely result 18–20%, at $26–31.
      1. Done: pool reach. Each pool takes `COS_K` (20) cosine slots after its 15
-        topic-gated ones (NOTE in `candidateShare`), and `easier` (`lib.ts`)
-        follows postproc: a lower band, or the same band at most `RAW_DELTA`
-        above. Reach of the recomputed pools of the 749 held-out, 82 gold, and
-        75 gold-negative pairs (a scratch harness on the repo's
-        `candidateShare`; pool size over the 606 graded dependents, except the
-        two full recomputes):
+        topic-gated ones (NOTE in `candidateShare`). The table measured the old
+        easier-than rule, which depth bands removed (Architecture). Reach of the
+        recomputed pools of the 749 held-out, 82 gold, and 75 gold-negative
+        pairs (a scratch harness on the repo's `candidateShare`; pool size over
+        the 606 graded dependents, except the two full recomputes):
 
         | Variant                         | Held-out | Gold | Gold neg | Pool size |
         | ------------------------------- | -------- | ---- | -------- | --------- |
@@ -1041,27 +1042,6 @@ Evidence for each note: `research.md`.
         input tokens). If output stays at 190 tokens and costs 5× input, the
         full run costs about $35–41, not $26–31; at most $51–60. The candidate
         search takes 20 min on 6 workers, not 7.
-     1. NOTE: Stage `difficulty` keeps its same-band order; Khan rows do not
-        order by `H-Position`. Alternative: order by it, which grades the
-        held-out Khan pairs on their own input. 120 of the 286 Khan held-out
-        pairs sit in one band with the prereq higher in raw, 61 of them more
-        than `RAW_DELTA` higher. Stage difficulty anchors Khan rows on
-        `V-Position`, a layout row that orders 518 of 1,436 Khan edges and
-        reverses 426; `H-Position` orders 1,382. Only 9 rows take a Khan anchor
-        (a grade anchor wins), so the switch alone moves little. To order Khan
-        rows inside a band by `H-Position` reads the order of the held-out Khan
-        pairs: the held-out eval would grade its own input.
-     1. Then the paid sample run: `sh chain.sh prereq` asks only the 1,111
-        sample skills, now with about 33 candidates each, then
-        `sh chain.sh snap` and `sh chain.sh status`. Compare the held-out paths
-        with the 128 of the sample build.
-     1. Then the full run, at about $35–41, only if the sample beats 128. Until
-        it runs, the status condition on cached picks reads 0.90: 32,046 of
-        316,764 rows of `5_prereqs.tsv.gz` hold a pick of a higher band, which
-        the old rule allowed and postproc dropped.
-     1. Sanity misses: unanchored ESCO, O\*NET, and Lightcast rows split from
-        their graded CSP twins (`reading-comprehension` in band 13, `grammar` in
-        band 16), and the anchor of a grade 9–12 span pins the row at grade 9.
      1. The baseline is not like for like: it trained on 80% of the AL-CPL and
         Metacademy pairs, which the held-out eval now holds out whole. Compare
         the sample columns with each other, not with the baseline.
@@ -1092,8 +1072,8 @@ Evidence for each note: `research.md`.
      answers 403), the Khan Academy data map (a Google Sheet), and the DBpedia
      2016-10 folder.
   4. Then add each to the readme's Attributions. Courses is CC BY 4.0.
-- TODO: You: ASN standards that CSP lacks appear in `skills.tsv`. Blocker: ASN's
-  reply. You sent the bulk-access request through
+- TODO: You: ASN standards that CSP lacks appear in `skills.tsv` (CSP is
+  parked). Blocker: ASN's reply. You sent the bulk-access request through
   `asn.desire2learn.com/content/contact-us` (12 Nov).
   1. Only single documents download
      (`asn.desire2learn.com/resources/{id}_full.json`). CSP first imported its

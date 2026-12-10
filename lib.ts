@@ -89,8 +89,6 @@ export const STAGE_OF: Record<string, string> = {
   [`${BUILD}/3d_onet_links.tsv`]: "onet",
   [`${BUILD}/3e_lightcast_map.tsv.gz`]: "lightcast",
   [`${BUILD}/3f_lightcast_links.tsv`]: "lightcast",
-  [`${BUILD}/3g_certatlas_map.tsv.gz`]: "certatlas",
-  [`${BUILD}/3h_certatlas_links.tsv`]: "certatlas",
   [`${BUILD}/3i_downward_map.tsv.gz`]: "downward",
   [`${BUILD}/3j_downward_links.tsv`]: "downward",
   [`${BUILD}/4_difficulty.tsv`]: "difficulty",
@@ -99,7 +97,7 @@ export const STAGE_OF: Record<string, string> = {
   [`${BUILD}/5_prereq_pools.tsv.gz`]: "prereq",
   [`${BUILD}/5b_expand.tsv.gz`]: "prereq",
   [`${BUILD}/5d_testable.tsv.gz`]: "prereq",
-  [`${BUILD}/5c_snap.tsv.gz`]: "prereq",
+  [`${BUILD}/5c_snap.tsv.gz`]: "snap",
   [`${BUILD}/6_edges.tsv`]: "postproc",
   [`${BUILD}/8_prereq_sample.tsv`]: "status",
   "skills.tsv": "finalize",
@@ -1643,12 +1641,7 @@ export const ALIASES = table({
 export const DIFFICULTY = table({
   path: `${BUILD}/4_difficulty.tsv`,
   key: "id",
-  columns: {
-    id: SLUG,
-    difficulty: int(1, 20),
-    difficulty_raw: finite,
-    anchored: bit,
-  },
+  columns: { id: SLUG, difficulty_raw: finite },
 });
 // `source` names the step that wrote the edge: the seed's source (khan,
 // courses, …), `pick` (5_prereqs.tsv.gz), `snap` (a named prereq through
@@ -1715,12 +1708,16 @@ export const PREREQ_SAMPLE = table({
   key: "id",
   columns: { id: SLUG, sources: slugList },
 });
+// Part of each pool hash: a new prompt version of stage prereq makes every
+// cached pick stale. Version 2 (10 Dec): candidates of any difficulty, and the
+// prompt bars a candidate that needs the skill.
+const PREREQ_VERSION = 2;
 export const poolHash = async (ids: string[]) =>
   hex(
     new Uint8Array(
       await crypto.subtle.digest(
         "SHA-256",
-        new TextEncoder().encode(ids.join(",")),
+        new TextEncoder().encode([`v${PREREQ_VERSION}`, ...ids].join(",")),
       ),
     ),
   ).slice(0, 12);
@@ -1988,10 +1985,6 @@ export function readCrosswalk(): Map<string, string[]> {
   return m;
 }
 
-// The ref of a Cert Atlas objective: its exam id and its index among the
-// exam's objectives, counted across domains in file order.
-export const certatlasRef = (exam: string, k: number) =>
-  `certatlas:${exam}/${k}`;
 // The first HASH_HEX hex digits of the SHA-256 of v as JSON: the hash that a
 // judge answer carries of the text its prompt shows.
 const HASH_HEX = 8;
@@ -2004,15 +1997,6 @@ const jsonHash = async (v: unknown): Promise<string> =>
       ),
     ),
   ).slice(0, HASH_HEX);
-// NOTE: Each answer of CERTATLAS_MAP carries the hash of its objective's exam
-// id, title, and sub-objectives, and stage certatlas drops an answer whose
-// objective has a new hash: a refreshed exams.json.gz can move an objective to
-// a new index. The ref keeps the index. Alternative: the hash in the ref. Then
-// each edit of an objective changes a ref of skills.tsv.
-export const certatlasHash = (
-  exam: string,
-  o: { title: string; sub: string[] },
-): Promise<string> => jsonHash([exam, o.title, o.sub]);
 // NOTE: Each answer of DOWNWARD_MAP carries the hash of DOWNWARD_VERSION and
 // of the skill text that its prompt shows: the title, the description, and the
 // titles of the O*NET elements. Stage dedupe titles a row by its shortest member, so a merge can
@@ -2032,86 +2016,7 @@ export const downwardHash = (
   s: { title: string; description: string; elements: string[] },
 ): Promise<string> =>
   jsonHash([DOWNWARD_VERSION, s.title, s.description, s.elements]);
-
-// Written by data/download.ts (certAtlas).
-export const CERTATLAS = "data/certatlas/exams.json.gz";
-export type CertExam = {
-  id: string;
-  name: string;
-  body: string;
-  objectives: { ref: string; domain: string; title: string; sub: string[] }[];
-};
-// Each Cert Atlas exam and its objectives. Throws on the first field that
-// does not fit, and names the exam. A domain with no objectives adds none:
-// its names are exam sections (Reading, Writing), not skills.
-export function readCertAtlas(): CertExam[] {
-  const fix = `Re-download it: rm ${CERTATLAS}; deno run -A data/download.ts`;
-  const bad = (where: string, expected: string, got: unknown): never => {
-    throw new Error(
-      `${CERTATLAS} ${where}: expected ${expected}, received ${
-        JSON.stringify(got)?.slice(0, 80)
-      }. ${fix}`,
-    );
-  };
-  const field = (o: unknown, k: string, where: string): unknown => {
-    if (typeof o !== "object" || o === null || Array.isArray(o)) {
-      bad(where, "an object", o);
-    }
-    return (o as Record<string, unknown>)[k];
-  };
-  const str = (v: unknown, where: string): string =>
-    typeof v === "string" && v ? v : bad(where, "a non-empty string", v);
-  const list = (v: unknown, where: string): unknown[] =>
-    Array.isArray(v) ? v : bad(where, "an array", v);
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(gunzipText(CERTATLAS, fix));
-  } catch (e) {
-    if (!(e instanceof SyntaxError)) throw e;
-    bad("", "JSON", e.message);
-  }
-  if (!Array.isArray(parsed) || !parsed.length) {
-    bad("", "a non-empty array of exams", parsed);
-  }
-  const seen = new Set<string>();
-  return (parsed as unknown[]).map((e, i) => {
-    const w = `exam ${i}`;
-    const id = str(field(e, "id", w), `${w} id`);
-    // The id goes in a ref, before "/<index>".
-    if (!/^[^\s,/]+$/.test(id) || seen.has(id)) {
-      bad(`${w} id`, "distinct ids with no space, comma, or slash", id);
-    }
-    seen.add(id);
-    const x = `exam ${id}`;
-    let k = 0;
-    return {
-      id,
-      name: str(field(e, "name", x), `${x} name`),
-      body: str(field(e, "body", x), `${x} body`),
-      objectives: list(field(e, "domains", x), `${x} domains`).flatMap(
-        (d, j) => {
-          const dw = `${x} domains[${j}]`;
-          const domain = str(field(d, "name", dw), `${dw} name`);
-          return list(field(d, "objectives", dw), `${dw} objectives`).map(
-            (o, m) => {
-              const ow = `${dw} objectives[${m}]`;
-              return {
-                ref: certatlasRef(id, k++),
-                domain,
-                title: str(field(o, "title", ow), `${ow} title`),
-                sub: list(field(o, "sub", ow), `${ow} sub`).map((t, n) =>
-                  str(t, `${ow} sub[${n}]`)
-                ),
-              };
-            },
-          );
-        },
-      ),
-    };
-  });
-}
-
-// A picking judge's answer (stages certatlas and downward): the hash of the
+// The picking judge's answer (stage downward): the hash of the
 // text its prompt showed, then the target refs of 1 to PICKS candidates, best
 // first; "none"; or REFUSED.
 export const PICKS = 3;
@@ -2148,78 +2053,6 @@ const prefixedRef = (prefix: string): Cell<string> => ({
   parse: (s) => s.startsWith(`${prefix}:`) ? REF.parse(s) : undefined,
 });
 
-// Claude's answer for each Cert Atlas objective (stage certatlas): the rows
-// it tests. A target is an ESCO skill, or an O*NET or Lightcast item that
-// stage onet or lightcast put under the spine ("child").
-const certTarget = (t: string) => /^(esco|onet|lightcast):/.test(t);
-export const CERTATLAS_MAP = table({
-  path: `${BUILD}/3g_certatlas_map.tsv.gz`,
-  key: "ref",
-  headerless: true,
-  columns: {
-    ref: prefixedRef("certatlas"),
-    answer: pickAnswerCell(
-      "the objective's",
-      "certatlasHash",
-      "ESCO, O*NET, or Lightcast refs",
-      certTarget,
-    ),
-  },
-});
-// What stage certatlas decided for stage dedupe. A row with targets: dedupe
-// adds the ref to the row that holds each target. A Cert Atlas objective, or
-// a Lightcast certification whose name matches one exam (its targets: those
-// of the exam's objectives). A row with a reason: a Cert Atlas objective that
-// tags nothing, which dedupe rejects (DEDUPE_REJECTED).
-export const CERTATLAS_REASONS = [
-  "certatlas-none",
-  "claude-refused",
-  "no-latin-letter",
-];
-export const CERTATLAS_LINKS = table({
-  path: `${BUILD}/3h_certatlas_links.tsv`,
-  key: "ref",
-  columns: {
-    ref: {
-      as: "a certatlas: or lightcast: ref",
-      parse: (s: string) =>
-        /^(certatlas|lightcast):/.test(s) ? REF.parse(s) : undefined,
-    },
-    targets: refList,
-    reason: {
-      as: `empty, or one of ${CERTATLAS_REASONS.join(", ")}`,
-      parse: (s: string) =>
-        s === "" || CERTATLAS_REASONS.includes(s) ? s : undefined,
-    },
-  },
-});
-// The links of CERTATLAS_LINKS; throws on a row with both targets and a
-// reason or neither, a target outside the spine, or a Lightcast ref with a
-// reason.
-export function readCertAtlasLinks(): {
-  tags: Map<string, string[]>;
-  rejected: Map<string, string>;
-} {
-  const tags = new Map<string, string[]>();
-  const rejected = new Map<string, string>();
-  readTable(CERTATLAS_LINKS).forEach(({ ref, targets, reason }, k) => {
-    const ok = targets.length
-      ? reason === "" && targets.every(certTarget)
-      : reason !== "" && ref.startsWith("certatlas:");
-    if (!ok) {
-      throw new Error(
-        `${CERTATLAS_LINKS.path}:${
-          k + 2
-        }: expected ESCO, O*NET, or Lightcast targets and no reason, or a certatlas: ref with a reason and no targets, received ${
-          JSON.stringify([ref, targets.join(","), reason])
-        }. ${rerun(CERTATLAS_LINKS.path)}`,
-      );
-    }
-    if (targets.length) tags.set(ref, targets);
-    else rejected.set(ref, reason);
-  });
-  return { tags, rejected };
-}
 // A school standard row: a grade:* tag from K to 12, and no ESCO concept.
 // Stage downward links occupational skills to such rows.
 export const schoolRow = (s: { tags: string; refs: string[] }): boolean =>
@@ -2242,7 +2075,7 @@ export const DOWNWARD_MAP = table({
     ),
   },
 });
-export const DOWNWARD_REASONS = ["downward-none", "claude-refused"];
+export const DOWNWARD_REASONS = ["downward-none", "claude-refused", "unasked"];
 // What stage downward decided, one row per ESCO skill and knowledge row: the
 // ids of its prerequisite standards, best first, or the reason it has none.
 // `subject` says whether a pick sits in an academic subject that the row's
@@ -2413,44 +2246,15 @@ export function writeTables(writes: Write[]) {
 export const writeTable = <C extends Columns>(s: Schema<C>, rows: string[][]) =>
   writeTables([[s, rows]]);
 
-// NOTE: A same-band prereq may sit up to RAW_DELTA above its dependent in raw
-// score. 0.5 is about the median raw excess (0.48) of the 595 same-band seed
-// pairs, held-out pairs out, whose prereq scores higher: the raw score is that
-// noisy inside a band. In the 9 Dec sample build it lifts held-out paths 116 →
-// 128 of 749 and gold positives 22 → 25 of 82, with backwards (19) and gold
-// negatives (0) unchanged. Alternative: 1.0 (near the 75th percentile, 0.94).
-// It adds 1 held-out path and 1 backwards pair. Alternative: the old margin,
-// −0.05. It drops 106,029 edges, not 57,076, and loses the 12 held-out paths.
-export const RAW_DELTA = 0.5;
-
-// NOTE: A prereq is easier than its skill when it sits in a lower band, or in
-// the same band at most RAW_DELTA above it in raw score: the rule of postproc
-// filters 0 and 0a, so stage prereq offers no candidate that postproc drops.
-// Without the cosine slots it lifts held-out pool reach from 62 to 90 of 749.
-// Alternative: a lower raw or a lower band, as before. It offered a candidate
-// of a higher band, which postproc drops, and barred a same-band prereq a
-// little above its skill: Khan `add-polynomials-intro` (raw 9.93) from
-// `add-subtract-complex-numbers` (9.76). Alternative: raw only. Raw (kNN, no
-// seeds) squeezes college topics into 9-10, so it barred linear-algebra (raw
-// 9.89, band 8) from logistic-regression (raw 8.92, band 15), and expert
-// recall fell from 11 to 7 of 258.
-export const easier = (
-  p: { band: number; raw: number } | undefined,
-  s: { band: number; raw: number } | undefined,
-): boolean =>
-  !!p && !!s &&
-  (p.band < s.band || (p.band === s.band && p.raw <= s.raw + RAW_DELTA));
-
-export function readDifficulty(): Map<
-  string,
-  { band: number; raw: number; anchored: boolean }
-> {
+// NOTE: The raw score (kNN over grade and Khan anchors, stage difficulty)
+// only breaks ties for heuristics that need an order: the cycle breaker's
+// rank, the hub caps' nearness, the onet:tech gap, and the orphan gap. No
+// band or raw score vetoes a content edge; stage finalize sets each band from
+// tree depth. Alternative: bands from the raw score, as before. They encode
+// where schools teach a skill, not what it needs.
+export function readDifficulty(): Map<string, { raw: number }> {
   return new Map(
-    readTable(DIFFICULTY).map((r) => [r.id, {
-      band: r.difficulty,
-      raw: r.difficulty_raw,
-      anchored: r.anchored,
-    }]),
+    readTable(DIFFICULTY).map((r) => [r.id, { raw: r.difficulty_raw }]),
   );
 }
 

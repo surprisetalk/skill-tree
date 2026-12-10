@@ -3,9 +3,6 @@ import {
   BUILD,
   CACHE_PATH,
   type Cell,
-  CERTATLAS_LINKS,
-  CERTATLAS_MAP,
-  certatlasHash,
   col,
   DEDUPE_REJECTED,
   DIFFICULTY,
@@ -15,6 +12,7 @@ import {
   downwardHash,
   EMBED_DIM,
   embedBatch,
+  ESCO_GROUP,
   escoRef,
   IDS,
   isJunkTopic,
@@ -40,11 +38,8 @@ import {
   PATHOLOGICAL,
   type PickAnswer,
   PICKS,
-  readCertAtlas,
-  readCertAtlasLinks,
   readCrosswalk,
   readCsv,
-  readJson,
   readLearningCommons,
   readOnetLinks,
   readSeeds,
@@ -72,13 +67,11 @@ import {
   tagGrades,
   tokenSig,
   TOPIC_REFS,
-  topoOrder,
   writeStats,
   writeTable,
   writeTables,
 } from "./lib.ts";
 import { escoBroader, escoParents, prune } from "./prereq.ts";
-import { cspSubjects, opensaltFrameworks, readOak } from "./sources.ts";
 
 // ---------- stage embed ----------
 
@@ -1519,16 +1512,6 @@ export async function stageLightcast() {
   );
 }
 
-// ---------- stage certatlas ----------
-
-// NOTE: Each Cert Atlas objective gets the CERTATLAS_K spine rows nearest it
-// by embedding: ESCO skills, and the O*NET and Lightcast rows that stages
-// onet and lightcast put under the spine ("child"), each shown with its ESCO
-// parent. Skill groups stay out: an objective tests a skill, and a group is a
-// topic. Alternative: candidates from the ESCO occupations of the exam. Cert
-// Atlas names no occupation, and an exam title matches no ESCO occupation
-// reliably.
-const CERTATLAS_K = 10;
 // NOTE: A reply names 1 to PICKS candidates, best first, or "none": one
 // field per pick, so the schema caps the count (structured outputs support no
 // maxItems). An objective often tests several skills ("Configure and
@@ -1536,7 +1519,7 @@ const CERTATLAS_K = 10;
 // costs the same prompt, and drops the second and third skill of each such
 // objective.
 const PICK_FIELDS = Array.from({ length: PICKS }, (_, i) => `tag${i + 1}`);
-// The reply schema of a picking judge (stages certatlas and downward) over k
+// The reply schema of the picking judge of stage downward over k
 // numbered candidates.
 const picksSchema = (k: number) => {
   const nums = Array.from({ length: k }, (_, i) => `${i + 1}`);
@@ -1552,16 +1535,6 @@ const picksSchema = (k: number) => {
     additionalProperties: false,
   };
 };
-const CERTATLAS_PROMPT =
-  `You map an objective of a certification exam onto the skills it tests. The candidates come from ESCO, the European skills taxonomy, and from the O*NET and Lightcast items filed under ESCO skills.
-Put in ${
-    PICK_FIELDS[0]
-  } the number of the candidate that best names a skill or knowledge the objective tests. Put in ${
-    PICK_FIELDS.slice(1).join(" and ")
-  } the numbers of other candidates that the objective also tests, or "-". Answer ${
-    PICK_FIELDS[0]
-  } "none" and "-" for the rest when no candidate names a skill or knowledge that the objective tests.`;
-
 // The cache value of a picking judge's reply: "none", or "tag" and the
 // target of each picked candidate in `options` ("1" → "esco:…"), best first.
 // "" rejects any other reply, and resumableClaude asks again on the next run.
@@ -1587,321 +1560,6 @@ export function pickAnswer(
   return picked.every((v) => Object.hasOwn(options, v))
     ? `tag ${picked.map((v) => options[v]).join(" ")}`
     : "";
-}
-
-// NOTE: A Lightcast certification links to a Cert Atlas exam by name, with no
-// prompt, and its ref then tags each row that the exam's objectives tag. Its
-// whole name, with or without its parentheses, must match the exam's whole
-// name or the exam's specific part: the last part around " — ", or the first
-// when the last is the certifying body ("CCMA … — NHA"). The family part
-// ("SAP Certified Professional — …") and the body are no keys. Its
-// parenthesised acronym matches only a parenthesised acronym of the exam, and
-// only when the two bare names share CERT_ACRONYM_WORDS words of 4 letters or
-// more: acronyms collide across fields ("Certified Respiratory Therapist
-// (CRT)", "Color Repair Technician (CRT)"). A name of one or two words after
-// certKey that holds no word of the exam's body is generic ("HVAC
-// Certification", "Certified Medical Assistant"), and matches no name.
-// certKey folds case, punctuation, and words such as "certification". A
-// certification that hits no exam, or several, keeps only its rejection of
-// stage list. Alternative: a Claude judge of each certification against the
-// nearest exams. It pays 3,411 prompts to link credentials that most exams do
-// not cover. Alternative: count "Certified" as a word of the name. On the 9
-// Dec data it adds 12 links, 2 of them wrong ("Certified Compliance Officer"
-// to FINRA Series 14). Alternative: any part and any acronym as a key. It
-// linked "HVAC Certification" to a PSI contractor exam and "CCNA Wireless" to
-// the CCNA.
-const certKey = (s: string) =>
-  s.toLowerCase()
-    .replace(
-      /\b(certification|certified|certificate|exam|examination|credential)\b/g,
-      " ",
-    )
-    .replace(/[^a-z0-9+#]+/g, " ").trim();
-const CERT_ACRONYM_WORDS = 2;
-const bareName = (s: string) => s.replace(/\s*\([^)]*\)\s*/g, " ");
-const acronyms = (s: string) =>
-  [...s.matchAll(/\(([^)]+)\)/g)].map((m) => certKey(m[1]));
-// Each certification's ref and the ids of the Cert Atlas exams its name hits.
-export function certLinks(
-  certs: { ref: string; name: string }[],
-  exams: { id: string; name: string; body: string }[],
-): { ref: string; exams: string[] }[] {
-  const byName = new Map<string, Set<string>>();
-  const byAcronym = new Map<string, Set<string>>();
-  const bodyOf = new Map(exams.map((e) => [e.id, certKey(e.body)]));
-  const words = (s: string) =>
-    new Set(certKey(bareName(s)).split(" ").filter((w) => w.length >= 4));
-  const wordsOf = new Map(exams.map((e) => [e.id, words(e.name)]));
-  const put = (m: Map<string, Set<string>>, k: string, e: string) => {
-    if (k.length < 3 || k === bodyOf.get(e)) return;
-    (m.get(k) ?? m.set(k, new Set()).get(k)!).add(e);
-  };
-  for (const e of exams) {
-    const parts = e.name.split(" — ");
-    const specific = parts.length < 2 ? [] : [
-      certKey(parts.at(-1)!) === bodyOf.get(e.id) ? parts[0] : parts.at(-1)!,
-    ];
-    for (const v of [e.name, ...specific]) {
-      put(byName, certKey(v), e.id);
-      put(byName, certKey(bareName(v)), e.id);
-    }
-    for (const k of acronyms(e.name)) put(byAcronym, k, e.id);
-  }
-  return certs.map((c) => {
-    const bare = certKey(bareName(c.name)).split(" ");
-    const own = words(c.name);
-    const shared = (e: string) =>
-      [...wordsOf.get(e)!].filter((w) => own.has(w)).length >=
-        CERT_ACRONYM_WORDS;
-    const generic = (e: string) =>
-      bare.length <= 2 &&
-      !bare.some((w) => bodyOf.get(e)!.split(" ").includes(w));
-    const ids = new Set([
-      ...[c.name, bareName(c.name)].flatMap((v) =>
-        [...byName.get(certKey(v)) ?? []].filter((e) => !generic(e))
-      ),
-      ...acronyms(c.name).flatMap((k) =>
-        [...byAcronym.get(k) ?? []].filter(shared)
-      ),
-    ]);
-    return { ref: c.ref, exams: [...ids].sort() };
-  });
-}
-
-const LIGHTCAST_SKILLS = "data/lightcast/skills.json";
-// The ref and name of each Lightcast certification (type ST3).
-function readLightcastCerts(): { ref: string; name: string }[] {
-  const j = readJson(LIGHTCAST_SKILLS) as { data?: unknown };
-  if (!Array.isArray(j?.data)) {
-    throw new Error(
-      `${LIGHTCAST_SKILLS}: expected {"data": [skill, …]}, received keys ${
-        JSON.stringify(Object.keys(j ?? {}))
-      }. Re-download it: deno run -A data/download.ts`,
-    );
-  }
-  return j.data.flatMap((s: unknown) => {
-    const x = s as { id?: unknown; name?: unknown; type?: { name?: unknown } };
-    if (typeof x?.type?.name !== "string") {
-      throw new Error(
-        `${LIGHTCAST_SKILLS}: expected each skill with a type name, received ${
-          JSON.stringify(s).slice(0, 120)
-        }. Re-download it: deno run -A data/download.ts`,
-      );
-    }
-    if (x.type.name !== "Certification") return [];
-    if (
-      typeof x.id !== "string" || !/^\w+$/.test(x.id) ||
-      typeof x.name !== "string" || !x.name.trim()
-    ) {
-      throw new Error(
-        `${LIGHTCAST_SKILLS}: expected a certification with an id of letters and digits and a name, received ${
-          JSON.stringify(s).slice(0, 120)
-        }. Re-download it: deno run -A data/download.ts`,
-      );
-    }
-    return [{ ref: `lightcast:${x.id}`, name: x.name.trim() }];
-  });
-}
-
-// Tags the spine with Cert Atlas: Claude picks the rows that each objective
-// tests (CERTATLAS_MAP), and the stage writes, for stage dedupe, the targets
-// of each objective and of each Lightcast certification that names one exam,
-// or the reason an objective tags nothing (CERTATLAS_LINKS).
-export async function stageCertatlas() {
-  const exams = readCertAtlas();
-  const list = readTable(SKILL_LIST);
-  const rowOfRef = new Map(
-    list.flatMap((r) => r.refs.map((x) => [x, r] as const)),
-  );
-  // One candidate per row: an ESCO skill, or an O*NET or Lightcast child row,
-  // with the ref that names it, the ref of its parent, and the file of its
-  // child link.
-  const cands: {
-    row: (typeof list)[number];
-    target: string;
-    under: string;
-    path: string;
-  }[] = [];
-  const seen = new Set<string>();
-  const add = (
-    row: (typeof list)[number],
-    target: string,
-    under: string,
-    path: string,
-  ) => {
-    if (seen.has(row.id)) return;
-    seen.add(row.id);
-    cands.push({ row, target, under, path });
-  };
-  for (const r of list) {
-    if (spineKind({ tags: r.tags.split(","), refs: r.refs }) === "esco") {
-      add(r, r.refs.find((x) => x.startsWith("esco:"))!, "", "");
-    }
-  }
-  const children = [
-    ...[...readOnetLinks().of].flatMap(([ref, { link, target }]) =>
-      link === "child" ? [{ ref, target, path: ONET_LINKS.path }] : []
-    ),
-    ...readTable(LIGHTCAST_LINKS).flatMap(({ ref, answer }) =>
-      answer.label === "child"
-        ? [{ ref, target: answer.target, path: LIGHTCAST_LINKS.path }]
-        : []
-    ),
-  ];
-  for (const { ref, target, path } of children) {
-    const row = rowOfRef.get(ref);
-    if (!row) {
-      throw new Error(
-        `${path}: expected a row of ${SKILL_LIST.path} for ${ref}, received none. The files come from different runs: ${
-          rerun(path)
-        }`,
-      );
-    }
-    add(row, ref, target, path);
-  }
-  const targets = new Set(cands.map((c) => c.target));
-  const underTitle = (c: (typeof cands)[number]) => {
-    const p = rowOfRef.get(c.under);
-    if (!p) {
-      throw new Error(
-        `${c.path}: expected a row of ${SKILL_LIST.path} for ${c.under}, the parent of ${c.target}, received none. The files come from different runs: ${
-          rerun(c.path)
-        }`,
-      );
-    }
-    return p.title;
-  };
-
-  // The stage drops an objective whose title has no Latin letter: one Oracle
-  // exam ships a Japanese copy.
-  const objectives = exams.flatMap((e) =>
-    e.objectives.map((o) => ({ ...o, exam: e }))
-  );
-  const asked = objectives.filter((o) => /[a-z]/i.test(o.title));
-  const vecs = normalizedEmbeddingsForSkills(cands.map((c) => c.row.id));
-  const ivf = ivfIndex(vecs, cands.length);
-  const details = (o: (typeof asked)[number]) =>
-    o.sub.length ? o.sub.join("; ") : "";
-  const queries = await embedBatch(
-    asked.map((o) =>
-      `${o.title}\n${o.exam.name} (${o.exam.body}), ${o.domain}. ${details(o)}`
-    ),
-    "certatlas",
-  );
-  const desc = (d: string) => d ? ` — ${d.slice(0, 150)}` : "";
-  const hashes = await Promise.all(
-    asked.map((o) => certatlasHash(o.exam.id, o)),
-  );
-  const jobs = asked.map((o, i) => {
-    const top = ivfTop(
-      ivf,
-      vecs,
-      normalize(queries[i], o.ref),
-      CERTATLAS_K,
-      () => true,
-    ).map((c) => cands[c.idx]);
-    const text =
-      `${CERTATLAS_PROMPT}\n\nExam: ${o.exam.name} (${o.exam.body})\nDomain: ${o.domain}\nObjective: ${o.title}${
-        o.sub.length ? `\nDetails: ${details(o).slice(0, 300)}` : ""
-      }\n\nCandidates:\n${
-        top.map((c, k) =>
-          `${k + 1}. ${c.row.title}${
-            c.under ? ` (under ${underTitle(c)})` : desc(c.row.description)
-          }`
-        ).join("\n")
-      }`;
-    return {
-      it: { id: o.ref, refs: [o.ref] },
-      kind: "objective",
-      options: Object.fromEntries(top.map((c, k) => [`${k + 1}`, c.target])),
-      text,
-      hash: hashes[i],
-    };
-  });
-
-  // A cached answer is stale when its objective or one of its targets is
-  // gone, or when its objective's text changed (certatlasHash).
-  const hashOf = new Map(asked.map((o, i) => [o.ref, hashes[i]]));
-  judgePrune(
-    CERTATLAS_MAP,
-    "certatlas",
-    (ref, a) =>
-      a.hash === hashOf.get(ref) &&
-      (a.label !== "tag" || a.targets.every((t) => targets.has(t))),
-    "a gone objective or candidate, or a changed objective",
-  );
-  const chars = jobs.reduce((n, j) => n + j.text.length, 0);
-  console.log(
-    `[certatlas] ${jobs.length} prompts for ${objectives.length} objectives of ${exams.length} exams, ${
-      Math.round(chars / Math.max(1, jobs.length))
-    } characters each on average; ${cands.length} candidate rows`,
-  );
-  const a = await judge<PickAnswer, (typeof jobs)[number]>(
-    "certatlas",
-    "certatlas",
-    judgeCache(CERTATLAS_MAP, () => readTable(CERTATLAS_MAP)),
-    "certatlas:",
-    jobs.map((j) => j.it),
-    jobs,
-    {
-      schema: picksSchema(CERTATLAS_K),
-      parse: (raw, j) => {
-        const v = pickAnswer(raw, j.options);
-        return v && `${j.hash} ${v}`;
-      },
-      refused: (j) => `${j.hash} ${REFUSED}`,
-      numPredict: 40,
-    },
-    "Cert Atlas",
-  );
-
-  const links: string[][] = [];
-  const targetsOf = new Map<string, string[]>(); // exam id → targets
-  for (const o of objectives) {
-    const ans = a.get(o.ref);
-    if (!ans) {
-      links.push([o.ref, "", "no-latin-letter"]);
-    } else if (ans.label === "tag") {
-      links.push([o.ref, ans.targets.join(","), ""]);
-      const ts = targetsOf.get(o.exam.id) ??
-        targetsOf.set(o.exam.id, []).get(o.exam.id)!;
-      for (const t of ans.targets) if (!ts.includes(t)) ts.push(t);
-    } else {
-      links.push([
-        o.ref,
-        "",
-        ans.label === REFUSED ? "claude-refused" : "certatlas-none",
-      ]);
-    }
-  }
-  const certs = certLinks(readLightcastCerts(), exams);
-  let nCerts = 0, idle = 0;
-  for (const { ref, exams: es } of certs) {
-    if (es.length !== 1) continue;
-    const ts = targetsOf.get(es[0]);
-    if (!ts) {
-      idle++;
-      continue;
-    }
-    links.push([ref, ts.join(","), ""]);
-    nCerts++;
-  }
-  writeTable(CERTATLAS_LINKS, links);
-  const count = (why: string) => links.filter((l) => l[2] === why).length;
-  console.log(
-    `[certatlas] links: ${
-      links.length - nCerts - count("no-latin-letter") -
-      count("certatlas-none") - count("claude-refused")
-    } objectives tag rows, ${count("certatlas-none")} tag none, ${
-      count("claude-refused")
-    } ${REFUSED}, ${
-      count("no-latin-letter")
-    } have no Latin letter; Lightcast certifications: ${nCerts} tag the rows of their one exam, ${idle} name one exam that tagged nothing, ${
-      certs.filter((c) => c.exams.length > 1).length
-    } name several exams, ${
-      certs.filter((c) => !c.exams.length).length
-    } name none → ${CERTATLAS_LINKS.path}`,
-  );
 }
 
 // ---------- stage downward ----------
@@ -1935,82 +1593,12 @@ export async function stageCertatlas() {
 // the skill's embedding (readme step 8b).
 const DOWNWARD_K = 10;
 const DOWNWARD_SUBJECT_K = 6;
-// NOTE: Stage downward decodes the subject of each school standard from its
-// refs: CSP normalizedSubject, else the set's raw subject, document title, and
-// set title (SUBJECT_TEXT); the Learning Commons framework or component
-// attribution; the Oak subject; the BNCC subject; the OpenSALT framework title
-// and subjects. A standard holds each subject that one of its refs decodes.
-// Alternative: CSP normalizedSubject alone. 168,132 of 247,984 CSP standards
-// have none.
+// Stage downward decodes the subject of each school standard from its
+// Learning Commons framework or component attribution. A standard holds each
+// subject that one of its refs decodes. The parked standards sources (readme)
+// held the CTE, health, and other subjects.
 const ACADEMIC = ["math", "ela", "science", "social-studies"] as const;
-type Subject =
-  | (typeof ACADEMIC)[number]
-  | "computing"
-  | "language"
-  | "arts"
-  | "health"
-  | "pe"
-  | "cte";
-// null: a known subject outside the list (religion, life skills). A value
-// outside a map stops the stage: the source added a subject.
-const CSP_SUBJECT: Record<string, Subject | null> = {
-  Math: "math",
-  English: "ela",
-  Science: "science",
-  "Social Studies": "social-studies",
-  "Foreign Language": "language",
-  "The Arts": "arts",
-  Health: "health",
-  "Physical Education": "pe",
-  Technology: "computing",
-  "Career Education": "cte",
-  // NOTE: Personal finance standards ("Maintain financial records, including
-  // pay stubs") restate workplace finance skills, as CTE standards do.
-  // Alternative: social studies (economics). They then lead tier 1 for the
-  // element Economics and Accounting.
-  "Financial Literacy": "cte",
-  "Life Skills": null,
-};
-const OAK_SUBJECT: Record<string, Subject | null> = {
-  maths: "math",
-  english: "ela",
-  science: "science",
-  history: "social-studies",
-  geography: "social-studies",
-  citizenship: "social-studies",
-  computing: "computing",
-  french: "language",
-  german: "language",
-  spanish: "language",
-  art: "arts",
-  music: "arts",
-  "physical-education": "pe",
-  "rshe-pshe": "health",
-  "cooking-nutrition": "health",
-  "design-technology": "cte",
-  "religious-education": null,
-};
-// BNCC subject tags (BNCC_SUBJECTS and BNCC_FIELDS, sources.ts), slugged. In
-// Brazil, English is a foreign language and Portuguese the language arts.
-const BNCC_SUBJECT: Record<string, Subject | null> = {
-  mathematics: "math",
-  "portuguese-language": "ela",
-  languages: "ela",
-  "english-language": "language",
-  science: "science",
-  "natural-sciences": "science",
-  history: "social-studies",
-  geography: "social-studies",
-  "human-and-social-sciences": "social-studies",
-  art: "arts",
-  "physical-education": "pe",
-  "religious-education": null,
-  "listening-speaking-thinking-and-imagination": "ela",
-  "spaces-times-quantities-relations-and-transformations": "math",
-  "body-gestures-and-movement": "pe",
-  "traces-sounds-colors-and-shapes": "arts",
-  "the-self-the-other-and-us": null,
-};
+type Subject = (typeof ACADEMIC)[number];
 const LC_SUBJECT: Record<string, Subject> = {
   Mathematics: "math",
   "English Language Arts": "ela",
@@ -2024,110 +1612,9 @@ const LC_SUBJECT_RE =
 // are mathematics ("Solve problem situations for a number sentence involving
 // addition within 1,000"); the ELA Learning Components are language arts.
 const LC_COMPONENT_RE = /(Achievement Network)|(ELA Learning Components)/;
-// The first match names the subject: CTE first, so "Business Mathematics" is
-// CTE, and social studies before science, so "Social Science" is social
-// studies. A name that matches none has no known subject (Religion, Library
-// Media, WIDA Can Do Descriptors).
-// NOTE: Social studies needs "social studies", "social science", a subject
-// "Social" alone (Calgary), "Socials" (British Columbia), or "sociales"; the
-// bare word "social" also named "Social Emotional Development" and
-// early-learning sets, 722 tier-1 slots of the version 2 run. Such a set now
-// has no known subject and leaves the pool, unless another rule names it
-// ("Comprehensive Health and Physical Education | Social and Emotional Health"
-// is PE). The O*NET skill Social Perceptiveness then bridges to no subject
-// (163 rows bridged to social studies through those sets). Alternative:
-// social-emotional learning as health. Then the pool holds "Share toys with
-// others" for every soft skill.
-// NOTE: "Learning Environment" (Nevada's social-emotional sets) and "forme
-// physique" (fitness) name no science.
-// NOTE: The set title decides the subject of every standard in the set, so
-// the economics strand of "Physical Education and Wellness" ("Goods and
-// services can be purchased in a variety of ways") stays PE. Alternative: a
-// per-standard rule on the statement or its strand heading. It costs a new
-// read of each CSP standard's ancestors for 24 version 2 picks, and the
-// personal finance among them is CTE by CSP_SUBJECT's rule, so the fix would
-// move them out of the pool, not into social studies.
-// NOTE: An Ontario food course code (HFN, HFC, HFL, HFA) is CTE, as US family
-// and consumer sciences is: Ontario files food courses under "Social Science
-// and Humanities" (French: "Sciences humaines et sociales"). Alternative: the
-// words "food" and "alimentation". Every other set that names food already
-// matches CTE (AFNR, "Practical and Applied Arts"). The Ontario clothing
-// courses (HNL, HNC, HNB) stay social studies.
-const SUBJECT_TEXT: [Subject, RegExp][] = [
-  [
-    "cte",
-    /\b(CTE|CTAE|careers?|vocation|agricultur|agri-?science|business|marketing|family and consumer|consumer sciences?|engineering|manufactur|automotive|construction|hospitality|culinary|health science|cosmetolog|law enforcement|public safety|welding|transportation|architect|skillsusa|practical and applied|applied (studies|design|skills|technology)|workplace|employab|entrepreneur|programs? of study|human services|nursing|occupation|industr|FFA|FCCLA|DECA|financ|information technology|trades?\b|keyboarding|professionnel|work-based|SCED|course codes|affaires|commerce|certifi|exam objectives|accreditation|technology education|technological education|éducation technologique|cybersecurity|\+ |HF[A-Z]\d[A-Z]\b)/i,
-  ],
-  [
-    "computing",
-    /\b(computer|computing|coding|programming|digital literacy|information and communication|educational technology)/i,
-  ],
-  [
-    "social-studies",
-    /(social stud|social scien|^social \||\bsocials\b|\bsociales\b|histor|geograph|civic|economic|government|citizenship|psycholog|sociolog|anthropolog|sciences humaines|univers social|humanities)/i,
-  ],
-  [
-    "ela",
-    /\b(english|language arts|ELA\b|LAFS|reading|writing|literacy|communication arts|langue première|lecture|literature|grammar)/i,
-  ],
-  [
-    "math",
-    /\b(math|algebra|geometry|calculus|statistic|arithmetic|numeracy|wiskunde)/i,
-  ],
-  [
-    "science",
-    /\b(scien|biolog|chemi|chimie|physics|(?<!(éducation|forme) )physique|earth and space|astronomy|ecolog|NGSS|(?<!learning )environment|ciencias)/i,
-  ],
-  [
-    "language",
-    /\b(languages?|langues?|français|french|spanish|español|german|chinese|mandarin|latin|japanese|world-readiness|foreign|ASL|sign language|inglés|deutsch)/i,
-  ],
-  [
-    "pe",
-    /\b(physical education|physical activity|éducation physique|kinesi|PE\b)/i,
-  ],
-  ["health", /\b(health|wellness|nutrition|santé|RSHE|PSHE|sexuality)/i],
-  [
-    "arts",
-    /\b(arts?|music|dance|theat|drama|visual|performing|choral|orchestra|artistique)\b/i,
-  ],
-];
-// "College- and Career-Ready Science" names no CTE.
-// NOTE: Quebec's domain "Mathematics, Science and Technology" ("Domaine de la
-// mathématique, de la science et de la technologie") prefixes both its math
-// and its science sets, so the decoder drops it and reads the set's own title:
-// "Chemistry (2011)" is science, "Math (2016)" is math. The domain name made
-// every set math: 1,112 version 2 picks, "Handles chemicals safely" among
-// them. Alternative: math and science for every set in the domain. Then a
-// chemistry standard fills math tier-1 slots, and a math standard science
-// ones.
-const subjectOfText = (names: string): Subject | null => {
-  const s = names.replace(
-    /college-?,? and career-? ?read(y|iness)|mathematics, science and technology|domaine de la mathématique, de la science et de la technologie/gi,
-    "",
-  );
-  return SUBJECT_TEXT.find(([, re]) => re.test(s))?.[0] ?? null;
-};
-// A closed map's value, or a throw that names the map and the value.
-const closed = (
-  m: Record<string, Subject | null>,
-  k: string,
-  where: string,
-): Subject | null => {
-  if (!(k in m)) {
-    throw new Error(
-      `${where}: expected a subject that stage downward maps (${
-        Object.keys(m).join(", ")
-      }), received ${
-        JSON.stringify(k)
-      }. Add it to the map in stageDownward, graph.ts.`,
-    );
-  }
-  return m[k];
-};
 // NOTE: An O*NET Knowledge or Skills element bridges to an academic subject
 // (ACADEMIC) when the subject holds at least BRIDGE_MIN of the element's
-// nearest BRIDGE_SHARE of the standards with a subject, CTE included, and
+// nearest BRIDGE_SHARE of the standards with a subject, and
 // BRIDGE_LIFT times its share of all of them. Persuasion's nearest standards
 // sit in health (refusal skills) and Coordination's in physical education, so
 // neither bridges. On the 9 Dec data the share is 554 of 249,165 standards.
@@ -2197,7 +1684,6 @@ export async function stageDownward() {
   const isElement = new Set(elements.map((e) => e.id));
 
   // The subjects of each school row.
-  const csp = cspSubjects();
   const lc = readLearningCommons();
   const lcFramework = lc.frameworks.map((f): Subject | null => {
     const m = f.match(LC_SUBJECT_RE);
@@ -2211,60 +1697,29 @@ export async function stageDownward() {
       lcFramework[it.framework],
     ]),
   );
-  const oak = readOak().subjectOf;
-  const opensalt = opensaltFrameworks();
   const subjectsOf = (r: (typeof school)[number]): Subject[] => {
     const out = new Set<Subject | null>();
     for (const ref of r.refs) {
       const id = ref.slice(ref.indexOf(":") + 1);
-      if (ref.startsWith("csp:")) {
-        const set = csp.get(id.split("/")[0]);
-        if (set) {
-          out.add(
-            set.subject
-              ? closed(CSP_SUBJECT, set.subject, `CSP set ${id.split("/")[0]}`)
-              : subjectOfText(set.names),
-          );
-        }
-      } else if (ref.startsWith("learningcommons:")) {
+      if (ref.startsWith("learningcommons:")) {
         out.add(lcSubject.get(id) ?? null);
-      } else if (ref.startsWith("oak:")) {
-        const s = oak.get(id);
-        if (s) out.add(closed(OAK_SUBJECT, s, `Oak unit ${id}`));
-      } else if (ref.startsWith("opensalt:")) {
-        const names = opensalt.get(id);
-        if (names) out.add(subjectOfText(names));
-      }
-    }
-    for (const t of r.tags.split(",")) {
-      if (t.startsWith("bncc:subject:")) {
-        out.add(closed(BNCC_SUBJECT, t.slice(13), `BNCC tag ${t}`));
       }
     }
     out.delete(null);
     return [...out as Set<Subject>];
   };
   const subjectsAll = school.map(subjectsOf);
-  // NOTE: The pool holds each standard with a subject other than CTE. A CTE
-  // standard restates an occupational skill ("Calculate amount and prepare
-  // medication") and filled 63% of the paid picks of version 1. A standard
-  // with no known subject (Religion, School Library, WIDA, Khan Academy
-  // content) stays out too: no source calls it academic.
-  const inPool = subjectsAll.map((s) => s.some((x) => x !== "cte"));
-  const cteOnly = subjectsAll.filter((s) =>
-    s.length && !s.some((x) => x !== "cte")
-  );
-  // Pool rows first, so the vector index holds them alone; then the CTE rows,
-  // which vote in the bridge.
-  const order = [
-    ...[...school.keys()].filter((j) => inPool[j]),
-    ...[...school.keys()].filter((j) => !inPool[j] && subjectsAll[j].length),
-  ];
+  // NOTE: The pool holds each standard with a subject. A standard with no
+  // known subject (a Learning Commons framework outside LC_SUBJECT) stays out:
+  // no source calls it academic. Version 1 of the prompt also offered CTE
+  // standards of the parked sources; they restate an occupational skill and
+  // filled 63% of its paid picks.
+  const order = [...school.keys()].filter((j) => subjectsAll[j].length);
   const std = order.map((j) => school[j]);
   const subjects = order.map((j) => subjectsAll[j]);
-  const nP = inPool.filter(Boolean).length, nL = order.length;
+  const nL = order.length;
   console.log(
-    `[downward] pool: ${nP} of ${graded.length} school standards; out: ${cteOnly.length} CTE only, ${
+    `[downward] pool: ${nL} of ${graded.length} school standards; out: ${
       school.length - nL
     } with no known subject, ${graded.length - school.length} with no ref`,
   );
@@ -2330,11 +1785,11 @@ export async function stageDownward() {
   };
   const elementIdx = new Map(elements.map((e, k) => [e.id, nL + nO + k]));
 
-  const ivf = ivfIndex(vecs, nP);
+  const ivf = ivfIndex(vecs, nL);
   const rowOfRef = new Map(
-    std.slice(0, nP).flatMap((r) => r.refs.map((x) => [x, r] as const)),
+    std.slice(0, nL).flatMap((r) => r.refs.map((x) => [x, r] as const)),
   );
-  const poolIdx = new Map(std.slice(0, nP).map((r, j) => [r.id, j]));
+  const poolIdx = new Map(std.slice(0, nL).map((r, j) => [r.id, j]));
   const desc = (d: string) => d ? ` — ${d.slice(0, 150)}` : "";
   // NOTE: A prompt shows one candidate per statement: the nearest row of each
   // token signature (tokenSig, the key of stage dedupe's signature merge), or
@@ -2450,13 +1905,33 @@ export async function stageDownward() {
     } characters each on average`,
   );
   if (jobs.length) console.log(`[downward] first prompt:\n${jobs[0].text}`);
+  // NOTE: Under SKIP_LLM=1 a skill with no fresh answer links to no standard,
+  // with reason "unasked", and status counts it as unlinked. The parked
+  // sources (readme) took most of the pool, so most cached picks name a gone
+  // standard. Alternative: throw, as stages onet and lightcast do. Then no
+  // free build reaches stage finalize until a paid run of this stage.
+  const cache = judgeCache(DOWNWARD_MAP, () => readTable(DOWNWARD_MAP));
+  const skip = Deno.env.get("SKIP_LLM") === "1";
+  const fresh = skip
+    ? rowAnswers(cache, jobs.map((j) => j.it), "downward")
+    : undefined;
+  const escoKey = (j: (typeof jobs)[number]) =>
+    j.it.refs.find((x) => x.startsWith("esco:"))!;
+  const askable = fresh ? jobs.filter((j) => fresh.has(escoKey(j))) : jobs;
+  if (fresh) {
+    console.log(
+      `[downward] SKIP_LLM=1: ${
+        jobs.length - askable.length
+      } of ${jobs.length} skills have no fresh answer and link to nothing (unasked). A paid run asks them: sh chain.sh downward`,
+    );
+  }
   const a = await judge<PickAnswer, (typeof jobs)[number]>(
     "downward",
     "downward",
-    judgeCache(DOWNWARD_MAP, () => readTable(DOWNWARD_MAP)),
+    cache,
     "esco:",
-    jobs.map((j) => j.it),
-    jobs,
+    askable.map((j) => j.it),
+    askable,
     {
       schema: picksSchema(DOWNWARD_K),
       parse: (raw, j) => {
@@ -2470,7 +1945,8 @@ export async function stageDownward() {
   );
 
   const links = jobs.map((j) => {
-    const ans = a.get(j.it.refs.find((x) => x.startsWith("esco:"))!)!;
+    const ans = a.get(escoKey(j));
+    if (!ans) return [j.it.id, "", "unasked", ""];
     if (ans.label !== "tag") {
       return [
         j.it.id,
@@ -2497,7 +1973,7 @@ export async function stageDownward() {
       n((l) => l[3] === "in")
     } in an academic bridge subject, ${n((l) => l[3] === "out")} outside), ${
       n((l) => l[2] === "downward-none")
-    } need none, ${
+    } need none, ${n((l) => l[2] === "unasked")} unasked, ${
       n((l) => l[2] === "claude-refused")
     } ${REFUSED} → ${DOWNWARD_LINKS.path}`,
   );
@@ -2528,7 +2004,6 @@ export function stageDedupe() {
   const lcLinks = new Map(
     readTable(LIGHTCAST_LINKS).map((r) => [r.ref, r.answer]),
   );
-  const cert = readCertAtlasLinks();
   const lcUnlinked = tagged.flatMap((r) =>
     r.refs.filter((x) => x.startsWith("lightcast:") && !lcLinks.has(x))
   );
@@ -2538,32 +2013,6 @@ export function stageDedupe() {
         lcUnlinked[0]
       }. The files come from different runs: ${rerun(LIGHTCAST_LINKS.path)}`,
     );
-  }
-  // A Cert Atlas target of O*NET or Lightcast names a row that stage onet or
-  // lightcast put under the spine ("child", stage certatlas).
-  for (const [ref, targets] of cert.tags) {
-    for (const t of targets) {
-      const got = t.startsWith("onet:")
-        ? { file: ONET_LINKS.path, stage: "onet", link: links.get(t)?.link }
-        : t.startsWith("lightcast:")
-        ? {
-          file: LIGHTCAST_LINKS.path,
-          stage: "lightcast",
-          link: lcLinks.get(t)?.label,
-        }
-        : null;
-      if (got && got.link !== "child") {
-        throw new Error(
-          `${CERTATLAS_LINKS.path}: expected the ${
-            got.stage === "onet" ? "O*NET" : "Lightcast"
-          } target ${t} of ${ref} to have a "child" link in ${got.file}, received ${
-            got.link ?? "none"
-          }. Stage ${got.stage} ran after stage certatlas: ${
-            rerun(CERTATLAS_LINKS.path)
-          }`,
-        );
-      }
-    }
   }
   // A Lightcast link to an O*NET ref names a row that stage onet put under an
   // ESCO concept (stage lightcast).
@@ -2582,7 +2031,7 @@ export function stageDedupe() {
     }
   }
   // The same and child links of both judges, each with the file it came from.
-  const judged = [
+  const judgedRaw = [
     ...[...links].flatMap(([ref, { link, target }]) =>
       link === "same" || link === "child"
         ? [{ ref, link, target, path: ONET_LINKS.path }]
@@ -2606,6 +2055,30 @@ export function stageDedupe() {
   const dropsRow = (r: { refs: string[] }) =>
     r.refs.length > 0 && r.refs.every((x) => dropReason(x) !== undefined);
   const rows = tagged.filter((r) => !dropsRow(r));
+  // NOTE: A "child" item whose title slugs as its parent row's title merges
+  // into that row, as a "same" item does: O*NET tool "Milling machines" under
+  // ESCO "milling machines", O*NET technology "Scala" under "Scala". Two rows
+  // would repeat one display title under one parent. An ESCO skill group
+  // parent merges with no row (spineApart): stage finalize suffixes it
+  // " (field)". Alternative: drop the child row. It loses the O*NET ref and
+  // its occupations.
+  const titleOfRef = new Map(
+    rows.flatMap((r) => r.refs.map((x) => [x, r] as const)),
+  );
+  let sameTitle = 0;
+  const judged = judgedRaw.map((j) => {
+    const a = titleOfRef.get(j.ref), b = titleOfRef.get(j.target);
+    if (
+      j.link !== "child" || !a || !b ||
+      b.tags.split(",").includes(ESCO_GROUP) ||
+      slugify(a.title) !== slugify(b.title)
+    ) return j;
+    sameTitle++;
+    return { ...j, link: "same" };
+  });
+  console.log(
+    `[dedupe] ${sameTitle} child items share their parent's title and merge into it`,
+  );
   const rejectedRows = tagged.filter(dropsRow).flatMap((r) =>
     r.refs.map((x) => [x, dropReason(x)!])
   );
@@ -2889,126 +2362,6 @@ export function stageDedupe() {
   console.log(
     `[dedupe] cosine+jaccard merges: ${merged} (blocked ${cosBlocked} antonym, skipped ${skippedHuge} oversize buckets)`,
   );
-
-  // CSP holds each standard once per state, reworded ("Explain the advantages
-  // and disadvantages of debt" / "Summarize ..."), and the topic merge above
-  // skips its oversize buckets. A CSP row meets each row that shares one of
-  // its two rarest title words.
-  // REVIEW: Merge a CSP pair at cosine >= 0.95 and word Jaccard >= 0.5; the
-  // grade and antonym guards of union still apply. On 3,000 sampled CSP rows,
-  // 7.8% had such a neighbour, and the 0.95-0.97 pairs read as duplicates.
-  // Below 0.95, progressions merge ("Expand simple sentences" / "complex
-  // sentences", 0.947). Alternative: 0.97. It merges half as many rows.
-  {
-    const CSP_COSINE = 0.95, CSP_JACCARD = 0.5, BUCKET_MAX = 2000;
-    const df = new Map<string, number>();
-    for (const s of sigSets) for (const t of s) df.set(t, (df.get(t) ?? 0) + 1);
-    const byTok = new Map<string, number[]>();
-    rows.forEach((_, i) => {
-      // A word that only this row holds meets no other row.
-      const rare = [...sigSets[i]].filter((t) => df.get(t)! > 1)
-        .sort((a, b) => df.get(a)! - df.get(b)!).slice(0, 2);
-      for (const t of rare) {
-        (byTok.get(t) ?? byTok.set(t, []).get(t)!).push(i);
-      }
-    });
-    const isCsp = rows.map((r) => r.sources.split(",").includes("csp"));
-    let cspMerged = 0, cspBlocked = 0, oversize = 0;
-    for (const idxs of byTok.values()) {
-      if (idxs.length > BUCKET_MAX) {
-        oversize++;
-        continue;
-      }
-      for (let a = 0; a < idxs.length; a++) {
-        for (let b = a + 1; b < idxs.length; b++) {
-          const i = idxs[a], j = idxs[b];
-          if (!isCsp[i] && !isCsp[j]) continue;
-          if (find(i) === find(j)) continue;
-          if (jaccard(wordSets[i], wordSets[j]) < CSP_JACCARD) continue;
-          let sc = 0;
-          const oi = i * EMBED_DIM, oj = j * EMBED_DIM;
-          for (let d = 0; d < EMBED_DIM; d++) sc += vecs[oi + d] * vecs[oj + d];
-          if (sc < CSP_COSINE) continue;
-          if (union(i, j)) cspMerged++;
-          else cspBlocked++;
-        }
-      }
-    }
-    console.log(
-      `[dedupe] csp rare-word merges: ${cspMerged} (blocked ${cspBlocked} by grade or antonym, ${oversize} words in over ${BUCKET_MAX} rows skipped)`,
-    );
-  }
-
-  // Code candidates skip the topic bucket and the Jaccard gate, and the cosine
-  // test decides: a Learning Commons or CSP row and an OpenSALT row that share
-  // a code:* tag, or a CSP row and a Learning Commons row that share the code
-  // of a Common Core standard. Each needs DEDUPE_COSINE_CODE, because the code
-  // is evidence.
-  // A shared code is a candidate, not an automatic merge. Alternative:
-  // merge every LC x OpenSALT pair that shares a code. It is free, but the same
-  // code means different standards in different states ("3.1.1"), and a wrong
-  // merge fuses two skills and their prereqs.
-  // NOTE: A CSP row and a Learning Commons row merge on a Common Core code
-  // only at DEDUPE_COSINE_CODE. Of 160 such pairs that start at one grade, the
-  // 10 sampled at 0.90-0.96 read as one standard, and those below 0.80 do not:
-  // a CSP row holds the codes of every set that gives its title, and some sets
-  // reletter the Common Core ("L.1.1.h" names prepositions, not determiners).
-  // Alternative: the code and grade alone. It merges those mismatches.
-  {
-    const DEDUPE_COSINE_CODE = 0.90;
-    const PAIR_BOUND = 5_000_000;
-    const candidates = new Map<string, [number, number]>();
-    const add = (a: number, b: number) => {
-      if (a === b) return;
-      candidates.set(a < b ? `${a},${b}` : `${b},${a}`, [a, b]);
-      if (candidates.size > PAIR_BOUND) {
-        throw new Error(
-          `dedupe: expected at most ${PAIR_BOUND} code merge candidates, received more than that. A code:* tag is shared by too many rows: raise PAIR_BOUND or tighten the code filter in sources.ts.`,
-        );
-      }
-    };
-    const commonCore = new Set(
-      lc.items.filter((it) =>
-        it.code && /Common Core/.test(lc.frameworks[it.framework])
-      ).map((it) => `code:${it.code}`),
-    );
-    const byCode = new Map<
-      string,
-      { lc: number[]; csp: number[]; os: number[] }
-    >();
-    rows.forEach((r, i) => {
-      const srcs = r.sources.split(",");
-      const isLc = srcs.includes("learningcommons"),
-        csp = srcs.includes("csp"),
-        os = srcs.includes("opensalt");
-      if (!isLc && !csp && !os) return;
-      for (const t of r.tags.split(",")) {
-        if (!t.startsWith("code:")) continue;
-        const g = byCode.get(t) ?? { lc: [], csp: [], os: [] };
-        if (isLc) g.lc.push(i);
-        if (csp) g.csp.push(i);
-        if (os) g.os.push(i);
-        byCode.set(t, g);
-      }
-    });
-    for (const [code, g] of byCode) {
-      for (const b of g.os) for (const a of [...g.lc, ...g.csp]) add(a, b);
-      if (!commonCore.has(code)) continue;
-      for (const a of g.csp) for (const b of g.lc) add(a, b);
-    }
-    let codeMerged = 0, codeBlocked = 0;
-    for (const [a, b] of candidates.values()) {
-      let sc = 0;
-      const oa = a * EMBED_DIM, ob = b * EMBED_DIM;
-      for (let d = 0; d < EMBED_DIM; d++) sc += vecs[oa + d] * vecs[ob + d];
-      if (sc < DEDUPE_COSINE_CODE) continue;
-      if (union(a, b)) codeMerged++;
-      else codeBlocked++;
-    }
-    console.log(
-      `[dedupe] code candidates: ${candidates.size}, merged ${codeMerged} (blocked ${codeBlocked})`,
-    );
-  }
 
   // NOTE: A Learning Commons alignment (hasStandardAlignment) merges its two
   // rows at any cosine, unless the grade rule of union forbids it: an
@@ -3367,28 +2720,9 @@ export function stageDedupe() {
     ]);
   }
 
-  // Stage certatlas: each tag ref joins the row of each of its targets, and an
-  // objective that tags nothing lands in DEDUPE_REJECTED.
-  const canonOf = new Map(canons.map((c) => [rows[c.idx].id, c]));
-  for (const [ref, targets] of cert.tags) {
-    for (
-      const id of new Set(
-        targets.map((t) =>
-          rowOf(t, `a target of ${ref}`, CERTATLAS_LINKS.path)
-        ),
-      )
-    ) {
-      const c = canonOf.get(id)!;
-      if (!c.refs.includes(ref)) c.refs.push(ref);
-    }
-  }
-  for (const [ref, reason] of cert.rejected) rejectedRows.push([ref, reason]);
-  console.log(
-    `[dedupe] Cert Atlas: ${cert.tags.size} refs tag rows, ${cert.rejected.size} objectives rejected`,
-  );
-
   // Conservation: no input id or ref vanishes, and each judge answer holds.
   {
+    const canonOf = new Map(canons.map((c) => [rows[c.idx].id, c]));
     const live = new Set(canons.map((c) => rows[c.idx].id));
     const rowOfRef = new Map(
       canons.flatMap((c) => c.refs.map((x) => [x, rows[c.idx].id] as const)),
@@ -3490,107 +2824,6 @@ export function stageDedupe() {
 
 // K is difficulty 1 and grade 12 is 13.
 const K_TO_12 = 12;
-const toBand = (v: number) => Math.max(1, Math.min(20, Math.round(v) + 1));
-
-// The band of the highest grade of a skill that anchors on a grade, else
-// undefined. A grade anchor is the lowest grade, so this band is at or above it.
-export const gradeTop = (tags: string): number | undefined => {
-  const grades = tagGrades(tags);
-  if (!grades.length) return undefined;
-  const top = Math.max(...grades);
-  return top - Math.min(...grades) < K_TO_12 ? toBand(top) : undefined;
-};
-
-// REVIEW: Keep each acyclic seed pair, in file order with course catalogs
-// last, while every skill still fits a band 1–20 and every anchor keeps its
-// band. A 22-skill chain then drops 1 pair, not all 21. Alternative: an exact
-// minimum drop set. It needs an ILP solver, a new dependency.
-// `fixed` holds the anchor band of each skill, 0 for none. `top` holds the
-// highest band that the grades of an anchored skill reach (gradeTop, else its
-// anchor band). A pair that is not counted joins the cycle check only.
-export function fitSeeds(
-  fixed: ArrayLike<number>,
-  top: ArrayLike<number>,
-  pairs: { si: number; di: number; course: boolean; counted: boolean }[],
-) {
-  const n = fixed.length;
-  const self = pairs.find((p) => p.si === p.di);
-  if (self) {
-    throw new Error(
-      `fitSeeds: expected each seed pair to join two skills, received a pair from skill index ${self.si} to itself. An alias maps both ids of a seed pair to one skill: drop such pairs before the fit (stage seed-edges drops self-loops).`,
-    );
-  }
-  // Seeds inside a cycle cannot order anything; postproc breaks them by rank.
-  const succ = new Map<number, number[]>();
-  for (const { si, di } of pairs) {
-    const l = succ.get(si);
-    if (l) l.push(di);
-    else succ.set(si, [di]);
-  }
-  const cycleOf = new Map<number, number>();
-  stronglyConnected(succ).forEach((comp, c) =>
-    comp.forEach((v) => cycleOf.set(v, c))
-  );
-  const inCycle = ({ si, di }: { si: number; di: number }) =>
-    cycleOf.has(si) && cycleOf.get(si) === cycleOf.get(di);
-  // Course catalogs join last, so an expert pair claims its bands first. A
-  // catalog names a course requirement, not a concept prereq.
-  const acyclic = pairs.map((p, i) => ({ ...p, i }))
-    .filter((p) => p.counted && !inCycle(p))
-    .toSorted((a, b) => Number(a.course) - Number(b.course));
-  // lo and hi bound each band through the kept pairs. Each step moves a bound
-  // one band, so a propagation is at most 20 deep.
-  const lo = new Int32Array(n).fill(1);
-  const hi = new Int32Array(n).fill(20);
-  for (let i = 0; i < n; i++) if (fixed[i]) lo[i] = hi[i] = fixed[i];
-  const prereqs = Array.from({ length: n }, () => [] as number[]);
-  const dependents = Array.from({ length: n }, () => [] as number[]);
-  const undo: [Int32Array, number, number][] = [];
-  const raise = (i: number, v: number): boolean => {
-    if (v <= lo[i]) return true;
-    if (v > hi[i]) return false;
-    undo.push([lo, i, lo[i]]);
-    lo[i] = v;
-    return dependents[i].every((d) => raise(d, v + 1));
-  };
-  const lower = (i: number, v: number): boolean => {
-    if (v >= hi[i]) return true;
-    if (v < lo[i]) return false;
-    undo.push([hi, i, hi[i]]);
-    hi[i] = v;
-    return prereqs[i].every((p) => lower(p, v - 1));
-  };
-  // The pairs are acyclic, so the dependents of di and the prereqs of si are
-  // disjoint, and raise and lower cannot undo each other.
-  // NOTE: A failed pair of two anchors ties when the dependent's grades reach
-  // the prereq's anchor band: integer bands cannot order the pair, and neither
-  // anchor contradicts it (user, 8 Dec). Stage postproc keeps the edge either
-  // way. Alternative: a tie only for two anchors in one band. Then a true pair
-  // whose grade ranges overlap fails by one band, because the lowest merged
-  // grade tag sets the anchor.
-  let ties = 0;
-  const conflicts: number[] = [];
-  for (const { si, di, i } of acyclic) {
-    undo.length = 0;
-    if (raise(di, lo[si] + 1) && lower(si, hi[di] - 1)) {
-      prereqs[di].push(si);
-      dependents[si].push(di);
-      continue;
-    }
-    for (const [arr, j, v] of undo.toReversed()) arr[j] = v;
-    if (fixed[si] && fixed[di] && top[di] >= fixed[si]) ties++;
-    else conflicts.push(i);
-  }
-  return {
-    lo,
-    hi,
-    prereqs,
-    ties,
-    conflicts,
-    cyclePairs: pairs.filter(inCycle).length,
-  };
-}
-
 export function stageDifficulty() {
   // Seconds per part: the CSP scale needs the slow one.
   const secs: Record<string, number> = {};
@@ -3651,10 +2884,8 @@ export function stageDifficulty() {
     }
   }
 
-  // Job zones and DigComp levels anchor nothing. A band says when a typical
-  // learner can first learn a skill; a job zone rates the preparation of an
-  // occupation, and zone 1 sat above grade 12 (decision, 10 Nov). DigComp
-  // levels order their outcomes as seeds instead (stage seed-edges).
+  // Job zones anchor nothing: a job zone rates the preparation of an
+  // occupation, and zone 1 sat above grade 12 (decision, 10 Nov).
   const anchorIdxs: number[] = [];
   for (let i = 0; i < skills.length; i++) {
     if (!Number.isNaN(anchor[i])) anchorIdxs.push(i);
@@ -3758,231 +2989,23 @@ export function stageDifficulty() {
     }
   }
 
-  const SMOOTH_W = 0.3;
-  const smoothed = new Float32Array(out);
-  const topicSum = new Map<string, { sum: number; n: number }>();
-  for (let i = 0; i < skills.length; i++) {
-    for (const t of skills[i].topics.split(",")) {
-      if (!t) continue;
-      const e = topicSum.get(t) ?? { sum: 0, n: 0 };
-      e.sum += out[i];
-      e.n++;
-      topicSum.set(t, e);
-    }
-  }
-  for (let i = 0; i < skills.length; i++) {
-    let sum = 0, n = 0;
-    for (const t of skills[i].topics.split(",")) {
-      if (!t) continue;
-      const e = topicSum.get(t);
-      if (!e || e.n < 3) continue;
-      sum += (e.sum - out[i]) / (e.n - 1);
-      n++;
-    }
-    if (n > 0) smoothed[i] = (1 - SMOOTH_W) * out[i] + SMOOTH_W * (sum / n);
-  }
-
-  const jittered = new Float32Array(skills.length);
-  for (let i = 0; i < skills.length; i++) {
-    let h = 0;
-    for (let k = 0; k < skills[i].id.length; k++) {
-      h = ((h * 31) + skills[i].id.charCodeAt(k)) | 0;
-    }
-    jittered[i] = smoothed[i] + (((h >>> 0) % 1000) / 1000 - 0.5) * 0.001;
-  }
-
-  lap("knn_and_smooth");
-  // Isotonic PAV
-  const pairs: [number, number][] = [];
-  for (const ai of anchorIdxs) pairs.push([jittered[ai], anchor[ai]]);
-  pairs.sort((a, b) => a[0] - b[0]);
-  type PavNode = { x: number; y: number; w: number };
-  const pav: PavNode[] = [];
-  for (const [x, y] of pairs) {
-    let cur: PavNode = { x, y, w: 1 };
-    while (pav.length && pav[pav.length - 1].y > cur.y) {
-      const prev = pav.pop()!;
-      cur = {
-        x: prev.x,
-        y: (prev.y * prev.w + cur.y * cur.w) / (prev.w + cur.w),
-        w: prev.w + cur.w,
-      };
-    }
-    pav.push(cur);
-  }
-  const pavX = pav.map((p) => p.x), pavY = pav.map((p) => p.y);
-  const tailStart = Math.max(
-    0,
-    pavX.length - Math.max(2, Math.floor(pavX.length * 0.1)),
-  );
-  const tailDX = pavX[pavX.length - 1] - pavX[tailStart];
-  const tailDY = pavY[pavY.length - 1] - pavY[tailStart];
-  const tailSlope = tailDX > 0 ? tailDY / tailDX : 0.5;
-  const calibrate = (raw: number): number => {
-    if (raw <= pavX[0]) return pavY[0];
-    if (raw >= pavX[pavX.length - 1]) {
-      return pavY[pavY.length - 1] + tailSlope * (raw - pavX[pavX.length - 1]);
-    }
-    let lo = 0, hi = pavX.length - 1;
-    while (lo < hi - 1) {
-      const mid = (lo + hi) >> 1;
-      if (pavX[mid] <= raw) lo = mid;
-      else hi = mid;
-    }
-    const span = pavX[hi] - pavX[lo];
-    const t = span > 0 ? (raw - pavX[lo]) / span : 0;
-    return pavY[lo] + t * (pavY[hi] - pavY[lo]);
-  };
-  const calibrated = new Float32Array(skills.length);
-  for (let i = 0; i < skills.length; i++) {
-    const c = calibrate(jittered[i]);
-    if (!Number.isFinite(c)) {
-      throw new Error(
-        `difficulty: expected a finite calibrated difficulty for ${
-          skills[i].id
-        }, received ${c} (raw=${out[i]}, smoothed=${smoothed[i]}, jittered=${
-          jittered[i]
-        }). Check the embedding of this skill and the anchors of its neighbours.`,
-      );
-    }
-    calibrated[i] = c;
-  }
-
-  // REVIEW: A skill with its own label (grade, Khan position) sits in that
-  // label's band; kNN sets the others. A grade-1 standard then sits in band 3,
-  // so two seed pairs of one grade tie, not conflict. Alternative: the kNN band
-  // for every skill, as before. It put a grade-K skill in band 8 and a grade-6
-  // skill in band 3, and 293 of 1,117 Khan seeds landed out of order.
-  // The kNN band of every skill, anchored or not: the grade audit reads it.
-  const knnBand = new Int32Array(skills.length);
-  const band = new Int32Array(skills.length);
-  for (let i = 0; i < skills.length; i++) {
-    knnBand[i] = toBand(calibrated[i]);
-    band[i] = Number.isNaN(anchor[i]) ? knnBand[i] : toBand(anchor[i]);
-  }
-  lap("pav");
-  // Seed order: a seed prereq sits in a lower band than its dependent. An
-  // anchored skill keeps its band; every other skill moves inside [lo, hi].
+  lap("knn");
+  // Seed pairs inside a cycle order nothing; stage postproc breaks them by
+  // rank, and status bounds their share.
   const seedRows = readSeeds();
-  const allSeeds = seedRows.map(({ pre, dep }, i) => {
-    const si = idToIdx.get(pre), di = idToIdx.get(dep);
-    if (pre === dep) {
-      throw new Error(
-        `[difficulty] seed self-loop on ${pre}. Expected pre != dep. Received ${pre} > ${dep} in build/1e_seed_edges.tsv. Fix: drop the pair or its alias merge in stage seed-edges.`,
-      );
-    }
-    if (si === undefined || di === undefined) {
-      throw new Error(
-        `[difficulty] seed id not in ${TAGGED_DEDUPED.path}. Expected both ids of a seed pair in the skill table. Received ${pre} > ${dep} in build/1e_seed_edges.tsv. Fix: rerun stage seed-edges after the last dedupe.`,
-      );
-    }
-    return [si, di, i] as const;
-  });
-  const fit = fitSeeds(
-    band.map((b, i) => Number.isNaN(anchor[i]) ? 0 : b),
-    skills.map((s, i) =>
-      Number.isNaN(anchor[i]) ? 0 : gradeTop(s.tags) ?? band[i]
-    ),
-    allSeeds.map(([si, di, row]) => ({
-      si,
-      di,
-      course: seedRows[row].source === "courses",
-      counted: true,
-    })),
+  const succ = new Map<string, string[]>();
+  for (const { pre, dep } of seedRows) {
+    (succ.get(pre) ?? succ.set(pre, []).get(pre)!).push(dep);
+  }
+  const cycleOf = new Map<string, number>();
+  stronglyConnected(succ).forEach((comp, c) =>
+    comp.forEach((v) => cycleOf.set(v, c))
   );
-  const { lo, hi, prereqs } = fit;
-  const conflictsBySource: Record<string, number> = {};
-  const conflictSamples: Record<string, string[]> = {};
-  for (const p of fit.conflicts) {
-    const [si, di, row] = allSeeds[p];
-    const src = seedRows[row].source;
-    conflictsBySource[src] = (conflictsBySource[src] ?? 0) + 1;
-    // An anchored end shows its anchor band; "~" marks a kNN band.
-    const end = (i: number) =>
-      `${skills[i].id}(${Number.isNaN(anchor[i]) ? "~" : ""}${band[i]})`;
-    const samples = conflictSamples[src] ??= [];
-    if (samples.length < 5) samples.push(`${end(si)} > ${end(di)}`);
-  }
-  const order = topoOrder(
-    prereqs.map((ps, i) => ({ id: `${i}`, prereqs: ps.map(String) })),
-  ).map(Number);
-  for (const i of order) {
-    if (!Number.isNaN(anchor[i])) continue;
-    band[i] = Math.max(
-      Math.min(Math.max(band[i], lo[i]), hi[i]),
-      ...prereqs[i].map((p) => band[p] + 1),
-    );
-  }
-  const bandCounts = new Array(20).fill(0);
-  for (const b of band) bandCounts[b - 1]++;
-
-  writeTable(
-    DIFFICULTY,
-    skills.map((s, i) => [
-      s.id,
-      String(band[i]),
-      out[i].toFixed(4),
-      Number.isNaN(anchor[i]) ? "0" : "1",
-    ]),
-  );
-
-  lap("seeds");
-  // Kendall-τ vs anchors
-  let concordant = 0, discordant = 0;
-  const sample: { raw: number; a: number }[] = [];
-  for (let i = 0; i < skills.length; i++) {
-    if (!Number.isNaN(anchor[i]) && anchor[i] < 14) {
-      sample.push({ raw: out[i], a: anchor[i] });
-    }
-  }
-  // A stride keeps every source in the sample; the first 2000 rows are one source.
-  const step = Math.ceil(sample.length / 2000);
-  const strided = sample.filter((_, i) => i % step === 0);
-  for (let i = 0; i < strided.length; i++) {
-    for (let j = i + 1; j < strided.length; j++) {
-      const ds = Math.sign(strided[i].raw - strided[j].raw);
-      const da = Math.sign(strided[i].a - strided[j].a);
-      if (ds === 0 || da === 0) continue;
-      if (ds === da) concordant++;
-      else discordant++;
-    }
-  }
-  const tau = concordant + discordant
-    ? (concordant - discordant) / (concordant + discordant)
-    : 0;
-
-  // Grade-vs-band inversion audit: direct grade-anchored skills should have
-  // a band close to the grade anchor. >5 bands off signals calibration
-  // pathology (e.g. grade-1 skill landing at band 17).
-  let gradeAnchoredSkills = 0, inversions = 0, worstInversion = 0;
-  const invSamples: string[] = [];
-  for (let i = 0; i < skills.length; i++) {
-    const grades = tagGrades(skills[i].tags);
-    if (!grades.length) continue;
-    // A K-12 span sets no anchor, so the audit skips it.
-    if (Math.max(...grades) - Math.min(...grades) >= K_TO_12) continue;
-    gradeAnchoredSkills++;
-    // The anchor is the lowest grade, so the audit is too. It grades the kNN
-    // band, since an anchored skill's own band is its anchor.
-    const anchorBand = Math.round(Math.min(...grades)) + 1;
-    const gap = Math.abs(knnBand[i] - anchorBand);
-    if (gap > 5) {
-      inversions++;
-      worstInversion = Math.max(worstInversion, gap);
-      if (invSamples.length < 10) {
-        invSamples.push(
-          `${skills[i].id}: grade→${anchorBand}, knn band=${knnBand[i]}`,
-        );
-      }
-    }
-  }
-  if (inversions > 0) {
-    console.warn(
-      `[difficulty] ${inversions} grade-vs-band inversions (>5 gap) out of ${gradeAnchoredSkills}; worst gap=${worstInversion}`,
-    );
-  }
-
-  lap("audits");
+  const cyclePairs =
+    seedRows.filter(({ pre, dep }) =>
+      cycleOf.has(pre) && cycleOf.get(pre) === cycleOf.get(dep)
+    ).length;
+  writeTable(DIFFICULTY, skills.map((s, i) => [s.id, out[i].toFixed(4)]));
   console.log(
     `[difficulty] seconds: ${
       Object.entries(secs).map(([k, v]) => `${k}=${v.toFixed(1)}`).join(" ")
@@ -3998,20 +3021,8 @@ export function stageDifficulty() {
     },
     within_topic: withinTopic,
     global_fallbacks: globalFallback,
-    band_distribution: bandCounts,
-    kendall_tau_vs_anchor: tau,
-    grade_anchored_skills: gradeAnchoredSkills,
-    grade_band_inversions: inversions,
-    grade_band_worst_gap: worstInversion,
-    seed_pairs: allSeeds.length,
-    seed_cycle_pairs: fit.cyclePairs,
-    seed_anchor_conflicts: fit.conflicts.length,
-    seed_anchor_ties: fit.ties,
-    seed_anchor_conflicts_by_source: Object.fromEntries(
-      Object.entries(conflictsBySource).sort((a, b) => b[1] - a[1]),
-    ),
-    seed_anchor_conflict_samples: conflictSamples,
-    grade_band_inversion_samples: invSamples,
+    seed_pairs: seedRows.length,
+    seed_cycle_pairs: cyclePairs,
     total_seconds: (performance.now() - t0) / 1000,
   });
 }
