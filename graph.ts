@@ -25,6 +25,7 @@ import {
   lcNode,
   LIGHTCAST_LINKS,
   LIGHTCAST_MAP,
+  lightcastHash,
   lightcastItem,
   loadTsvCache,
   need,
@@ -78,6 +79,16 @@ function embedSignature(v: Float32Array): string {
   return s;
 }
 
+// NOTE: The tag breadcrumb skips the tags that say nothing about the skill: a
+// Lightcast type and desc:placeholder. A Lightcast title with no description
+// then pads with its own title. Alternative: keep them. Then each such title
+// embeds as "<title>. lightcast:Specialized Skill desc:placeholder", and its
+// nearest ESCO skills in stage lightcast are noise (languages, theatre).
+const tagHint = (tags: string, n: number) =>
+  tags.split(",").filter((t) =>
+    t && t !== "desc:placeholder" && !t.startsWith("lightcast:")
+  ).join(" ").slice(0, n);
+
 export async function stageEmbed() {
   const skills = readTable(SKILL_LIST).map((
     { id, title, description, tags },
@@ -87,9 +98,9 @@ export async function stageEmbed() {
     const base = description ? `${title}\n${description}` : title;
     let content = base;
     if (base.length < 40) {
-      const tagHint = tags.replace(/,/g, " ").slice(0, 300);
-      content = tagHint
-        ? `${base}. ${tagHint}`
+      const hint = tagHint(tags, 300);
+      content = hint
+        ? `${base}. ${hint}`
         : `${base}. Skill: ${title}. ${title}.`;
     }
     return { id, title, description, tags, content };
@@ -123,10 +134,11 @@ export async function stageEmbed() {
       for (const i of idxs) {
         retryIdxs.push(i);
         const { title, description, tags } = skills[i];
-        const tagHint = tags.replace(/,/g, " ").slice(0, 400);
         const d = description ? ` ${description}` : "";
         retryContents.push(
-          `Skill: ${title}.${d} Context: ${tagHint || title}. Topic: ${title}.`,
+          `Skill: ${title}.${d} Context: ${
+            tagHint(tags, 400) || title
+          }. Topic: ${title}.`,
         );
       }
     }
@@ -1304,6 +1316,11 @@ export async function stageOnet() {
 // skills (child); and the ESCO skill groups nearest it, ISCED-F fields
 // included (LIGHTCAST_GROUPS). Lightcast names no occupation, so no tier of
 // occupation context comes first, as in stage onet.
+// NOTE: LIGHTCAST_K is 10. On the 200 gold rows (10 Dec trial, Haiku 5.5),
+// K=10 with the new prompt agrees on 79/200; K=30 agrees on 58/200, though its
+// candidates hold the gold target for 82% of rows against 73%. Alternative:
+// K=30. More candidates pull the judge off the right parent, and each prompt
+// costs twice as much.
 const LIGHTCAST_K = 10;
 const LIGHTCAST_ONET_K = 5;
 // NOTE: A Lightcast skill may be the same as an O*NET row, and no child of
@@ -1330,32 +1347,65 @@ const LIGHTCAST_OPTIONS = [
   ...LIGHTCAST_GROUPS.map((g) => `child ${g}`),
 ];
 
+// NOTE: The prompt says that a synonym is "same", that a group is a last
+// resort, and that the description ranks below the name. Claude Opus labelled
+// data/_gold_lightcast.tsv so; the judge called 11 synonyms "child", chose a
+// group or ISCED-F field in 20 rows (19 against the gold), and trusted 2 wrong
+// descriptions from build/1b_infill.tsv.
 const LIGHTCAST_PROMPT =
   `You map a skill from Lightcast, a taxonomy of the skills that US job postings name, onto ESCO, the European skills taxonomy. Choose the one candidate that fits best, and label the relation:
-- same: the candidate names the same skill, knowledge, or tool, at the same scope.
-- child: the skill is a narrower part or a specific case of the candidate, or a specific tool or product that the candidate's skill uses. Choose the narrowest candidate that holds the skill, and a skill group only when no ESCO skill holds it.
+- same: the candidate names the same skill, knowledge, or tool, at the same scope. A synonym, an exact equivalent, another spelling, or a name in the candidate's "also" list is the same.
+- child: the skill is a narrower part or a specific case of the candidate, or a specific tool or product that the candidate's skill uses. Choose the narrowest candidate that holds the skill.
 - none: no candidate is the same as the skill or broader than it.
+A skill group (a letter) is a last resort: choose one only when no ESCO skill or O*NET item is the same as the skill, and no ESCO skill holds it.
+A machine wrote the skill's description, and it can be wrong. When the description and the skill's name disagree, trust the name.
 Answer "same N" or "child N" for ESCO skill N, "same N" for O*NET item N, "child X" for skill group X, or "none".`;
 
-// Maps each Lightcast skill that no ESCO concept holds onto the spine with a
-// Claude judge (LIGHTCAST_MAP), then writes the link of each Lightcast ref of
-// a list row for stage dedupe (LIGHTCAST_LINKS).
-export async function stageLightcast() {
-  const list = readTable(SKILL_LIST);
+// The altLabels of each ESCO skill, "; " joined, cut at the last whole label
+// within LIGHTCAST_ALT_MAX characters.
+// NOTE: LIGHTCAST_ALT_MAX is 120 characters, about 4 labels: 30 candidates
+// then add at most 3,600 characters to a prompt. Alternative: every label.
+// Some concepts list 20 or more, and the prompt doubles.
+const LIGHTCAST_ALT_MAX = 120;
+const ESCO_SKILLS_CSV = "data/esco/skills_en.csv";
+function escoAltLabels(): Map<string, string> {
+  const rows = readCsv(ESCO_SKILLS_CSV);
+  const iUri = col(rows, "conceptUri", ESCO_SKILLS_CSV),
+    iAlt = col(rows, "altLabels", ESCO_SKILLS_CSV);
+  const out = new Map<string, string>();
+  rows.slice(1).forEach((r, k) => {
+    let alt = "";
+    for (const l of r[iAlt].split("\n").map((l) => l.trim())) {
+      if (!l) continue;
+      const next = alt ? `${alt}; ${l}` : l;
+      if (next.length > LIGHTCAST_ALT_MAX) break;
+      alt = next;
+    }
+    out.set(escoRef(r[iUri], `${ESCO_SKILLS_CSV}:${k + 2}`), alt);
+  });
+  return out;
+}
+
+type ListRow = ReturnType<
+  typeof readTable<(typeof SKILL_LIST)["columns"]>
+>[number];
+
+// The prompt of each Lightcast item of `items`, with its candidates and its
+// options, and the O*NET refs that stage onet put under an ESCO skill.
+export async function lightcastJobs(list: ListRow[], items: ListRow[]) {
   const kind = (r: { tags: string; refs: string[] }) =>
     spineKind({ tags: r.tags.split(","), refs: r.refs });
   const escoOf = (r: { refs: string[] }) =>
     r.refs.find((x) => x.startsWith("esco:"))!;
   const esco = list.filter((r) => kind(r) === "esco");
   const groups = list.filter((r) => kind(r) === "group");
-  const items = list.filter((r) => lightcastItem(r.refs));
+  const alt = escoAltLabels();
 
   // The O*NET rows under each ESCO skill, one candidate per row.
   const rowOfRef = new Map(
     list.flatMap((r) => r.refs.map((x) => [x, r] as const)),
   );
-  const onetRows: { row: (typeof list)[number]; ref: string; under: string }[] =
-    [];
+  const onetRows: { row: ListRow; ref: string; under: string }[] = [];
   const onetRefs = new Set<string>();
   const onetSeen = new Set<string>();
   const onetUnder = new Map<string, number[]>();
@@ -1385,10 +1435,15 @@ export async function stageLightcast() {
     ...items.map((r) => r.id),
   ]);
   const ivf = ivfIndex(vecs, nE);
-  const near = (q: number, xs: number[], k: number) =>
+  const ranked = (q: number, xs: number[]) =>
     xs.map((j) => ({ j, sc: dot(vecs, q * EMBED_DIM, vecs, j * EMBED_DIM) }))
-      .sort((a, b) => b.sc - a.sc || a.j - b.j).slice(0, k).map((c) => c.j);
-  const jobs = items.map((it, i) => {
+      .sort((a, b) => b.sc - a.sc || a.j - b.j).map((c) => c.j);
+  // NOTE: Skill groups are unique by title: ISCED-F repeats a field title
+  // ("... not further defined") under several codes, and the repeats filled
+  // a slot in 89 of 194 sampled prompts. The nearest of a title stands for
+  // it. Alternative: more slots. It pays for the repeats.
+  const groupTitle = (g: number) => groups[g].title.toLowerCase();
+  const jobs = await Promise.all(items.map(async (it, i) => {
     const q = nE + nG + nO + i;
     const skills = ivfTop(
       ivf,
@@ -1397,15 +1452,18 @@ export async function stageLightcast() {
       LIGHTCAST_K,
       () => true,
     ).map((c) => c.idx);
-    const onet = near(
+    const onet = ranked(
       q,
       skills.flatMap((s) =>
         (onetUnder.get(escoOf(esco[s])) ?? []).map((o) => nE + nG + o)
       ),
-      LIGHTCAST_ONET_K,
-    ).map((j) => j - nE - nG);
-    const grps = near(q, groups.map((_, g) => nE + g), LIGHTCAST_GROUPS.length)
-      .map((j) => j - nE);
+    ).slice(0, LIGHTCAST_ONET_K).map((j) => j - nE - nG);
+    const grps: number[] = [];
+    for (const j of ranked(q, groups.map((_, g) => nE + g))) {
+      if (grps.length === LIGHTCAST_GROUPS.length) break;
+      const g = j - nE;
+      if (!grps.some((h) => groupTitle(h) === groupTitle(g))) grps.push(g);
+    }
     const options: Record<string, string> = {};
     skills.forEach((s, k) => {
       for (const l of ["same", "child"]) {
@@ -1428,11 +1486,15 @@ export async function stageLightcast() {
       );
     }
     const desc = (d: string, n: number) => d ? ` — ${d.slice(0, n)}` : "";
+    const also = (s: number) => {
+      const a = alt.get(escoOf(esco[s]));
+      return a ? ` (also: ${a})` : "";
+    };
     const text = `${LIGHTCAST_PROMPT}\n\nSkill (${type}): ${it.title}${
       it.description ? `\nDescription: ${it.description.slice(0, 300)}` : ""
     }\n\nESCO skills:\n${
       skills.map((s, k) =>
-        `${k + 1}. ${esco[s].title}${desc(esco[s].description, 150)}`
+        `${k + 1}. ${esco[s].title}${also(s)}${desc(esco[s].description, 150)}`
       ).join("\n")
     }${
       onet.length
@@ -1450,23 +1512,58 @@ export async function stageLightcast() {
         "\n",
       )
     }`;
-    return { it, kind: "skill", options, text };
-  });
+    const hash = await lightcastHash(it);
+    return { it, kind: "skill", options, text, hash };
+  }));
+  return { jobs, onetRefs };
+}
 
-  // A cached answer is stale when its Lightcast ref or its target is gone, or
-  // when stage onet no longer puts its O*NET target under an ESCO skill.
-  const refsNow = new Set(items.flatMap((it) => it.refs));
+// The reply of stage lightcast: one option, or "none", after the hash of the
+// skill text that its prompt showed.
+export const lightcastReply = {
+  ...oneAnswer(LIGHTCAST_OPTIONS),
+  parse: (
+    raw: string,
+    j: { options: Record<string, string>; hash: string },
+  ) => {
+    const v = judgeAnswer(raw, j.options);
+    return v && `${j.hash} ${v}`;
+  },
+  refused: (j: { hash: string }) => `${j.hash} ${REFUSED}`,
+};
+
+// Maps each Lightcast skill that no ESCO concept holds onto the spine with a
+// Claude judge (LIGHTCAST_MAP), then writes the link of each Lightcast ref of
+// a list row for stage dedupe (LIGHTCAST_LINKS).
+export async function stageLightcast() {
+  const list = readTable(SKILL_LIST);
+  const kind = (r: { tags: string; refs: string[] }) =>
+    spineKind({ tags: r.tags.split(","), refs: r.refs });
+  const escoOf = (r: { refs: string[] }) =>
+    r.refs.find((x) => x.startsWith("esco:"))!;
+  const esco = list.filter((r) => kind(r) === "esco");
+  const groups = list.filter((r) => kind(r) === "group");
+  const items = list.filter((r) => lightcastItem(r.refs));
+  const { jobs, onetRefs } = await lightcastJobs(list, items);
+
+  // A cached answer is stale when its Lightcast ref or its target is gone,
+  // when stage onet no longer puts its O*NET target under an ESCO skill, or
+  // when the skill text its prompt showed or LIGHTCAST_VERSION changed
+  // (lightcastHash).
+  const hashOf = new Map(
+    jobs.flatMap((j) => j.it.refs.map((r) => [r, j.hash] as const)),
+  );
   const skillRefs = new Set(esco.map(escoOf));
   const groupRefs = new Set(groups.map(escoOf));
   judgePrune(
     LIGHTCAST_MAP,
     "lightcast",
     (ref, a) =>
-      refsNow.has(ref) &&
+      a.hash === hashOf.get(ref) &&
       (!("target" in a) || skillRefs.has(a.target) ||
         onetRefs.has(a.target) ||
         (a.label === "child" && groupRefs.has(a.target))),
-    "a gone Lightcast ref, ESCO concept, or O*NET child row",
+    "a gone Lightcast ref, ESCO concept, or O*NET child row, or a changed skill text or prompt version",
   );
   const chars = jobs.reduce((n, j) => n + j.text.length, 0);
   const lightcastRefs = (r: { refs: string[] }) =>
@@ -1490,7 +1587,7 @@ export async function stageLightcast() {
     "lightcast:",
     items,
     jobs,
-    oneAnswer(LIGHTCAST_OPTIONS),
+    lightcastReply,
     "Lightcast",
   );
   const links = list.flatMap((r) =>
@@ -2748,16 +2845,20 @@ export function stageDedupe() {
         }
       }
     }
-    const lcMap = loadTsvCache(LIGHTCAST_MAP.path);
     const answerText = (a: JudgeAnswer) =>
       "target" in a ? `${a.label} ${a.target}` : a.label;
+    const lcMap = new Map(
+      loadTsvCache(LIGHTCAST_MAP.path).size
+        ? readTable(LIGHTCAST_MAP).map((r) => [r.ref, answerText(r.answer)])
+        : [],
+    );
     for (const [ref, a] of lcLinks) {
       const cached = lcMap.get(ref);
       if (cached !== undefined && cached !== answerText(a)) {
         bad.push(
           `${ref}: ${LIGHTCAST_LINKS.path} says "${
             answerText(a)
-          }", ${LIGHTCAST_MAP.path} says "${cached}"`,
+          }", ${LIGHTCAST_MAP.path} says "${cached}" (after its hash)`,
         );
       }
     }

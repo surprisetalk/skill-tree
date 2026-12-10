@@ -1868,11 +1868,50 @@ const lightcastRef: Cell<string> = {
   as: "a lightcast: ref",
   parse: (s) => s.startsWith("lightcast:") ? REF.parse(s) : undefined,
 };
+// The first HASH_HEX hex digits of the SHA-256 of v as JSON: the hash that a
+// judge answer carries of the text its prompt shows.
+const HASH_HEX = 8;
+const jsonHash = async (v: unknown): Promise<string> =>
+  hex(
+    new Uint8Array(
+      await crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(JSON.stringify(v)),
+      ),
+    ),
+  ).slice(0, HASH_HEX);
+// NOTE: Each answer of LIGHTCAST_MAP carries the hash of LIGHTCAST_VERSION and
+// of the skill text that its prompt shows, as each answer of DOWNWARD_MAP
+// does. The candidates stay out of the hash. Alternative: hash the whole
+// prompt. Then each new embedding moves some candidate lists, and their paid
+// prompts ask again.
+// NOTE: Raise LIGHTCAST_VERSION when the prompt or the candidate rules of stage
+// lightcast change, so each paid answer asks again. Version 2: 30 ESCO skills
+// with their altLabels, skill groups unique by title, a synonym is "same", a
+// group is a last resort, and the description ranks below the name.
+const LIGHTCAST_VERSION = 2;
+export const lightcastHash = (
+  s: { title: string; description: string },
+): Promise<string> => jsonHash([LIGHTCAST_VERSION, s.title, s.description]);
+export type HashedJudgeAnswer = JudgeAnswer & { hash: string };
 export const LIGHTCAST_MAP = table({
   path: `${BUILD}/3e_lightcast_map.tsv.gz`,
   key: "ref",
   headerless: true,
-  columns: { ref: lightcastRef, answer: lightcastAnswer },
+  columns: {
+    ref: lightcastRef,
+    answer: {
+      as:
+        `the skill text's ${HASH_HEX}-digit hex hash (lightcastHash), a space, and ${lightcastAnswer.as}`,
+      parse: (v: string): HashedJudgeAnswer | undefined => {
+        const sp = v.indexOf(" ");
+        const hash = v.slice(0, sp);
+        if (!new RegExp(`^[0-9a-f]{${HASH_HEX}}$`).test(hash)) return undefined;
+        const a = lightcastAnswer.parse(v.slice(sp + 1));
+        return a && { ...a, hash };
+      },
+    },
+  },
 });
 // What stage lightcast decided for stage dedupe: the answer of each Lightcast
 // ref of a list row. A ref on an ESCO row (stage list's same match) is "same"
@@ -1991,18 +2030,6 @@ export function readCrosswalk(): Map<string, string[]> {
   return m;
 }
 
-// The first HASH_HEX hex digits of the SHA-256 of v as JSON: the hash that a
-// judge answer carries of the text its prompt shows.
-const HASH_HEX = 8;
-const jsonHash = async (v: unknown): Promise<string> =>
-  hex(
-    new Uint8Array(
-      await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(JSON.stringify(v)),
-      ),
-    ),
-  ).slice(0, HASH_HEX);
 // NOTE: Each answer of DOWNWARD_MAP carries the hash of DOWNWARD_VERSION and
 // of the skill text that its prompt shows: the title, the description, and the
 // titles of the O*NET elements. Stage dedupe titles a row by its shortest member, so a merge can

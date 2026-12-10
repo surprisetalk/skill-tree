@@ -496,15 +496,16 @@ prompt that Claude refuses on both rounds of one run caches `refused`
 row with reason `claude-refused`.
 
 **Lightcast mapping** (stage `lightcast`): each Lightcast skill that no ESCO row
-holds by name is one prompt to Claude Haiku 5.5, with 10 ESCO skills by
-embedding, the 5 nearest O\*NET rows that stage `onet` put under them, and the 3
-nearest ESCO skill groups. The answer is `same` (an ESCO skill or one of the
-O\*NET rows), `child` (an ESCO skill or group), or `none`
-(`build/3e_lightcast_map.tsv.gz`, a paid cache keyed by ref). The stage writes
-`build/3f_lightcast_links.tsv`, a link for each Lightcast ref of a list row: a
-ref on an ESCO row is `same` that row. Stage `dedupe` merges each `same` row
-into its target row and sets the `parent` of each `child` row; a `none` row
-keeps no parent.
+holds by name is one prompt to Claude Haiku 5.5, with 30 ESCO skills by
+embedding and their altLabels, the 5 nearest O\*NET rows that stage `onet` put
+under them, and the 3 nearest ESCO skill groups of distinct titles. The answer
+is `same` (an ESCO skill or one of the O\*NET rows), `child` (an ESCO skill or
+group), or `none` (`build/3e_lightcast_map.tsv.gz`, a paid cache keyed by ref;
+each answer carries `lightcastHash` of `LIGHTCAST_VERSION` and the skill text,
+and a changed hash asks again). The stage writes `build/3f_lightcast_links.tsv`,
+a link for each Lightcast ref of a list row: a ref on an ESCO row is `same` that
+row. Stage `dedupe` merges each `same` row into its target row and sets the
+`parent` of each `child` row; a `none` row keeps no parent.
 
 **Downward links** (stage `downward`): each ESCO skill and knowledge row is one
 prompt to Claude Haiku 5.5, with 10 school standards (`schoolRow`, `lib.ts`: a
@@ -651,8 +652,9 @@ Caches for per-stage resumption. Key files:
   `same`, `child`, `none`, `rare`, `refused`, and `topic` (an ESCO ref and its
   O\*NET element).
 - `3e_lightcast_map.tsv.gz` — Claude's Lightcast answers, in the form of
-  `3c_onet_map.tsv.gz`; git tracks it with the paid caches.
-  `3f_lightcast_links.tsv` — `ref, answer`: the answer of each Lightcast ref.
+  `3c_onet_map.tsv.gz` after an 8-digit hash (`lightcastHash`); git tracks it
+  with the paid caches. `3f_lightcast_links.tsv` — `ref, answer`: the answer of
+  each Lightcast ref.
 - `3i_downward_map.tsv.gz` — Claude's downward answers,
   `esco ref<TAB><hash> tag <ref> <ref>`, `<hash> none`, or `<hash> refused`,
   where `<hash>` is the `downwardHash` (`lib.ts`) of the prompt version and the
