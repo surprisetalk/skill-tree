@@ -9,7 +9,6 @@ import {
   embeddingFallback,
   ESCO_GROUP,
   escoRef,
-  gunzipText,
   heldOut,
   LC_EXTRACT,
   LC_IDS,
@@ -140,326 +139,6 @@ const SUMMARIZE_CACHE = `${BUILD}/1c_summarize.tsv`;
 const isSummary = (t: string) =>
   t.split(/\s+/).filter(Boolean).length <= 15 && slugBase(t).length <= 80;
 const ONET_DESC_CACHE = `${BUILD}/1d_onet_desc.tsv`;
-
-// Each file holds one JSON line, as data/download.ts writes it.
-function gunzipJson(paths: string[]): unknown[] {
-  const fix = "Re-download: deno run -A data/download.ts";
-  return paths.map((path) => {
-    const line = gunzipText(path, fix).trim();
-    if (!line || line.includes("\n")) {
-      throw new Error(
-        `${path}: expected one JSON line, received ${
-          line ? "several lines" : "an empty file"
-        }. ${fix}`,
-      );
-    }
-    try {
-      return JSON.parse(line);
-    } catch (e) {
-      throw new Error(
-        `${path}: expected JSON, received ${(e as Error).message}. ${fix}`,
-      );
-    }
-  });
-}
-
-// Decoders for the raw API bodies of the keyed crawls. A shape that does not
-// match stops the stage: the API changed.
-const bodyFail = (where: string, expected: string, got: unknown): never => {
-  throw new Error(
-    `${where}: expected ${expected}, received ${
-      JSON.stringify(got)?.slice(0, 120)
-    }. The API changed: update the reader in sources.ts, or re-download with data/download.ts.`,
-  );
-};
-const obj = (v: unknown, where: string): Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v)
-    ? v as Record<string, unknown>
-    : bodyFail(where, "an object", v);
-const arr = (v: unknown, where: string): unknown[] =>
-  Array.isArray(v) ? v : bodyFail(where, "an array", v);
-const str = (v: unknown, where: string): string =>
-  typeof v === "string" && v.trim()
-    ? v.trim()
-    : bodyFail(where, "a non-empty string", v);
-const int = (v: unknown, where: string): number =>
-  Number.isInteger(v) ? v as number : bodyFail(where, "an integer", v);
-// A key outside the known set means the API renamed or added a field.
-const onlyKeys = (
-  o: Record<string, unknown>,
-  keys: string[],
-  where: string,
-) => {
-  const extra = Object.keys(o).filter((k) => !keys.includes(k));
-  if (extra.length) bodyFail(where, `only the keys ${keys.join(", ")}`, extra);
-};
-const unique = (xs: string[], where: string): string[] => {
-  const seen = new Set<string>();
-  for (const x of xs) {
-    if (seen.has(x)) bodyFail(where, "each entry once", x);
-    seen.add(x);
-  }
-  return xs;
-};
-
-// A question title ("How to analyze performance") names a skill after its
-// verb, as cleanStandard does for OpenSALT.
-const unquestion = (title: string, where: string): string => {
-  const t = title.replace(/^(Can|Could|Should|How to|What is|Why does)\s+/i, "")
-    .replace(/\?$/, "");
-  if (!t) {
-    throw new Error(
-      `${where}: expected a title with words after the question prefix, received ${
-        JSON.stringify(title)
-      }. Fix the title in the source, or drop the prefix from unquestion in sources.ts.`,
-    );
-  }
-  return t[0].toUpperCase() + t.slice(1);
-};
-
-// ---------- Oak National Academy (England, KS1-KS4) ----------
-
-type OakUnit = {
-  slug: string;
-  title: string;
-  description: string;
-  // England's school year, 1-11.
-  year: number;
-  prior: string[];
-};
-// A position holds one unit, or the options a school picks one unit from.
-type OakPosition = { slugs: string[]; threads: string[] };
-
-// A track is one path through a subject: the primary sequence, then one
-// secondary sequence (exam board), one exam subject, and one tier.
-// `subjectOf` maps each unit slug to the subject of the sequences that hold
-// it ("maths"); stage downward reads it.
-export function readOak(): {
-  units: OakUnit[];
-  tracks: OakPosition[][];
-  subjectOf: Map<string, string>;
-} {
-  const dir = "data/oak";
-  const index = obj(
-    gunzipJson([`${dir}/index.json.gz`])[0],
-    `${dir}/index.json.gz`,
-  );
-  const bySubject = obj(index.sequences, `${dir}/index.json.gz sequences`);
-  const unitSlugs = unique(
-    arr(index.units, `${dir}/index.json.gz units`).map((u) =>
-      str(u, `${dir}/index.json.gz units`)
-    ),
-    `${dir}/index.json.gz units`,
-  );
-  const units = gunzipJson(unitSlugs.map((u) => `${dir}/units/${u}.json.gz`))
-    .map((body, i): OakUnit => {
-      const w = `${dir}/units/${unitSlugs[i]}.json.gz`;
-      const u = obj(body, w);
-      const year = int(u.year, `${w} year`);
-      if (year < 1 || year > 11) bodyFail(`${w} year`, "a year of 1-11", year);
-      if (u.unitSlug !== unitSlugs[i]) {
-        bodyFail(w, `unitSlug "${unitSlugs[i]}"`, u.unitSlug);
-      }
-      return {
-        slug: unitSlugs[i],
-        title: str(u.unitTitle, `${w} unitTitle`),
-        description: typeof u.description === "string"
-          ? u.description.trim()
-          : bodyFail(`${w} description`, "a string", u.description),
-        year,
-        prior: arr(u.priorKnowledgeRequirements, `${w} prior`).map((p) =>
-          str(p, `${w} priorKnowledgeRequirements`)
-        ),
-      };
-    });
-  const known = new Set(unitSlugs);
-  const position = (v: unknown, w: string): OakPosition => {
-    const u = obj(v, w);
-    onlyKeys(u, [
-      "unitTitle",
-      "unitOrder",
-      "unitSlug",
-      "unitOptions",
-      "threads",
-      "categories",
-    ], w);
-    if ("unitOptions" in u === "unitSlug" in u) {
-      bodyFail(w, "unitSlug or unitOptions, not both", Object.keys(u));
-    }
-    const slugs = "unitOptions" in u
-      ? arr(u.unitOptions, `${w} unitOptions`).map((o) =>
-        str(obj(o, w).unitSlug, `${w} unitOptions`)
-      )
-      : [str(u.unitSlug, `${w} unitSlug`)];
-    if (!slugs.length) bodyFail(`${w} unitOptions`, "at least one option", []);
-    for (const s of slugs) {
-      if (!known.has(s)) bodyFail(w, `a unit of index.json.gz`, s);
-    }
-    return {
-      slugs,
-      // 207 units belong to no thread: they make no thread pair.
-      threads: "threads" in u
-        ? arr(u.threads, `${w} threads`).map((t) =>
-          str(obj(t, w).threadSlug, `${w} threadSlug`)
-        )
-        : [],
-    };
-  };
-  const ordered = (v: unknown, w: string): OakPosition[] =>
-    arr(v, w).map((u, i) => ({
-      order: int(obj(u, `${w}[${i}]`).unitOrder, `${w}[${i}].unitOrder`),
-      p: position(u, `${w}[${i}]`),
-    })).sort((a, b) => a.order - b.order).map((x) => x.p);
-  // A year holds units, tiers, or exam subjects that hold units or tiers.
-  type Block = { all: OakPosition[] } | {
-    variants: Map<string, OakPosition[]>;
-  };
-  const blocks = (q: string): Block[] => {
-    const w = `${dir}/sequences/${q}.json.gz`;
-    return arr(gunzipJson([w])[0], w).map((y, i) => {
-      const yw = `${w}[${i}]`, b = obj(y, yw);
-      const kinds = ["units", "tiers", "examSubjects"].filter((k) => k in b);
-      if (kinds.length !== 1) {
-        bodyFail(yw, "one of units, tiers, or examSubjects", kinds);
-      }
-      onlyKeys(b, ["year", "title", ...kinds], yw);
-      if ("units" in b) return { all: ordered(b.units, `${yw}.units`) };
-      const variants = new Map<string, OakPosition[]>();
-      const add = (k: string, units: unknown, vw: string) => {
-        if (variants.has(k)) bodyFail(vw, "a variant named once", k);
-        variants.set(k, ordered(units, `${vw}.units`));
-      };
-      // A slug holds no space, so "biology foundation" names one variant.
-      const tiers = (v: unknown, prefix: string, tw: string) => {
-        for (const [j, t] of arr(v, tw).entries()) {
-          const o = obj(t, `${tw}[${j}]`);
-          add(
-            prefix + str(o.tierSlug, `${tw}[${j}].tierSlug`),
-            o.units,
-            `${tw}[${j}]`,
-          );
-        }
-      };
-      if ("tiers" in b) tiers(b.tiers, "", `${yw}.tiers`);
-      else if ("examSubjects" in b) {
-        for (
-          const [j, e] of arr(b.examSubjects, `${yw}.examSubjects`)
-            .entries()
-        ) {
-          const ew = `${yw}.examSubjects[${j}]`, o = obj(e, ew);
-          const s = str(o.examSubjectSlug, `${ew}.examSubjectSlug`);
-          if ("tiers" in o) tiers(o.tiers, `${s} `, `${ew}.tiers`);
-          else add(s, o.units, ew);
-        }
-      } else bodyFail(yw, "units, tiers, or examSubjects", Object.keys(b));
-      if (!variants.size) bodyFail(yw, "at least one tier or exam subject", []);
-      return { variants };
-    });
-  };
-  const flatten = (q: string): OakPosition[][] => {
-    const bs = blocks(q);
-    const keys = new Set(
-      bs.flatMap((b) => "variants" in b ? [...b.variants.keys()] : []),
-    );
-    return (keys.size ? [...keys] : [""]).map((k) =>
-      bs.flatMap((b) => {
-        if ("all" in b) return b.all;
-        const v = b.variants.get(k);
-        // Every tiered year of one sequence names the same variants.
-        return v ?? bodyFail(`${dir}/sequences/${q}.json.gz`, `variant ${k}`, [
-          ...b.variants.keys(),
-        ]);
-      })
-    );
-  };
-  const tracks: OakPosition[][] = [];
-  const subjectOf = new Map<string, string>();
-  for (const [subject, v] of Object.entries(bySubject)) {
-    const seqs = arr(v, `${dir}/index.json.gz ${subject}`).map((q) =>
-      str(q, `${dir}/index.json.gz ${subject}`)
-    );
-    const primary = seqs.filter((q) => q.endsWith("-primary"))
-      .flatMap(flatten);
-    if (primary.length > 1) {
-      bodyFail(`${dir}/index.json.gz ${subject}`, "one primary track", seqs);
-    }
-    const secondary = seqs.filter((q) => !q.endsWith("-primary"))
-      .flatMap(flatten);
-    const lead = primary[0] ?? [];
-    for (const p of [...primary, ...secondary].flat()) {
-      for (const slug of p.slugs) {
-        const had = subjectOf.get(slug);
-        if (had !== undefined && had !== subject) {
-          bodyFail(
-            `${dir}/index.json.gz unit ${slug}`,
-            "a unit in the sequences of one subject",
-            [had, subject],
-          );
-        }
-        subjectOf.set(slug, subject);
-      }
-    }
-    if (secondary.length) {
-      for (const t of secondary) tracks.push([...lead, ...t]);
-    } else tracks.push(lead);
-  }
-  return { units, tracks, subjectOf };
-}
-
-// NOTE: A thread pair is a seed edge only when Claude judges the first unit
-// a prereq of the second (stage enrich, Sonnet 5.5, keyed by "src>dst"). On a
-// sample of 200 pairs it accepted 27: a thread is a strand such as "Number",
-// so "Trigonometry" precedes "Percentages". Alternative: every pair is a seed
-// edge. Then `rotary-engine` needs `it-like-to-live-in-tanzania`. Alternative:
-// drop thread order. Stage prereq picked only 8 of the 27 true pairs itself.
-const OAK_THREAD_CACHE = `${BUILD}/1f_oak_thread.tsv`;
-
-// Within one track, a unit precedes the next unit that shares one of its
-// threads. Each option of a position pairs with each option of the next.
-export function oakThreadPairs(
-  tracks: OakPosition[][],
-): { src: string; dst: string }[] {
-  const out = new Map<string, { src: string; dst: string }>();
-  for (const track of tracks) {
-    const last = new Map<string, string[]>();
-    for (const p of track) {
-      for (const t of p.threads) {
-        for (const src of last.get(t) ?? []) {
-          for (const dst of p.slugs) {
-            if (src !== dst) out.set(`${src}>${dst}`, { src, dst });
-          }
-        }
-        last.set(t, p.slugs);
-      }
-    }
-  }
-  return [...out.values()];
-}
-
-// The thread pairs that Claude judged prereqs.
-export function oakJudgedPairs(
-  pairs: { src: string; dst: string }[],
-  judged: Map<string, string>,
-  yearOf: Map<string, number>,
-): { src: string; dst: string }[] {
-  return pairs.filter((p) => {
-    const verdict = judged.get(`${p.src}>${p.dst}`);
-    if (verdict !== "yes" && verdict !== "no") {
-      throw new Error(
-        `Oak thread pair ${p.src}>${p.dst}: expected "yes" or "no" in ${OAK_THREAD_CACHE}, received ${
-          JSON.stringify(verdict)
-        }. Run stage enrich: deno run -A pipeline.ts enrich`,
-      );
-    }
-    const [a, b] = [yearOf.get(p.src), yearOf.get(p.dst)];
-    if (verdict === "yes" && !(a !== undefined && b !== undefined && a <= b)) {
-      throw new Error(
-        `Oak thread pair ${p.src}>${p.dst}: expected a prereq unit from an earlier or the same year as its dependent, received year ${a} before year ${b}, judged "yes" in ${OAK_THREAD_CACHE}. The thread order of readOak (sources.ts) broke, or the cache row is stale: delete it and run stage enrich.`,
-      );
-    }
-    return verdict === "yes";
-  });
-}
 
 const SHORT_TECH_WHITELIST = new Set([
   "r",
@@ -1820,41 +1499,6 @@ export function stageList() {
 // ---------- stage enrich: Claude translate, judge, summarize, infill, describe ----------
 
 export async function stageEnrich() {
-  // First, because stage list throws without these and the rest reads its output.
-  const oak = readOak();
-  const oakUnit = new Map(oak.units.map((u) => [u.slug, u]));
-  const oakCard = (slug: string) => {
-    const u = oakUnit.get(slug)!;
-    return `${u.title} (Year ${u.year})${
-      u.description ? `\n  Description: ${u.description.slice(0, 400)}` : ""
-    }`;
-  };
-  await resumableClaude(
-    "enrich:oak-thread",
-    OAK_THREAD_CACHE,
-    oakThreadPairs(oak.tracks).map((p) => ({ id: `${p.src}>${p.dst}`, ...p })),
-    (p) =>
-      `Two units of a school curriculum sit in one thread, and unit A is taught before unit B. Decide if A is a prerequisite of B: a learner must master what A teaches before they can learn B. Answer no when the units only share a theme, and a learner could take B first.\n\nUnit A: ${
-        oakCard(p.src)
-      }\n\nUnit B: ${oakCard(p.dst)}`,
-    {
-      numPredict: 20,
-      // The judge decides which edges are seeds, so it gets the stronger
-      // model and thinking; the pairs number under 3,000.
-      model: "claude-sonnet-5-5",
-      think: true,
-      schema: {
-        type: "object",
-        properties: { prereq: { type: "string", enum: ["yes", "no"] } },
-        required: ["prereq"],
-        additionalProperties: false,
-      },
-      parse: (raw) => {
-        const v = (JSON.parse(raw) as { prereq?: unknown })?.prereq;
-        return v === "yes" || v === "no" ? v : "";
-      },
-    },
-  );
   const SUM_MAX = 120;
   const infillTargets: { id: string; title: string }[] = [];
   const sumTargets: { id: string; title: string }[] = [];
@@ -2137,7 +1781,7 @@ export async function stageTrees() {
 
 // ---------- stage seed-edges ----------
 
-const KHAN = "data/khanacademy/khandata.tsv";
+export const KHAN = "data/khanacademy/khandata.tsv";
 // Prereq refs in khandata.tsv that name no Code or Data Name: the slug of a
 // retired exercise, mapped to the nearest live exercise by display name. The
 // first 7 stand alone in a cell; the last 8 sit inside concatenated refs.
@@ -2164,9 +1808,10 @@ const KHAN_ALIAS: Record<string, string> = {
 };
 // NOTE: Drop one pair of each Khan prereq cycle: slope needs the secant
 // (average rate of change), and trig-identity limits need piecewise limits.
-// The dropped pair is the one that puts the later course first. Alternative:
-// keep both and let stage seed-edges quarantine the cycle. Then the whole
-// cycle leaves the seeds, and its sound pairs with it.
+// The dropped pair is the one that puts the later course first, and stage
+// seed-edges quarantines it as cycle-drop. Alternative: keep both and let stage
+// seed-edges quarantine the cycle. Then the whole cycle leaves the seeds, and
+// its sound pairs with it.
 const KHAN_CYCLE_DROPS = new Set([
   "recognizing_slope->secants-and-average-rate-of-change",
   "find-limits-using-trig-identities->limits-of-piecewise-functions",
@@ -2180,6 +1825,7 @@ const KHAN_CYCLE_DROPS = new Set([
 export function readKhan(): {
   exercises: { code: string; name: string; display: string }[];
   pairs: { pre: string; dep: string }[];
+  cycleDrops: { pre: string; dep: string }[];
 } {
   const rows = readTsv(KHAN);
   const [iCode, iName, iPre, iDisp] = [
@@ -2210,7 +1856,13 @@ export function readKhan(): {
   const codeOf = new Map<string, string>();
   for (const e of exercises) codeOf.set(e.code, e.code).set(e.name, e.code);
   for (const [from, to] of Object.entries(KHAN_ALIAS)) {
-    codeOf.set(from, codeOf.get(to)!);
+    const code = codeOf.get(to);
+    if (code === undefined) {
+      throw new Error(
+        `${KHAN}: expected an exercise with Data Name "${to}", because KHAN_ALIAS maps "${from}" to "${to}", received no such exercise. Source: KHAN_ALIAS (sources.ts). Fix: map "${from}" to the live exercise that replaced "${to}".`,
+      );
+    }
+    codeOf.set(from, code);
   }
   const known = [...codeOf.keys()].filter((k) => !/^\d+$/.test(k))
     .sort((a, b) => b.length - a.length);
@@ -2231,18 +1883,30 @@ export function readKhan(): {
   const nameOf = new Map(exercises.map((e) => [e.code, e.name]));
   const seen = new Set<string>();
   const pairs: { pre: string; dep: string }[] = [];
+  const cycleDrops: { pre: string; dep: string }[] = [];
+  const dropped = new Set<string>();
   exercises.forEach((e, k) => {
     if (!pres[k] || pres[k] === "root") return;
     for (const p of pres[k].split(";").map((x) => x.trim()).filter(Boolean)) {
       for (const pre of codeOf.has(p) ? [codeOf.get(p)!] : split(p, e.name)) {
-        if (KHAN_CYCLE_DROPS.has(`${nameOf.get(pre)}->${e.name}`)) continue;
         if (pre === e.code || seen.has(`${pre}\t${e.code}`)) continue;
         seen.add(`${pre}\t${e.code}`);
-        pairs.push({ pre, dep: e.code });
+        const named = `${nameOf.get(pre)}->${e.name}`;
+        if (KHAN_CYCLE_DROPS.has(named)) {
+          dropped.add(named);
+          cycleDrops.push({ pre, dep: e.code });
+        } else pairs.push({ pre, dep: e.code });
       }
     }
   });
-  return { exercises, pairs };
+  for (const d of KHAN_CYCLE_DROPS) {
+    if (!dropped.has(d)) {
+      throw new Error(
+        `${KHAN}: expected the prereq pair of KHAN_CYCLE_DROPS entry "${d}", received no such pair. Source: KHAN_CYCLE_DROPS (sources.ts). Fix: the map dropped that prereq, so its cycle is gone: delete the entry.`,
+      );
+    }
+  }
+  return { exercises, pairs, cycleDrops };
 }
 
 const METACADEMY =
@@ -2257,9 +1921,18 @@ export function readMetacademy(): { pre: string; dep: string }[] {
     col(rows, c, METACADEMY)
   );
   const seen = new Set<string>();
-  return rows.slice(1).flatMap((r) => {
+  return rows.slice(1).flatMap((r, k) => {
     const pre = r[iPre].trim(), dep = r[iDep].trim();
-    if (!pre || !dep || seen.has(`${pre}\t${dep}`)) return [];
+    if (!pre || !dep) {
+      throw new Error(
+        `${METACADEMY}:${
+          k + 2
+        }: expected "MA preq" and "MA concept" as non-empty text, received ${
+          JSON.stringify([pre, dep])
+        }. Source: readMetacademy (sources.ts). Fix: re-download it: deno run -A data/download.ts`,
+      );
+    }
+    if (seen.has(`${pre}\t${dep}`)) return [];
     seen.add(`${pre}\t${dep}`);
     return [{ pre, dep }];
   });
@@ -2325,6 +1998,13 @@ export function khanSeedEdges(
       }`,
     );
   }
+  for (const p of khan.cycleDrops) {
+    dropped.push(
+      `khan:${p.pre}\tkhan:${p.dep}\tkhan\t${nameOf.get(p.pre)}->${
+        nameOf.get(p.dep)
+      }\tcycle-drop\tcycle-drop`,
+    );
+  }
   return { edges, dropped };
 }
 
@@ -2363,44 +2043,19 @@ export async function stageSeedEdges() {
       .replace(/\s+/g, " ")
       .trim();
   };
+  // A pair whose labels fold to nothing or to one label orders nothing.
+  const labelDrops: string[] = [];
   const addRaw = (s: string, d: string, src: string, r: string) => {
-    s = normalizeLabel(s);
-    d = normalizeLabel(d);
-    if (!s || !d || s.toLowerCase() === d.toLowerCase()) return;
-    rawPairs.push({ rawSrc: s, rawDst: d, source: src, raw: r });
-    (perSource[src] ??= { total: 0, resolved: 0 })
-      .total++;
-  };
-
-  // Oak: the thread pairs that Claude judged prereqs. Each unit resolves by
-  // its title.
-  // NOTE: Oak units are parked as rows (readme, Parked sources), so a thread
-  // pair joins the spine and Learning Commons rows that its unit titles name.
-  // Alternative: drop Oak threads with the rows. It loses an expert order
-  // source that costs nothing more.
-  {
-    const oak = readOak();
-    const title = new Map(
-      oak.units.map((u) => [
-        u.slug,
-        unquestion(u.title, `data/oak/units/${u.slug}.json.gz`),
-      ]),
-    );
-    for (
-      const p of oakJudgedPairs(
-        oakThreadPairs(oak.tracks),
-        loadTsvCache(OAK_THREAD_CACHE),
-        new Map(oak.units.map((u) => [u.slug, u.year])),
-      )
-    ) {
-      addRaw(
-        title.get(p.src)!,
-        title.get(p.dst)!,
-        "oak_thread",
-        `${p.src}->${p.dst}`,
+    (perSource[src] ??= { total: 0, resolved: 0 }).total++;
+    const [ns, nd] = [normalizeLabel(s), normalizeLabel(d)];
+    if (!ns || !nd || ns.toLowerCase() === nd.toLowerCase()) {
+      labelDrops.push(
+        `${s}\t${d}\t${src}\t${r}\tself-or-empty-label\tself-or-empty-label`,
       );
+      return;
     }
-  }
+    rawPairs.push({ rawSrc: ns, rawDst: nd, source: src, raw: r });
+  };
 
   // AL-CPL — per readme: "*.preqs: concept pairs with prerequisite relations.
   // The second concept (2nd column) is a prerequisite of the first concept (1st column)."
@@ -2510,6 +2165,7 @@ export async function stageSeedEdges() {
   const edges: Edge[] = [];
   const quarantine: string[] = [
     "rawSrc\trawDst\tsource\traw\tsrc_reason\tdst_reason",
+    ...labelDrops,
   ];
   const labelReason = (lbl: string): string => {
     if (labelToId.get(lbl)) return "ok";
@@ -2672,8 +2328,6 @@ export async function stageSeedEdges() {
   // it, so a lost source stops the stage, and embedding jitter does not.
   // Alternative: a status condition. It lets a quarantined source ship.
   const SEED_FLOORS: Record<string, number> = {
-    // Oak threads resolve by title alone: their Oak rows are parked (readme,
-    // Parked sources).
     khan: 0.9,
     alcpl_data_mining: 0.172,
     alcpl_geometry: 0.029,
@@ -2685,7 +2339,6 @@ export async function stageSeedEdges() {
     courses: 0.065,
     foundation: 0.9,
     learningcommons: 0.71,
-    oak_thread: 0.003,
   };
   const short = Object.entries(perSource).flatMap(([src, s]) => {
     const floor = SEED_FLOORS[src];

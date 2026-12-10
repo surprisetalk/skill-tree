@@ -370,6 +370,73 @@ Deno.test("readKhan: every prereq names an exercise, through a split or an alias
   assertEquals(pre("33"), ["14"]);
   assertEquals(k.pairs.filter((p) => p.pre === p.dep), []);
   assertEquals(cyclesOf(k.pairs), []);
+  // Each KHAN_CYCLE_DROPS entry drops one pair, and stage seed-edges
+  // quarantines it.
+  const name = new Map(k.exercises.map((e) => [e.code, e.name]));
+  assertEquals(
+    k.cycleDrops.map((p) => `${name.get(p.pre)}->${name.get(p.dep)}`).sort(),
+    [
+      "find-limits-using-trig-identities->limits-of-piecewise-functions",
+      "recognizing_slope->secants-and-average-rate-of-change",
+    ],
+  );
+});
+
+// Runs f with cwd at a temp dir that holds `files`. f must not await: tests
+// that read relative paths would see the temp dir.
+const inDir = <T>(files: Record<string, string>, f: () => T): T => {
+  const dir = Deno.makeTempDirSync();
+  for (const [path, body] of Object.entries(files)) {
+    Deno.mkdirSync(`${dir}/${path.slice(0, path.lastIndexOf("/") + 1)}`, {
+      recursive: true,
+    });
+    Deno.writeTextFileSync(`${dir}/${path}`, body);
+  }
+  const cwd = Deno.cwd();
+  Deno.chdir(dir);
+  try {
+    return f();
+  } finally {
+    Deno.chdir(cwd);
+    Deno.removeSync(dir, { recursive: true });
+  }
+};
+const errorOf = (f: () => unknown): string => {
+  try {
+    f();
+  } catch (e) {
+    return (e as Error).message;
+  }
+  return "";
+};
+
+Deno.test("readKhan: an alias whose target is gone, or a cycle drop that matches no pair, stops the reader", () => {
+  const KHAN = "data/khanacademy/khandata.tsv";
+  const head =
+    "Code\tData Name\tPrereq(s)\tH-Position\tV-Position\tDisplay Name\tLink to Practice problem\n";
+  const gone = errorOf(() =>
+    inDir({ [KHAN]: head + "1\tcount\troot\t0\t0\tCount\t\n" }, readKhan)
+  );
+  assert(
+    gone.includes(
+      'KHAN_ALIAS maps "addition-and-subtraction-within-10" to "put-together"',
+    ) && gone.includes("received no such exercise"),
+    gone,
+  );
+  // Without its prereq recognizing_slope, the secant exercise closes no cycle.
+  const real = Deno.readTextFileSync(KHAN);
+  const cut = real.replace(
+    "\tsecants-and-average-rate-of-change\trecognizing_slope\t",
+    "\tsecants-and-average-rate-of-change\troot\t",
+  );
+  assert(cut !== real);
+  const stale = errorOf(() => inDir({ [KHAN]: cut }, readKhan));
+  assert(
+    stale.includes(
+      'KHAN_CYCLE_DROPS entry "recognizing_slope->secants-and-average-rate-of-change"',
+    ) && stale.includes("received no such pair"),
+    stale,
+  );
 });
 
 Deno.test("khanSeedEdges: each end resolves by its khan:<Code> ref; a missing or merged end is quarantined", () => {
@@ -392,12 +459,14 @@ Deno.test("khanSeedEdges: each end resolves by its khan:<Code> ref; a missing or
         { pre: "2", dep: "3" },
         { pre: "1", dep: "4" },
       ],
+      cycleDrops: [{ pre: "2", dep: "1" }],
     },
   );
   assertEquals(k.edges, [{ src: "counting", dst: "add", raw: "count->add-a" }]);
   assertEquals(k.dropped, [
     "khan:2\tkhan:3\tkhan\tadd-a->add-b\tself-loop\tself-loop",
     "khan:1\tkhan:4\tkhan\tcount->gone\tok\tno-skill",
+    "khan:2\tkhan:1\tkhan\tadd-a->count\tcycle-drop\tcycle-drop",
   ]);
 });
 
@@ -411,6 +480,19 @@ Deno.test("readMetacademy: Metacademy's own concept pairs, with no self-loop, tw
   assertEquals(
     ps.filter((p) => `${p.pre}${p.dep}`.includes("�")),
     [],
+  );
+  const path =
+    "data/metacademy/Metacademy-prerequisite-pairs-transformed-to-wikipedia.csv";
+  const empty = errorOf(() =>
+    inDir(
+      { [path]: "MA preq,MA concept\nlimit,derivative\n,integral\n" },
+      readMetacademy,
+    )
+  );
+  assert(
+    empty.includes(`${path}:3: expected "MA preq" and "MA concept"`) &&
+      empty.includes('received ["","integral"]'),
+    empty,
   );
 });
 
@@ -714,6 +796,8 @@ const goodBuild = (): Fixture => {
     // classified every skill.
     "build/6_stats.json": JSON.stringify({ names: 100, unsnapped: 0 }),
     "build/7_stats.json": JSON.stringify({ skills: 7, unclassified: 0 }),
+    // Stage downward asked every ESCO skill.
+    "build/3j_stats.json": JSON.stringify({ esco_skills: 4, unasked: 0 }),
     "data/khanacademy/khandata.tsv":
       "Code\tData Name\tPrereq(s)\tH-Position\tV-Position\tDisplay Name\tLink to Practice problem\n1\tcounting\troot\t0\t0\tCounting\t\n",
     "build/5_prereqs.tsv.gz":
@@ -955,9 +1039,15 @@ Deno.test(
       skills: 1000,
       unclassified: 200,
     });
+    // 1 of 4 ESCO skills unasked by stage downward.
+    build["build/3j_stats.json"] = JSON.stringify({
+      esco_skills: 4,
+      unasked: 1,
+    });
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1, stderr);
     const expected: [string, number][] = [
+      ["No ESCO skill is left unasked by stage downward.", 3 / 4],
       [
         "At least 95% of ESCO skill and knowledge rows reach a Learning Commons or Khan row through prereq edges.",
         1 / 2 / 0.95,
@@ -1284,6 +1374,11 @@ Deno.test(
     const stale = await report();
     assertEquals([stale.code, stale.json[FRESH]], [1, { "0": 0 }]);
     assert(stale.err.includes("changed since: skills.tsv"), stale.err);
+    Deno.writeTextFileSync(`${dir}/data/khanacademy/khandata.tsv`, "\n", {
+      append: true,
+    });
+    const khan = await report();
+    assert(khan.err.includes("data/khanacademy/khandata.tsv"), khan.err);
     Deno.removeSync(`${dir}/build/status.json`);
     const none = await report();
     assertEquals([none.code, none.json], [1, { [FRESH]: { "0": 0 } }]);
@@ -1336,7 +1431,7 @@ Deno.test(
       ["german-i", 4, "counting"],
       ["french-i", 5, "german-i"],
       ["loop-a", 6, "loop-b"],
-      ["loop-b", 6, "loop-a"],
+      ["loop-b", 6, "counting"],
       ["self", 6, "self,ghost"],
     ];
     build["skills.tsv"] += defects.map(([id, band, pre]) =>
@@ -1397,10 +1492,11 @@ Deno.test(
       1 - 2 / 4,
     );
     assert(stderr.includes("mojibake 1"), stderr);
-    // 12 edges: loop-a, loop-b, self, and ghost are bad.
+    // 12 edges: self and ghost are bad. A cycle stops stage status (the
+    // depth test below), so this build has none.
     assertEquals(
       score("The prereq graph is a DAG, and every prereq names another skill."),
-      1 - 4 / 12,
+      1 - 2 / 12,
     );
     assertEquals(
       score("No language skill has another language as a prereq."),
@@ -1567,8 +1663,6 @@ Deno.test(
 );
 
 // A small postproc output that finalize turns into skills.tsv.
-// Oak with no units: stage postproc reads Oak's prior-knowledge statements.
-const OAK_EMPTY = await gzip('{"sequences":{},"units":[]}');
 const finalBuild = (): Fixture => {
   const ids = ["counting", "addition", "multiplication"];
   return {
@@ -1592,7 +1686,6 @@ const finalBuild = (): Fixture => {
     "build/5c_snap.tsv.gz": "number-sense\tnone\n",
     "build/1e_seed_edges.tsv": seedHeader,
     "build/5d_testable.tsv.gz": ids.map((id) => `${id}\ttask\n`).join(""),
-    "data/oak/index.json.gz": OAK_EMPTY,
     "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
     "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
     "build/3j_downward_links.tsv":
@@ -4452,7 +4545,6 @@ const downwardBuild = async (): Promise<Fixture> => {
         },
       ),
     ),
-    "data/oak/index.json.gz": OAK_EMPTY,
     "build/3i_downward_map.tsv.gz": [
       `esco:${ESCO_A}\t00000000 tag learningcommons:m1`,
       `esco:${ESCO_B}\t${v1} tag learningcommons:m1`,
@@ -4662,7 +4754,7 @@ const withSeeds = (pairs: string[][]): Fixture => ({
 });
 
 Deno.test(
-  "difficulty: only grades and Khan anchor; a workplace skill takes the raw score of the anchor it sits by; a seed cycle is counted",
+  "difficulty: only grades anchor, not Khan map positions; a workplace skill takes the raw score of the anchor it sits by; a seed cycle is counted",
   early(async () => {
     // do-the-budget, an O*NET task, shares grade-low's vector.
     const build = withSeeds([["a", "b"], ["b", "a"], ["pre", "dep"]]);
@@ -4679,7 +4771,7 @@ Deno.test(
     ]);
     assertEquals(code, 0, stderr);
     const stats = JSON.parse(files["build/4_stats.json"]);
-    assertEquals(stats.anchors, { grade: 2, khan: 2, total: 4 });
+    assertEquals(stats.anchors, { grade: 2, total: 2 });
     assertEquals([stats.seed_pairs, stats.seed_cycle_pairs], [3, 2]);
     const rows = files["build/4_difficulty.tsv"].split("\n");
     assertEquals(rows[0], "id\tdifficulty_raw");
@@ -4689,6 +4781,8 @@ Deno.test(
       ) => [id, Number(r)]),
     );
     assertEquals(raw.get("do-the-budget"), raw.get("grade-low"));
+    // Khan's V-Position follows its prereq order, which status holds out.
+    assertEquals(raw.get("khan-low"), raw.get("khan-high"));
     assert(raw.get("grade-low")! < raw.get("grade-high")!);
   }),
 );
@@ -5090,76 +5184,6 @@ Deno.test("resumableClaude: a cached target sends nothing; an uncached one needs
   }
 });
 
-Deno.test("oakThreadPairs: a unit precedes the next unit of each of its threads; options pair each way", async () => {
-  const { oakThreadPairs } = await import("./sources.ts");
-  const pairs = oakThreadPairs([
-    [
-      { slugs: ["a"], threads: ["number"] },
-      { slugs: ["b"], threads: ["shape"] },
-      { slugs: ["c1", "c2"], threads: ["number", "shape"] },
-      { slugs: ["d"], threads: [] },
-      { slugs: ["e"], threads: ["number"] },
-    ],
-    // A second track repeats a→c1: one pair.
-    [{ slugs: ["a"], threads: ["number"] }, {
-      slugs: ["c1"],
-      threads: ["number"],
-    }],
-  ]);
-  assertEquals(pairs.map((p) => `${p.src}>${p.dst}`).sort(), [
-    "a>c1",
-    "a>c2",
-    "b>c1",
-    "b>c2",
-    "c1>e",
-    "c2>e",
-  ]);
-});
-
-Deno.test("oakJudgedPairs: a pair Claude accepted stays, a rejected one drops, an unjudged one or an accepted backward one throws", async () => {
-  const { oakJudgedPairs } = await import("./sources.ts");
-  const pairs = [{ src: "a", dst: "b" }, { src: "b", dst: "c" }];
-  const years = new Map([["a", 3], ["b", 3], ["c", 2]]);
-  assertEquals(
-    oakJudgedPairs(pairs, new Map([["a>b", "yes"], ["b>c", "no"]]), years),
-    [{ src: "a", dst: "b" }],
-  );
-  const msg = (judged: [string, string][]) => {
-    try {
-      oakJudgedPairs(pairs, new Map(judged), years);
-    } catch (e) {
-      return (e as Error).message;
-    }
-    return "";
-  };
-  const unjudged = msg([["a>b", "yes"]]);
-  assert(
-    unjudged.includes("Oak thread pair b>c") &&
-      unjudged.includes("stage enrich"),
-    unjudged,
-  );
-  const backward = msg([["a>b", "yes"], ["b>c", "yes"]]);
-  assert(backward.includes("received year 3 before year 2"), backward);
-});
-
-Deno.test(
-  "readOak: every subject yields a track, and each thread pair names a known unit",
-  early(async () => {
-    const { readOak, oakThreadPairs } = await import("./sources.ts");
-    const { units, tracks } = readOak();
-    const slugs = new Set(units.map((u) => u.slug));
-    const placed = new Set(tracks.flat().flatMap((p) => p.slugs));
-    // Every unit sits in some track.
-    assertEquals([...slugs].filter((s) => !placed.has(s)), []);
-    const pairs = oakThreadPairs(tracks);
-    assertGreater(pairs.length, 2000, "too few thread pairs");
-    assertEquals(
-      pairs.filter((p) => !slugs.has(p.src) || !slugs.has(p.dst)),
-      [],
-    );
-  }),
-);
-
 Deno.test("resolveConcept: a plural or -ing form finds its skill, a fold two skills share finds none, a hierarchy row yields, and a merged name finds its row", () => {
   const idx = skillIndex(
     [
@@ -5211,3 +5235,97 @@ Deno.test("resolveConcept: a plural or -ing form finds its skill, a fold two ski
     ],
   );
 });
+
+Deno.test(
+  "status: a build where every skill has no class scores 0, an empty build stops, and a prereq cycle stops the depth conditions",
+  early(async () => {
+    const statsOf = (skills: number, unclassified: number) => ({
+      ...goodBuild(),
+      "build/7_stats.json": JSON.stringify({ skills, unclassified }),
+    });
+    const cyclic = goodBuild();
+    cyclic["skills.tsv"] = (cyclic["skills.tsv"] as string).replace(
+      "\ncounting\tcounting\tcounting\t\t1\t\t",
+      "\ncounting\tcounting\tcounting\t\t1\tcalculus\t",
+    );
+    assert(cyclic["skills.tsv"] !== goodBuild()["skills.tsv"]);
+    const [all, empty, cycle] = await Promise.all([
+      runIn("status", statsOf(7, 7)),
+      runIn("status", statsOf(0, 0)),
+      runIn("status", cyclic),
+    ]);
+    assertEquals(all.score("Under 100 skills have no class."), 0, all.stderr);
+    assertEquals(empty.code, 1, empty.stderr);
+    assert(
+      empty.stderr.includes(
+        "build/7_stats.json: expected at least one skill, received 0",
+      ),
+      empty.stderr,
+    );
+    assertEquals(cycle.code, 1, cycle.stderr);
+    assert(
+      cycle.stderr.includes("expected topoOrder to place each of the") &&
+        cycle.stderr.includes("counting"),
+      cycle.stderr,
+    );
+  }),
+);
+
+Deno.test(
+  "seed-edges: a self-labelled or empty pair and a Khan cycle drop go to quarantine and count in the source total; Oak threads are parked",
+  early(async () => {
+    const khan = Deno.readTextFileSync("data/khanacademy/khandata.tsv");
+    const codes = khan.split("\n").slice(1).map((l) => l.split("\t")[0])
+      .filter((c) => /^\d+$/.test(c));
+    const empty = "";
+    const { code, stderr, stdout, files } = await runIn("seed-edges", {
+      "build/3b_tagged_deduped.tsv": TAGGED_HEAD + "\n" +
+        taggedRows(["limit", "derivative", "integral"]) +
+        codes.map((c) =>
+          `k${c}\tKhan exercise ${c}\t\tkhan\t\t\t\tkhan:${c}\t\t\n`
+        ).join(""),
+      "build/3b_aliases.tsv": "dropped_id\tcanonical_id\n",
+      "build/1m_lc_ids.tsv": "node_id\tskill_id\nn1\tlimit\n",
+      "data/learningcommons/graph.jsonl.gz": await lcExtract([]),
+      "data/khanacademy/khandata.tsv": khan,
+      // Limit_(calculus) folds to Limit: a self-labelled pair. "(none)" folds
+      // to nothing.
+      "data/al-cpl/data/data_mining.preqs":
+        "Derivative,Limit\nLimit,Limit_(calculus)\nIntegral,(none)\n",
+      "data/al-cpl/data/geometry.preqs": empty,
+      "data/al-cpl/data/physics.preqs": empty,
+      "data/al-cpl/data/precalculus.preqs": empty,
+      "data/metacademy/Metacademy-prerequisite-pairs-transformed-to-wikipedia.csv":
+        "MA preq,MA concept\nderivative,integral\n",
+      "data/courses/courses.csv.gz": await gzip(
+        "dataset,code,title,description\n",
+      ),
+      "data/courses/prereq_edges.csv.gz": await gzip(
+        "institution,dataset,edition,source_prereq,target_course,group_index,is_alternative,timing,min_grade\n",
+      ),
+      "data/_foundations.json": '{"foundations":[],"seed_edges":[]}',
+    }, ["build/1e_unresolved.tsv"]);
+    assertEquals(code, 0, stderr);
+    const q = files["build/1e_unresolved.tsv"].split("\n");
+    assertEquals(
+      q.filter((l) => l.includes("self-or-empty-label")),
+      [
+        "Limit_(calculus)\tLimit\talcpl_data_mining\tLimit,Limit_(calculus)\tself-or-empty-label\tself-or-empty-label",
+        "(none)\tIntegral\talcpl_data_mining\tIntegral,(none)\tself-or-empty-label\tself-or-empty-label",
+      ],
+    );
+    assertEquals(
+      q.filter((l) => l.includes("cycle-drop")).map((l) => l.split("\t")[3])
+        .sort(),
+      [
+        "find-limits-using-trig-identities->limits-of-piecewise-functions",
+        "recognizing_slope->secants-and-average-rate-of-change",
+      ],
+    );
+    // Each drop counts in its source total; Oak threads add no source.
+    assert(stdout.includes("alcpl_data_mining 1/3"), stdout);
+    const khanCount = stdout.match(/khan (\d+)\/(\d+)/);
+    assert(khanCount && +khanCount[2] - +khanCount[1] === 2, stdout);
+    assert(!stdout.includes("oak_thread"), stdout);
+  }),
+);

@@ -83,7 +83,6 @@ type SkillWithDiff = {
   sources: string;
   tags: string;
   gradeStart: number; // -2 = unknown
-  gradeEnd: number; // -2 = unknown
 };
 
 function parseSkillsWithDifficulty(): {
@@ -95,7 +94,6 @@ function parseSkillsWithDifficulty(): {
     return {
       ...s,
       gradeStart: gs.length ? Math.min(...gs) : -2,
-      gradeEnd: gs.length ? Math.max(...gs) : -2,
     };
   });
   const dm = readDifficulty();
@@ -236,13 +234,11 @@ export function candidateShare(
   //      on at least 20 graded edges.
   const K = 15;
   // NOTE: After the K topic-gated slots, each pool takes the COS_K nearest
-  // skills by plain cosine (IVF), any topic, under candOk. With the band rule
-  // of 9 Dec in candOk, pool reach went from 62 to 161 of 749 held-out pairs
-  // and from 3 to 6 of 82 gold pairs; gold negatives went from 1 to 3 of 75. A
-  // pool then held 33 skills, not 13: a prompt takes about 1.9× the input
-  // tokens, and the search takes 3× as long.
-  // Alternative: 10 slots. Reach 136, pool 22. Alternative: 30 slots. Reach
-  // 182, pool 42.
+  // skills by plain cosine (IVF), any topic, under candOk. The slots reach
+  // held-out and gold pairs whose ends share no topic, and they cost longer
+  // prompts and a slower search. Alternative: 10 slots. A smaller pool reaches
+  // fewer pairs. Alternative: 30 slots. A larger pool costs more tokens per
+  // prompt. Remeasure the reach of each with the pools of the next paid run.
   const COS_K = 20;
   // Shorter tokens ("prepar") link prepare-medication to prepare-pasta.
   const TOK_MIN = 7;
@@ -1087,25 +1083,29 @@ export function stagePostproc() {
   console.log(
     `[postproc] dropped ${beforeLang - raw.length} cross-language edges`,
   );
-  // Official grades of each skill, [start, end], or [-2, -2] for none.
-  const gradeEnds = (id: string) => {
+  // The first official grade of each skill, or -2 for none.
+  const gradeStart = (id: string) => {
     const g = tagGrades(skill.get(id)!.tags);
-    return g.length ? [Math.min(...g), Math.max(...g)] : [-2, -2];
+    return g.length ? Math.min(...g) : -2;
   };
   // A named (snap) edge drops when its prereq starts more than 2 official
   // grades after its skill (gradeGap). A pick gets no direction veto.
   const beforeGap = raw.length;
   raw = raw.filter(([s, p]) =>
     origin.get(`${s}\t${p}`) !== "snap" || isSeed(s, p) ||
-    !gradeGap(gradeEnds(s)[0], gradeEnds(p)[0])
+    !gradeGap(gradeStart(s), gradeStart(p))
   );
   console.log(
     `[postproc] dropped ${
       beforeGap - raw.length
     } named edges whose prereq starts over 2 grades after its skill`,
   );
-  // A pair picked both ways gives no order: both edges drop, as a seed pair
-  // that one source names both ways does (contested-order).
+  // NOTE: A pair picked both ways gives no order: both edges drop, as a seed
+  // pair that one source names both ways does (contested-order). Alternative:
+  // keep one direction by rank, through the cycle breaker. Off the seed
+  // order, rank is the raw difficulty score, so the kept direction rests on
+  // embedding neighbours, not on any source, and a wrong edge reaches
+  // skills.tsv as if Claude had picked it once.
   {
     const picked = new Set(
       raw.filter(([s, p]) => origin.get(`${s}\t${p}`) === "pick").map((
@@ -1390,7 +1390,7 @@ export function stagePostproc() {
       for (const p of ps) {
         links++;
         if (!own.has(s)) inherited++;
-        if (gradeGap(gradeEnds(s)[0], gradeEnds(p)[0])) gap++;
+        if (gradeGap(gradeStart(s), gradeStart(p))) gap++;
         else if (!existing.has(`${s}\t${p}`)) {
           existing.add(`${s}\t${p}`);
           origin.set(`${s}\t${p}`, "downward");
@@ -1417,7 +1417,7 @@ export function stagePostproc() {
       }
       const key = `${dst}\t${src}`;
       if (
-        !expertKeys.has(key) && gradeGap(gradeEnds(dst)[0], gradeEnds(src)[0])
+        !expertKeys.has(key) && gradeGap(gradeStart(dst), gradeStart(src))
       ) {
         courseInverted++;
         continue;

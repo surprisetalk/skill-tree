@@ -87,6 +87,7 @@ import {
   subjectAreaEdge,
 } from "./prereq.ts";
 import {
+  KHAN,
   stageEnrich,
   stageList,
   stageSeedEdges,
@@ -197,7 +198,6 @@ const ONET_TOOLS = "data/onet/Tools Used.txt";
 const ONET_TECH = "data/onet/Technology Skills.txt";
 const LIGHTCAST = "data/lightcast/skills.json";
 const ESCO_GROUPS = "data/esco/skillGroups_en.csv";
-const KHAN = "data/khanacademy/khandata.tsv";
 // The share of all (crosswalk pair, essential ESCO skill) pairs that the
 // crosswalk condition must grade.
 const CROSSWALK_FLOOR = 0.5;
@@ -280,8 +280,13 @@ function statusInputs(): Fingerprint {
       ESCO_BROADER,
       ...ONET_RATED,
       ONET_DWAS,
+      ONET_TASKS,
+      ONET_TOOLS,
+      ONET_TECH,
+      ESCO_GROUPS,
       LIGHTCAST,
       LC_EXTRACT,
+      KHAN,
     ]
   ) add(f);
   walk("data/lecturebank/LB-Paper");
@@ -435,6 +440,17 @@ async function stageStatus() {
   const depth = () =>
     depthCached ??= (() => {
       const m = byId(), d = new Map<string, number>();
+      if (order().length !== m.size) {
+        const placed = new Set(order());
+        const left = [...m.keys()].filter((id) => !placed.has(id));
+        throw new Error(
+          `${SKILLS_OUT.path}: expected topoOrder to place each of the ${m.size} skills, received ${order().length}: ${left.length} sit on or after a prereq cycle, first ${
+            left.slice(0, 5).join(", ")
+          }. Source: the depth helper of stage status. Fix: stage finalize must write a DAG: ${
+            rerun(SKILLS_OUT.path)
+          }`,
+        );
+      }
       for (const id of order()) {
         d.set(
           id,
@@ -1026,9 +1042,16 @@ async function stageStatus() {
         return grade(hits / rows.length, 0.95, 0);
       },
     ],
-    // A SKIP_LLM build links an unsnapped name to nothing and keeps an
-    // unclassified skill (NOTEs in stagePostproc and stageFinalize,
-    // prereq.ts); these two conditions show it.
+    // A SKIP_LLM build links an unasked ESCO skill and an unsnapped name to
+    // nothing, and keeps an unclassified skill (NOTEs in stageDownward,
+    // graph.ts, and in stagePostproc and stageFinalize, prereq.ts); these
+    // three conditions show it.
+    ["No ESCO skill is left unasked by stage downward.", () =>
+      grade(
+        stat("unasked", "3j_stats.json"),
+        0,
+        stat("esco_skills", "3j_stats.json"),
+      )],
     ["Under 5% of named prereqs are unsnapped.", () =>
       grade(
         stat("unsnapped", "6_stats.json") / stat("names", "6_stats.json"),
@@ -1036,12 +1059,21 @@ async function stageStatus() {
         1,
       )],
     // Total failure: every skill unclassified. A build of 100 skills or
-    // fewer cannot fail it.
+    // fewer passes below all of them.
     ["Under 100 skills have no class.", () => {
       const all = stat("skills", "7_stats.json");
-      return all <= 100
-        ? 1
-        : grade(stat("unclassified", "7_stats.json"), 100, all);
+      if (all < 1) {
+        throw new Error(
+          `${BUILD}/7_stats.json: expected at least one skill, received 0. Source: stage finalize. Fix: ${
+            rerun(`${BUILD}/7_stats.json`)
+          }`,
+        );
+      }
+      return grade(
+        stat("unclassified", "7_stats.json"),
+        Math.min(100, all - 1),
+        all,
+      );
     }],
     // ---------- ESCO spine evals (readme TODO, step 2) ----------
     // NOTE: The parent links form a forest: no row is its own ancestor, and

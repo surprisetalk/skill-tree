@@ -413,9 +413,9 @@ Florida, etc.), plus specialty frameworks (CASEL, 21st Century Skills, AP CS).
 
 Parses datasets into a unified schema, embeds via Ollama `nomic-embed-text`,
 assigns occupations/topics, dedupes, scores a raw difficulty for tiebreaks (kNN
-over grade and Khan anchors), ranks prerequisites via Claude Haiku 5.5, breaks
-cycles, sets each band from tree depth, and emits `skills.tsv`. Stage outputs
-live in `build/`.
+over grade anchors; NOTE at the anchors of `stageDifficulty`), ranks
+prerequisites via Claude Haiku 5.5, breaks cycles, sets each band from tree
+depth, and emits `skills.tsv`. Stage outputs live in `build/`.
 
 **Parsers**:
 
@@ -442,23 +442,22 @@ live in `build/`.
   also gets `learningcommons:coherence` and skips the long-title drop. Other
   sources keep `<…>` as text.
 - Stage `seed-edges`: Khan Academy, AL-CPL, Metacademy, course prerequisites,
-  Oak (`oak_thread`: within one track — primary, then one exam board, exam
-  subject, and tier — a unit precedes the next unit of each of its threads, and
-  the pair is a seed edge only when Claude judged it a prereq in stage `enrich`,
-  `1f_oak_thread.tsv`; each unit resolves by its title, as a label), Learning
-  Commons `buildsTowards`. Learning Commons resolves through
-  `build/1m_lc_ids.tsv` and `3b_aliases.tsv`, not by label. A pair with an end
-  that stage `list` dropped goes to `build/1e_unresolved.tsv` with reason
-  `no-skill`. Pairs resolve to skill IDs by exact match (case, plurals, and
-  -ing/-ed folded, unless two skills share the fold), then by embedding (cosine
-  ≥ 0.90 and a shared token). An exact scan, split across one worker per core,
-  finds each label's nearest skill. Unresolved pairs go to
-  `build/1e_unresolved.tsv` with a reason for each end. A source that gives both
-  A → B and B → A loses both, as does a course pair inside a seed cycle
-  (`contested-order`): expert sources outrank course catalogs. Khan pairs
-  resolve through the `khan:<Code>` refs of `3b_tagged_deduped.tsv`, not by
-  label. Metacademy gives its own concept pairs (columns `MA preq` and
-  `MA
+  Learning Commons `buildsTowards`. A labelled pair whose labels fold to nothing
+  or to one label goes to `build/1e_unresolved.tsv` with reason
+  `self-or-empty-label`, and the pair of each Khan cycle that `KHAN_CYCLE_DROPS`
+  names goes there with reason `cycle-drop`; both count in their source total.
+  Learning Commons resolves through `build/1m_lc_ids.tsv` and `3b_aliases.tsv`,
+  not by label. A pair with an end that stage `list` dropped goes to
+  `build/1e_unresolved.tsv` with reason `no-skill`. Pairs resolve to skill IDs
+  by exact match (case, plurals, and -ing/-ed folded, unless two skills share
+  the fold), then by embedding (cosine ≥ 0.90 and a shared token). An exact
+  scan, split across one worker per core, finds each label's nearest skill.
+  Unresolved pairs go to `build/1e_unresolved.tsv` with a reason for each end. A
+  source that gives both A → B and B → A loses both, as does a course pair
+  inside a seed cycle (`contested-order`): expert sources outrank course
+  catalogs. Khan pairs resolve through the `khan:<Code>` refs of
+  `3b_tagged_deduped.tsv`, not by label. Metacademy gives its own concept pairs
+  (columns `MA preq` and `MA
   concept`, NOTE at `readMetacademy`).
 - Stage `trees`: LCSH (gunzip) and DBpedia (bzcat) SKOS broader chains, cached
   as `slug → ancestors[]`. The same pass picks each dump's 5000 most-used
@@ -466,8 +465,8 @@ live in `build/`.
 
 **LLM enrichment** (stage `enrich`): fill missing Lightcast descriptions;
 summarize each title over 120 characters or with a slug over 80 into a 3-7 word
-name; expand short O\*NET task statements; judge Oak thread pairs. Resumable via
-the `1b`–`1f` caches. Stage `list` applies them on its next run.
+name; expand short O\*NET task statements. Resumable via the `1b`–`1d` caches.
+Stage `list` applies them on its next run.
 
 **Prereq inference** (stage `prereq`): per-skill top-K candidates by cosine
 similarity (within-topic + ancestor + cross-topic pools; an IVF index serves the
@@ -523,7 +522,8 @@ foundational knowledge of the skill, never one that restates it, or `none`
 (`build/3i_downward_map.tsv.gz`, a paid cache keyed by ESCO ref; NOTEs at
 `DOWNWARD_K`, `graph.ts`, and `downwardHash`, `lib.ts`). Under `SKIP_LLM=1` a
 skill with no fresh answer links to nothing, with reason `unasked`. The stage
-writes `build/3j_downward_links.tsv`. `readDownwardLinks` (`lib.ts`) gives each
+writes `build/3j_downward_links.tsv`, and the count of ESCO skills and of
+unasked ones to `build/3j_stats.json`. `readDownwardLinks` (`lib.ts`) gives each
 row its own links, else those of its nearest ancestor, so an O\*NET or Lightcast
 row under an ESCO skill takes the skill's.
 
@@ -632,11 +632,11 @@ Caches for per-stage resumption. Key files:
   `3b_rejected.tsv` — the same for stage dedupe: `onet-rare`, `claude-refused`.
 - `1m_lc_ids.tsv` — Learning Commons node id to skill id (`node_id, skill_id`),
   written by stage `list`.
-- `1b_infill.tsv`, `1c_summarize.tsv`, `1d_onet_desc.tsv`, `1f_oak_thread.tsv` —
-  LLM enrichment caches, `key<TAB>value`. The caches of parked sources stay on
-  disk (Parked sources).
+- `1b_infill.tsv`, `1c_summarize.tsv`, `1d_onet_desc.tsv` — LLM enrichment
+  caches, `key<TAB>value`. The caches of parked sources stay on disk (Parked
+  sources).
 - `1e_seed_edges.tsv` — resolved expert-labeled prereq pairs from
-  Khan/AL-CPL/Metacademy/courses/Oak/Learning Commons. A pair with `holdout` 1
+  Khan/AL-CPL/Metacademy/courses/Learning Commons. A pair with `holdout` 1
   (`heldOut`, `lib.ts`) is for stage `status` only.
 - `1e_unresolved.tsv` — seed pairs that failed to resolve, with a reason for
   each end (`src_reason`, `dst_reason`).
@@ -690,13 +690,13 @@ Caches for per-stage resumption. Key files:
 
 Rows come from ESCO, O\*NET, Lightcast, Learning Commons, and Khan Academy
 exercises only (decision, 10 Dec; Khan joined the same day, because parking CSP
-cut the Khan held-out pairs from 286 to 2). The seeds of Khan, courses, Oak
-threads, foundations, and Learning Commons coherence stay as evidence, and
-LectureBank, Junyi, AL-CPL, Metacademy, and hand gold stay as evals. Each parked
-source below keeps its data folder and its paid caches in git; nothing reads
-them. To restore one, take its reader from commit `e240a25b` (the last commit
-before parking), with its tests and status conditions, and rerun from stage
-`enrich` or `list`.
+cut the Khan held-out pairs from 286 to 2). The seeds of Khan, courses,
+foundations, and Learning Commons coherence stay as evidence, and LectureBank,
+Junyi, AL-CPL, Metacademy, and hand gold stay as evals. Each parked source below
+keeps its data folder and its paid caches in git; nothing reads them. To restore
+one, take its reader from the commit in its row (`e240a25b`, the last commit
+before parking, unless the row names another), with its tests and status
+conditions, and rerun from stage `enrich` or `list`.
 
 - NOTE: Khan exercises are rows of the school layer, and Khan seeds resolve to
   them by `khan:<Code>` ref. Alternative: Khan as seeds only, resolved by title.
@@ -707,15 +707,16 @@ before parking), with its tests and status conditions, and rerun from stage
   most rows, and their school placements set the bands, the candidate rules, and
   most stage `list` time; the spine evals do not need them.
 
-| Source         | Reader at `e240a25b`                                                                                                                                        | Paid caches                                            |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| CSP            | `sources.ts`: the CSP section of stage `list`, `cspSubjects`, `unmojibake`; enrich's English and translate calls; `graph.ts`: `CSP_SUBJECT`, `SUBJECT_TEXT` | `1h_csp_english.tsv`, `1i_csp_translate.tsv`           |
-| Skills England | `sources.ts`: `readSkillsEngland` and its list block; `prereq.ts`: `seLevels`, `seInverted`                                                                 | none                                                   |
-| OpenSALT       | `sources.ts`: the OpenSALT list block, `opensaltFrameworks`, the `opensalt_grade` seeds, the Khan tag lookup; enrich's description call                     | `1e_opensalt_desc.tsv`                                 |
-| BNCC           | `sources.ts`: `readBncc` and its list block; enrich's translate call; `graph.ts`: `BNCC_SUBJECT`                                                            | `1g_bncc_translate.tsv`                                |
-| Oak rows       | `sources.ts`: the Oak list block, `oakSkillOf`, `oakPriorNames` (stage `snap`); `graph.ts`: `OAK_SUBJECT`. Oak threads stay as seeds.                       | none (`1f_oak_thread.tsv` stays live)                  |
-| DigComp        | `sources.ts`: the DigComp list block, `DIGCOMP_LEVELS`, `digcompSeedEdges`                                                                                  | none                                                   |
-| Cert Atlas     | `graph.ts`: `stageCertatlas`, `certLinks`, the dedupe tag join; `lib.ts`: `readCertAtlas`, `CERTATLAS_MAP`, `CERTATLAS_LINKS`; `prereq.ts`: exam topics     | `3g_certatlas_map.tsv.gz` (4,829 prompts, about $0.21) |
+| Source         | Reader at `e240a25b`                                                                                                                                                                                             | Paid caches                                            |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| CSP            | `sources.ts`: the CSP section of stage `list`, `cspSubjects`, `unmojibake`; enrich's English and translate calls; `graph.ts`: `CSP_SUBJECT`, `SUBJECT_TEXT`                                                      | `1h_csp_english.tsv`, `1i_csp_translate.tsv`           |
+| Skills England | `sources.ts`: `readSkillsEngland` and its list block; `prereq.ts`: `seLevels`, `seInverted`                                                                                                                      | none                                                   |
+| OpenSALT       | `sources.ts`: the OpenSALT list block, `opensaltFrameworks`, the `opensalt_grade` seeds, the Khan tag lookup; enrich's description call                                                                          | `1e_opensalt_desc.tsv`                                 |
+| BNCC           | `sources.ts`: `readBncc` and its list block; enrich's translate call; `graph.ts`: `BNCC_SUBJECT`                                                                                                                 | `1g_bncc_translate.tsv`                                |
+| Oak rows       | `sources.ts`: the Oak list block, `oakSkillOf`, `oakPriorNames` (stage `snap`); `graph.ts`: `OAK_SUBJECT`                                                                                                        | none                                                   |
+| Oak threads    | At `38d8d0a2`: `sources.ts`: `readOak`, `unquestion`, the crawl decoders, `gunzipJson`, `oakThreadPairs`, `oakJudgedPairs`, the seed-edges Oak block, enrich's thread judge; `lib.ts`: `oak_thread` in `HOLDOUT` | `1f_oak_thread.tsv`                                    |
+| DigComp        | `sources.ts`: the DigComp list block, `DIGCOMP_LEVELS`, `digcompSeedEdges`                                                                                                                                       | none                                                   |
+| Cert Atlas     | `graph.ts`: `stageCertatlas`, `certLinks`, the dedupe tag join; `lib.ts`: `readCertAtlas`, `CERTATLAS_MAP`, `CERTATLAS_LINKS`; `prereq.ts`: exam topics                                                          | `3g_certatlas_map.tsv.gz` (4,829 prompts, about $0.21) |
 
 Stage `downward` keeps its paid answers in `3i_downward_map.tsv.gz`; most of
 them pick a parked standard, so a free build links such a skill to nothing
@@ -738,7 +739,9 @@ sources, and left with them.
   `certatlas` stage tests and the bad-exam-file test; the dedupe Cert Atlas tag
   test; the postproc Oak prior and Skills England level test; the dedupe code
   candidates (OpenSALT or CSP with Learning Commons on a `code:*` tag); the CSP
-  subject decoders of stage `downward`.
+  subject decoders of stage `downward`; `oakThreadPairs`, `oakJudgedPairs`, and
+  `readOak` (at `38d8d0a2`). Condition: the `oak_thread` floor of stage
+  `seed-edges` (0.003 of 302 pairs).
 
 ## Architecture
 
@@ -820,8 +823,8 @@ Evidence for each note: `research.md`.
        `data/_sanity.tsv` holds: placement rows for skills whose depth follows
        the school chain, and relative rows (a skill above named skills).
      - Held-out prereq pairs: LectureBank, Junyi, AL-CPL, and Metacademy whole,
-       plus 20% of Khan, Learning Commons coherence, Oak, and course pairs by a
-       hash of the pair. No stage reads a held-out pair.
+       plus 20% of Khan, Learning Commons coherence, and course pairs by a hash
+       of the pair. No stage reads a held-out pair.
      - Grade order: a prereq's `grade_start` never exceeds its dependent's.
      - Cross-curriculum: each Learning Commons `hasStandardAlignment` pair lands
        on one row, or on a parent and its child.

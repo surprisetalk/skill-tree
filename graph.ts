@@ -26,7 +26,6 @@ import {
   LIGHTCAST_LINKS,
   LIGHTCAST_MAP,
   lightcastItem,
-  loadAliasesCollapsed,
   loadTsvCache,
   need,
   normalize,
@@ -48,13 +47,11 @@ import {
   readTsv,
   REFUSED,
   rerun,
-  resolveConcept,
   resumableClaude,
   type Schema,
   schoolRow,
   SIG_STOP,
   SKILL_LIST,
-  skillIndex,
   slugify,
   spineApart,
   spineKind,
@@ -1906,7 +1903,9 @@ export async function stageDownward() {
   );
   if (jobs.length) console.log(`[downward] first prompt:\n${jobs[0].text}`);
   // NOTE: Under SKIP_LLM=1 a skill with no fresh answer links to no standard,
-  // with reason "unasked", and status counts it as unlinked. The parked
+  // with reason "unasked", and status counts it as unlinked. 3j_stats.json
+  // stores the count: the status condition "No ESCO skill is left unasked by
+  // stage downward." goes red. The parked
   // sources (readme) took most of the pool, so most cached picks name a gone
   // standard. Alternative: throw, as stages onet and lightcast do. Then no
   // free build reaches stage finalize until a paid run of this stage.
@@ -1968,6 +1967,10 @@ export async function stageDownward() {
   });
   writeTable(DOWNWARD_LINKS, links);
   const n = (f: (l: string[]) => boolean) => links.filter(f).length;
+  writeStats("3j", {
+    esco_skills: links.length,
+    unasked: n((l) => l[2] === "unasked"),
+  });
   console.log(
     `[downward] links: ${n((l) => !!l[1])} rows link to standards (${
       n((l) => l[3] === "in")
@@ -2834,12 +2837,11 @@ export function stageDifficulty() {
     tl = now;
   };
   const skills = readTable(TAGGED_DEDUPED);
-  const idToIdx = new Map(skills.map((s, i) => [s.id, i]));
   const vecs = normalizedEmbeddingsForSkills(skills.map((s) => s.id));
 
   const anchor = new Float32Array(skills.length);
   anchor.fill(Number.NaN);
-  let gradeAnchored = 0, khanAnchored = 0;
+  let gradeAnchored = 0;
   for (let i = 0; i < skills.length; i++) {
     const grades = tagGrades(skills[i].tags);
     // REVIEW: Every grade from K to 12 says "all grades": no anchor, and kNN
@@ -2853,37 +2855,11 @@ export function stageDifficulty() {
       gradeAnchored++;
     }
   }
-  {
-    const path = "data/khanacademy/khandata.tsv";
-    const rows = readTsv(path);
-    const iN = col(rows, "Data Name", path),
-      iD = col(rows, "Display Name", path),
-      iV = col(rows, "V-Position", path);
-    const kidx = skillIndex(skills, loadAliasesCollapsed());
-    const labelsV: [string, number][] = [];
-    let vMin = Infinity, vMax = -Infinity;
-    for (const c of rows.slice(1)) {
-      const v = Number(c[iV]);
-      if (!Number.isFinite(v)) continue;
-      vMin = Math.min(vMin, v);
-      vMax = Math.max(vMax, v);
-      if (c[iN]) labelsV.push([c[iN], v]);
-      if (c[iD]) labelsV.push([c[iD], v]);
-    }
-    if (vMax > vMin) {
-      const seen = new Set<string>();
-      for (const [lbl, v] of labelsV) {
-        const id = resolveConcept(lbl, kidx);
-        if (!id || seen.has(id)) continue;
-        const i = idToIdx.get(id);
-        if (i === undefined || !Number.isNaN(anchor[i])) continue;
-        anchor[i] = (v - vMin) / (vMax - vMin) * 12;
-        khanAnchored++;
-        seen.add(id);
-      }
-    }
-  }
-
+  // NOTE: Only official grades anchor the raw score. Alternative: also anchor
+  // each Khan exercise at its map V-Position. The map lays exercises out in
+  // Khan's prereq order, which stage status holds out, so the held-out order
+  // leaks into the raw score that breaks cycle ties and picks ancestor
+  // candidates.
   // Job zones anchor nothing: a job zone rates the preparation of an
   // occupation, and zone 1 sat above grade 12 (decision, 10 Nov).
   const anchorIdxs: number[] = [];
@@ -2891,12 +2867,12 @@ export function stageDifficulty() {
     if (!Number.isNaN(anchor[i])) anchorIdxs.push(i);
   }
   console.log(
-    `[difficulty] anchors: grade=${gradeAnchored}, khan=${khanAnchored}, total=${anchorIdxs.length}`,
+    `[difficulty] anchors: grade=${gradeAnchored}, total=${anchorIdxs.length}`,
   );
-  // With no anchors of one kind, kNN still runs and every band skews.
-  if (!gradeAnchored || !khanAnchored) {
+  // With no anchor, kNN gives every skill the default.
+  if (!gradeAnchored) {
     throw new Error(
-      `difficulty: expected grade and Khan anchors, received grade=${gradeAnchored}, khan=${khanAnchored}. Check the grade:* tags in ${TAGGED} and data/khanacademy/khandata.tsv.`,
+      `difficulty: expected grade anchors, received none. Source: the grade:* tags of ${TAGGED}. Fix: stage list must tag Learning Commons standards with their grades: deno run -A pipeline.ts list, then every later stage.`,
     );
   }
 
@@ -3014,11 +2990,7 @@ export function stageDifficulty() {
   writeStats(4, {
     seconds: secs,
     skills: skills.length,
-    anchors: {
-      grade: gradeAnchored,
-      khan: khanAnchored,
-      total: anchorIdxs.length,
-    },
+    anchors: { grade: gradeAnchored, total: anchorIdxs.length },
     within_topic: withinTopic,
     global_fallbacks: globalFallback,
     seed_pairs: seedRows.length,

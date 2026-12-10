@@ -56,9 +56,9 @@ source, its reader or the commit to restore it from, and its paid caches.
   Stages `onet` and `lightcast` under `SKIP_LLM=1` throw on a ref with no cached
   answer, with the count per kind; stage `downward` links such a skill to
   nothing (`unasked`), stage `postproc` an unsnapped name, and stage `finalize`
-  keeps an unclassified skill as a node; `6_stats.json` and `7_stats.json` store
-  the counts, and two status conditions go red. It keeps a pick row whose
-  candidate pool changed: only a paid run computes the pools
+  keeps an unclassified skill as a node; `3j_stats.json`, `6_stats.json`, and
+  `7_stats.json` store the counts, and three status conditions go red. It keeps
+  a pick row whose candidate pool changed: only a paid run computes the pools
   (`5_prereq_pools.tsv.gz`) and drops such rows.
 - The version sits in one constant, `LC_VERSION`, in `data/download.ts`.
 - Git tracks the gzips, because jj refuses a new file over 1 MiB. A new gzip
