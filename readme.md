@@ -22,9 +22,12 @@ deno task audit                    # audit viewer on http://localhost:8000
 
 `audit.ts` serves the built graph for review: each skill with its prereqs,
 dependents, the step that wrote each edge (`6_edges.tsv`), and the deepest chain
-that sets its band; and 50 random edges of one source at a time. ✓ or ✗ on an
-edge appends `prereq, skill, 1 or 0, why` to `data/_gold_edges.tsv`, so stage
-`status` grades the next build against the verdict. Commit the file to keep it.
+that sets its band, drawn as a neighbourhood graph (four ancestor levels and the
+direct dependents, coloured by source); 50 random edges of one source at a time;
+the ESCO hierarchy at `/tree`; and on the home page the edge counts between
+sources and each source's bands. ✓ or ✗ on an edge appends
+`prereq, skill, 1 or 0, why` to `data/_gold_edges.tsv`, so stage `status` grades
+the next build against the verdict. Commit the file to keep it.
 
 Stages, in order: `list` → `enrich` → `trees` → `embed` → `tag` → `dedupe` →
 `seed-edges` → `difficulty` → `prereq` → `snap` → `postproc` → `finalize` →

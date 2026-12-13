@@ -72,6 +72,30 @@ const depthOf = (id: string, stack: string[] = []): number => {
 };
 for (const s of skills) depthOf(s.id);
 
+// Each row's source, for colour: a merged row takes the first in this order.
+const KINDS = ["esco", "onet", "learningcommons", "foundation"] as const;
+type Kind = typeof KINDS[number];
+const COLOUR: Record<Kind, string> = {
+  esco: "#2f6fb0",
+  onet: "#d9822b",
+  learningcommons: "#3a9a4a",
+  foundation: "#777",
+};
+const kind = new Map(skills.map((s) => {
+  const k = KINDS.find((k) => s.sources.includes(k));
+  if (!k) {
+    throw new Error(
+      `skills.tsv: expected row ${s.id} to carry a source of ${
+        KINDS.join(", ")
+      }, received ${
+        s.sources.join(",")
+      }. A parked source came back: add it to KINDS in audit.ts.`,
+    );
+  }
+  return [s.id, k];
+}));
+const swatch = (k: Kind) => `<span style="color:${COLOUR[k]}">■</span> ${k}`;
+
 type Verdict = { label: string; why: string };
 const verdicts = () => {
   const rows = readTsv(GOLD);
@@ -146,7 +170,9 @@ header form{flex:1}header input{width:100%}
 table{border-collapse:collapse;width:100%}td,th{padding:2px 6px;text-align:left;vertical-align:top;border-bottom:1px solid #eee}
 small{color:#888}.yes{color:#070}.no{color:#a00}dt{font-weight:600}dd{margin:0 0 .5rem}
 ol.chain li{margin:2px 0}
-</style><header><a href="/">audit</a><form action="/search"><input name="q" placeholder="search title or id" autofocus></form><a href="/random">random skill</a></header><main><h1>${
+.graph{overflow-x:auto}.graph text{font-size:11px}.heat td{text-align:center;font-size:11px}
+.tree details,.tree div{margin-left:1.2rem}.tree>details,.tree>div{margin-left:0}
+</style><header><a href="/">audit</a><form action="/search"><input name="q" placeholder="search title or id" autofocus></form><a href="/tree">ESCO tree</a><a href="/random">random skill</a></header><main><h1>${
       escape(title)
     }</h1>${body}</main>`,
     { headers: { "content-type": "text/html; charset=utf-8" } },
@@ -154,6 +180,147 @@ ol.chain li{margin:2px 0}
 
 const fail = (status: number, msg: string) =>
   new Response(msg, { status, headers: { "content-type": "text/plain" } });
+
+const sourceMatrix = () => {
+  const n = new Map<string, number>();
+  for (const e of edges) {
+    const k = `${kind.get(e.pre)}\t${kind.get(e.dep)}`;
+    n.set(k, (n.get(k) ?? 0) + 1);
+  }
+  return `<table><tr><th>prereq ↓ dependent →</th>${
+    KINDS.map((k) => `<th>${swatch(k)}</th>`).join("")
+  }</tr>${
+    KINDS.map((a) =>
+      `<tr><th>${swatch(a)}</th>${
+        KINDS.map((b) => `<td>${n.get(`${a}\t${b}`) ?? 0}</td>`).join("")
+      }</tr>`
+    ).join("")
+  }</table>`;
+};
+
+const bandHeat = () => {
+  const bands = Array.from({ length: 20 }, (_, i) => i + 1);
+  return `<table class="heat"><tr><th></th>${
+    bands.map((b) => `<th>${b}</th>`).join("")
+  }</tr>${
+    KINDS.map((k) => {
+      const counts = bands.map((b) =>
+        skills.filter((s) => kind.get(s.id) === k && s.difficulty === b).length
+      );
+      const max = Math.max(1, ...counts);
+      return `<tr><th>${swatch(k)}</th>${
+        counts.map((c) =>
+          `<td title="${c}" style="background:${COLOUR[k]}${
+            Math.round(255 * c / max).toString(16).padStart(2, "0")
+          }">${c || ""}</td>`
+        ).join("")
+      }</tr>`;
+    }).join("")
+  }</table>`;
+};
+
+// Ancestors up to UP levels and direct dependents, in columns by distance.
+const UP = 4;
+const NODE_MAX = 60;
+const neighbourhood = (id: string) => {
+  const level = new Map([[id, 0]]);
+  let frontier = [id];
+  let capped = false;
+  for (let l = 1; l <= UP && frontier.length; l++) {
+    const next = [
+      ...new Set(frontier.flatMap((f) => byId.get(f)!.prereqs)),
+    ].filter((p) => !level.has(p));
+    const room = Math.max(0, NODE_MAX - level.size + 1);
+    if (next.length > room) capped = true;
+    next.slice(0, room).forEach((p) => level.set(p, -l));
+    frontier = next;
+  }
+  const deps = dependents.get(id) ?? [];
+  deps.slice(0, NODE_MAX / 2).forEach((d) => level.set(d, 1));
+  const cols = Map.groupBy(level.keys(), (n) => level.get(n)!);
+  const order = [...cols.keys()].sort((a, b) => a - b);
+  const [W, H, BOX] = [230, 20, 210];
+  const pos = new Map<string, { x: number; y: number }>();
+  order.forEach((l, c) =>
+    cols.get(l)!.sort((a, b) =>
+      byId.get(a)!.title.localeCompare(byId.get(b)!.title)
+    ).forEach((n, r) => pos.set(n, { x: c * W, y: r * H }))
+  );
+  const rows = Math.max(...[...cols.values()].map((c) => c.length));
+  const lines = [...pos].flatMap(([n, b]) =>
+    byId.get(n)!.prereqs.filter((p) => pos.has(p)).map((p) => {
+      const a = pos.get(p)!;
+      return `<line x1="${a.x + BOX}" y1="${a.y + 8}" x2="${b.x}" y2="${
+        b.y + 8
+      }"/>`;
+    })
+  );
+  const cut = (t: string) => {
+    const cs = Array.from(t);
+    return cs.length > 32 ? cs.slice(0, 31).join("") + "…" : t;
+  };
+  const boxes = [...pos].map(([n, { x, y }]) => {
+    const s = byId.get(n)!;
+    return `<a href="/skill/${encodeURIComponent(n)}"><title>${
+      escape(s.title)
+    } (band ${s.difficulty})</title><rect x="${x}" y="${y}" width="${BOX}" height="16" fill="${
+      COLOUR[kind.get(n)!]
+    }" fill-opacity="${n === id ? 0.6 : 0.18}"/><text x="${x + 4}" y="${
+      y + 12
+    }">${escape(cut(s.display_title))}</text></a>`;
+  });
+  const hidden = (capped ? `Ancestors cut at ${NODE_MAX}. ` : "") +
+    (depth.get(id)! > UP ? "Deeper ancestors are cut. " : "") +
+    (deps.length > NODE_MAX / 2
+      ? `${NODE_MAX / 2} of ${deps.length} dependents shown.`
+      : "");
+  return `<p>Columns: ancestors ${UP} levels up, this skill, its dependents. ${hidden}</p>
+<div class="graph"><svg width="${order.length * W}" height="${
+    rows * H
+  }"><g stroke="#bbb">${lines.join("")}</g>${boxes.join("")}</svg></div>`;
+};
+
+// The ESCO hierarchy through `parent`, folded with <details>.
+const treePage = () => {
+  const size = new Map<string, number>();
+  const sizeOf = (id: string, d = 0): number => {
+    if (d > 50) {
+      throw new Error(
+        `skills.tsv: expected a parent chain under 50 rows, received a longer one at ${id}. A cycle in parent: rerun deno run -A pipeline.ts finalize.`,
+      );
+    }
+    const got = size.get(id);
+    if (got !== undefined) return got;
+    const n = (children.get(id) ?? []).reduce(
+      (a, c) => a + 1 + sizeOf(c, d + 1),
+      0,
+    );
+    size.set(id, n);
+    return n;
+  };
+  const byTitle = (a: string, b: string) =>
+    byId.get(a)!.title.localeCompare(byId.get(b)!.title);
+  const node = (id: string): string => {
+    const cs = (children.get(id) ?? []).sort(byTitle);
+    const deps = (dependents.get(id) ?? []).length;
+    const label = `${link(id)} <small>${
+      byId.get(id)!.prereqs.length
+    } prereqs, ${deps} dependents</small>`;
+    return cs.length
+      ? `<details><summary>${label} <small>· ${
+        sizeOf(id)
+      } below</small></summary>${cs.map(node).join("")}</details>`
+      : `<div>${label}</div>`;
+  };
+  const roots = skills.filter((s) => kind.get(s.id) === "esco" && !s.parent)
+    .map((s) => s.id).sort(byTitle);
+  return page(
+    "ESCO tree",
+    `<p>${roots.length} roots. Each row shows its band, and its prereq and dependent counts. O*NET and Learning Commons rows hang off this tree by prereq edges only: open a skill to see them.</p><div class="tree">${
+      roots.map(node).join("")
+    }</div>`,
+  );
+};
 
 const home = () => {
   const bands = Map.groupBy(skills, (s) => s.difficulty);
@@ -170,6 +337,15 @@ const home = () => {
         }</a></td><td>${es.length}</td></tr>`
       ).join("")
     }</table>
+<h2>Rows by source</h2><table>${
+      KINDS.map((k) =>
+        `<tr><td>${swatch(k)}</td><td>${
+          skills.filter((s) => kind.get(s.id) === k).length
+        }</td></tr>`
+      ).join("")
+    }</table>
+<h2>Edges between sources</h2><p>Row: the prereq's source. Column: the dependent's source.</p>${sourceMatrix()}
+<h2>Bands by source</h2><p>Darker cells hold more of that source's rows.</p>${bandHeat()}
 <h2>Skills by band</h2><table>${
       [...bands].sort((a, b) => a[0] - b[0]).map(([b, ss]) =>
         `<tr><td>${b}</td><td>${ss.length}</td><td><div style="background:#69c;height:.8em;width:${
@@ -206,12 +382,13 @@ const skillPage = (id: string, back: string) => {
 <dl><dt>id</dt><dd>${s.id}</dd>
 <dt>band</dt><dd>${s.difficulty} (depth ${depth.get(id)})</dd>
 <dt>grades</dt><dd>${grade}</dd>
-<dt>sources</dt><dd>${text(s.sources)}</dd>
+<dt>sources</dt><dd>${swatch(kind.get(id)!)} (${text(s.sources)})</dd>
 <dt>refs</dt><dd>${text(s.refs)}</dd>
 <dt>parent</dt><dd>${s.parent ? link(s.parent) : "<small>none</small>"}</dd>
 <dt>children</dt><dd>${list(children.get(id) ?? [])}</dd>
 <dt>topics</dt><dd>${text(s.topics)}</dd>
 <dt>occupations</dt><dd>${text(s.occupations)}</dd></dl>
+<h2>Neighbourhood</h2>${neighbourhood(id)}
 <h2>Prereqs</h2>${
       edgeTable(
         s.prereqs.map((p) => ({
@@ -330,6 +507,7 @@ export default {
       return fail(405, `Expected GET, received ${req.method}.`);
     }
     if (url.pathname === "/") return home();
+    if (url.pathname === "/tree") return treePage();
     if (url.pathname === "/random") {
       const s = skills[Math.floor(Math.random() * skills.length)];
       return new Response(null, {
@@ -401,7 +579,7 @@ export default {
     }
     return fail(
       404,
-      `Expected /, /search, /random, /skill/<id>, or /sample, received ${url.pathname}.`,
+      `Expected /, /search, /tree, /random, /skill/<id>, or /sample, received ${url.pathname}.`,
     );
   },
 };

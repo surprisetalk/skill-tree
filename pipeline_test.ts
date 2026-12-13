@@ -4701,6 +4701,11 @@ Deno.test("audit: pages render, a verdict appends to the gold file, a second one
     assert(beta.body.includes("prereq Gamma builds on beta."), beta.body);
     assert(beta.body.includes('name="prereq" value="alpha"'), beta.body);
     assert(beta.body.includes("depth 1"), beta.body);
+    // The neighbourhood draws alpha above beta and gamma below it.
+    assertEquals(beta.body.match(/<rect /g)?.length, 3, beta.body);
+    assert(home.body.includes("<h2>Edges between sources</h2>"), home.body);
+    const tree = await get("/tree");
+    assert(tree.body.includes("3 roots."), tree.body);
     const sample = await get("/sample?source=snap");
     assertEquals(sample.status, 302);
     assert((await get(sample.to!)).body.includes("/skill/gamma"));
