@@ -1038,17 +1038,6 @@ export function stagePostproc() {
   const seedEdgeKeys = new Set(seeds.map((e) => `${e.dep}\t${e.pre}`));
   const isSeed = (s: string, p: string): boolean =>
     seedEdgeKeys.has(`${s}\t${p}`);
-  // NOTE: A course-catalog seed whose prereq starts more than 2 official
-  // grades after its dependent drops (gradeGap); an expert seed stays. A
-  // catalog names a course requirement ("calculus → probability"). Before
-  // depth bands, the rule dropped a course seed whose prereq sat in a higher
-  // band. Alternative: drop every course seed. Recall fell 54 → 31 at CSP
-  // scale.
-  const expertKeys = new Set(
-    seeds.filter((e) => e.source !== "courses").map((e) =>
-      `${e.dep}\t${e.pre}`
-    ),
-  );
   console.log(`[postproc] seed keys: ${seeds.length}`);
 
   // K-3 ELA frameworks give holiday-retell leaves 1,800+ dependents, and the
@@ -1402,7 +1391,7 @@ export function stagePostproc() {
   }
 
   // Seed ingestion
-  let seedAdded = 0, seedDup = 0, seedMissing = 0, courseInverted = 0;
+  let seedAdded = 0, seedDup = 0, seedMissing = 0;
   {
     const existing = new Set(final.map(([s, p]) => `${s}\t${p}`));
     // The first seed of a pair names it, as the first one adds it.
@@ -1413,12 +1402,6 @@ export function stagePostproc() {
         continue;
       }
       const key = `${dst}\t${src}`;
-      if (
-        !expertKeys.has(key) && gradeGap(gradeStart(dst), gradeStart(src))
-      ) {
-        courseInverted++;
-        continue;
-      }
       if (!seeded.has(key)) origin.set(key, source);
       seeded.add(key);
       if (existing.has(key)) {
@@ -1431,7 +1414,7 @@ export function stagePostproc() {
     }
   }
   console.log(
-    `[postproc] seeds: added=${seedAdded}, dup=${seedDup}, missing=${seedMissing}, inverted course seeds dropped=${courseInverted}`,
+    `[postproc] seeds: added=${seedAdded}, dup=${seedDup}, missing=${seedMissing}`,
   );
 
   // A subject area is no prereq of a skill inside it (SUBJECT_MIN), seed

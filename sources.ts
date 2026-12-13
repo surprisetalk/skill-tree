@@ -20,7 +20,6 @@ import {
   loadTsvCache,
   onetItem,
   onetTechRef,
-  readCoursePairs,
   readCsv,
   readJson,
   readLearningCommons,
@@ -36,7 +35,6 @@ import {
   slugify,
   spineApart,
   spineKind,
-  stronglyConnected,
   TAGGED_DEDUPED,
   tagGrades,
   TOPIC_REFS,
@@ -1765,35 +1763,6 @@ export function readKhan(): {
   return { exercises, pairs, cycleDrops };
 }
 
-const METACADEMY =
-  "data/metacademy/Metacademy-prerequisite-pairs-transformed-to-wikipedia.csv";
-// NOTE: Read Metacademy's own concept pairs (columns "MA preq" and "MA
-// concept"), once each. Alternative: the Wikipedia titles of columns 1 and 4.
-// Each concept maps to several titles, and their cross product made noise
-// pairs ("covariance" → "Angola") and U+FFFD labels.
-export function readMetacademy(): { pre: string; dep: string }[] {
-  const rows = readCsv(METACADEMY);
-  const [iPre, iDep] = ["MA preq", "MA concept"].map((c) =>
-    col(rows, c, METACADEMY)
-  );
-  const seen = new Set<string>();
-  return rows.slice(1).flatMap((r, k) => {
-    const pre = r[iPre].trim(), dep = r[iDep].trim();
-    if (!pre || !dep) {
-      throw new Error(
-        `${METACADEMY}:${
-          k + 2
-        }: expected "MA preq" and "MA concept" as non-empty text, received ${
-          JSON.stringify([pre, dep])
-        }. Source: readMetacademy (sources.ts). Fix: re-download it: deno run -A data/download.ts`,
-      );
-    }
-    if (seen.has(`${pre}\t${dep}`)) return [];
-    seen.add(`${pre}\t${dep}`);
-    return [{ pre, dep }];
-  });
-}
-
 // Each buildsTowards edge runs prereq (source) to dependent (target). The export
 // links misconceptions with hinders and symmetric ties with relatesTo; the
 // extract holds neither. Aliases fold a skill that stage dedupe merged.
@@ -1891,58 +1860,10 @@ export async function stageSeedEdges() {
     string,
     { total: number; resolved: number }
   > = {};
-  // AL-CPL labels look like "Basis_(linear_algebra)"; Khan adds "(basic)".
-  const normalizeLabel = (lbl: string): string => {
-    return lbl
-      .replace(/_/g, " ")
-      .replace(/\s*\([^)]*\)/g, "") // strip parentheticals
-      .replace(/\s+/g, " ")
-      .trim();
-  };
-  // A pair whose labels fold to nothing or to one label orders nothing.
-  const labelDrops: string[] = [];
   const addRaw = (s: string, d: string, src: string, r: string) => {
     (perSource[src] ??= { total: 0, resolved: 0 }).total++;
-    const [ns, nd] = [normalizeLabel(s), normalizeLabel(d)];
-    if (!ns || !nd || ns.toLowerCase() === nd.toLowerCase()) {
-      labelDrops.push(
-        `${s}\t${d}\t${src}\t${r}\tself-or-empty-label\tself-or-empty-label`,
-      );
-      return;
-    }
-    rawPairs.push({ rawSrc: ns, rawDst: nd, source: src, raw: r });
+    rawPairs.push({ rawSrc: s, rawDst: d, source: src, raw: r });
   };
-
-  // AL-CPL — per readme: "*.preqs: concept pairs with prerequisite relations.
-  // The second concept (2nd column) is a prerequisite of the first concept (1st column)."
-  for (const domain of ["data_mining", "geometry", "physics", "precalculus"]) {
-    const path = `data/al-cpl/data/${domain}.preqs`;
-    for (const line of Deno.readTextFileSync(path).split("\n")) {
-      if (!line.trim()) continue;
-      const [dependent, prereq, extra] = line.trim().split(",");
-      if (!dependent || !prereq || extra !== undefined) {
-        throw new Error(
-          `${path}: expected "Dependent,Prereq", received "${line}". Re-download it: deno run -A data/download.ts`,
-        );
-      }
-      addRaw(prereq, dependent, `alcpl_${domain}`, line.trim());
-    }
-  }
-
-  for (const p of readMetacademy()) {
-    addRaw(p.pre, p.dep, "metacademy", `${p.pre}->${p.dep}`);
-  }
-
-  // University course prerequisites
-  // REVIEW: Keep courses although about 85% of its distinct topics name no
-  // skill (7 Nov: 6,275 below the gate, 1,552 edges resolve). The unresolved
-  // ones go to quarantine and cost nothing. Alternative: drop the source, as
-  // planned when most titles fail. It loses a third of the seed edges.
-  const courses = await readCoursePairs();
-  for (const p of courses.pairs) addRaw(p.src, p.dst, "courses", p.raw);
-  console.log(
-    `[seed-edges] courses: ${courses.pairs.length} title pairs from ${courses.timingCounts.before} before-edges (${courses.timingCounts.concurrent} concurrent and ${courses.timingCounts.before_or_concurrent} before_or_concurrent edges skipped), ${courses.dropped.length} dropped`,
-  );
 
   // Foundation wiring: each hub becomes a prereq of its variants (add-within-5).
   {
@@ -2021,7 +1942,6 @@ export async function stageSeedEdges() {
   const edges: Edge[] = [];
   const quarantine: string[] = [
     "rawSrc\trawDst\tsource\traw\tsrc_reason\tdst_reason",
-    ...labelDrops,
   ];
   const labelReason = (lbl: string): string => {
     if (labelToId.get(lbl)) return "ok";
@@ -2108,14 +2028,6 @@ export async function stageSeedEdges() {
     }
     quarantine.push(...k.dropped);
   }
-  // Course edges whose code has no sure title carry no label to resolve.
-  (perSource.courses ??= { total: 0, resolved: 0 }).total +=
-    courses.dropped.length;
-  for (const d of courses.dropped) {
-    quarantine.push(
-      `${d.from}\t${d.to}\tcourses\t${d.raw}\t${d.reason}\t${d.reason}`,
-    );
-  }
   // NOTE: A held-out pair skips every rule below, and stage seed-edges writes
   // it with holdout 1, so that stage status grades it and readSeeds hides it
   // from every other stage. Alternative: a file of held-out pairs. It adds a
@@ -2141,36 +2053,7 @@ export async function stageSeedEdges() {
     );
     return false;
   };
-  const kept = [...seen.values()].filter((e) => !contested(e) || drop(e));
-  // REVIEW: Expert sources outrank course catalogs. A course edge inside a
-  // seed cycle drops as contested-order: catalogs closed loops such as
-  // linear algebra → … → "Mathematics" → algebra. Alternative: let stage
-  // postproc break the cycle by rank. It keeps the cycle in the seeds that
-  // stage difficulty reads. One pass suffices: dropping edges only splits
-  // a cycle, so no kept course edge enters one.
-  // TODO: A course-catalog seed never puts a college requirement before a
-  // school concept: academic-writing → drawing, songwriting → music-theory,
-  // medical-nutrition-therapy → nutrition, calculus → probability. These are
-  // course seeds, not named prereqs: only 18 named edges put a specialisation
-  // first. Dropping every course seed is rejected: with CSP rows recall fell
-  // 54 → 31. 97% of course pairs come from one institution, so a
-  // two-institution rule drops nearly all of them.
-  //   1. After the paid prereq run, rerun the drop-all-course-seeds comparison
-  //      on LectureBank recall.
-  //   2. Read the course seeds that `gradeGap` drops in stage postproc, and
-  //      find a rule that drops the bad ones without the recall loss.
-  // stronglyConnected leaves out a node in no cycle, so comp.has guards the
-  // comparison.
-  const succ = new Map<string, string[]>();
-  for (const e of kept) {
-    (succ.get(e.src) ?? succ.set(e.src, []).get(e.src)!).push(e.dst);
-  }
-  const comp = new Map<string, number>();
-  stronglyConnected(succ).forEach((c, i) => c.forEach((n) => comp.set(n, i)));
-  const uniq = kept.filter((e) =>
-    e.source !== "courses" || !comp.has(e.src) ||
-    comp.get(e.src) !== comp.get(e.dst) || drop(e)
-  );
+  const uniq = [...seen.values()].filter((e) => !contested(e) || drop(e));
   Deno.writeTextFileSync(
     `${BUILD}/1e_unresolved.tsv`,
     quarantine.join("\n") + "\n",
@@ -2185,14 +2068,6 @@ export async function stageSeedEdges() {
   // Alternative: a status condition. It lets a quarantined source ship.
   const SEED_FLOORS: Record<string, number> = {
     khan: 0.9,
-    alcpl_data_mining: 0.172,
-    alcpl_geometry: 0.029,
-    alcpl_physics: 0.044,
-    alcpl_precalculus: 0.072,
-    // Metacademy's own concept names resolve less often than the Wikipedia
-    // titles did (16 of 418 pairs on 10 Dec, against 205 of 3,101 noisy ones).
-    metacademy: 0.034,
-    courses: 0.065,
     foundation: 0.9,
     learningcommons: 0.71,
   };

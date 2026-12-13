@@ -1043,201 +1043,6 @@ export function normalizedEmbeddingsForSkills(
   return vecs;
 }
 
-// ---------- University course prerequisites ----------
-
-const TIMINGS = ["before", "concurrent", "before_or_concurrent"] as const;
-
-// A course title wraps its topic: "Introduction to Topology", "Calculus III
-// for Engineers", "Microprocessors Lab". The resolver matches skills, so the
-// wrapping goes. "in X" stays ("Ethics in Islam"), and "for X" goes only for
-// an audience ("Analytics for Accounting" stays).
-const COURSE_LEAD =
-  /^(?:(?:an?|the)\s+)?(?:introduction to|introductory|intro to|fundamentals of|principles of|foundations of|elements of|basics of|basic|survey of|topics in|special topics in|selected topics in|seminar in|seminar on|advanced topics in|advanced|elementary|intermediate|general|essentials of|honou?rs)\s+(?:the\s+)?/i;
-const COURSE_TAIL =
-  /(?:\s*[-–:,(]\s*|\s+)(?:i{1,3}|iv|vi{0,3}|ix|x|\d{1,3}[a-z]?|[a-d]|part \w+|level \w+|lab(?:oratory)?|practicum|workshop|seminar|studio|tutorial|clinical|lecture|capstone|honou?rs|for [\w ,&'/-]*?(?:engineer(?:s|ing)|students|majors|teachers|educators|nurses|translators|planners|managers|scientists|professionals|beginners|architects|designers|technologists))\)?$/i;
-// "CEN 271": a title that is only a code names no topic.
-const CODE_TITLE = /^[A-Z]{2,5}\s?\d{3,4}[A-Z]?$/;
-// "Practicum II" strips to "Practicum": a course format, and a hub that
-// closes seed cycles between unrelated topics.
-const WRAPPER_ONLY =
-  /^(?:lab(?:oratory)?|practicum|workshop|seminar|studio|tutorial|clinical|lecture|capstone|honou?rs|internship|project|thesis|research|elective|introduction|special topics)$/i;
-// Four passes strip "Advanced Topics in X Lab II"; a fifth would find nothing.
-export const courseTopic = (title: string): string => {
-  let s = title.replace(/^[\s–-]+/, "");
-  for (let k = 0; k < 4; k++) {
-    const lead = s.replace(COURSE_LEAD, "") || s;
-    const tail = lead.replace(COURSE_TAIL, "").replace(/[\s,:&-]+$/, "");
-    // "Soil Mechanics and Laboratory": the tail was part of the topic.
-    const n = tail && !/\b(?:and|of|to|in|for|from|the|with|or)$/i.test(tail)
-      ? tail
-      : lead;
-    if (n === s) break;
-    s = n;
-  }
-  return s;
-};
-
-// Mendeley fs2hvkps7z: a prerequisite edge names course codes, and a code means
-// one course only inside its dataset (institution and edition). The join gives
-// each code its title. Only timing "before" is a prerequisite. Each row of an
-// OR group is its own pair.
-// Treat each alternative of an OR group as a full prereq. Alternative:
-// drop every is_alternative edge. It keeps only the mandatory edges and loses
-// a quarter of the edges, and every course whose prereq is an "or".
-// Key the pair on the two titles, so one pair stands for the many
-// editions of a course. Alternative: keep one pair per edition. It counts a
-// course once per catalog year and gives the 11-edition university 11 votes.
-export async function readCoursePairs(): Promise<{
-  pairs: { src: string; dst: string; raw: string }[];
-  dropped: { from: string; to: string; raw: string; reason: string }[];
-  timingCounts: Record<(typeof TIMINGS)[number], number>;
-}> {
-  const read = async (name: string): Promise<string[][]> => {
-    const path = `data/courses/${name}.csv.gz`;
-    let rows: string[][];
-    try {
-      const stream = new Blob([Deno.readFileSync(path)]).stream().pipeThrough(
-        new DecompressionStream("gzip"),
-      );
-      rows = parseCsvText(await new Response(stream).text(), {
-        fieldsPerRecord: 0,
-      });
-    } catch (e) {
-      if (e instanceof Deno.errors.NotFound) {
-        throw new Deno.errors.NotFound(
-          `${path}: missing. Run: deno run -A data/download.ts`,
-        );
-      }
-      throw new Error(
-        `${path}: expected a gzip file of RFC 4180 CSV with a constant field count, received ${
-          (e as Error).message
-        }. Re-download it: rm ${path}; deno run -A data/download.ts`,
-      );
-    }
-    return headed(path, rows);
-  };
-  const clean = (t: string) => t.replace(/\s+/g, " ").trim();
-  const courses = await read("courses");
-  const iDs = col(courses, "dataset", "data/courses/courses.csv.gz"),
-    iCode = col(courses, "code", "data/courses/courses.csv.gz"),
-    iTitle = col(courses, "title", "data/courses/courses.csv.gz");
-  // A code printed twice with different titles is a parse artifact in the
-  // source: the pair has no sure title. An empty title is no title.
-  // A prereq code missing from `code` but present as `canonical_code`
-  // stays no-course. Alternative: index canonical_code too. It may join a
-  // different course, because the dataset does not say canonical_code is an alias.
-  const titles = new Map<string, Set<string>>();
-  for (const c of courses.slice(1)) {
-    const k = `${c[iDs]}\t${c[iCode]}`;
-    if (!titles.has(k)) titles.set(k, new Set());
-    const t = clean(c[iTitle]);
-    if (t) titles.get(k)!.add(t);
-  }
-  const edgesPath = "data/courses/prereq_edges.csv.gz";
-  const edges = await read("prereq_edges");
-  const iD = col(edges, "dataset", edgesPath),
-    iInst = col(edges, "institution", edgesPath),
-    iS = col(edges, "source_prereq", edgesPath),
-    iT = col(edges, "target_course", edgesPath),
-    iAlt = col(edges, "is_alternative", edgesPath),
-    iTiming = col(edges, "timing", edgesPath);
-  const timingCounts = { before: 0, concurrent: 0, before_or_concurrent: 0 };
-  const pairs: { src: string; dst: string; raw: string }[] = [];
-  const dropped: { from: string; to: string; raw: string; reason: string }[] =
-    [];
-  const seen = new Set<string>();
-  const candidates: {
-    src: string;
-    dst: string;
-    raw: string;
-    key: string;
-    from: string;
-    to: string;
-  }[] = [];
-  // Topic pair → the institutions that give it in this direction.
-  const votes = new Map<string, Set<string>>();
-  for (const [i, e] of edges.slice(1).entries()) {
-    const timing = e[iTiming] as (typeof TIMINGS)[number];
-    if (!TIMINGS.includes(timing)) {
-      throw new Error(
-        `${edgesPath}:${
-          i + 2
-        }: expected timing as before, concurrent, or before_or_concurrent, received ${
-          JSON.stringify(e[iTiming])
-        }. The source schema changed: read its data_dictionary.csv.`,
-      );
-    }
-    if (e[iAlt] !== "0" && e[iAlt] !== "1") {
-      throw new Error(
-        `${edgesPath}:${i + 2}: expected is_alternative as 0 or 1, received ${
-          JSON.stringify(e[iAlt])
-        }. The source schema changed: read its data_dictionary.csv.`,
-      );
-    }
-    timingCounts[timing]++;
-    if (timing !== "before") continue;
-    const raw = `${e[iD]}:${e[iS]}->${e[iT]}`;
-    const title = (code: string): { t: string } | { reason: string } => {
-      const t = titles.get(`${e[iD]}\t${code}`);
-      if (!t) return { reason: "no-course" };
-      if (t.size > 1) return { reason: "ambiguous-code" };
-      const [only] = t;
-      if (!only) return { reason: "no-title" };
-      if (CODE_TITLE.test(only)) return { reason: "code-title" };
-      const topic = courseTopic(only);
-      return WRAPPER_ONLY.test(topic) ? { reason: "no-topic" } : { t: topic };
-    };
-    const src = title(e[iS]), dst = title(e[iT]);
-    if ("reason" in src || "reason" in dst) {
-      const reason = "reason" in src
-        ? src.reason
-        : (dst as { reason: string }).reason;
-      dropped.push({ from: e[iS], to: e[iT], raw, reason });
-    } else if (src.t.toLowerCase() === dst.t.toLowerCase()) {
-      // "Calculus I" before "Calculus II": a sequence, not a topic prereq.
-      dropped.push({ from: e[iS], to: e[iT], raw, reason: "same-topic" });
-    } else {
-      const key = `${src.t}\t${dst.t}`.toLowerCase();
-      candidates.push({
-        src: src.t,
-        dst: dst.t,
-        raw,
-        key,
-        from: e[iS],
-        to: e[iT],
-      });
-      (votes.get(key) ?? votes.set(key, new Set()).get(key)!).add(e[iInst]);
-    }
-  }
-  // REVIEW: One university orders Calculus before Linear algebra, another
-  // the reverse, and the seeds cycle. The order more institutions give wins;
-  // a tie drops both. Alternative: keep both and let stage postproc break the
-  // cycle by rank. It keeps the cycle in the seeds that stage difficulty reads.
-  const reverse = (key: string) => key.split("\t").reverse().join("\t");
-  for (const c of candidates) {
-    const n = votes.get(c.key)!.size, m = votes.get(reverse(c.key))?.size ?? 0;
-    if (n === m) {
-      dropped.push({
-        from: c.from,
-        to: c.to,
-        raw: c.raw,
-        reason: "contested-order",
-      });
-    } else if (n < m) {
-      dropped.push({
-        from: c.from,
-        to: c.to,
-        raw: c.raw,
-        reason: "minority-order",
-      });
-    } else if (!seen.has(c.key)) {
-      seen.add(c.key);
-      pairs.push({ src: c.src, dst: c.dst, raw: c.raw });
-    }
-  }
-  return { pairs, dropped, timingCounts };
-}
-
 // Unchecked: each caller validates the fields it reads.
 export function readJson<T = unknown>(path: string): T {
   const text = Deno.readTextFileSync(path);
@@ -1646,7 +1451,7 @@ export const DIFFICULTY = table({
   columns: { id: SLUG, difficulty_raw: finite },
 });
 // `source` names the step that wrote the edge: the seed's source (khan,
-// courses, …), `pick` (5_prereqs.tsv.gz), `snap` (a named prereq through
+// learningcommons, foundation), `pick` (5_prereqs.tsv.gz), `snap` (a named prereq through
 // 5c_snap.tsv.gz), `downward` (3j_downward_links.tsv), or `orphan` (postproc's
 // orphan fix). A seed outranks the other origins of its edge. Stage finalize
 // ignores the column.
@@ -2225,28 +2030,17 @@ export function readDifficulty(): Map<string, { raw: number }> {
   );
 }
 
-// Which prereq pairs of each source no stage but status reads: "all", one in
+// Which prereq pairs of each seed source no stage but status reads: one in
 // five by a hash of the pair ("fifth"), or "none". LectureBank and Junyi never
 // reach stage seed-edges; stage status reads their files directly.
-// NOTE: Hold out the four sources nothing else needs, whole, and one fifth of
-// the sources that seed the bands. Alternative: one fifth of every source. A
-// held-out pair then shares a source, and its labelling habits, with the seeds
-// the build fit. OpenSALT grade order, foundations, and DigComp hold nothing
-// out: their pairs follow from tags and grades, so they test no prereq.
-const HOLDOUT: Record<string, "all" | "fifth" | "none"> = {
-  lecturebank: "all",
-  junyi: "all",
-  alcpl_data_mining: "all",
-  alcpl_geometry: "all",
-  alcpl_physics: "all",
-  alcpl_precalculus: "all",
-  metacademy: "all",
+// NOTE: Hold out one fifth of the sources that seed the bands. Alternative:
+// hold out a whole source. Each expert source that stage seed-edges could hold
+// out whole (AL-CPL, Metacademy) is parked. Foundations hold nothing out: their
+// pairs follow from tags, so they test no prereq.
+const HOLDOUT: Record<string, "fifth" | "none"> = {
   khan: "fifth",
   learningcommons: "fifth",
-  courses: "fifth",
-  opensalt_grade: "none",
   foundation: "none",
-  digcomp: "none",
 };
 
 // `raw` is the pair as its source spells it, so the fifth stays stable when a
@@ -2254,12 +2048,10 @@ const HOLDOUT: Record<string, "all" | "fifth" | "none"> = {
 export function heldOut(source: string, raw: string): boolean {
   if (!Object.hasOwn(HOLDOUT, source)) {
     throw new Error(
-      `heldOut: expected a source in HOLDOUT (lib.ts), received "${source}" for pair ${raw}. Add the source to HOLDOUT with "all", "fifth", or "none".`,
+      `heldOut: expected a source in HOLDOUT (lib.ts), received "${source}" for pair ${raw}. Add the source to HOLDOUT with "fifth" or "none".`,
     );
   }
-  const rule = HOLDOUT[source];
-  return rule === "all" ||
-    (rule === "fifth" && h32(`${source}|${raw}`) % 5 === 0);
+  return HOLDOUT[source] === "fifth" && h32(`${source}|${raw}`) % 5 === 0;
 }
 
 // Expert seed edges outside the holdout, with dedupe aliases applied.

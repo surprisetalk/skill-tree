@@ -105,10 +105,10 @@ map (a Google Sheet) states no licence (TODO below). `SOURCE_LICENCE` credits
 the data map and Khan Academy.
 
 AL-CPL (`data/al-cpl/`): CC BY-NC-SA 4.0
-(http://creativecommons.org/licenses/by-nc-sa/4.0/). Its pairs are prereq edges
-of `skills.tsv`, so `skills.tsv` is non-commercial and share-alike. Cite Liang
-et al. 2018, "Investigating Active Learning for Concept Prerequisite Learning",
-Proc. EAAI.
+(http://creativecommons.org/licenses/by-nc-sa/4.0/). It is parked: no stage
+reads it. If it returns, its pairs become prereq edges of `skills.tsv`, and
+`skills.tsv` becomes non-commercial and share-alike. Cite Liang et al. 2018,
+"Investigating Active Learning for Concept Prerequisite Learning", Proc. EAAI.
 
 The `sources` column of `skills.tsv` names the sources of each skill.
 `SOURCE_LICENCE` (`lib.ts`) gives one line per source, and BNCC, DigComp,
@@ -217,9 +217,10 @@ categories via `dcterms:subject`. URI pattern:
 
 ### data/al-cpl/ — Expert Prerequisite Pairs
 
-From github.com/harrylclc/AL-CPL-dataset. Expert-labeled concept prerequisite
-pairs across 4 domains: Data Mining, Geometry, Physics, Precalculus. CC BY-NC-SA
-4.0 (its README): non-commercial and share-alike.
+Parked (Parked sources): no stage reads it. From
+github.com/harrylclc/AL-CPL-dataset. Expert-labeled concept prerequisite pairs
+across 4 domains: Data Mining, Geometry, Physics, Precalculus. CC BY-NC-SA 4.0
+(its README): non-commercial and share-alike.
 
 - **data/*.pairs** — all concept pairs considered: `ConceptA,ConceptB`
   (Wikipedia article titles)
@@ -230,30 +231,33 @@ pairs across 4 domains: Data Mining, Geometry, Physics, Precalculus. CC BY-NC-SA
 
 ### data/metacademy/ — ML/AI Concept Prerequisite Graph
 
+Parked (Parked sources): no stage reads it.
 **Metacademy-prerequisite-pairs-transformed-to-wikipedia.csv** — prerequisite
 pairs mapped to Wikipedia:
 `prereq_wiki_canonical_title preq, MA preq, MA concept, concept_wiki_canonical_title_concept`
 
 ### data/courses/ — University Course Prerequisites (CSV, gzipped in git)
 
-From data.mendeley.com/datasets/fs2hvkps7z (CC BY 4.0): catalogs of 13
-universities. `data/download.ts` checks the SHA-256 of each file, then keeps the
-gzip only. Uncompressed .csv files are gitignored.
+Parked (Parked sources): no stage reads it. From
+data.mendeley.com/datasets/fs2hvkps7z (CC BY 4.0): catalogs of 13 universities.
+`data/download.ts` checks the SHA-256 of each file, then keeps the gzip only.
+Uncompressed .csv files are gitignored.
 
-- **courses.csv.gz** — one row per course per edition. Stage `seed-edges` reads
+- **courses.csv.gz** — one row per course per edition. The parked reader read
   `dataset, code, title`.
 - **prereq_edges.csv.gz** —
   `institution, dataset, edition, source_prereq, target_course, group_index, is_alternative, timing, min_grade`.
   A code means one course only inside its `dataset`. `timing` is `before`,
   `concurrent`, or `before_or_concurrent`; only `before` is a prereq. Rows of
   one OR group (`is_alternative` 1) each make a pair.
-- `readCoursePairs` (`lib.ts`) joins codes to titles, strips course wrapping
-  with `courseTopic` ("Calculus III for Engineers" → "Calculus"), and dedupes by
-  topic pair. A code with no course, two titles, an empty title, a code-only
-  title ("CEN 271"), or a wrapper-only topic ("Practicum II", `no-topic`), and a
-  pair of one topic ("Calculus I" → "Calculus II"), go to `1e_unresolved.tsv`
-  with that reason. Each topic pair keeps the direction more institutions give
-  (`minority-order`); a tie drops both (`contested-order`).
+- At `e14b7475`, `readCoursePairs` (`lib.ts`) joins codes to titles, strips
+  course wrapping with `courseTopic` ("Calculus III for Engineers" →
+  "Calculus"), and dedupes by topic pair. A code with no course, two titles, an
+  empty title, a code-only title ("CEN 271"), or a wrapper-only topic
+  ("Practicum II", `no-topic`), and a pair of one topic ("Calculus I" →
+  "Calculus II"), go to `1e_unresolved.tsv` with that reason. Each topic pair
+  keeps the direction more institutions give (`minority-order`); a tie drops
+  both (`contested-order`).
 
 ### data/khanacademy/ — Khan Academy Math Prerequisite Graph (TSV)
 
@@ -446,24 +450,19 @@ depth, and emits `skills.tsv`. Stage outputs live in `build/`.
   `code:<statementCode>`. A `buildsTowards` endpoint also gets
   `learningcommons:coherence` and skips the long-title drop. Other sources keep
   `<…>` as text.
-- Stage `seed-edges`: Khan Academy, AL-CPL, Metacademy, course prerequisites,
-  Learning Commons `buildsTowards`. A labelled pair whose labels fold to nothing
-  or to one label goes to `build/1e_unresolved.tsv` with reason
-  `self-or-empty-label`, and the pair of each Khan cycle that `KHAN_CYCLE_DROPS`
-  names goes there with reason `cycle-drop`; both count in their source total.
-  Learning Commons resolves through `build/1m_lc_ids.tsv` and `3b_aliases.tsv`,
-  not by label. A pair with an end that stage `list` dropped goes to
-  `build/1e_unresolved.tsv` with reason `no-skill`. Pairs resolve to skill IDs
-  by exact match (case, plurals, and -ing/-ed folded, unless two skills share
-  the fold), then by embedding (cosine ≥ 0.90 and a shared token). An exact
-  scan, split across one worker per core, finds each label's nearest skill.
-  Unresolved pairs go to `build/1e_unresolved.tsv` with a reason for each end. A
-  source that gives both A → B and B → A loses both, as does a course pair
-  inside a seed cycle (`contested-order`): expert sources outrank course
-  catalogs. Khan pairs resolve through the `khan:<Code>` refs of
-  `3b_tagged_deduped.tsv`, not by label. Metacademy gives its own concept pairs
-  (columns `MA preq` and `MA
-  concept`, NOTE at `readMetacademy`).
+- Stage `seed-edges`: Khan Academy, foundations (`data/_foundations.json`), and
+  Learning Commons `buildsTowards`. The pair of each Khan cycle that
+  `KHAN_CYCLE_DROPS` names goes to `build/1e_unresolved.tsv` with reason
+  `cycle-drop`, and counts in its source total. Learning Commons resolves
+  through `build/1m_lc_ids.tsv` and `3b_aliases.tsv`, not by label. A pair with
+  an end that stage `list` dropped goes to `build/1e_unresolved.tsv` with reason
+  `no-skill`. Pairs resolve to skill IDs by exact match (case, plurals, and
+  -ing/-ed folded, unless two skills share the fold), then by embedding (cosine
+  ≥ 0.90 and a shared token). An exact scan, split across one worker per core,
+  finds each label's nearest skill. Unresolved pairs go to
+  `build/1e_unresolved.tsv` with a reason for each end. A source that gives both
+  A → B and B → A loses both (`contested-order`). Khan pairs resolve through the
+  `khan:<Code>` refs of `3b_tagged_deduped.tsv`, not by label.
 - Stage `trees`: LCSH (gunzip) and DBpedia (bzcat) SKOS broader chains, cached
   as `slug → ancestors[]`. The same pass picks each dump's 5000 most-used
   broader targets as the topic refs of stage `tag`.
@@ -583,8 +582,7 @@ Columns:
   set nothing, and stage `status` checks depth against the grades. Stage
   `postproc` keeps every seed edge, as an edge or as a path after the transitive
   reduction, except an edge from a subject area (a skill whose id is the topic
-  of 50 or more skills, `SUBJECT_MIN`) to a skill that carries it as a topic,
-  and a course seed past `gradeGap`.
+  of 50 or more skills, `SUBJECT_MIN`) to a skill that carries it as a topic.
 - `prereqs` — comma-separated prereq IDs. Strict DAG, no self-loops, all IDs
   resolve within the file.
 - `occupations` — comma-separated slugs that the source names: ESCO or O\*NET. A
@@ -626,9 +624,9 @@ Caches for per-stage resumption. Key files:
   written by stage `list`.
 - `1c_summarize.tsv`, `1d_onet_desc.tsv` — LLM enrichment caches,
   `key<TAB>value`. The caches of parked sources stay on disk (Parked sources).
-- `1e_seed_edges.tsv` — resolved expert-labeled prereq pairs from
-  Khan/AL-CPL/Metacademy/courses/Learning Commons. A pair with `holdout` 1
-  (`heldOut`, `lib.ts`) is for stage `status` only.
+- `1e_seed_edges.tsv` — resolved prereq pairs from Khan, foundations, and
+  Learning Commons. A pair with `holdout` 1 (`heldOut`, `lib.ts`) is for stage
+  `status` only.
 - `1e_unresolved.tsv` — seed pairs that failed to resolve, with a reason for
   each end (`src_reason`, `dst_reason`).
 - `1j_lcsh_tree.tsv`, `1k_dbpedia_tree.tsv` — SKOS broader-chain caches:
@@ -679,12 +677,13 @@ Caches for per-stage resumption. Key files:
 Rows come from ESCO, O\*NET, Learning Commons, and Khan Academy exercises only
 (decision, 10 Dec; Khan joined the same day, because parking CSP cut the Khan
 held-out pairs from 286 to 2; Lightcast left on 12 Dec). The seeds of Khan,
-courses, foundations, and Learning Commons coherence stay as evidence, and
-LectureBank, Junyi, AL-CPL, Metacademy, and hand gold stay as evals. Each parked
-source below keeps its data folder and its paid caches in git; nothing reads
-them. To restore one, take its reader from the commit in its row (`e240a25b`,
-the last commit before parking, unless the row names another), with its tests
-and status conditions, and rerun from stage `enrich` or `list`.
+foundations, and Learning Commons coherence stay as evidence, and LectureBank,
+Junyi, and hand gold stay as evals; AL-CPL, Metacademy, and courses left as
+seeds and evals on 12 Dec. Each parked source below keeps its data folder and
+its paid caches in git; nothing reads them. To restore one, take its reader from
+the commit in its row (`e240a25b`, the last commit before parking, unless the
+row names another), with its tests and status conditions, and rerun from stage
+`enrich` or `list`.
 
 - NOTE: Khan exercises are rows of the school layer, and Khan seeds resolve to
   them by `khan:<Code>` ref. Alternative: Khan as seeds only, resolved by title.
@@ -698,6 +697,13 @@ and status conditions, and rerun from stage `enrich` or `list`.
   Dec). Alternative: keep it under the ESCO spine. It adds about 29,000 rows of
   job-posting names, 28,865 paid Opus judge prompts, and a 200-row gold that
   Claude labelled, not a person.
+- NOTE: Park AL-CPL, Metacademy, and courses (your decision, 12 Dec). Lightcast
+  gave the only rows of their CS and ML concepts, so stage `seed-edges` stopped
+  at their floors: AL-CPL data mining 1/292 (floor 0.172), geometry 12/524
+  (0.029), physics 17/487 (0.044), precalculus 44/699 (0.072), Metacademy 0/419
+  (0.034), courses 306/21,108 (0.065). Alternative: lower the floors. Then
+  sources that resolve almost nothing pass, and a course seed needs its own
+  `gradeGap` veto and seed-cycle drop.
 
 | Source         | Reader at `e240a25b`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Paid caches                                                                       |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -710,6 +716,9 @@ and status conditions, and rerun from stage `enrich` or `list`.
 | DigComp        | `sources.ts`: the DigComp list block, `DIGCOMP_LEVELS`, `digcompSeedEdges`                                                                                                                                                                                                                                                                                                                                                                                                                                                          | none                                                                              |
 | Cert Atlas     | `graph.ts`: `stageCertatlas`, `certLinks`, the dedupe tag join; `lib.ts`: `readCertAtlas`, `CERTATLAS_MAP`, `CERTATLAS_LINKS`; `prereq.ts`: exam topics                                                                                                                                                                                                                                                                                                                                                                             | `3g_certatlas_map.tsv.gz` (4,829 prompts, about $0.21)                            |
 | Lightcast      | At `ed2d34ad`: `sources.ts`: the Lightcast list block, the graded-item guard of the key merge, enrich's infill call, `SHORT_TECH_WHITELIST`; `graph.ts`: `stageLightcast`, `lightcastJobs`, `escoAltLabels`, the dedupe link join, the embed tag filter, the `model` field of `judge`; `lib.ts`: `lightcastItem`, `LIGHTCAST_MAP`, `LIGHTCAST_LINKS`, `LIGHTCAST_MODEL`, `lightcastHash`, the `model` option of `resumableClaude`; `prereq.ts`: the specialized-skill ancestor gap; `chain.sh` and `pipeline.ts`: stage `lightcast` | `3e_lightcast_map.tsv.gz` (28,865 prompts), `1b_infill.tsv` (28,721 descriptions) |
+| AL-CPL         | At `e14b7475`: `sources.ts`: the AL-CPL block of stage `seed-edges`, `normalizeLabel` and its `self-or-empty-label` drop; `lib.ts`: the four `alcpl_*` entries in `HOLDOUT`; the four `alcpl_*` floors in `SEED_FLOORS`                                                                                                                                                                                                                                                                                                             | none                                                                              |
+| Metacademy     | At `e14b7475`: `sources.ts`: `readMetacademy`, its seed-edges block, its floor in `SEED_FLOORS`; `lib.ts`: `metacademy` in `HOLDOUT`                                                                                                                                                                                                                                                                                                                                                                                                | none                                                                              |
+| Courses        | At `e14b7475`: `lib.ts`: `readCoursePairs`, `courseTopic`, `courses` in `HOLDOUT`; `sources.ts`: the course seed-edges block and its dropped-pair count, the course seed-cycle drop (`stronglyConnected`), its floor; `prereq.ts`: the course-seed `gradeGap` drop of stage `postproc` (`expertKeys`)                                                                                                                                                                                                                               | none                                                                              |
 
 Stage `downward` keeps its paid answers in `3i_downward_map.tsv.gz`; most of
 them pick a parked standard, so a free build links such a skill to nothing
@@ -747,6 +756,16 @@ sources, and left with them.
   test; the Lightcast parts of the list key-merge, dedupe, embed, finalize,
   downward, and status fixture tests. The refusal, max_tokens, and malformed-row
   tests now run on stage `onet`.
+- AL-CPL, Metacademy, and courses (at `e14b7475`). Conditions: the seed-edges
+  floors `alcpl_data_mining` (0.172), `alcpl_geometry` (0.029), `alcpl_physics`
+  (0.044), `alcpl_precalculus` (0.072), `metacademy` (0.034), and `courses`
+  (0.065). Their held-out pairs leave the two held-out conditions, which now
+  grade Khan and Learning Commons only. Tests: "readMetacademy: Metacademy's own
+  concept pairs, with no self-loop, two-way pair, cycle, or U+FFFD"; the six
+  `readCoursePairs` tests and the `courseTopic` test; "postproc: a course seed
+  past the grade gap drops; an expert seed stays"; the AL-CPL
+  `self-or-empty-label` and Metacademy and courses parts of the seed-edges stage
+  test; the whole-source cases of the `heldOut` test.
 
 ## Architecture
 
@@ -764,12 +783,12 @@ Evidence for each note: `research.md`.
   149, LectureBank recall from 23 to 44, and ρ(depth, grade) from 0.62 to 0.65.
 - NOTE: The only direction rule left is `gradeGap` (`prereq.ts`): when both ends
   carry official grades, a prereq that starts more than 2 grades after its skill
-  is no prereq. It bars candidates, named (snap) edges, downward links, and
-  course seeds; a pick gets no direction veto in stage `postproc`. The prompt
-  bars a candidate that needs the skill or is a harder form of it, and a pair
-  picked both ways loses both picks. Alternative: the old easier-than rule
-  (lower band, or the same band within `RAW_DELTA`), the chain lift, and
-  `LIFT_CAP`. They tied content edges to school placement.
+  is no prereq. It bars candidates, named (snap) edges, and downward links; a
+  pick gets no direction veto in stage `postproc`. The prompt bars a candidate
+  that needs the skill or is a harder form of it, and a pair picked both ways
+  loses both picks. Alternative: the old easier-than rule (lower band, or the
+  same band within `RAW_DELTA`), the chain lift, and `LIFT_CAP`. They tied
+  content edges to school placement.
 
 - NOTE: The prereq DAG stays the source of truth. Embeddings serve only
   candidate retrieval, dedupe, and interest ranking. Alternative: learned box or
@@ -805,7 +824,10 @@ Evidence for each note: `research.md`.
 ## TODO
 
 - TODO: You: confirm the Lightcast parking, which dropped three Lightcast status
-  conditions and seven Lightcast tests (Parked, not passing); then push it.
+  conditions and seven Lightcast tests, and the parking of the seed and eval
+  sources AL-CPL, Metacademy, and courses, which dropped six seed-edges floors,
+  eight reader tests, and the course-seed postproc test (Parked, not passing);
+  then push it.
 
 - TODO: You build skill-tree from an ESCO spine: O\*NET maps onto it, and the
   education sources hang below it. Evals come first.
@@ -830,9 +852,9 @@ Evidence for each note: `research.md`.
      - Difficulty: depth rises with official grade (Spearman ρ above 0.5), and
        `data/_sanity.tsv` holds: placement rows for skills whose depth follows
        the school chain, and relative rows (a skill above named skills).
-     - Held-out prereq pairs: LectureBank, Junyi, AL-CPL, and Metacademy whole,
-       plus 20% of Khan, Learning Commons coherence, and course pairs by a hash
-       of the pair. No stage reads a held-out pair.
+     - Held-out prereq pairs: LectureBank and Junyi whole, plus 20% of Khan and
+       Learning Commons coherence pairs by a hash of the pair. No stage reads a
+       held-out pair.
      - Grade order: a prereq's `grade_start` never exceeds its dependent's.
      - Cross-curriculum: each Learning Commons `hasStandardAlignment` pair lands
        on one row, or on a parent and its child.
@@ -1007,8 +1029,9 @@ Evidence for each note: `research.md`.
         full run costs about $35–41, not $26–31; at most $51–60. The candidate
         search takes 20 min on 6 workers, not 7.
   1. The baseline is not like for like: it trained on 80% of the AL-CPL and
-     Metacademy pairs, which the held-out eval now holds out whole. Compare the
-     sample columns with each other, not with the baseline.
+     Metacademy pairs, which the held-out eval later held out whole (both are
+     now parked). Compare the sample columns with each other, not with the
+     baseline.
 
 - TODO: Work the audit items in this order, because each one changes the input
   of the next. Each code item holds its own steps.
@@ -1027,14 +1050,14 @@ Evidence for each note: `research.md`.
 - TODO: You: `skills.tsv` credits each source of its prereq edges and topics,
   and holds no edge that a licence bars.
   1. Asked 2026-11-29. You chose to keep the AL-CPL edges and to mark
-     `skills.tsv` non-commercial share-alike (Attributions).
-  2. Decide the share-alike sources, whose licence CC BY-NC-SA 4.0 may not
-     satisfy. Metacademy content is CC BY-SA 3.0 (repo README; 73 edges), and
-     DBpedia is CC BY-SA 3.0 and GFDL (`dbpedia.org/about`; topic labels).
+     `skills.tsv` non-commercial share-alike (Attributions). AL-CPL is parked,
+     so no edge comes from it now.
+  2. Decide the share-alike sources. DBpedia is CC BY-SA 3.0 and GFDL
+     (`dbpedia.org/about`; topic labels).
   3. Read the licences that a script cannot fetch: LCSH (`id.loc.gov/about`
      answers 403), the Khan Academy data map (a Google Sheet), and the DBpedia
      2016-10 folder.
-  4. Then add each to the readme's Attributions. Courses is CC BY 4.0.
+  4. Then add each to the readme's Attributions.
 - TODO: You: ASN standards that CSP lacks appear in `skills.tsv` (CSP is
   parked). Blocker: ASN's reply. You sent the bulk-access request through
   `asn.desire2learn.com/content/contact-us` (12 Nov).

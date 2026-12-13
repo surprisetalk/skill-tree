@@ -4,8 +4,9 @@ skill-tree aggregates open datasets to build a skill prerequisite graph. See
 `TODO:` comments and readme `TODO:` items for the backlog, `research.md` for
 prior work, and `readme.md` for the dataset catalog, schemas, stage details, and
 build files. Rows come from ESCO, O\*NET, Learning Commons, and Khan Academy
-exercises only; the readme's "Parked sources" section lists each parked source,
-its reader or the commit to restore it from, and its paid caches.
+exercises only, and seeds from Khan, foundations, and Learning Commons only; the
+readme's "Parked sources" section lists each parked source, its reader or the
+commit to restore it from, and its paid caches.
 
 ## Commands
 
@@ -78,9 +79,7 @@ its reader or the commit to restore it from, and its paid caches.
     `data/download.ts` clones it (depth 1).
   - Stage `seed-edges` does not read it: the pairs are held out for stage
     `status`.
-- A source that gives both A → B and B → A loses both, as does a course pair
-  inside a seed cycle (`contested-order`): expert sources outrank course
-  catalogs.
+- A seed source that gives both A → B and B → A loses both (`contested-order`).
 - Each ESCO skill and skill group is one row (`spineApart`, `lib.ts`). A stage
   that drops a source item writes its ref to its rejection table with a reason
   (`1n_rejected.tsv`, `7_rejected.tsv`); a merge moves the refs to the surviving

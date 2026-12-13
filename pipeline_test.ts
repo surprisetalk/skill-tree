@@ -1,12 +1,7 @@
 import { assert, assertEquals, assertGreater } from "@std/assert";
 import { parse as parseCsv } from "@std/csv";
 import { judgeAnswer, pickAnswer } from "./graph.ts";
-import {
-  khanSeedEdges,
-  readKhan,
-  readMetacademy,
-  unseenHeld,
-} from "./sources.ts";
+import { khanSeedEdges, readKhan, unseenHeld } from "./sources.ts";
 import {
   cleanDef,
   col,
@@ -462,32 +457,6 @@ Deno.test("khanSeedEdges: each end resolves by its khan:<Code> ref; a missing or
   ]);
 });
 
-Deno.test("readMetacademy: Metacademy's own concept pairs, with no self-loop, two-way pair, cycle, or U+FFFD", () => {
-  const ps = readMetacademy();
-  assertEquals(ps.length, 419);
-  const keys = new Set(ps.map((p) => `${p.pre}\t${p.dep}`));
-  assertEquals(ps.filter((p) => p.pre === p.dep), []);
-  assertEquals(ps.filter((p) => keys.has(`${p.dep}\t${p.pre}`)), []);
-  assertEquals(cyclesOf(ps), []);
-  assertEquals(
-    ps.filter((p) => `${p.pre}${p.dep}`.includes("�")),
-    [],
-  );
-  const path =
-    "data/metacademy/Metacademy-prerequisite-pairs-transformed-to-wikipedia.csv";
-  const empty = errorOf(() =>
-    inDir(
-      { [path]: "MA preq,MA concept\nlimit,derivative\n,integral\n" },
-      readMetacademy,
-    )
-  );
-  assert(
-    empty.includes(`${path}:3: expected "MA preq" and "MA concept"`) &&
-      empty.includes('received ["","integral"]'),
-    empty,
-  );
-});
-
 // A negative that reverses a positive is allowed: it records the order.
 Deno.test("gold edges: no duplicate, self, two-way positive, positive cycle, or negative that positives imply", () => {
   const rows = Deno.readTextFileSync("data/_gold_edges.tsv").split("\n")
@@ -708,7 +677,7 @@ const goodBuild = (): Fixture => {
     "data/onet/DWA Reference.txt":
       "Element ID\tIWA ID\tDWA ID\tDWA Title\n4.A.1.a.1\t4.A.1.a.1.I01\t4.A.1.a.1.I01.D01\tReview art.\n",
     "build/1e_seed_edges.tsv":
-      "src_id\tdst_id\tsource\tconfidence\tholdout\tfallback\ncounting\taddition\tkhan\t1.00\t0\t0\ncounting\tcalculus\tmetacademy\t1.00\t1\t0\n",
+      "src_id\tdst_id\tsource\tconfidence\tholdout\tfallback\ncounting\taddition\tkhan\t1.00\t0\t0\ncounting\tcalculus\tkhan\t1.00\t1\t0\n",
     "build/6_edges.tsv": [
       "skill_id\tprereq_id\tsource",
       ...skills.filter(([, , pre]) => pre).map(([id, , pre]) =>
@@ -944,7 +913,7 @@ Deno.test(
     // Held out: calculus > counting runs backwards, and cell-division >
     // addition has no path either way.
     build["build/1e_seed_edges.tsv"] +=
-      "calculus\tcounting\tkhan\t1.00\t1\t0\ncell-division\taddition\tcourses\t1.00\t1\t0\n";
+      "calculus\tcounting\tkhan\t1.00\t1\t0\ncell-division\taddition\tlearningcommons\t1.00\t1\t0\n";
     // Grade order: multiplication (grade 0) needs addition (grade 1).
     build["skills.tsv"] = (build["skills.tsv"] as string).replace(
       "\t4\taddition\t\t\t\t\t",
@@ -1257,22 +1226,21 @@ Deno.test("unseenHeld: a held-out pair that is also a training seed leaves the h
   });
   assertEquals(
     unseenHeld(
-      [e("a", "b", "metacademy"), e("c", "d", "khan"), e("d", "c", "khan")],
-      [e("a", "b", "courses"), e("c", "e", "khan")],
+      [e("a", "b", "khan"), e("c", "d", "khan"), e("d", "c", "khan")],
+      [e("a", "b", "learningcommons"), e("c", "e", "khan")],
     ),
     [e("c", "d", "khan"), e("d", "c", "khan")],
   );
 });
 
-Deno.test("heldOut: whole sources, a stable fifth, none, and a throw", () => {
-  assert(heldOut("alcpl_geometry", "a,b") && heldOut("metacademy", "a->b"));
-  assert(!heldOut("opensalt_grade", "a->b") && !heldOut("digcomp", "a->b"));
+Deno.test("heldOut: a stable fifth, none, and a throw", () => {
+  assert(!heldOut("foundation", "a->b"));
   const raws = Array.from({ length: 2000 }, (_, i) => `p${i}->d${i}`);
   const share = raws.filter((r) => heldOut("khan", r)).length / raws.length;
   assert(share > 0.17 && share < 0.23, `khan held out ${share}`);
   assertEquals(
-    raws.map((r) => heldOut("courses", r)),
-    raws.map((r) => heldOut("courses", r)),
+    raws.map((r) => heldOut("learningcommons", r)),
+    raws.map((r) => heldOut("learningcommons", r)),
   );
   let msg = "";
   try {
@@ -2203,34 +2171,6 @@ Deno.test("postproc: a path through an area skill implies no edge", async () => 
   );
 });
 
-// Grades: counting 1, addition and multiplication 5. Both seeds put a prereq
-// more than 2 grades later first: the Khan one stays, the course-catalog one
-// drops.
-const courseP = early(() => {
-  const b = finalBuild();
-  b["build/3b_tagged_deduped.tsv"] =
-    (b["build/3b_tagged_deduped.tsv"] as string)
-      .replace(
-        /^(addition|multiplication)(\t.*\tfoundation\t)grade:1/gm,
-        "$1$2grade:5",
-      );
-  return runIn("postproc", {
-    ...b,
-    "build/5_prereqs.tsv.gz": "addition\tnone\n",
-    "build/1e_seed_edges.tsv": seedHeader +
-      "addition\tcounting\tkhan\t1.00\t0\t0\n" +
-      "multiplication\tcounting\tcourses\t1.00\t0\t0\n",
-  }, ["build/6_edges.tsv"]);
-});
-Deno.test("postproc: a course seed past the grade gap drops; an expert seed stays", async () => {
-  const out = await courseP();
-  assertEquals(out.code, 0, out.stderr);
-  assertEquals(
-    out.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\tsource\ncounting\taddition\tkhan\n",
-  );
-});
-
 // "mathematics" names the topic of 50 skills: a subject area. As a prereq of
 // addition and multiplication, both inside it, its LLM edge and its seed edge
 // leave the graph.
@@ -2249,7 +2189,7 @@ const subjectP = early(() => {
     "build/5_prereqs.tsv.gz":
       "addition\tcounting,mathematics\nmultiplication\taddition\n",
     "build/1e_seed_edges.tsv": seedHeader +
-      "mathematics\tmultiplication\tcourses\t1.00\t0\t0\n",
+      "mathematics\tmultiplication\tkhan\t1.00\t0\t0\n",
   }, ["build/6_edges.tsv"]);
 });
 Deno.test("postproc: a subject area is no prereq of a skill inside it, seed edges included", async () => {
@@ -3188,231 +3128,6 @@ Deno.test("lcSeedEdges: buildsTowards runs prereq to dependent through aliases; 
     Deno.chdir(cwd);
     Deno.removeSync(dir, { recursive: true });
   }
-});
-
-// Header columns are the ones the reader uses plus noise the real files carry.
-const COURSE_HEAD = "dataset,code,title,description\n";
-const EDGE_HEAD =
-  "institution,dataset,edition,source_prereq,target_course,group_index,is_alternative,timing,min_grade\n";
-const edgeRow = (
-  ds: string,
-  src: string,
-  dst: string,
-  group: number,
-  alt: number,
-  timing: string,
-) => `U,${ds},e,${src},${dst},${group},${alt},${timing},\n`;
-
-async function inCourseDir<T>(
-  courses: string,
-  edges: string,
-  f: (m: typeof import("./lib.ts")) => Promise<T>,
-): Promise<T> {
-  const m = await import("./lib.ts");
-  const dir = Deno.makeTempDirSync();
-  Deno.mkdirSync(`${dir}/data/courses`, { recursive: true });
-  Deno.writeFileSync(`${dir}/data/courses/courses.csv.gz`, await gzip(courses));
-  Deno.writeFileSync(
-    `${dir}/data/courses/prereq_edges.csv.gz`,
-    await gzip(edges),
-  );
-  const cwd = Deno.cwd();
-  Deno.chdir(dir);
-  try {
-    return await f(m);
-  } finally {
-    Deno.chdir(cwd);
-    Deno.removeSync(dir, { recursive: true });
-  }
-}
-
-Deno.test("readCoursePairs: joins codes to titles, keeps timing before, splits OR groups, quarantines the rest", async () => {
-  const courses = COURSE_HEAD + [
-    'd1,A100,Algebra,"a, b"',
-    "d1,B200,Calculus,",
-    "d1,C300,  Real   Analysis ,",
-    "d1,D400,Topology,",
-    "d1,X1,Software Engineering,",
-    "d1,X1,(continuation),",
-    "d1,E1,,",
-    "d1,F1,Calculus III for Engineers,",
-    "d1,G1,Introduction to Topology Lab II,",
-    "d1,H1,CEN 271,",
-    "d1,J1,Ethics in Islam,",
-    "d1,K1,ETHICS IN ISLAM,",
-    "d1,L1,Practicum II,",
-    "d2,A100,Algebra,",
-    "d2,D400,Topology,",
-  ].join("\n") + "\n";
-  const edges = EDGE_HEAD +
-    edgeRow("d1", "A100", "B200", 0, 0, "before") +
-    // One OR group: each alternative alone is a pair.
-    edgeRow("d1", "A100", "C300", 1, 1, "before") +
-    edgeRow("d1", "B200", "C300", 1, 1, "before") +
-    edgeRow("d1", "C300", "D400", 0, 0, "concurrent") +
-    edgeRow("d1", "B200", "D400", 0, 0, "before_or_concurrent") +
-    edgeRow("d1", "Z9", "D400", 0, 0, "before") +
-    edgeRow("d1", "X1", "D400", 0, 0, "before") +
-    edgeRow("d1", "E1", "D400", 0, 0, "before") +
-    // The same titles in another dataset make one pair.
-    edgeRow("d2", "A100", "D400", 0, 0, "before") +
-    edgeRow("d1", "A100", "D400", 0, 0, "before") +
-    // Course wrapping goes, so these name Calculus and Topology.
-    edgeRow("d1", "F1", "G1", 0, 0, "before") +
-    edgeRow("d1", "B200", "F1", 0, 0, "before") +
-    edgeRow("d1", "H1", "D400", 0, 0, "before") +
-    edgeRow("d1", "A100", "J1", 0, 0, "before") +
-    // A case variant of a kept pair makes no second pair.
-    edgeRow("d1", "A100", "K1", 0, 0, "before") +
-    // A wrapper word alone names no topic.
-    edgeRow("d1", "L1", "D400", 0, 0, "before");
-  const r = await inCourseDir(courses, edges, (m) => m.readCoursePairs());
-  assertEquals(r.pairs.map((p) => [p.src, p.dst]), [
-    ["Algebra", "Calculus"],
-    ["Algebra", "Real Analysis"],
-    ["Calculus", "Real Analysis"],
-    ["Algebra", "Topology"],
-    ["Calculus", "Topology"],
-    ["Algebra", "Ethics in Islam"],
-  ]);
-  assertEquals(r.pairs[0].raw, "d1:A100->B200");
-  assertEquals(r.dropped.map((d) => [d.raw, d.reason]), [
-    ["d1:Z9->D400", "no-course"],
-    ["d1:X1->D400", "ambiguous-code"],
-    ["d1:E1->D400", "no-title"],
-    ["d1:B200->F1", "same-topic"],
-    ["d1:H1->D400", "code-title"],
-    ["d1:L1->D400", "no-topic"],
-  ]);
-  assertEquals(r.timingCounts, {
-    before: 14,
-    concurrent: 1,
-    before_or_concurrent: 1,
-  });
-});
-
-Deno.test("courseTopic: a strip never leaves a dangling connector or cuts a year", async () => {
-  const { courseTopic } = await import("./lib.ts");
-  assertEquals(
-    [
-      "Soil Mechanics and Laboratory",
-      "History of Europe from 1350 to 1618",
-      "Advanced Topics in Digital Fabrication II",
-      "Introduction to Programming in C",
-    ].map(courseTopic),
-    [
-      "Soil Mechanics and Laboratory",
-      "History of Europe from 1350 to 1618",
-      "Digital Fabrication",
-      "Programming in C",
-    ],
-  );
-});
-
-Deno.test("readCoursePairs: the order more institutions give wins, and a tie drops both", async () => {
-  const courses = COURSE_HEAD + ["d1", "d2", "d3"].flatMap((d) => [
-    `${d},A,Algebra,`,
-    `${d},B,Calculus,`,
-    `${d},C,Physics,`,
-    `${d},D,Chemistry,`,
-  ]).join("\n") + "\n";
-  const row = (inst: string, ds: string, s: string, t: string) =>
-    `${inst},${ds},e,${s},${t},0,0,before,\n`;
-  const edges = EDGE_HEAD +
-    row("U1", "d1", "A", "B") + row("U2", "d2", "A", "B") +
-    row("U3", "d3", "B", "A") +
-    row("U1", "d1", "C", "D") + row("U2", "d2", "D", "C");
-  const r = await inCourseDir(courses, edges, (m) => m.readCoursePairs());
-  assertEquals(r.pairs.map((p) => [p.src, p.dst]), [["Algebra", "Calculus"]]);
-  assertEquals(r.dropped.map((d) => [d.raw, d.reason]), [
-    ["d3:B->A", "minority-order"],
-    ["d1:C->D", "contested-order"],
-    ["d2:D->C", "contested-order"],
-  ]);
-});
-
-Deno.test("readCoursePairs: an unknown timing or alternative flag throws with the line", async () => {
-  const courses = COURSE_HEAD + "d1,A,Algebra,\nd1,B,Calculus,\n";
-  for (
-    const [row, want] of [
-      [
-        edgeRow("d1", "A", "B", 0, 0, "after"),
-        "timing as before, concurrent, or before_or_concurrent",
-      ],
-      [edgeRow("d1", "A", "B", 0, 2, "before"), "is_alternative as 0 or 1"],
-    ]
-  ) {
-    const err = await inCourseDir(
-      courses,
-      EDGE_HEAD + row,
-      async (m) => {
-        try {
-          await m.readCoursePairs();
-        } catch (e) {
-          return (e as Error).message;
-        }
-        return "";
-      },
-    );
-    assert(err.includes("prereq_edges.csv.gz:2") && err.includes(want), err);
-  }
-});
-
-Deno.test("readCoursePairs: an empty duplicate title is no title, and a missing file names the downloader", async () => {
-  const courses = COURSE_HEAD + [
-    "d1,A100,Algebra,",
-    "d1,A100,,",
-    "d1,B200,Calculus,",
-    "d1,B200,Analysis,",
-  ].join("\n") + "\n";
-  const edges = EDGE_HEAD + edgeRow("d1", "A100", "B200", 0, 0, "before");
-  const r = await inCourseDir(courses, edges, async (m) => {
-    const ok = await m.readCoursePairs();
-    Deno.removeSync("data/courses/courses.csv.gz");
-    let err = "";
-    try {
-      await m.readCoursePairs();
-    } catch (e) {
-      err = (e as Error).message;
-    }
-    return { ok, err };
-  });
-  assertEquals(r.ok.pairs, []);
-  assertEquals(r.ok.dropped.map((d) => d.reason), ["ambiguous-code"]);
-  assert(
-    r.err.includes(
-      "data/courses/courses.csv.gz: missing. Run: deno run -A data/download.ts",
-    ),
-    r.err,
-  );
-});
-
-Deno.test("readCoursePairs: one distinct title beside an empty one joins", async () => {
-  const courses = COURSE_HEAD +
-    "d1,A100,Algebra,\nd1,A100,,\nd1,B200,Calculus,\n";
-  const edges = EDGE_HEAD + edgeRow("d1", "A100", "B200", 0, 0, "before");
-  const r = await inCourseDir(courses, edges, (m) => m.readCoursePairs());
-  assertEquals(r.pairs.map((p) => [p.src, p.dst]), [["Algebra", "Calculus"]]);
-});
-
-Deno.test("readCoursePairs: a truncated gzip names the file to delete, because the downloader skips an existing file", async () => {
-  const err = await inCourseDir(
-    COURSE_HEAD + "d1,A,Algebra,\n",
-    EDGE_HEAD,
-    async (m) => {
-      Deno.writeFileSync(
-        "data/courses/courses.csv.gz",
-        new Uint8Array([31, 139, 8]),
-      );
-      try {
-        await m.readCoursePairs();
-      } catch (e) {
-        return (e as Error).message;
-      }
-      return "";
-    },
-  );
-  assert(err.includes("rm data/courses/courses.csv.gz;"), err);
 });
 
 // Embeddings: one orthogonal axis per group, so a group of rows shares a vector.
@@ -5060,12 +4775,11 @@ Deno.test(
 );
 
 Deno.test(
-  "seed-edges: a self-labelled or empty pair and a Khan cycle drop go to quarantine and count in the source total; Oak threads are parked",
+  "seed-edges: a Khan cycle drop goes to quarantine and counts in the source total; Oak threads, AL-CPL, Metacademy, and courses are parked",
   early(async () => {
     const khan = Deno.readTextFileSync("data/khanacademy/khandata.tsv");
     const codes = khan.split("\n").slice(1).map((l) => l.split("\t")[0])
       .filter((c) => /^\d+$/.test(c));
-    const empty = "";
     const { code, stderr, stdout, files } = await runIn("seed-edges", {
       "build/3b_tagged_deduped.tsv": TAGGED_HEAD + "\n" +
         taggedRows(["limit", "derivative", "integral"]) +
@@ -5076,32 +4790,10 @@ Deno.test(
       "build/1m_lc_ids.tsv": "node_id\tskill_id\nn1\tlimit\n",
       "data/learningcommons/graph.jsonl.gz": await lcExtract([]),
       "data/khanacademy/khandata.tsv": khan,
-      // Limit_(calculus) folds to Limit: a self-labelled pair. "(none)" folds
-      // to nothing.
-      "data/al-cpl/data/data_mining.preqs":
-        "Derivative,Limit\nLimit,Limit_(calculus)\nIntegral,(none)\n",
-      "data/al-cpl/data/geometry.preqs": empty,
-      "data/al-cpl/data/physics.preqs": empty,
-      "data/al-cpl/data/precalculus.preqs": empty,
-      "data/metacademy/Metacademy-prerequisite-pairs-transformed-to-wikipedia.csv":
-        "MA preq,MA concept\nderivative,integral\n",
-      "data/courses/courses.csv.gz": await gzip(
-        "dataset,code,title,description\n",
-      ),
-      "data/courses/prereq_edges.csv.gz": await gzip(
-        "institution,dataset,edition,source_prereq,target_course,group_index,is_alternative,timing,min_grade\n",
-      ),
       "data/_foundations.json": '{"foundations":[],"seed_edges":[]}',
     }, ["build/1e_unresolved.tsv"]);
     assertEquals(code, 0, stderr);
     const q = files["build/1e_unresolved.tsv"].split("\n");
-    assertEquals(
-      q.filter((l) => l.includes("self-or-empty-label")),
-      [
-        "Limit_(calculus)\tLimit\talcpl_data_mining\tLimit,Limit_(calculus)\tself-or-empty-label\tself-or-empty-label",
-        "(none)\tIntegral\talcpl_data_mining\tIntegral,(none)\tself-or-empty-label\tself-or-empty-label",
-      ],
-    );
     assertEquals(
       q.filter((l) => l.includes("cycle-drop")).map((l) => l.split("\t")[3])
         .sort(),
@@ -5110,11 +4802,12 @@ Deno.test(
         "recognizing_slope->secants-and-average-rate-of-change",
       ],
     );
-    // Each drop counts in its source total; Oak threads add no source.
-    assert(stdout.includes("alcpl_data_mining 1/3"), stdout);
+    // Each drop counts in its source total; parked sources add none.
     const khanCount = stdout.match(/khan (\d+)\/(\d+)/);
     assert(khanCount && +khanCount[2] - +khanCount[1] === 2, stdout);
-    assert(!stdout.includes("oak_thread"), stdout);
+    for (const parked of ["oak_thread", "alcpl", "metacademy", "courses"]) {
+      assert(!stdout.includes(parked), stdout);
+    }
   }),
 );
 
