@@ -17,7 +17,14 @@ deno task check                    # fmt, lint, typecheck
 deno task test                     # runs stage list for real, in seconds
 deno task status                   # prints the grades of the last build; exits 1 on a failing condition
 sh chain.sh prereq                 # that stage, then every later one except trees (load .env first for enrich and prereq)
+deno task audit                    # audit viewer on http://localhost:8000
 ```
+
+`audit.ts` serves the built graph for review: each skill with its prereqs,
+dependents, the step that wrote each edge (`6_edges.tsv`), and the deepest chain
+that sets its band; and 50 random edges of one source at a time. ✓ or ✗ on an
+edge appends `prereq, skill, 1 or 0, why` to `data/_gold_edges.tsv`, so stage
+`status` grades the next build against the verdict. Commit the file to keep it.
 
 Stages, in order: `list` → `enrich` → `trees` → `embed` → `tag` → `dedupe` →
 `seed-edges` → `difficulty` → `prereq` → `snap` → `postproc` → `finalize` →

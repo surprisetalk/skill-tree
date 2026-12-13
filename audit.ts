@@ -1,0 +1,382 @@
+// Audit viewer: `deno task audit`, then open http://localhost:8000. It reads
+// skills.tsv and build/6_edges.tsv once at start. Each verdict appends a row to
+// data/_gold_edges.tsv.
+// NOTE: Verdicts go to the hand-gold file, so stage status grades the next
+// build against them. Alternative: a separate audit table. It needs a schema,
+// a reader, and a status condition of its own to matter.
+import { escape } from "@std/html";
+import {
+  EDGES,
+  readTable,
+  readTsv,
+  resolveConcept,
+  skillIndex,
+  SKILLS_OUT,
+} from "./lib.ts";
+
+const GOLD = "data/_gold_edges.tsv";
+const SAMPLE = 50;
+const SEARCH_MAX = 200;
+
+const skills = readTable(SKILLS_OUT);
+const byId = new Map(skills.map((s) => [s.id, s]));
+const idx = skillIndex(
+  skills.map((s) => ({ id: s.id, title: s.title, tags: "" })),
+  new Map(),
+);
+const pair = (pre: string, dep: string) => `${pre}\t${dep}`;
+const edgeSource = new Map(
+  readTable(EDGES).map((e) => [pair(e.prereq_id, e.skill_id), e.source]),
+);
+const dependents = new Map<string, string[]>();
+const children = new Map<string, string[]>();
+for (const s of skills) {
+  for (const p of s.prereqs) {
+    dependents.set(p, [...dependents.get(p) ?? [], s.id]);
+  }
+  if (s.parent) children.set(s.parent, [...children.get(s.parent) ?? [], s.id]);
+}
+// Every edge of skills.tsv with the step that wrote it. finalize drops edges
+// through area and other skills, so each edge here has a 6_edges.tsv row.
+const edges = skills.flatMap((s) =>
+  s.prereqs.map((p) => {
+    const source = edgeSource.get(pair(p, s.id));
+    if (!source) {
+      throw new Error(
+        `skills.tsv: expected edge ${p} -> ${s.id} in build/6_edges.tsv, received none. The two files come from different builds: rerun deno run -A pipeline.ts postproc, then finalize.`,
+      );
+    }
+    return { pre: p, dep: s.id, source };
+  })
+);
+const sources = Map.groupBy(edges, (e) => e.source);
+
+// Depth: the longest prereq path from a root. Bands come from it.
+const depth = new Map<string, number>();
+const depthOf = (id: string, stack: string[] = []): number => {
+  const got = depth.get(id);
+  if (got !== undefined) return got;
+  if (stack.includes(id)) {
+    throw new Error(
+      `skills.tsv: expected a DAG, received the cycle ${
+        [...stack.slice(stack.indexOf(id)), id].join(" -> ")
+      }. Rerun deno run -A pipeline.ts finalize.`,
+    );
+  }
+  const ps = byId.get(id)!.prereqs;
+  const d = ps.length
+    ? 1 + Math.max(...ps.map((p) => depthOf(p, [...stack, id])))
+    : 0;
+  depth.set(id, d);
+  return d;
+};
+for (const s of skills) depthOf(s.id);
+
+type Verdict = { label: string; why: string };
+const verdicts = () => {
+  const rows = readTsv(GOLD);
+  const out = new Map<string, Verdict>();
+  for (const [pre, dep, label, why] of rows.slice(1)) {
+    const p = resolveConcept(pre, idx), d = resolveConcept(dep, idx);
+    if (p && d) out.set(pair(p, d), { label, why });
+  }
+  return out;
+};
+
+const link = (id: string) => {
+  const s = byId.get(id)!;
+  return `<a href="/skill/${encodeURIComponent(id)}">${
+    escape(s.display_title)
+  }</a> <small>${s.difficulty}</small>`;
+};
+
+const verdictCell = (
+  pre: string,
+  dep: string,
+  back: string,
+  gold: Map<string, Verdict>,
+) => {
+  const v = gold.get(pair(pre, dep)) ?? gold.get(pair(dep, pre));
+  if (v) {
+    const fwd = gold.has(pair(pre, dep));
+    return `<td class="${v.label === "1" && fwd ? "yes" : "no"}">${
+      fwd ? "" : "reversed: "
+    }${v.label === "1" ? "prereq" : "not prereq"} ${escape(v.why)}</td>`;
+  }
+  return `<td><form method="post" action="/verdict">
+<input type="hidden" name="prereq" value="${pre}">
+<input type="hidden" name="skill" value="${dep}">
+<input type="hidden" name="back" value="${escape(back)}">
+<input name="why" placeholder="why">
+<button name="label" value="1" title="prereq">✓</button>
+<button name="label" value="0" title="not prereq">✗</button>
+</form></td>`;
+};
+
+const edgeTable = (
+  rows: { pre: string; dep: string; source: string }[],
+  back: string,
+) => {
+  if (!rows.length) return "<p>None.</p>";
+  const gold = verdicts();
+  return `<table><tr><th>prereq</th><th></th><th>skill</th><th>source</th><th>verdict</th></tr>${
+    rows.map((e) =>
+      `<tr><td>${link(e.pre)}</td><td>→</td><td>${link(e.dep)}</td><td>${
+        escape(e.source)
+      }</td>${verdictCell(e.pre, e.dep, back, gold)}</tr>`
+    ).join("")
+  }</table>`;
+};
+
+const page = (title: string, body: string) =>
+  new Response(
+    `<!doctype html><meta charset="utf-8"><title>${
+      escape(title)
+    } · audit</title><style>
+body{font:14px/1.4 system-ui;margin:0 auto;max-width:72rem;padding:1rem}
+header{display:flex;gap:1rem;align-items:center;border-bottom:1px solid #ccc;padding-bottom:.5rem}
+header form{flex:1}header input{width:100%}
+table{border-collapse:collapse;width:100%}td,th{padding:2px 6px;text-align:left;vertical-align:top;border-bottom:1px solid #eee}
+small{color:#888}.yes{color:#070}.no{color:#a00}dt{font-weight:600}dd{margin:0 0 .5rem}
+ol.chain li{margin:2px 0}
+</style><header><a href="/">audit</a><form action="/search"><input name="q" placeholder="search title or id" autofocus></form><a href="/random">random skill</a></header><main><h1>${
+      escape(title)
+    }</h1>${body}</main>`,
+    { headers: { "content-type": "text/html; charset=utf-8" } },
+  );
+
+const fail = (status: number, msg: string) =>
+  new Response(msg, { status, headers: { "content-type": "text/plain" } });
+
+const home = () => {
+  const bands = Map.groupBy(skills, (s) => s.difficulty);
+  const max = Math.max(...[...bands.values()].map((b) => b.length));
+  const roots = skills.filter((s) => !s.prereqs.length).length;
+  return page(
+    "skill-tree",
+    `<p>${skills.length} skills, ${edges.length} edges, ${roots} roots.</p>
+<h2>Edges by source</h2><p>Each link shows ${SAMPLE} random edges of one source.</p>
+<table>${
+      [...sources].sort((a, b) => b[1].length - a[1].length).map(([s, es]) =>
+        `<tr><td><a href="/sample?source=${encodeURIComponent(s)}">${
+          escape(s)
+        }</a></td><td>${es.length}</td></tr>`
+      ).join("")
+    }</table>
+<h2>Skills by band</h2><table>${
+      [...bands].sort((a, b) => a[0] - b[0]).map(([b, ss]) =>
+        `<tr><td>${b}</td><td>${ss.length}</td><td><div style="background:#69c;height:.8em;width:${
+          (100 * ss.length / max).toFixed(1)
+        }%"></div></td></tr>`
+      ).join("")
+    }</table>`,
+  );
+};
+
+const skillPage = (id: string, back: string) => {
+  const s = byId.get(id);
+  if (!s) {
+    return fail(404, `Expected a skill id of skills.tsv, received "${id}".`);
+  }
+  // The chain that sets the band: each step takes the deepest prereq.
+  const chain = [id];
+  for (let at = id; byId.get(at)!.prereqs.length;) {
+    at = byId.get(at)!.prereqs.reduce((a, b) =>
+      depth.get(b)! > depth.get(a)! ? b : a
+    );
+    chain.push(at);
+  }
+  const list = (ids: string[]) =>
+    ids.length ? ids.map(link).join(", ") : "<small>none</small>";
+  const text = (xs: string[]) =>
+    xs.length ? escape(xs.join(", ")) : "<small>none</small>";
+  const grade = s.grade_start === null
+    ? "<small>none</small>"
+    : `${s.grade_start}–${s.grade_end}`;
+  return page(
+    s.title,
+    `<p>${escape(s.description)}</p>
+<dl><dt>id</dt><dd>${s.id}</dd>
+<dt>band</dt><dd>${s.difficulty} (depth ${depth.get(id)})</dd>
+<dt>grades</dt><dd>${grade}</dd>
+<dt>sources</dt><dd>${text(s.sources)}</dd>
+<dt>refs</dt><dd>${text(s.refs)}</dd>
+<dt>parent</dt><dd>${s.parent ? link(s.parent) : "<small>none</small>"}</dd>
+<dt>children</dt><dd>${list(children.get(id) ?? [])}</dd>
+<dt>topics</dt><dd>${text(s.topics)}</dd>
+<dt>occupations</dt><dd>${text(s.occupations)}</dd></dl>
+<h2>Prereqs</h2>${
+      edgeTable(
+        s.prereqs.map((p) => ({
+          pre: p,
+          dep: id,
+          source: edgeSource.get(pair(p, id))!,
+        })),
+        back,
+      )
+    }
+<h2>Dependents</h2>${
+      edgeTable(
+        (dependents.get(id) ?? []).map((d) => ({
+          pre: id,
+          dep: d,
+          source: edgeSource.get(pair(id, d))!,
+        })),
+        back,
+      )
+    }
+<h2>Deepest chain</h2><ol class="chain">${
+      chain.map((c) => `<li>${link(c)}</li>`).join("")
+    }</ol>`,
+  );
+};
+
+const verdict = async (req: Request) => {
+  const f = await req.formData();
+  const field = (k: string) => {
+    const v = f.get(k);
+    if (typeof v !== "string") {
+      throw new Error(`Expected form field ${k}, received none.`);
+    }
+    return v;
+  };
+  const [pre, dep, label, why, back] = [
+    "prereq",
+    "skill",
+    "label",
+    "why",
+    "back",
+  ]
+    .map(field);
+  if (!byId.has(pre) || !byId.has(dep)) {
+    return fail(
+      400,
+      `Expected two skill ids of skills.tsv, received "${pre}" and "${dep}".`,
+    );
+  }
+  if (label !== "0" && label !== "1") {
+    return fail(
+      400,
+      `Expected label 1 (a prereq) or 0 (no prereq), received "${label}".`,
+    );
+  }
+  if (/[\t\r\n]/.test(why)) {
+    return fail(
+      400,
+      `Expected a why with no tab or line break, received ${
+        JSON.stringify(why)
+      }.`,
+    );
+  }
+  if (!back.startsWith("/")) {
+    return fail(
+      400,
+      `Expected a back path that starts with /, received "${back}".`,
+    );
+  }
+  const gold = verdicts();
+  if (gold.has(pair(pre, dep)) || gold.has(pair(dep, pre))) {
+    return fail(
+      409,
+      `${GOLD} already holds a row for ${pre} and ${dep}. Edit the file to change it.`,
+    );
+  }
+  const body = Deno.readTextFileSync(GOLD);
+  if (!body.endsWith("\n")) {
+    return fail(
+      500,
+      `Expected ${GOLD} to end with a newline, received none. Fix the file.`,
+    );
+  }
+  Deno.writeTextFileSync(GOLD, `${pre}\t${dep}\t${label}\t${why}\n`, {
+    append: true,
+  });
+  return new Response(null, { status: 303, headers: { location: back } });
+};
+
+export default {
+  fetch(req: Request): Response | Promise<Response> {
+    const url = new URL(req.url);
+    const here = url.pathname + url.search;
+    if (req.method === "POST" && url.pathname === "/verdict") {
+      return verdict(req);
+    }
+    if (req.method !== "GET") {
+      return fail(405, `Expected GET, received ${req.method}.`);
+    }
+    if (url.pathname === "/") return home();
+    if (url.pathname === "/random") {
+      const s = skills[Math.floor(Math.random() * skills.length)];
+      return new Response(null, {
+        status: 302,
+        headers: { location: `/skill/${s.id}` },
+      });
+    }
+    if (url.pathname.startsWith("/skill/")) {
+      return skillPage(decodeURIComponent(url.pathname.slice(7)), here);
+    }
+    if (url.pathname === "/search") {
+      const q = (url.searchParams.get("q") ?? "").toLowerCase().trim();
+      const hits = q
+        ? skills.filter((s) =>
+          s.id.includes(q) || s.title.toLowerCase().includes(q)
+        )
+        : [];
+      return page(
+        `Search: ${q}`,
+        `<p>${hits.length} matches${
+          hits.length > SEARCH_MAX ? `, first ${SEARCH_MAX} shown` : ""
+        }.</p><ul>${
+          hits.slice(0, SEARCH_MAX).map((s) => `<li>${link(s.id)}</li>`).join(
+            "",
+          )
+        }</ul>`,
+      );
+    }
+    if (url.pathname === "/sample") {
+      const source = url.searchParams.get("source") ?? "";
+      const pool = sources.get(source);
+      if (!pool) {
+        return fail(
+          404,
+          `Expected an edge source of build/6_edges.tsv (${
+            [...sources.keys()].join(", ")
+          }), received "${source}".`,
+        );
+      }
+      // NOTE: The seed sits in the URL, so a verdict's redirect shows the same
+      // sample. Alternative: a fresh shuffle per load. Each verdict then loses
+      // the rows not yet judged.
+      const seed = url.searchParams.get("seed");
+      const fresh = `/sample?source=${encodeURIComponent(source)}&seed=${
+        Math.floor(Math.random() * 1e9)
+      }`;
+      if (!seed) {
+        return new Response(null, {
+          status: 302,
+          headers: { location: fresh },
+        });
+      }
+      // FNV-1a over seed and pair: a stable shuffle.
+      const rank = (e: { pre: string; dep: string }) => {
+        let h = 0x811c9dc5;
+        for (const c of `${seed}\t${e.pre}\t${e.dep}`) {
+          h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+        }
+        return h;
+      };
+      const picked = pool.map((e) => ({ e, r: rank(e) }))
+        .sort((a, b) => a.r - b.r).slice(0, SAMPLE).map((x) => x.e);
+      return page(
+        `${SAMPLE} random ${source} edges`,
+        `<p><a href="${escape(fresh)}">Another sample</a></p>${
+          edgeTable(picked, here)
+        }`,
+      );
+    }
+    return fail(
+      404,
+      `Expected /, /search, /random, /skill/<id>, or /sample, received ${url.pathname}.`,
+    );
+  },
+};

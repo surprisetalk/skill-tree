@@ -14,7 +14,9 @@
     "check": "deno fmt --check && deno lint && deno check --cached-only *.ts data/*.ts decompose/*.ts",
     "test": "deno test --cached-only -A pipeline_test.ts",
     // Prints the report that stage status stored at the end of the last build.
-    "status": "deno run -A pipeline.ts report"
+    "status": "deno run -A pipeline.ts report",
+    // Audit viewer on http://localhost:8000; verdicts append to data/_gold_edges.tsv.
+    "audit": "deno serve --allow-read --allow-write=data/_gold_edges.tsv audit.ts"
   },
   "fmt": { "include": ["*.ts", "*.md", "data/*.ts", "decompose/*.ts"] },
   "lint": { "include": ["*.ts", "data/*.ts", "decompose/*.ts"] }

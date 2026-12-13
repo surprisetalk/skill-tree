@@ -5405,3 +5405,105 @@ Deno.test(
     assert(!stdout.includes("oak_thread"), stdout);
   }),
 );
+
+// The audit viewer runs for real under deno serve on a three-skill fixture.
+const AUDIT = new URL("./audit.ts", import.meta.url).pathname;
+const auditP = early(async () => {
+  const dir = Deno.makeTempDirSync({ prefix: "audit-" });
+  addEventListener("unload", () => Deno.removeSync(dir, { recursive: true }));
+  Deno.mkdirSync(`${dir}/build`);
+  Deno.mkdirSync(`${dir}/data`);
+  const row = (id: string, band: number, prereqs: string) =>
+    `${id}\t${id}\t${id}\tAbout ${id}.\t${band}\t${prereqs}\t\t\t\t\tesco\t\t\n`;
+  Deno.writeTextFileSync(
+    `${dir}/skills.tsv`,
+    "id\ttitle\tdisplay_title\tdescription\tdifficulty\tprereqs\toccupations\ttopics\tgrade_start\tgrade_end\tsources\tparent\trefs\n" +
+      row("alpha", 1, "") + row("beta", 2, "alpha") + row("gamma", 3, "beta"),
+  );
+  Deno.writeTextFileSync(
+    `${dir}/build/6_edges.tsv`,
+    "skill_id\tprereq_id\tsource\nbeta\talpha\tpick\ngamma\tbeta\tsnap\n",
+  );
+  Deno.writeTextFileSync(
+    `${dir}/data/_gold_edges.tsv`,
+    "prereq\tskill\tlabel\twhy\nbeta\tgamma\t1\tGamma builds on beta.\n",
+  );
+  const proc = new Deno.Command(Deno.execPath(), {
+    args: [
+      "serve",
+      "--cached-only",
+      "--config",
+      CONFIG,
+      "--port=0",
+      "--allow-read",
+      "--allow-write=data/_gold_edges.tsv",
+      AUDIT,
+    ],
+    cwd: dir,
+    signal: AbortSignal.timeout(20_000),
+    stdout: "null",
+    stderr: "piped",
+  }).spawn();
+  // deno serve names its port on stderr once the server listens.
+  let log = "";
+  const reader = proc.stderr.pipeThrough(new TextDecoderStream()).getReader();
+  for (let n = 0; !/:(\d+)\//.test(log); n++) {
+    const { value, done } = await reader.read();
+    if (done || n > 100) throw new Error(`audit: no listen line: ${log}`);
+    log += value;
+  }
+  // Unread stderr would fill its pipe and stall the server.
+  reader.cancel();
+  return { dir, proc, base: `http://localhost:${log.match(/:(\d+)\//)![1]}` };
+});
+
+Deno.test("audit: pages render, a verdict appends to the gold file, a second one for the pair is refused", async () => {
+  const { dir, proc, base } = await auditP();
+  try {
+    const get = async (path: string) => {
+      const r = await fetch(base + path, { redirect: "manual" });
+      return {
+        status: r.status,
+        body: await r.text(),
+        to: r.headers.get("location"),
+      };
+    };
+    const home = await get("/");
+    assert(home.body.includes("3 skills, 2 edges, 1 roots."), home.body);
+    const beta = await get("/skill/beta");
+    assertEquals(beta.status, 200);
+    // The gold row shows on its edge; the unjudged edge gets a form.
+    assert(beta.body.includes("prereq Gamma builds on beta."), beta.body);
+    assert(beta.body.includes('name="prereq" value="alpha"'), beta.body);
+    assert(beta.body.includes("depth 1"), beta.body);
+    const sample = await get("/sample?source=snap");
+    assertEquals(sample.status, 302);
+    assert((await get(sample.to!)).body.includes("/skill/gamma"));
+    assertEquals((await get("/skill/nope")).status, 404);
+    const post = (why: string) =>
+      fetch(base + "/verdict", {
+        method: "POST",
+        redirect: "manual",
+        body: new URLSearchParams({
+          prereq: "alpha",
+          skill: "beta",
+          label: "0",
+          why,
+          back: "/skill/beta",
+        }),
+      }).then(async (r) => ({ status: r.status, body: await r.text() }));
+    assertEquals((await post("Not needed.")).status, 303);
+    const again = await post("Twice.");
+    assertEquals(again.status, 409, again.body);
+    assertEquals(
+      Deno.readTextFileSync(`${dir}/data/_gold_edges.tsv`).split("\n").slice(
+        -2,
+      ),
+      ["alpha\tbeta\t0\tNot needed.", ""],
+    );
+    assert((await get("/skill/beta")).body.includes("not prereq Not needed."));
+  } finally {
+    proc.kill();
+    await proc.status;
+  }
+});

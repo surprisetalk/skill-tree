@@ -19,6 +19,8 @@ source, its reader or the commit to restore it from, and its paid caches.
   `build/status.json` at the end of the last build; exits 1 when any condition
   scores below 1.0, or when a graded file or the grading code changed since.
   snitch runs it hourly. Regrade with `sh chain.sh status`.
+- `deno task audit` serves `audit.ts` on port 8000. Its verdicts append to
+  `data/_gold_edges.tsv`.
 - `.githooks/pre-commit` makes no network call and reads only committed files.
   `.githooks/pre-push` runs `deno audit`.
 - `data/download.ts` downloads all datasets and skips existing files:
