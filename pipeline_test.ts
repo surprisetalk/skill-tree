@@ -13,7 +13,6 @@ import {
   downwardHash,
   expertScores,
   heldOut,
-  lightcastHash,
   listDefects,
   parseTable,
   poolHash,
@@ -90,9 +89,8 @@ const HEAD_BYTES = 100_000;
 // O*NET, made once per test process in a shared temp folder. It asserts on one
 // source only. Alternative: link the full files. They cost about 5.5 s of CPU
 // per run (72k standards through deno-dom, and the big ESCO and O*NET tables).
-// Lightcast stays whole: it carries the 20,000-row floor of stage list at
-// 0.1 s of CPU.
-const SMALL = ["learningcommons", "esco", "onet"];
+// O*NET stays whole: its 22,535 rows carry the 20,000-row floor of stage list.
+const SMALL = ["learningcommons", "esco"];
 const SMALL_ROWS = 300;
 const small = (() => {
   let dir = "";
@@ -101,23 +99,21 @@ const small = (() => {
     dir = Deno.makeTempDirSync({ prefix: "small-" });
     addEventListener("unload", () => Deno.removeSync(dir, { recursive: true }));
     for (const d of SMALL) Deno.mkdirSync(`${dir}/${d}`);
-    // ESCO and O*NET: the header plus HEAD_ROWS records of each big file.
-    for (const d of ["esco", "onet"]) {
-      for (const f of Deno.readDirSync(`data/${d}`)) {
-        const from = `${Deno.cwd()}/data/${d}/${f.name}`;
-        const to = `${dir}/${d}/${f.name}`;
-        if (Deno.statSync(from).size < HEAD_BYTES) Deno.symlinkSync(from, to);
-        else {
-          // A quoted field can span lines: a record ends at an even quote count.
-          const kept: string[] = [];
-          let records = 0, quotes = 0;
-          for (const line of Deno.readTextFileSync(from).split("\n")) {
-            kept.push(line);
-            quotes += line.split('"').length - 1;
-            if (quotes % 2 === 0 && ++records > HEAD_ROWS) break;
-          }
-          Deno.writeTextFileSync(to, kept.join("\n") + "\n");
+    // ESCO: the header plus HEAD_ROWS records of each big file.
+    for (const f of Deno.readDirSync("data/esco")) {
+      const from = `${Deno.cwd()}/data/esco/${f.name}`;
+      const to = `${dir}/esco/${f.name}`;
+      if (Deno.statSync(from).size < HEAD_BYTES) Deno.symlinkSync(from, to);
+      else {
+        // A quoted field can span lines: a record ends at an even quote count.
+        const kept: string[] = [];
+        let records = 0, quotes = 0;
+        for (const line of Deno.readTextFileSync(from).split("\n")) {
+          kept.push(line);
+          quotes += line.split('"').length - 1;
+          if (quotes % 2 === 0 && ++records > HEAD_ROWS) break;
         }
+        Deno.writeTextFileSync(to, kept.join("\n") + "\n");
       }
     }
     // Items come first in the export and edges last, so no edge dangles.
@@ -203,7 +199,7 @@ Deno.test("list: each source ref sits on one row or one rejection; each ESCO con
   ];
   assertEquals(all.length, new Set(all).size, "a ref sits in two places");
   const reasons = new Set(rejected.map(([, why]) => why));
-  for (const why of ["certification", "long-title", "scaffolding-type"]) {
+  for (const why of ["long-title", "scaffolding-type"]) {
     assert(reasons.has(why), `no rejection for ${why}`);
   }
   // Every ESCO skill and skill group: one row each, or a rejection.
@@ -314,17 +310,12 @@ Deno.test("enrich: a definition that says cannot is an answer; a first-person he
   ) assertEquals(cleanDef(r), "", r);
 });
 
-Deno.test("list: a SKIP infill answer leaves no description", () => {
-  assertEquals(rows.filter((c) => c[2] === "SKIP").map((c) => c[0]), []);
-});
-
 Deno.test("list stats: every source contributes, and dedupe merged rows", () => {
   const s = JSON.parse(Deno.readTextFileSync(`${LIST}/build/1_stats.json`));
   for (
     const src of [
       "esco",
       "onet",
-      "lightcast",
       "learningcommons",
       "foundation",
       "khan",
@@ -634,11 +625,10 @@ const goodBuild = (): Fixture => {
   // The spine topics: the other broader concepts and the O*NET element topics.
   const spine: Record<string, [string, string, string]> = {
     calculus: ["", `esco:${ESCO_G}`, ""],
-    // Lightcast KS1 sits on A's row: stage list matched its name, as did
-    // Khan exercise 1.
+    // Khan exercise 1 sits on A's row: stage list matched its name.
     counting: [
       "calculus",
-      `esco:${ESCO_A},lightcast:KS1,khan:1`,
+      `esco:${ESCO_A},khan:1`,
       "cell-division",
     ],
     addition: ["counting", `esco:${ESCO_B},learningcommons:n1`, ""],
@@ -688,22 +678,9 @@ const goodBuild = (): Fixture => {
     // The judge caches: Claude answered every prompt.
     "build/3c_onet_map.tsv.gz":
       `onet:4.A.1.a.1.I01.D01\tchild esco:${ESCO_B}\n`,
-    "build/3e_lightcast_map.tsv.gz":
-      "lightcast:L0\t00000000 same onet:4.A.1.a.1.I01.D01\n",
     "build/3i_downward_map.tsv.gz": [ESCO_G, ESCO_A, ESCO_B, ESCO_D].map((u) =>
       `esco:${u}\t0000abcd tag onet:4.A.1.a.1.I01.D01\n`
     ).join(""),
-    // KS1 by name; L0 same as the DWA under B, so child of B; L1 to L99
-    // child of A.
-    "build/3f_lightcast_links.tsv": [
-      "ref\tanswer",
-      `lightcast:KS1\tsame esco:${ESCO_A}`,
-      "lightcast:L0\tsame onet:4.A.1.a.1.I01.D01",
-      ...Array.from(
-        { length: 99 },
-        (_, i) => `lightcast:L${i + 1}\tchild esco:${ESCO_A}`,
-      ),
-    ].join("\n") + "\n",
     "data/esco/skillGroups_en.csv":
       `conceptType,conceptUri,preferredLabel\nSkillGroup,${ESCO}${ESCO_G},g\n`,
     "data/onet/Task Statements.txt":
@@ -730,7 +707,6 @@ const goodBuild = (): Fixture => {
     "data/onet/Abilities.txt": onetRated(null),
     "data/onet/DWA Reference.txt":
       "Element ID\tIWA ID\tDWA ID\tDWA Title\n4.A.1.a.1\t4.A.1.a.1.I01\t4.A.1.a.1.I01.D01\tReview art.\n",
-    "data/lightcast/skills.json": '{"data":[{"id":"KS1"}]}',
     "build/1e_seed_edges.tsv":
       "src_id\tdst_id\tsource\tconfidence\tholdout\tfallback\ncounting\taddition\tkhan\t1.00\t0\t0\ncounting\tcalculus\tmetacademy\t1.00\t1\t0\n",
     "build/6_edges.tsv": [
@@ -788,7 +764,6 @@ const goodBuild = (): Fixture => {
       read_refs: {
         esco: 0,
         onet: 1,
-        lightcast: 0,
         learningcommons: 2,
         khan: 1,
       },
@@ -817,14 +792,6 @@ const goodBuild = (): Fixture => {
       "prereq\tskill\tlabel\twhy\naddition\tcalculus\t1\tx\ncounting\taddition\t1\tx\ncalculus\tcounting\t0\tx\ncell division\tmultiplication\t0\tx\nmultiplication\tcalculate derivatives\t1\tx\n",
     "data/esco/onet_crosswalk.tsv.gz":
       "O*NET Id\tESCO or ISCO URI\tType of Match\n15-2021.00\thttp://data.europa.eu/esco/occupation/m\texactMatch\n",
-    // 100 labelled rows, each agreeing with the build.
-    "data/_gold_lightcast.tsv": [
-      "lightcast_id\tesco_uri_or_none\trelation\twhy",
-      ...Array.from(
-        { length: 100 },
-        (_, i) => `L${i}\t${ESCO}${i ? ESCO_A : ESCO_B}\tchild\tx`,
-      ),
-    ].join("\n") + "\n",
     // Two state standards that align, held by one skill.
     "build/1m_lc_ids.tsv": "node_id\tskill_id\nn1\taddition\nn2\taddition\n",
     "data/learningcommons/graph.jsonl.gz": lcAligned([["n1", "n2"]]),
@@ -998,8 +965,9 @@ Deno.test(
     // ESCO: a third skill C lands nowhere; addition (B) loses its parent, so
     // its two broader pairs break, and multiplication's parent names no row,
     // so its DWA maps onto no ESCO concept.
-    // A's O*NET element topic rates 2 for Mathematicians. KS1 also sits on
-    // calculus. The Learning Commons standard of addition lands nowhere.
+    // A's O*NET element topic rates 2 for Mathematicians. Khan exercise 1 also
+    // sits on calculus. The Learning Commons standard of addition lands
+    // nowhere.
     build["data/esco/skills_en.csv"] +=
       `KnowledgeSkillCompetence,${ESCO}00000000-0000-0000-0000-00000000000d,x\n`;
     build["data/onet/Skills.txt"] = onetRated(2);
@@ -1010,20 +978,14 @@ Deno.test(
           "\tonet:4.A.1.a.1.I01.D01\taddition\t",
           "\tonet:4.A.1.a.1.I01.D01\tghost\t",
         )
-        .replace(`\tesco:${ESCO_G}\t`, `\tesco:${ESCO_G},lightcast:KS1\t`)
-        // KS2 sits on a row with no parent and no ESCO concept.
-        // It also holds 1.OA.1 and 1.OA.2 of one framework.
+        .replace(`\tesco:${ESCO_G}\t`, `\tesco:${ESCO_G},khan:1\t`)
+        // The O*NET element row holds 1.OA.1 and 1.OA.2 of one framework.
         .replace(
           "\tonet:2.A.1.e\t",
-          "\tlightcast:KS2,onet:2.A.1.e,learningcommons:n2,learningcommons:n3\t",
+          "\tonet:2.A.1.e,learningcommons:n2,learningcommons:n3\t",
         );
-    // Every link but KS1's is gone: the 100 gold rows find none.
-    build["build/3f_lightcast_links.tsv"] =
-      `ref\tanswer\nlightcast:KS1\tsame esco:${ESCO_A}\n`;
-    // Claude refused KS3, 1 of the 2 Lightcast prompts; its row dropped.
-    build["build/3e_lightcast_map.tsv.gz"] +=
-      "lightcast:KS3\t00000000 refused\n";
-    build["build/3b_rejected.tsv"] += "lightcast:KS3\tclaude-refused\n";
+    // Claude refused 1 of the 2 O*NET prompts.
+    build["build/3c_onet_map.tsv.gz"] += "onet:4.A.1.a.1.I01.D02\trefused\n";
     build["build/3b_tagged_deduped.tsv"] =
       (build["build/3b_tagged_deduped.tsv"] as string).replace(
         "cell-division\tcell-division\t\tfoundation\t\t",
@@ -1097,24 +1059,14 @@ Deno.test(
       ],
       // 7 rows: multiplication's parent is a ghost.
       ["`parent` forms a forest.", 1 - 1 / 7],
-      // 16 distinct refs: lightcast:KS1 sits on two rows.
-      ["Each source ref sits on one row.", 1 - 1 / 16],
+      // 13 distinct refs: khan:1 sits on two rows.
+      ["Each source ref sits on one row.", 1 - 1 / 13],
       ["No merged row joins rows that start more than 2 grades apart.", 0],
       [
         "No row holds two Learning Commons standards of one framework with two codes and two statements.",
         0,
       ],
-      // KS1 twice on ESCO rows, KS2 on a row with no parent, KS3 refused: 2
-      // of 4.
-      [
-        "At least 95% of Lightcast skills map onto the spine (same or child).",
-        0,
-      ],
       ["Claude refused under 0.1% of judge prompts.", 0],
-      [
-        "At least 85% of the hand-labelled Lightcast mappings (data/_gold_lightcast.tsv) agree with the build on relation and ESCO target.",
-        0,
-      ],
       [
         "Every one of the ESCO skills lands on a row or on a rejection with a reason.",
         2 / 3,
@@ -1178,9 +1130,6 @@ Deno.test(
     build["data/esco/skillGroups_en.csv"] += `SkillGroup,${ESCO}${ESCO_H},h\n`;
     build["data/onet/Tools Used.txt"] +=
       "15-2021.00\tSlide rule\t22222222\tSlide rules\n";
-    // No Lightcast row is labelled yet.
-    build["data/_gold_lightcast.tsv"] =
-      "lightcast_id\tesco_uri_or_none\trelation\twhy\n";
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1, stderr);
     const expected: [string, number][] = [
@@ -1192,10 +1141,10 @@ Deno.test(
         "An O*NET element topic of each essential ESCO skill rates importance 3+ for 80% of crosswalk occupation pairs.",
         0,
       ],
-      // 10 distinct refs on 3b_tagged_deduped.tsv rows.
+      // 9 distinct refs on 3b_tagged_deduped.tsv rows.
       [
         "Every ref on a 3b_tagged_deduped.tsv row lands on a skills.tsv row or a rejection of stage finalize.",
-        1 - 1 / 10,
+        1 - 1 / 9,
       ],
       [
         "No skills.tsv row outside the ESCO spine is a skill of class area or other.",
@@ -1209,10 +1158,6 @@ Deno.test(
         "Every one of the O*NET tasks, tools, and technologies lands on a row or on a rejection with a reason.",
         3 / 4,
       ],
-      [
-        "At least 85% of the hand-labelled Lightcast mappings (data/_gold_lightcast.tsv) agree with the build on relation and ESCO target.",
-        0,
-      ],
     ];
     for (const [name, want] of expected) {
       const got = score(name);
@@ -1225,10 +1170,6 @@ Deno.test(
       stderr.includes(
         "crosswalk: 1 of 3 (crosswalk pair, essential ESCO skill) grade, under the floor of 50%",
       ),
-      stderr,
-    );
-    assert(
-      stderr.includes("data/_gold_lightcast.tsv: no labelled rows yet"),
       stderr,
     );
   }),
@@ -1249,7 +1190,6 @@ Deno.test(
       const f of [
         "build/1_skills.tsv",
         "build/3d_onet_links.tsv",
-        "build/3f_lightcast_links.tsv",
         "build/3b_tagged_deduped.tsv",
       ]
     ) Deno.utimeSync(`${dir}/${f}`, hourAgo, hourAgo);
@@ -1709,7 +1649,7 @@ Deno.test(
         "counting",
         "grade:1",
         "arithmetic",
-        `esco:${ESCO_A},lightcast:KC1`,
+        `esco:${ESCO_A},khan:KC1`,
         "numeracy",
         "mathematics",
       ],
@@ -1786,7 +1726,7 @@ Deno.test(
         `${c[0]} [${c[5]}] [${c[7]}] [${c[10]}] [${c[11]}] [${c[12]}]`
       ),
       [
-        `counting [] [mathematics] [esco,lightcast] [numeracy] [esco:${ESCO_A},lightcast:KC1]`,
+        `counting [] [mathematics] [esco,khan] [numeracy] [esco:${ESCO_A},khan:KC1]`,
         `addition [] [] [esco] [counting] [esco:${ESCO_B}]`,
         `multiplication [] [addition,literacy] [esco] [counting] [esco:${ESCO_D}]`,
         `numeracy [] [] [esco] [] [esco:${ESCO_G}]`,
@@ -2934,11 +2874,6 @@ Deno.test(
       ],
       [
         "list",
-        { "data/lightcast/skills.json": '{"attributions":[]}' },
-        "data/lightcast/skills.json: expected",
-      ],
-      [
-        "list",
         {
           "data/onet/Content Model Reference.txt":
             "Element ID\tElement Name\tDescription\nElement ID\tElement Name\tDescription\n",
@@ -2955,8 +2890,8 @@ Deno.test(
       ],
       [
         "list",
-        { "build/1b_infill.tsv": "a\tdone\nb\thal" },
-        "build/1b_infill.tsv: expected a newline after the last row",
+        { "build/1c_summarize.tsv": "a\tdone\nb\thal" },
+        "build/1c_summarize.tsv: expected a newline after the last row",
       ],
     ];
     await Promise.all(cases.map(async ([stage, files, expected]) => {
@@ -3124,9 +3059,8 @@ Deno.test("list: a dropped Learning Commons standard lands on the row of an alig
 // Stage list over Learning Commons standards whose titles share a key: s1
 // and s2, two codes of one framework, summarize to one title; g1, g2, and g3
 // share a key in three frameworks, g2 at another grade; o1 (grades 3-5) and
-// o2 (grades 4-6) share a key and grades 4 and 5; al shares its name
-// with the Lightcast skill Active Listening; p1 and p2, two codes of one
-// framework, clean to one text. w1 and w2: one statement at grades 1 and 4 in
+// o2 (grades 4-6) share a key and grades 4 and 5; p1 and p2, two codes of
+// one framework, clean to one text. w1 and w2: one statement at grades 1 and 4 in
 // two frameworks. c1 and c2: two statements at grades 1 and 2 whose summaries
 // collide.
 const lcKeyP = early(async () => {
@@ -3155,7 +3089,6 @@ const lcKeyP = early(async () => {
       item("g1", "Count objects in a line", 0, "1", "1.CC.1"),
       item("g2", "Count Objects in a line", 1, "2", "2.CC.1"),
       item("g3", "Count objects in a Line", 2, "1", "1.C.1"),
-      item("al", "Active listening", 0, "3", "AL.1"),
       item(
         "p1",
         "With prompting and support, name the parts of a book.",
@@ -3189,7 +3122,7 @@ const lcKeyP = early(async () => {
   return r;
 });
 
-Deno.test("list: the text and key merges keep two standards of one framework apart, and the key merge rows that share no grade, and a Lightcast skill and a graded row", async () => {
+Deno.test("list: the text and key merges keep two standards of one framework apart, and the key merge rows that share no grade", async () => {
   const { code, stderr, skills } = await lcKeyP();
   assertEquals(code, 0, stderr);
   const cols = skills.split("\n").map((l) => l.split("\t"));
@@ -3207,9 +3140,6 @@ Deno.test("list: the text and key merges keep two standards of one framework apa
   assert(lc("g1")[0] !== lc("g2")[0], "g1 and g2 share no grade");
   assertEquals(lc("o1")[0], lc("o2")[0]);
   assert(lc("p1")[0] !== lc("p2")[0], "p1 and p2: one text, two codes");
-  assertEquals(lc("al")[5].includes("lightcast:"), false, lc("al").join(" "));
-  const skill = rowOf("lightcast:KS1205H6HZDXGDV2R0QZ");
-  assertEquals(skill[4].includes("grade:"), false, skill.join(" "));
 });
 
 Deno.test("list: one statement at two grades is one row; two statements whose summaries collide at two grades are two", async () => {
@@ -3487,7 +3417,7 @@ Deno.test("readCoursePairs: a truncated gzip names the file to delete, because t
 
 // Embeddings: one orthogonal axis per group, so a group of rows shares a vector.
 Deno.test(
-  "dedupe: an alignment edge merges; an O*NET child with its parent's title merges into it; two ESCO concepts, or an ESCO group and any row, never merge; a merged skill names every source and ref of its group; a Lightcast item merges only through its same link; each ESCO row and each O*NET or Lightcast child row takes its parent, and the other broader concepts and O*NET element topics become spine topics",
+  "dedupe: an alignment edge merges; an O*NET child with its parent's title merges into it; two ESCO concepts, or an ESCO group and any row, never merge; a merged skill names every source and ref of its group; a refused item drops; each ESCO row and each O*NET child row takes its parent, and the other broader concepts and O*NET element topics become spine topics",
   early(async () => {
     const skills: [string, string, string, string, number][] = [
       // id, title, sources, tags, vector axis
@@ -3518,30 +3448,20 @@ Deno.test(
       ["gizmos", "Gizmos", "onet", "onet:tool,onet:tech", 14],
       // The O*NET element Mathematics, a topic of A.
       ["mathematics", "Mathematics", "onet", "onet:knowledge", 15],
-      // Lightcast: the same as the DWA row, which it joins; a child of G with
-      // the title and vector of an ESCO skill, which it does not join; and a
-      // "none" skill with no parent. Claude refused the prompt of a fourth,
-      // which drops.
-      ["art-critique", "Art critique", "lightcast", "", 16],
-      ["review-art-3", "Review art", "lightcast", "", 13],
-      ["gadgetry", "Gadgetry", "lightcast", "", 17],
-      ["biological-toxins", "Biological toxins", "lightcast", "", 18],
+      // Claude refused the prompt of a tool, which drops.
+      ["biological-toxins", "Biological toxins", "onet", "onet:tool", 18],
     ];
     const refsOf: Record<string, string> = {
       "operate-forklifts": `esco:${ESCO_A}`,
       "forklifts-operate": "onet:9.9",
-      // Stage list matched Lightcast LC4 to B by name.
-      sql: `esco:${ESCO_B},lightcast:LC4`,
+      sql: `esco:${ESCO_B}`,
       "sql-2": `esco:${ESCO_G}`,
       languages: "esco:isced-f/02",
       "review-art": `esco:${ESCO_D}`,
       "review-art-2": "onet:4.A.1.a.1.I01.D01",
       gizmos: "onet:tool/11111111",
       mathematics: "onet:2.C.4.a",
-      "art-critique": "lightcast:LC1",
-      "review-art-3": "lightcast:LC2",
-      gadgetry: "lightcast:LC3",
-      "biological-toxins": "lightcast:LC5",
+      "biological-toxins": "onet:tool/33333333",
     };
     const emb = new Float32Array(skills.length * 768);
     skills.forEach(([, , , , axis], i) => emb[i * 768 + axis] = 1);
@@ -3558,9 +3478,7 @@ Deno.test(
       "build/1k_dbpedia_tree.tsv": "",
       // The forklift title of O*NET is the same skill as ESCO's A.
       "build/3d_onet_links.tsv":
-        `ref\tlink\ttarget\nonet:9.9\tsame\tesco:${ESCO_A}\nonet:4.A.1.a.1.I01.D01\tchild\tesco:${ESCO_D}\nonet:tool/11111111\trare\t\nesco:${ESCO_A}\ttopic\tonet:2.C.4.a\n`,
-      "build/3f_lightcast_links.tsv":
-        `ref\tanswer\nlightcast:LC1\tsame onet:4.A.1.a.1.I01.D01\nlightcast:LC2\tchild esco:${ESCO_G}\nlightcast:LC3\tnone\nlightcast:LC4\tsame esco:${ESCO_B}\nlightcast:LC5\trefused\n`,
+        `ref\tlink\ttarget\nonet:9.9\tsame\tesco:${ESCO_A}\nonet:4.A.1.a.1.I01.D01\tchild\tesco:${ESCO_D}\nonet:tool/11111111\trare\t\nonet:tool/33333333\trefused\t\nesco:${ESCO_A}\ttopic\tonet:2.C.4.a\n`,
       // B (sql) has broader concepts A and G, so it takes G, the smaller URI,
       // and A becomes a spine topic. D (review-art) has broader G.
       "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([
@@ -3582,14 +3500,13 @@ Deno.test(
     assertEquals(code, 0, stderr);
     assertEquals(
       files["build/3b_rejected.tsv"],
-      "ref\treason\nonet:tool/11111111\tonet-rare\nlightcast:LC5\tclaude-refused\n",
+      "ref\treason\nonet:tool/11111111\tonet-rare\nonet:tool/33333333\tclaude-refused\n",
     );
     // The alignment pair merges; the unaligned pair with one vector stays
     // apart.
     const pairs = files["build/3b_aliases.tsv"].split("\n").slice(1)
       .filter((l) => l).map((l) => l.split("\t").sort().join("+")).sort();
     assertEquals(pairs, [
-      "art-critique+review-art",
       "forklifts-operate+operate-forklifts",
       "lc-a+lc-b",
       "review-art+review-art-2",
@@ -3612,7 +3529,7 @@ Deno.test(
         .find((r) => r[0] === id)?.[7];
     assertEquals(
       refsOfRow("review-art"),
-      `esco:${ESCO_D},onet:4.A.1.a.1.I01.D01,lightcast:LC1`,
+      `esco:${ESCO_D},onet:4.A.1.a.1.I01.D01`,
     );
     assert(!ids.includes("gizmos"), "a rare tool keeps its row");
     assert(!ids.includes("biological-toxins"), "a refused skill keeps its row");
@@ -3623,7 +3540,6 @@ Deno.test(
       `${forklift[0][0]} [] [mathematics]`,
       `sql [sql-2] [${forklift[0][0]}]`,
       "review-art [sql-2] []",
-      "review-art-3 [sql-2] []",
     ]);
   }),
 );
@@ -3719,7 +3635,6 @@ Deno.test(
       "build/1j_lcsh_tree.tsv": "",
       "build/1k_dbpedia_tree.tsv": "",
       "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
-      "build/3f_lightcast_links.tsv": "ref\tanswer\n",
       "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
       "build/1m_lc_ids.tsv": [
         "node_id\tskill_id",
@@ -3808,7 +3723,6 @@ const dedupeBuild = async (
     "build/1j_lcsh_tree.tsv": "",
     "build/1k_dbpedia_tree.tsv": "",
     "build/3d_onet_links.tsv": `ref\tlink\ttarget\n${links}`,
-    "build/3f_lightcast_links.tsv": "ref\tanswer\n",
     "build/3h_certatlas_links.tsv":
       "ref\ttargets\treason\ncertatlas:e/0\t\tcertatlas-none\n",
     "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv(broader),
@@ -4063,299 +3977,97 @@ Deno.test(
   }),
 );
 
-// Stage lightcast: ESCO skills A (keep records) and B (use spreadsheets
-// software), the group isced-f/02 (languages), and the O*NET technology
-// Microsoft Excel under B. Lightcast LC3 sits on A's row by name. LC1 and LC2
-// share B's axis; LC5 and LC6 are one row.
-const lcHash = (title: string) => lightcastHash({ title, description: "" });
-const LC2_ROW = new RegExp(`lightcast:LC2\t[0-9a-f]{8} child esco:${ESCO_B}\n`);
-const lightcastBuild = async (): Promise<Fixture> => {
-  const rows: [string, string, string, string, number][] = [
-    [
-      "keep-records",
-      "Keep records",
-      "esco:skill/competence",
-      `esco:${ESCO_A},lightcast:LC3`,
-      0,
-    ],
-    [
-      "use-spreadsheets-software",
-      "Use spreadsheets software",
-      "esco:skill/competence",
-      `esco:${ESCO_B}`,
-      1,
-    ],
-    ["languages", "Languages", "esco:group", "esco:isced-f/02", 2],
-    [
-      "microsoft-excel",
-      "Microsoft Excel",
-      "onet:tech",
-      "onet:tech/microsoft%20excel",
-      1,
-    ],
-    [
-      "spreadsheets",
-      "Spreadsheets",
-      "lightcast:Specialized Skill",
-      "lightcast:LC1",
-      1,
-    ],
-    [
-      "excel-macros",
-      "Excel Macros",
-      "lightcast:Specialized Skill",
-      "lightcast:LC2",
-      1,
-    ],
-    [
-      "communication",
-      "Communication",
-      "lightcast:Common Skill",
-      "lightcast:LC5,lightcast:LC6",
-      3,
-    ],
-  ];
-  const emb = new Float32Array(rows.length * 768);
-  rows.forEach(([, , , , axis], i) => emb[i * 768 + axis] = 1);
-  return {
-    "build/1_skills.tsv": [
-      "id\ttitle\tdescription\tsources\ttags\trefs",
-      ...rows.map(([id, title, tags, refs]) =>
-        [id, title, "", refs.split(":")[0], tags, refs].join("\t")
-      ),
-    ].join("\n") + "\n",
-    "build/2_ids.tsv": rows.map(([id]) => id).join("\n") + "\n",
-    "build/2_embeddings.bin": new Uint8Array(emb.buffer),
-    "build/3d_onet_links.tsv":
-      `ref\tlink\ttarget\nonet:tech/microsoft%20excel\tchild\tesco:${ESCO_B}\n`,
-    // A gone ref's row drops from the cache.
-    "build/3e_lightcast_map.tsv.gz": [
-      `lightcast:LC1\t${await lcHash(
-        "Spreadsheets",
-      )} same onet:tech/microsoft%20excel`,
-      `lightcast:LC2\t${await lcHash("Excel Macros")} child esco:${ESCO_B}`,
-      `lightcast:LC5\t${await lcHash("Communication")} child esco:isced-f/02`,
-      "lightcast:GONE\t00000000 none",
-    ].join("\n") + "\n",
-    "data/esco/skills_en.csv": `conceptUri,altLabels
-http://data.europa.eu/esco/skill/${ESCO_A},
-http://data.europa.eu/esco/skill/${ESCO_B},"spreadsheet software
-use spreadsheets"
-`,
-  };
-};
-
-Deno.test(
-  "lightcast: the cached answers become links, a ref on an ESCO row links same by name, each ref of a row takes the row's one answer, and a gone ref's answer drops",
+// The widgets tool has no cached answer, and Claude refuses its prompt on the
+// first ask; `second` is the second ask.
+const onetRefusalP = (second: "end_turn" | "refusal" | "max_tokens") =>
   early(async () => {
-    const { code, stderr, stdout, files } = await runIn(
-      "lightcast",
-      await lightcastBuild(),
-      ["build/3f_lightcast_links.tsv", "build/3e_lightcast_map.tsv.gz"],
-      { SKIP_LLM: "1" },
-    );
-    assertEquals(code, 0, stderr);
-    assertEquals(
-      files["build/3f_lightcast_links.tsv"],
-      [
-        "ref\tanswer",
-        `lightcast:LC3\tsame esco:${ESCO_A}`,
-        "lightcast:LC1\tsame onet:tech/microsoft%20excel",
-        `lightcast:LC2\tchild esco:${ESCO_B}`,
-        "lightcast:LC5\tchild esco:isced-f/02",
-        "lightcast:LC6\tchild esco:isced-f/02",
-      ].join("\n") + "\n",
-    );
-    assert(!files["build/3e_lightcast_map.tsv.gz"].includes("GONE"), stdout);
-    assert(
-      stdout.includes(
-        "[lightcast] 3 prompts for 4 refs, 1271 characters each on average; 1 refs sit on an ESCO row by name",
-      ),
-      stdout,
-    );
-  }),
-);
-
-// The row whose cached answer carries an old hash asks Claude with ESCO
-// skills and their altLabels, the O*NET row under one, and the groups; "same"
-// only for the O*NET row, "child" only for a group.
-const lightcastAskP = early(async () => {
-  const build = await lightcastBuild();
-  build["build/3e_lightcast_map.tsv.gz"] =
-    (build["build/3e_lightcast_map.tsv.gz"] as string).replace(
-      LC2_ROW,
-      `lightcast:LC2\t00000000 child esco:${ESCO_B}\n`,
-    );
-  const claude = fakeClaude();
-  try {
-    const out = await runIn("lightcast", build, [], claude.env);
-    return { ...out, bodies: claude.bodies };
-  } finally {
-    await claude.server.shutdown();
-  }
-});
-Deno.test("lightcast: a prompt offers ESCO skills, the O*NET rows under them, and skill groups", async () => {
-  const { code, stderr, bodies } = await lightcastAskP();
-  assert(code !== 0, stderr);
-  const reqs = bodies.flatMap((b) =>
-    (JSON.parse(b) as {
-      requests: {
-        params: {
-          messages: { content: string }[];
-          output_config: {
-            effort: string;
-            format: { schema: { properties: { answer: { enum: string[] } } } };
-          };
-        };
-      }[];
-    }).requests.map((r) => r.params)
-  );
-  assertEquals(reqs.length, 1, stderr);
-  const { messages: _m, output_config: _o, ...rest } = reqs[0];
-  assertEquals(rest, { model: "claude-opus-5-5", max_tokens: 4000 });
-  assertEquals(reqs[0].output_config.effort, "low");
-  assertEquals(
-    reqs[0].messages[0].content.split("\n\nSkill (")[1],
-    [
-      "specialized skill): Excel Macros",
-      "",
-      "ESCO skills:",
-      "1. Use spreadsheets software (also: spreadsheet software; use spreadsheets)",
-      "2. Keep records",
-      "",
-      "O*NET items filed under these ESCO skills:",
-      "11. Microsoft Excel (under 1)",
-      "",
-      "Skill groups:",
-      "A. Languages",
-    ].join("\n"),
-  );
-  const options = reqs[0].output_config.format.schema.properties.answer.enum;
-  assert(
-    ["none", "same 2", "child 2", "same 11", "child A"].every((o) =>
-      options.includes(o)
-    ) && !options.includes("child 11") && !options.includes("same A"),
-    JSON.stringify(options),
-  );
-});
-
-// The row of LC2 has no cached answer, and Claude refuses its prompt on the
-// first ask; `second` is the second ask. The row's first ref is a CSP
-// standard, so the answer must key on its Lightcast ref.
-const lightcastRefusalP = (second: "end_turn" | "refusal" | "max_tokens") =>
-  early(async () => {
-    const build = await lightcastBuild();
-    build["build/3e_lightcast_map.tsv.gz"] =
-      (build["build/3e_lightcast_map.tsv.gz"] as string).replace(LC2_ROW, "");
-    build["build/1_skills.tsv"] = (build["build/1_skills.tsv"] as string)
-      .replace("\tlightcast:LC2\n", "\tcsp:set1/em1,lightcast:LC2\n");
+    const build = onetBuild();
+    build["build/3c_onet_map.tsv.gz"] =
+      (build["build/3c_onet_map.tsv.gz"] as string)
+        .replace("onet:tool/22222222\trefused\n", "");
     const claude = fakeClaude((k) =>
       second === "max_tokens"
-        ? { stop_reason: "max_tokens", text: '{"answer":"chi' }
+        ? { stop_reason: "max_tokens", text: '{"answer":"no' }
         : k === 1 || second === "refusal"
         ? { stop_reason: "refusal", text: "" }
-        : { stop_reason: "end_turn", text: '{"answer":"child 2"}' }
+        : { stop_reason: "end_turn", text: '{"answer":"none"}' }
     );
     try {
-      const out = await runIn("lightcast", build, [
-        "build/3e_lightcast_map.tsv.gz",
-        "build/3f_lightcast_links.tsv",
+      const out = await runIn("onet", build, [
+        "build/3c_onet_map.tsv.gz",
+        "build/3d_onet_links.tsv",
       ], claude.env);
       return { ...out, bodies: claude.bodies };
     } finally {
       await claude.server.shutdown();
     }
   });
-const lightcastRefusedOnceP = lightcastRefusalP("end_turn");
-const lightcastRefusedTwiceP = lightcastRefusalP("refusal");
-const lightcastTruncatedP = lightcastRefusalP("max_tokens");
-Deno.test("lightcast: a refused prompt stays open, and the second ask answers it", async () => {
-  const { code, stderr, files, bodies } = await lightcastRefusedOnceP();
+const onetRefusedOnceP = onetRefusalP("end_turn");
+const onetRefusedTwiceP = onetRefusalP("refusal");
+const onetTruncatedP = onetRefusalP("max_tokens");
+Deno.test("onet: a refused prompt stays open, and the second ask answers it", async () => {
+  const { code, stderr, files, bodies } = await onetRefusedOnceP();
   assertEquals(code, 0, stderr);
   assertEquals(bodies.length, 2, stderr);
-  assert(stderr.includes("refused lightcast:LC2 (ask 1 of 2)"), stderr);
+  assert(stderr.includes("refused onet:tool/22222222 (ask 1 of 2)"), stderr);
   assert(
-    files["build/3e_lightcast_map.tsv.gz"].includes(
-      `lightcast:LC2\t${await lcHash("Excel Macros")} child esco:${ESCO_A}\n`,
-    ),
+    files["build/3c_onet_map.tsv.gz"].includes("onet:tool/22222222\tnone\n"),
     stderr,
   );
 });
-Deno.test("lightcast: a prompt refused twice caches refused, and its ref links refused", async () => {
-  const { code, stderr, files, bodies } = await lightcastRefusedTwiceP();
+Deno.test("onet: a prompt refused twice caches refused, and its ref links refused", async () => {
+  const { code, stderr, files, bodies } = await onetRefusedTwiceP();
   assertEquals(code, 0, stderr);
   assertEquals(bodies.length, 2, stderr);
   assert(
-    files["build/3e_lightcast_map.tsv.gz"].includes(
-      `lightcast:LC2\t${await lcHash("Excel Macros")} refused\n`,
-    ),
+    files["build/3c_onet_map.tsv.gz"].includes("onet:tool/22222222\trefused\n"),
     stderr,
   );
   assert(
-    files["build/3f_lightcast_links.tsv"].includes("lightcast:LC2\trefused\n"),
+    files["build/3d_onet_links.tsv"].includes("onet:tool/22222222\trefused\t"),
     stderr,
   );
 });
-
-Deno.test("lightcast: a reply cut at max_tokens stops the stage, and its prompt stays uncached", async () => {
-  const { code, stderr, files, bodies } = await lightcastTruncatedP();
+Deno.test("onet: a reply cut at max_tokens is rejected and stays uncached, and the stage stops", async () => {
+  const { code, stderr, files, bodies } = await onetTruncatedP();
   assertEquals(code, 1, stderr);
   assertEquals(bodies.length, 1, stderr);
   assert(
-    stderr.includes(
-      "[lightcast] expected claude-opus-5-5 to end each reply (stop_reason end_turn or refusal), received max_tokens on 1 at max_tokens 4000. First: lightcast:LC2.",
-    ),
+    stderr.includes("rejected onet:tool/22222222 (max_tokens)") &&
+      stderr.includes("received none for 1 (1 tool)"),
     stderr,
   );
   assert(
-    !files["build/3e_lightcast_map.tsv.gz"].includes("lightcast:LC2"),
+    !files["build/3c_onet_map.tsv.gz"].includes("onet:tool/22222222"),
     stderr,
   );
 });
 
 // A malformed cache row stops the stage: no prune deletes a paid answer it
-// cannot read. A Lightcast row with no type tag stops the prompt.
-const lightcastBadP = [
-  (b: Fixture) => {
-    b["build/3e_lightcast_map.tsv.gz"] =
-      (b["build/3e_lightcast_map.tsv.gz"] as string).replace(
-        LC2_ROW,
-        "lightcast:LC2\tsame\n",
-      );
-  },
-  (b: Fixture) => {
-    b["build/1_skills.tsv"] = (b["build/1_skills.tsv"] as string).replace(
-      "\tlightcast:Specialized Skill\tlightcast:LC2\n",
-      "\t\tlightcast:LC2\n",
-    );
-  },
-].map((edit) =>
+// cannot read.
+Deno.test(
+  "onet: a malformed cache row stops the stage",
   early(async () => {
-    const build = await lightcastBuild();
-    edit(build);
-    return runIn("lightcast", build, [], { SKIP_LLM: "1" });
-  })
+    const build = onetBuild();
+    build["build/3c_onet_map.tsv.gz"] =
+      (build["build/3c_onet_map.tsv.gz"] as string)
+        .replace("onet:tool/11111111\tnone\n", "onet:tool/11111111\tsame\n");
+    const { code, stderr } = await runIn("onet", build, [], { SKIP_LLM: "1" });
+    assertEquals(code, 1, stderr);
+    assert(
+      stderr.includes(
+        "build/3c_onet_map.tsv.gz: expected the answer of onet:tool/11111111 as",
+      ) &&
+        stderr.includes(
+          'received "same". Delete that row, then rerun stage onet: it asks again for that ref.',
+        ),
+      stderr,
+    );
+  }),
 );
-Deno.test("lightcast: a malformed cache row, or a row with no Lightcast type tag, stops the stage", async () => {
-  const [bad, untyped] = await Promise.all(lightcastBadP.map((p) => p()));
-  assertEquals(bad.code, 1, bad.stderr);
-  assert(
-    bad.stderr.includes(
-      'build/3e_lightcast_map.tsv.gz: expected the answer of lightcast:LC2 as the skill text\'s 8-digit hex hash (lightcastHash), a space, and "none", "same" and an ESCO or O*NET ref, or "child" and an ESCO ref, or "refused", received "same". Delete that row, then rerun stage lightcast: it asks again for that ref.',
-    ),
-    bad.stderr,
-  );
-  assertEquals(untyped.code, 1, untyped.stderr);
-  assert(
-    untyped.stderr.includes(
-      'build/1_skills.tsv: expected a lightcast:<type> tag on row excel-macros, received "". Run: deno run -A pipeline.ts list',
-    ),
-    untyped.stderr,
-  );
-});
 
-// Stage embed pads a short text with its tags, less the tags that say nothing
-// about the skill: a Lightcast title with no description pads with itself.
+// Stage embed pads a short text with its tags, and a short text with no tags
+// pads with its own title.
 // The cache holds both padded texts, so the run needs no Ollama.
 const embedPadP = early(async () => {
   const texts = [
@@ -4376,13 +4088,13 @@ const embedPadP = early(async () => {
   return runIn("embed", {
     "build/1_skills.tsv": [
       "id\ttitle\tdescription\tsources\ttags\trefs",
-      "bihari\tBihari\t\tlightcast\tlightcast:Specialized Skill,desc:placeholder\tlightcast:KS1",
+      "bihari\tBihari\t\tfoundation\t\t",
       "count\tCount\t\tlearningcommons\tlearningcommons:component,grade:K\tlearningcommons:n1",
     ].join("\n") + "\n",
     "build/2_cache.bin": cache,
   }, ["build/2_ids.tsv"]);
 });
-Deno.test("embed: a short text pads with its tags, and a Lightcast title with no description pads with itself", async () => {
+Deno.test("embed: a short text pads with its tags, and a short text with no tags pads with itself", async () => {
   const { code, stderr, files } = await embedPadP();
   assertEquals(code, 0, stderr);
   assert(stderr.includes("[embed] embedding 2 (0 new)"), stderr);
@@ -4390,7 +4102,7 @@ Deno.test("embed: a short text pads with its tags, and a Lightcast title with no
 });
 
 // Stage downward: four ESCO skills, a group, the O*NET elements Mathematics
-// and Chemistry, a Lightcast row under one skill, and Learning Commons
+// and Chemistry, an O*NET technology under one skill, and Learning Commons
 // standards in four frameworks: math, ELA, science, and health. Health is no
 // known subject: Count objects and Recite a prayer leave the pool, and
 // Addition has no ref. The nearest standard with a subject to Mathematics is
@@ -4486,8 +4198,8 @@ const downwardRows: DownwardRow[] = [
     "dose-app",
     "Dose app",
     "",
-    "lightcast:Specialized Skill",
-    "lightcast:L1",
+    "onet:tech",
+    "onet:tech/dose%20app",
     "calculate-dosages\t",
     [[0, 1]],
   ],
@@ -5275,7 +4987,7 @@ Deno.test("resolveConcept: a plural or -ing form finds its skill, a fold two ski
       { id: "draw", title: "Draw", tags: "" },
       { id: "laws", title: "Laws", tags: "esco:group" },
       { id: "law", title: "Law", tags: "esco:group" },
-      // Stage dedupe merged the Lightcast row "Financial Accounting" into it.
+      // Stage dedupe merged the row "Financial Accounting" into it.
       { id: "accounting-techniques", title: "Accounting techniques", tags: "" },
     ],
     new Map([

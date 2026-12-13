@@ -15,22 +15,14 @@ import {
   ESCO_GROUP,
   escoRef,
   IDS,
-  inWorkers,
   isJunkTopic,
   ivfIndex,
   ivfTop,
-  type JudgeAnswer,
   LC_IDS,
   lcClashes,
   type LcNode,
   lcNode,
-  LIGHTCAST_LINKS,
-  LIGHTCAST_MAP,
-  LIGHTCAST_MODEL,
-  lightcastHash,
-  lightcastItem,
   loadTsvCache,
-  type NearestShare,
   need,
   normalize,
   normalizedEmbeddingsForSkills,
@@ -82,15 +74,8 @@ function embedSignature(v: Float32Array): string {
   return s;
 }
 
-// NOTE: The tag breadcrumb skips the tags that say nothing about the skill: a
-// Lightcast type and desc:placeholder. A Lightcast title with no description
-// then pads with its own title. Alternative: keep them. Then each such title
-// embeds as "<title>. lightcast:Specialized Skill desc:placeholder", and its
-// nearest ESCO skills in stage lightcast are noise (languages, theatre).
 const tagHint = (tags: string, n: number) =>
-  tags.split(",").filter((t) =>
-    t && t !== "desc:placeholder" && !t.startsWith("lightcast:")
-  ).join(" ").slice(0, n);
+  tags.split(",").filter(Boolean).join(" ").slice(0, n);
 
 export async function stageEmbed() {
   const skills = readTable(SKILL_LIST).map((
@@ -754,7 +739,7 @@ const numbered = (labels: string[], from: number, to: number) =>
     Array.from({ length: to - from + 1 }, (_, i) => `${l} ${from + i}`)
   );
 
-// ---------- Claude judge (stages onet and lightcast) ----------
+// ---------- Claude judge (stage onet) ----------
 
 // NOTE: One field holds the label and the candidate, so a reply cannot pair
 // "none" with a candidate or "child" with none. Alternative: two fields. Claude
@@ -768,7 +753,7 @@ const judgeSchema = (options: string[]) => ({
   additionalProperties: false,
 });
 
-// The reply of stages onet and lightcast: one option, or "none".
+// The reply of stage onet: one option, or "none".
 const oneAnswer = (options: string[]) => ({
   schema: judgeSchema(options),
   parse: (raw: string, j: { options: Record<string, string> }) =>
@@ -877,7 +862,7 @@ function rowAnswers<A>(
 // Asks Claude the jobs whose row has no cached answer, unless SKIP_LLM=1, and
 // returns the answer of each ref of `items`. Throws when a job's row still has
 // none. A job's cache key is the first ref of its row with the prefix `key`
-// ("lightcast:"): a row can hold refs of other sources. `what` names the refs
+// ("onet:"): a row can hold refs of other sources. `what` names the refs
 // in the error. `schema` constrains each reply, `parse` turns it into a cache
 // value, or "" to reject it, and `refused` gives the cache value of a prompt
 // that Claude refused JUDGE_REFUSAL_ASKS times.
@@ -892,8 +877,6 @@ async function judge<A, J extends JudgeJob>(
     schema: Record<string, unknown>;
     parse: (raw: string, job: J) => string;
     refused: (job: J) => string;
-    // Default: resumableClaude's GEN_MODEL, with numPredict.
-    model?: string;
     numPredict: number;
   },
   what: string,
@@ -919,9 +902,7 @@ async function judge<A, J extends JudgeJob>(
   if (skip) console.log(`[${stage}] SKIP_LLM=1: using the existing cache only`);
   else if (asked.length) {
     await resumableClaude(label, map.path, asked, (t) => t.text, {
-      ...(reply.model
-        ? { model: reply.model }
-        : { numPredict: reply.numPredict }),
+      numPredict: reply.numPredict,
       schema: reply.schema,
       parse: reply.parse,
       refused: reply.refused,
@@ -1315,324 +1296,6 @@ export async function stageOnet() {
   );
 }
 
-// ---------- stage lightcast ----------
-
-// NOTE: Each Lightcast skill gets three kinds of candidate: the LIGHTCAST_K
-// ESCO skills nearest it by embedding over the whole spine; the
-// LIGHTCAST_ONET_K nearest O*NET rows that stage onet put under those ESCO
-// skills (child); and the ESCO skill groups nearest it, ISCED-F fields
-// included (LIGHTCAST_GROUPS). Lightcast names no occupation, so no tier of
-// occupation context comes first, as in stage onet.
-// NOTE: LIGHTCAST_K is 10. On the 200 gold rows (10 Dec trial, Haiku 5.5),
-// K=10 with the new prompt agrees on 79/200; K=30 agrees on 58/200, though its
-// candidates hold the gold target for 82% of rows against 73%. Alternative:
-// K=30. More candidates pull the judge off the right parent, and each prompt
-// costs twice as much.
-const LIGHTCAST_K = 10;
-const LIGHTCAST_ONET_K = 5;
-// NOTE: A Lightcast skill may be the same as an O*NET row, and no child of
-// one. Lightcast and the O*NET technology examples often name one product
-// ("Microsoft Excel"), and stage dedupe merges neither by embedding, so
-// without "same" two rows hold one skill. Alternative: a child of an O*NET row
-// too. Then a third tree level hangs on a row that stage finalize can drop as
-// class area, and finalize must keep every row that is a parent.
-// NOTE: Skill groups sit in every prompt, as candidates for "child" only, so a
-// skill that no ESCO skill holds still gets a parent in the same prompt: each
-// skill falls in one of ESCO's 420 skill groups or 220 ISCED-F fields. So
-// "none" means that not even a group holds the skill, and the row keeps no
-// parent, as any row outside the spine: most such names are no skill a
-// learner plans for (a bare product code, a mislabel). The share condition
-// of stage status counts each "none", so a retrieval miss or a strict judge
-// shows there. Alternative: a second pass, against groups only,
-// for each "none" skill. It pays a second prompt for each one. Alternative:
-// the nearest candidate by embedding as the parent of a "none" skill. It
-// overrules the judge, which found no candidate that holds the skill.
-const LIGHTCAST_GROUPS = ["A", "B", "C"];
-const LIGHTCAST_OPTIONS = [
-  ...numbered(["same", "child"], 1, LIGHTCAST_K),
-  ...numbered(["same"], LIGHTCAST_K + 1, LIGHTCAST_K + LIGHTCAST_ONET_K),
-  ...LIGHTCAST_GROUPS.map((g) => `child ${g}`),
-];
-
-// NOTE: The prompt says that a synonym is "same", that a group is a last
-// resort, and that the description ranks below the name. Claude Opus labelled
-// data/_gold_lightcast.tsv so; the judge called 11 synonyms "child", chose a
-// group or ISCED-F field in 20 rows (19 against the gold), and trusted 2 wrong
-// descriptions from build/1b_infill.tsv.
-const LIGHTCAST_PROMPT =
-  `You map a skill from Lightcast, a taxonomy of the skills that US job postings name, onto ESCO, the European skills taxonomy. Choose the one candidate that fits best, and label the relation:
-- same: the candidate names the same skill, knowledge, or tool, at the same scope. A synonym, an exact equivalent, another spelling, or a name in the candidate's "also" list is the same.
-- child: the skill is a narrower part or a specific case of the candidate, or a specific tool or product that the candidate's skill uses. Choose the narrowest candidate that holds the skill.
-- none: no candidate is the same as the skill or broader than it.
-A skill group (a letter) is a last resort: choose one only when no ESCO skill or O*NET item is the same as the skill, and no ESCO skill holds it.
-A machine wrote the skill's description, and it can be wrong. When the description and the skill's name disagree, trust the name.
-Answer "same N" or "child N" for ESCO skill N, "same N" for O*NET item N, "child X" for skill group X, or "none".`;
-
-// The altLabels of each ESCO skill, "; " joined, cut at the last whole label
-// within LIGHTCAST_ALT_MAX characters.
-// NOTE: LIGHTCAST_ALT_MAX is 120 characters, about 4 labels: 30 candidates
-// then add at most 3,600 characters to a prompt. Alternative: every label.
-// Some concepts list 20 or more, and the prompt doubles.
-const LIGHTCAST_ALT_MAX = 120;
-const ESCO_SKILLS_CSV = "data/esco/skills_en.csv";
-function escoAltLabels(): Map<string, string> {
-  const rows = readCsv(ESCO_SKILLS_CSV);
-  const iUri = col(rows, "conceptUri", ESCO_SKILLS_CSV),
-    iAlt = col(rows, "altLabels", ESCO_SKILLS_CSV);
-  const out = new Map<string, string>();
-  rows.slice(1).forEach((r, k) => {
-    let alt = "";
-    for (const l of r[iAlt].split("\n").map((l) => l.trim())) {
-      if (!l) continue;
-      const next = alt ? `${alt}; ${l}` : l;
-      if (next.length > LIGHTCAST_ALT_MAX) break;
-      alt = next;
-    }
-    out.set(escoRef(r[iUri], `${ESCO_SKILLS_CSV}:${k + 2}`), alt);
-  });
-  return out;
-}
-
-type ListRow = ReturnType<
-  typeof readTable<(typeof SKILL_LIST)["columns"]>
->[number];
-
-// The prompt of each Lightcast item of `items`, with its candidates and its
-// options, and the O*NET refs that stage onet put under an ESCO skill.
-export async function lightcastJobs(list: ListRow[], items: ListRow[]) {
-  const kind = (r: { tags: string; refs: string[] }) =>
-    spineKind({ tags: r.tags.split(","), refs: r.refs });
-  const escoOf = (r: { refs: string[] }) =>
-    r.refs.find((x) => x.startsWith("esco:"))!;
-  const esco = list.filter((r) => kind(r) === "esco");
-  const groups = list.filter((r) => kind(r) === "group");
-  const alt = escoAltLabels();
-
-  // The O*NET rows under each ESCO skill, one candidate per row.
-  const rowOfRef = new Map(
-    list.flatMap((r) => r.refs.map((x) => [x, r] as const)),
-  );
-  const onetRows: { row: ListRow; ref: string; under: string }[] = [];
-  const onetRefs = new Set<string>();
-  const onetSeen = new Set<string>();
-  const onetUnder = new Map<string, number[]>();
-  for (const [ref, { link, target }] of readOnetLinks().of) {
-    if (link !== "child") continue;
-    const row = rowOfRef.get(ref);
-    if (!row) {
-      throw new Error(
-        `${ONET_LINKS.path}: expected a row of ${SKILL_LIST.path} for ${ref}, received none. The files come from different runs: ${
-          rerun(ONET_LINKS.path)
-        }`,
-      );
-    }
-    onetRefs.add(ref);
-    if (onetSeen.has(row.id)) continue;
-    onetSeen.add(row.id);
-    (onetUnder.get(target) ?? onetUnder.set(target, []).get(target)!)
-      .push(onetRows.length);
-    onetRows.push({ row, ref, under: target });
-  }
-
-  const nE = esco.length, nG = groups.length, nO = onetRows.length;
-  const vecs = normalizedEmbeddingsForSkills([
-    ...esco.map((r) => r.id),
-    ...groups.map((r) => r.id),
-    ...onetRows.map((o) => o.row.id),
-    ...items.map((r) => r.id),
-  ]);
-  // NOTE: An exact cosine scan picks the LIGHTCAST_K ESCO skills, the items
-  // split across one worker per core. Alternative: the IVF index (ivfTop) of
-  // stages onet, downward, and prereq. It costs about 1/4 of the scan's CPU
-  // time, but its top 10 missed the gold target of 3 of 200 gold rows (exact
-  // 152/200, IVF 149/200). On the Mac, lightcastJobs takes 60 s with the scan
-  // on every core, and 96 s with the index on one.
-  const nQ = nE + nG + nO;
-  const top = new Int32Array(
-    new SharedArrayBuffer(items.length * LIGHTCAST_K * 4),
-  );
-  const of = Math.max(1, Math.min(navigator.hardwareConcurrency, items.length));
-  await inWorkers(
-    Array.from({ length: of }, (_, w): NearestShare => ({
-      job: "nearest",
-      mat: vecs.subarray(0, nE * EMBED_DIM),
-      labels: vecs.subarray(nQ * EMBED_DIM),
-      floor: -Infinity,
-      k: LIGHTCAST_K,
-      nearest: top,
-      w,
-      of,
-    })),
-    "lightcast",
-    "the nearest ESCO skills",
-  );
-  const ranked = (q: number, xs: number[]) =>
-    xs.map((j) => ({ j, sc: dot(vecs, q * EMBED_DIM, vecs, j * EMBED_DIM) }))
-      .sort((a, b) => b.sc - a.sc || a.j - b.j).map((c) => c.j);
-  // NOTE: Skill groups are unique by title: ISCED-F repeats a field title
-  // ("... not further defined") under several codes, and the repeats filled
-  // a slot in 89 of 194 sampled prompts. The nearest of a title stands for
-  // it. Alternative: more slots. It pays for the repeats.
-  const groupTitle = (g: number) => groups[g].title.toLowerCase();
-  const jobs = await Promise.all(items.map(async (it, i) => {
-    const q = nQ + i;
-    const skills = [...top.subarray(i * LIGHTCAST_K, (i + 1) * LIGHTCAST_K)]
-      .filter((s) => s >= 0);
-    const onet = ranked(
-      q,
-      skills.flatMap((s) =>
-        (onetUnder.get(escoOf(esco[s])) ?? []).map((o) => nE + nG + o)
-      ),
-    ).slice(0, LIGHTCAST_ONET_K).map((j) => j - nE - nG);
-    const grps: number[] = [];
-    for (const j of ranked(q, groups.map((_, g) => nE + g))) {
-      if (grps.length === LIGHTCAST_GROUPS.length) break;
-      const g = j - nE;
-      if (!grps.some((h) => groupTitle(h) === groupTitle(g))) grps.push(g);
-    }
-    const options: Record<string, string> = {};
-    skills.forEach((s, k) => {
-      for (const l of ["same", "child"]) {
-        options[`${l} ${k + 1}`] = `${l} ${escoOf(esco[s])}`;
-      }
-    });
-    onet.forEach((o, k) => {
-      options[`same ${LIGHTCAST_K + 1 + k}`] = `same ${onetRows[o].ref}`;
-    });
-    grps.forEach((g, k) => {
-      options[`child ${LIGHTCAST_GROUPS[k]}`] = `child ${escoOf(groups[g])}`;
-    });
-    const type = it.tags.split(",").find((t) => t.startsWith("lightcast:"))
-      ?.slice(10).toLowerCase();
-    if (!type) {
-      throw new Error(
-        `${SKILL_LIST.path}: expected a lightcast:<type> tag on row ${it.id}, received "${it.tags}". ${
-          rerun(SKILL_LIST.path)
-        }`,
-      );
-    }
-    const desc = (d: string, n: number) => d ? ` — ${d.slice(0, n)}` : "";
-    const also = (s: number) => {
-      const a = alt.get(escoOf(esco[s]));
-      return a ? ` (also: ${a})` : "";
-    };
-    const text = `${LIGHTCAST_PROMPT}\n\nSkill (${type}): ${it.title}${
-      it.description ? `\nDescription: ${it.description.slice(0, 300)}` : ""
-    }\n\nESCO skills:\n${
-      skills.map((s, k) =>
-        `${k + 1}. ${esco[s].title}${also(s)}${desc(esco[s].description, 150)}`
-      ).join("\n")
-    }${
-      onet.length
-        ? `\n\nO*NET items filed under these ESCO skills:\n${
-          onet.map((o, k) =>
-            `${LIGHTCAST_K + 1 + k}. ${onetRows[o].row.title} (under ${
-              skills.findIndex((s) => escoOf(esco[s]) === onetRows[o].under) +
-              1
-            })`
-          ).join("\n")
-        }`
-        : ""
-    }\n\nSkill groups:\n${
-      grps.map((g, k) => `${LIGHTCAST_GROUPS[k]}. ${groups[g].title}`).join(
-        "\n",
-      )
-    }`;
-    const hash = await lightcastHash(it);
-    return { it, kind: "skill", options, text, hash };
-  }));
-  return { jobs, onetRefs };
-}
-
-// The reply of stage lightcast: one option, or "none", after the hash of the
-// skill text that its prompt showed.
-export const lightcastReply = {
-  ...oneAnswer(LIGHTCAST_OPTIONS),
-  model: LIGHTCAST_MODEL,
-  parse: (
-    raw: string,
-    j: { options: Record<string, string>; hash: string },
-  ) => {
-    const v = judgeAnswer(raw, j.options);
-    return v && `${j.hash} ${v}`;
-  },
-  refused: (j: { hash: string }) => `${j.hash} ${REFUSED}`,
-};
-
-// Maps each Lightcast skill that no ESCO concept holds onto the spine with a
-// Claude judge (LIGHTCAST_MAP), then writes the link of each Lightcast ref of
-// a list row for stage dedupe (LIGHTCAST_LINKS).
-export async function stageLightcast() {
-  const list = readTable(SKILL_LIST);
-  const kind = (r: { tags: string; refs: string[] }) =>
-    spineKind({ tags: r.tags.split(","), refs: r.refs });
-  const escoOf = (r: { refs: string[] }) =>
-    r.refs.find((x) => x.startsWith("esco:"))!;
-  const esco = list.filter((r) => kind(r) === "esco");
-  const groups = list.filter((r) => kind(r) === "group");
-  const items = list.filter((r) => lightcastItem(r.refs));
-  const { jobs, onetRefs } = await lightcastJobs(list, items);
-
-  // A cached answer is stale when its Lightcast ref or its target is gone,
-  // when stage onet no longer puts its O*NET target under an ESCO skill, or
-  // when the skill text its prompt showed or LIGHTCAST_VERSION changed
-  // (lightcastHash).
-  const hashOf = new Map(
-    jobs.flatMap((j) => j.it.refs.map((r) => [r, j.hash] as const)),
-  );
-  const skillRefs = new Set(esco.map(escoOf));
-  const groupRefs = new Set(groups.map(escoOf));
-  judgePrune(
-    LIGHTCAST_MAP,
-    "lightcast",
-    (ref, a) =>
-      a.hash === hashOf.get(ref) &&
-      (!("target" in a) || skillRefs.has(a.target) ||
-        onetRefs.has(a.target) ||
-        (a.label === "child" && groupRefs.has(a.target))),
-    "a gone Lightcast ref, ESCO concept, or O*NET child row, or a changed skill text or prompt version",
-  );
-  const chars = jobs.reduce((n, j) => n + j.text.length, 0);
-  const lightcastRefs = (r: { refs: string[] }) =>
-    r.refs.filter((x) => x.startsWith("lightcast:"));
-  console.log(
-    `[lightcast] ${jobs.length} prompts for ${
-      items.reduce((n, it) => n + lightcastRefs(it).length, 0)
-    } refs, ${
-      Math.round(chars / Math.max(1, jobs.length))
-    } characters each on average; ${
-      list.reduce(
-        (n, r) => n + (lightcastItem(r.refs) ? 0 : lightcastRefs(r).length),
-        0,
-      )
-    } refs sit on an ESCO row by name (stage list)`,
-  );
-  const a = await judge(
-    "lightcast",
-    "lightcast",
-    judgeCache(LIGHTCAST_MAP, () => readTable(LIGHTCAST_MAP)),
-    "lightcast:",
-    items,
-    jobs,
-    lightcastReply,
-    "Lightcast",
-  );
-  const links = list.flatMap((r) =>
-    lightcastRefs(r).map((ref) => {
-      if (!lightcastItem(r.refs)) return [ref, `same ${escoOf(r)}`];
-      const ans = a.get(ref)!;
-      return [ref, "target" in ans ? `${ans.label} ${ans.target}` : ans.label];
-    })
-  );
-  writeTable(LIGHTCAST_LINKS, links);
-  const count = (l: string) => links.filter((r) => r[1].startsWith(l)).length;
-  console.log(
-    `[lightcast] links: same=${count("same")} child=${count("child")} none=${
-      count("none")
-    } ${REFUSED}=${count(REFUSED)} → ${LIGHTCAST_LINKS.path}`,
-  );
-}
-
 // NOTE: A reply names 1 to PICKS candidates, best first, or "none": one
 // field per pick, so the schema caps the count (structured outputs support no
 // maxItems). An objective often tests several skills ("Configure and
@@ -1686,11 +1349,9 @@ export function pickAnswer(
 // ---------- stage downward ----------
 
 // NOTE: Only ESCO skill and knowledge rows ask: 13,939 rows on the 9 Dec
-// data. An O*NET or Lightcast row under one (35,705 rows, 1,017 O*NET DWAs
-// among them) takes its links through `parent` (readDownwardLinks, lib.ts),
-// and a DWA that stage onet found "same" sits on its ESCO row. The K–12 reach
-// condition of stage status samples rows with occupations: 11,351 ESCO rows,
-// 34,598 Skills England rows, and 10 of the 35,705 O*NET and Lightcast rows.
+// data. An O*NET row under one (1,017 O*NET DWAs among them) takes its
+// links through `parent` (readDownwardLinks, lib.ts), and a DWA that stage
+// onet found "same" sits on its ESCO row.
 // Alternative: ask for each DWA and child too. It costs 3.6 times the
 // prompts, for rows whose parent already names the skill.
 // NOTE: The candidates come in two tiers, as in stage onet: first the
@@ -2031,7 +1692,7 @@ export async function stageDownward() {
   // stores the count: the status condition "No ESCO skill is left unasked by
   // stage downward." goes red. The parked
   // sources (readme) took most of the pool, so most cached picks name a gone
-  // standard. Alternative: throw, as stages onet and lightcast do. Then no
+  // standard. Alternative: throw, as stage onet does. Then no
   // free build reaches stage finalize until a paid run of this stage.
   const cache = judgeCache(DOWNWARD_MAP, () => readTable(DOWNWARD_MAP));
   const skip = Deno.env.get("SKIP_LLM") === "1";
@@ -2128,55 +1789,19 @@ export function stageDedupe() {
       }. The files come from different runs: ${rerun(ONET_LINKS.path)}`,
     );
   }
-  const lcLinks = new Map(
-    readTable(LIGHTCAST_LINKS).map((r) => [r.ref, r.answer]),
+  // The same and child links of the O*NET judge.
+  const judgedRaw = [...links].flatMap(([ref, { link, target }]) =>
+    link === "same" || link === "child"
+      ? [{ ref, link, target, path: ONET_LINKS.path }]
+      : []
   );
-  const lcUnlinked = tagged.flatMap((r) =>
-    r.refs.filter((x) => x.startsWith("lightcast:") && !lcLinks.has(x))
-  );
-  if (lcUnlinked.length) {
-    throw new Error(
-      `${LIGHTCAST_LINKS.path}: expected a link for each Lightcast ref of ${TAGGED_RAW.path}, received none for ${lcUnlinked.length}, first ${
-        lcUnlinked[0]
-      }. The files come from different runs: ${rerun(LIGHTCAST_LINKS.path)}`,
-    );
-  }
-  // A Lightcast link to an O*NET ref names a row that stage onet put under an
-  // ESCO concept (stage lightcast).
-  for (const [ref, a] of lcLinks) {
-    if (
-      "target" in a && a.target.startsWith("onet:") &&
-      links.get(a.target)?.link !== "child"
-    ) {
-      throw new Error(
-        `${LIGHTCAST_LINKS.path}: expected the O*NET target of ${ref} (${a.label} ${a.target}) to have a "child" link in ${ONET_LINKS.path}, received ${
-          links.get(a.target)?.link ?? "none"
-        }. Stage onet ran after stage lightcast: ${
-          rerun(LIGHTCAST_LINKS.path)
-        }`,
-      );
-    }
-  }
-  // The same and child links of both judges, each with the file it came from.
-  const judgedRaw = [
-    ...[...links].flatMap(([ref, { link, target }]) =>
-      link === "same" || link === "child"
-        ? [{ ref, link, target, path: ONET_LINKS.path }]
-        : []
-    ),
-    ...[...lcLinks].flatMap(([ref, a]) =>
-      "target" in a
-        ? [{ ref, link: a.label, target: a.target, path: LIGHTCAST_LINKS.path }]
-        : []
-    ),
-  ];
   // A row drops when each of its refs is a rare O*NET tool or technology, or
   // names a prompt that Claude refused (JUDGE_REFUSAL_ASKS). Its refs land in
   // DEDUPE_REJECTED with the reason.
   const dropReason = (x: string) =>
     links.get(x)?.link === "rare"
       ? "onet-rare"
-      : links.get(x)?.link === REFUSED || lcLinks.get(x)?.label === REFUSED
+      : links.get(x)?.link === REFUSED
       ? "claude-refused"
       : undefined;
   const dropsRow = (r: { refs: string[] }) =>
@@ -2341,8 +1966,8 @@ export function stageDedupe() {
     spineBlocked = 0,
     judgedBlocked = 0,
     frameworkBlocked = 0;
-  // An O*NET or Lightcast item merges only through its "same" link, at the end.
-  const judgedItem = rows.map((r) => onetItem(r.refs) || lightcastItem(r.refs));
+  // An O*NET item merges only through its "same" link, at the end.
+  const judgedItem = rows.map((r) => onetItem(r.refs));
   // A merge of two groups that start at one grade, or, for an aligned pair
   // (hasStandardAlignment), of two rows that name a common grade, within
   // GRADE_SPAN. An aligned pair skips the antonym test: the alignment is
@@ -2529,7 +2154,7 @@ export function stageDedupe() {
     );
   }
 
-  // Each "same" link moves its O*NET or Lightcast row into the group of its
+  // Each "same" link moves its O*NET row into the group of its
   // target row. The judge decided, so the grade and antonym guards of union do
   // not apply.
   {
@@ -2575,7 +2200,7 @@ export function stageDedupe() {
       same++;
     }
     console.log(
-      `[dedupe] ${same} O*NET and Lightcast items merge into their target (same); ${judgedBlocked} other merges of O*NET and Lightcast items blocked`,
+      `[dedupe] ${same} O*NET items merge into their target (same); ${judgedBlocked} other merges of O*NET items blocked`,
     );
   }
 
@@ -2743,8 +2368,7 @@ export function stageDedupe() {
     `[dedupe] backfill: topics+=${bfTopics}, lcsh-topics+=${bfLcsh}`,
   );
 
-  // The spine: the parent of each ESCO row and of each O*NET or Lightcast
-  // "child" row, and the spine topics (TAGGED_DEDUPED).
+  // The spine: the parent of each ESCO row and of each O*NET "child" row, and the spine topics (TAGGED_DEDUPED).
   const kept = canons.map((c) => ({ id: rows[c.idx].id, refs: c.refs }));
   const { parentOf, extraOf } = escoParents(kept);
   const rowOfRef = new Map(
@@ -2778,7 +2402,7 @@ export function stageDedupe() {
   // NOTE: A row that holds a Learning Commons sub-standard ("7.RP.A.2.c",
   // "2.CE.1c": its parent code and one lowercase letter) takes the row of its
   // parent code in the same framework as parent, when it has no parent yet
-  // and holds no ESCO, O*NET, or Lightcast ref. A coarse standard that aligns
+  // and holds no ESCO or O*NET ref. A coarse standard that aligns
   // to both codes then lands on a parent and its child, since lcClashes keeps
   // the two codes on two rows. A row whose nodes name two parent rows takes
   // the one most nodes name, a tie to the smaller id; a parent that would
@@ -2796,7 +2420,7 @@ export function stageDedupe() {
     let given = 0, cycles = 0;
     for (const r of kept) {
       if (parentOf.has(r.id)) continue;
-      if (r.refs.some((x) => /^(esco|onet|lightcast):/.test(x))) continue;
+      if (r.refs.some((x) => /^(esco|onet):/.test(x))) continue;
       const votes = new Map<string, number>();
       for (const x of r.refs) {
         const it = x.startsWith(PREFIX) && lcItem.get(x.slice(PREFIX.length));
@@ -2872,23 +2496,6 @@ export function stageDedupe() {
         }
       }
     }
-    const answerText = (a: JudgeAnswer) =>
-      "target" in a ? `${a.label} ${a.target}` : a.label;
-    const lcMap = new Map(
-      loadTsvCache(LIGHTCAST_MAP.path).size
-        ? readTable(LIGHTCAST_MAP).map((r) => [r.ref, answerText(r.answer)])
-        : [],
-    );
-    for (const [ref, a] of lcLinks) {
-      const cached = lcMap.get(ref);
-      if (cached !== undefined && cached !== answerText(a)) {
-        bad.push(
-          `${ref}: ${LIGHTCAST_LINKS.path} says "${
-            answerText(a)
-          }", ${LIGHTCAST_MAP.path} says "${cached}" (after its hash)`,
-        );
-      }
-    }
     for (const { ref, link, target, path } of judged) {
       const at = rowOfRef.get(ref), to = rowOfRef.get(target);
       if (link === "same" ? at !== to : parentOf.get(at!) !== to) {
@@ -2899,10 +2506,9 @@ export function stageDedupe() {
         );
       }
     }
-    const nones = [
-      ...[...links].filter(([, l]) => l.link === "none").map(([x]) => x),
-      ...[...lcLinks].filter(([, a]) => a.label === "none").map(([x]) => x),
-    ];
+    const nones = [...links].filter(([, l]) => l.link === "none").map((
+      [x],
+    ) => x);
     for (const x of nones) {
       const at = rowOfRef.get(x);
       if (at === undefined) continue;
@@ -2917,11 +2523,9 @@ export function stageDedupe() {
     }
     if (bad.length) {
       throw new Error(
-        `dedupe: expected each id of ${TAGGED_RAW.path} kept, aliased to a kept row, or rejected with all its refs, each ref on a row or rejected, and each answer of ${ONET_LINKS.path} and ${LIGHTCAST_LINKS.path} applied (same: one row; child: the target's row as parent; none: no parent and no ESCO ref), received ${bad.length} breaks, first ${
+        `dedupe: expected each id of ${TAGGED_RAW.path} kept, aliased to a kept row, or rejected with all its refs, each ref on a row or rejected, and each answer of ${ONET_LINKS.path} applied (same: one row; child: the target's row as parent; none: no parent and no ESCO ref), received ${bad.length} breaks, first ${
           bad.slice(0, 5).join("; ")
-        }. A merge or parent step in stageDedupe (graph.ts) broke this; if the links and the map disagree, ${
-          rerun(LIGHTCAST_LINKS.path)
-        }.`,
+        }. A merge or parent step in stageDedupe (graph.ts) broke this.`,
       );
     }
   }

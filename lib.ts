@@ -87,8 +87,6 @@ export const STAGE_OF: Record<string, string> = {
   [`${BUILD}/3b_rejected.tsv`]: "dedupe",
   [`${BUILD}/3c_onet_map.tsv.gz`]: "onet",
   [`${BUILD}/3d_onet_links.tsv`]: "onet",
-  [`${BUILD}/3e_lightcast_map.tsv.gz`]: "lightcast",
-  [`${BUILD}/3f_lightcast_links.tsv`]: "lightcast",
   [`${BUILD}/3i_downward_map.tsv.gz`]: "downward",
   [`${BUILD}/3j_downward_links.tsv`]: "downward",
   [`${BUILD}/3j_stats.json`]: "downward",
@@ -371,11 +369,6 @@ const GEN_MODEL = "claude-haiku-5-5";
 // then picks grow ("Count backward from 20": 8 picks), ungraded.
 // Thinking counts against max_tokens; a reply that hits the cap is rejected.
 const THINK_TOKENS = 2000;
-// Opus 5.5 and Sonnet 5.5 reject the thinking field "disabled", so a request
-// to a model other than GEN_MODEL sends no thinking field. Its replies stay
-// far below WIDE_MAX_TOKENS (a judge reply takes about 16 tokens), so a reply
-// cut at the cap shows a broken prompt, and the stage stops.
-const WIDE_MAX_TOKENS = 4000;
 // A batch takes up to 100,000 requests. request_counts stays at 0 until the
 // batch ends, so smaller batches show progress (one of 10,000 took 7.5 h).
 const BATCH_SIZE = 2_000;
@@ -391,7 +384,7 @@ const ROUNDS = 2;
 // stays open, and the next run asks again. The count lives in memory, one ask
 // per round. Alternative: count the asks per key across runs. It needs a new
 // store, or a cache value that means "refused once", which every cache reader
-// must then skip. Lightcast "Biological Toxins" refused on two runs (8 Dec).
+// must then skip. One judge prompt was refused on two runs (8 Dec).
 export const JUDGE_REFUSAL_ASKS = ROUNDS;
 export const REFUSED = "refused";
 export const CACHE_PATH = `${BUILD}/2_cache.bin`;
@@ -525,10 +518,7 @@ export async function resumableClaude<T extends { id: string }>(
       numPredict?: number;
       // A JSON schema for the reply; the API constrains the output to it.
       schema?: Record<string, unknown>;
-      // Default GEN_MODEL. Another model gets WIDE_MAX_TOKENS, no thinking
-      // field, and no numPredict.
-      model?: string;
-      // Adaptive thinking at effort "low"; else thinking off. GEN_MODEL only.
+      // Adaptive thinking at effort "low"; else thinking off.
       think?: true;
       // The cache value of a prompt refused JUDGE_REFUSAL_ASKS times; without
       // it, a refused prompt stays uncached.
@@ -543,13 +533,6 @@ export async function resumableClaude<T extends { id: string }>(
     ) = {},
 ): Promise<void> {
   const cleanFn = opts.parse ?? opts.clean ?? cleanDef;
-  const model = opts.model ?? GEN_MODEL;
-  const gen = model === GEN_MODEL;
-  if (!gen && (opts.think || opts.numPredict !== undefined)) {
-    throw new Error(
-      `[${label}] expected think and numPredict only with ${GEN_MODEL}, received them with ${model}. Drop them from the stage's resumableClaude call (lib.ts sends ${model} max_tokens ${WIDE_MAX_TOKENS} and no thinking field).`,
-    );
-  }
   const statePath = `${cachePath}.batches`;
   const readState = (): string[] => {
     try {
@@ -601,7 +584,7 @@ export async function resumableClaude<T extends { id: string }>(
 
   if (!Deno.env.get("ANTHROPIC_API_KEY")) {
     throw new Error(
-      `[${label}] expected ANTHROPIC_API_KEY in the environment, received none. ${first.length} prompts wait for ${model}. Export the key (for example from .env: set -a; . ./.env; set +a), then rerun.`,
+      `[${label}] expected ANTHROPIC_API_KEY in the environment, received none. ${first.length} prompts wait for ${GEN_MODEL}. Export the key (for example from .env: set -a; . ./.env; set +a), then rerun.`,
     );
   }
   // One retry on a transient error (429, 5xx, network); the SDK does the retry.
@@ -613,12 +596,8 @@ export async function resumableClaude<T extends { id: string }>(
   const t0 = performance.now();
   let done = 0, rejected = 0, stale = 0, inTok = 0, outTok = 0;
   let firstRejected = "", firstInvalid = "";
-  let firstCut = { stop: "", id: "" };
   const failed: string[] = [];
   const invalid: string[] = [];
-  // Replies of a model other than GEN_MODEL that stopped for another reason
-  // than end_turn or refusal: max_tokens, or a stop this code does not know.
-  const cut: string[] = [];
   // Refusals of each prompt hash in this run, and the hashes to ask again.
   const refusals = new Map<string, number>();
   const refusedOnce: string[] = [];
@@ -698,15 +677,6 @@ export async function resumableClaude<T extends { id: string }>(
           }
           continue;
         }
-        if (
-          !gen && m.stop_reason !== "end_turn" && m.stop_reason !== "refusal"
-        ) {
-          if (!cut.length) {
-            firstCut = { stop: `${m.stop_reason}`, id: items[0].id };
-          }
-          cut.push(r.custom_id);
-          continue;
-        }
         // A refusal or a reply cut at max_tokens is not an answer. A rejected
         // prompt stays uncached, so the next run sends it again.
         const raw = m.stop_reason === "end_turn"
@@ -774,12 +744,7 @@ export async function resumableClaude<T extends { id: string }>(
     if (errs.length) throw errs[0];
     if (invalid.length) {
       throw new Error(
-        `[${label}] expected ${model} to accept every prompt, received invalid_request_error on ${invalid.length}. First: ${firstInvalid}. Fix the request in resumableClaude (lib.ts), then rerun; the cache keeps every answer.`,
-      );
-    }
-    if (cut.length) {
-      throw new Error(
-        `[${label}] expected ${model} to end each reply (stop_reason end_turn or refusal), received ${firstCut.stop} on ${cut.length} at max_tokens ${WIDE_MAX_TOKENS}. First: ${firstCut.id}. Read that prompt and its reply; fix the prompt, or raise WIDE_MAX_TOKENS (lib.ts). A rerun asks these prompts again; the cache keeps every answer.`,
+        `[${label}] expected ${GEN_MODEL} to accept every prompt, received invalid_request_error on ${invalid.length}. First: ${firstInvalid}. Fix the request in resumableClaude (lib.ts), then rerun; the cache keeps every answer.`,
       );
     }
     // A healthy model answers most prompts; mostly rejects means it is broken.
@@ -787,7 +752,7 @@ export async function resumableClaude<T extends { id: string }>(
       throw new Error(
         `[${label}] expected under 50% rejected answers, received ${rejected}/${done}. First rejected answer: "${
           firstRejected.slice(0, 200)
-        }". Check the prompt and ${model}, then rerun.`,
+        }". Check the prompt and ${GEN_MODEL}, then rerun.`,
       );
     }
   };
@@ -805,14 +770,10 @@ export async function resumableClaude<T extends { id: string }>(
         requests: send.slice(i, i + BATCH_SIZE).map((h) => ({
           custom_id: h,
           params: {
-            model,
-            ...(gen
-              ? {
-                max_tokens: (opts.numPredict ?? 120) +
-                  (opts.think ? THINK_TOKENS : 0),
-                thinking: { type: opts.think ? "adaptive" : "disabled" },
-              }
-              : { max_tokens: WIDE_MAX_TOKENS }),
+            model: GEN_MODEL,
+            max_tokens: (opts.numPredict ?? 120) +
+              (opts.think ? THINK_TOKENS : 0),
+            thinking: { type: opts.think ? "adaptive" : "disabled" },
             output_config: opts.schema
               ? {
                 effort: "low",
@@ -1846,18 +1807,10 @@ export const onetItem = (refs: string[]): boolean =>
 export const onetTechRef = (lowercaseName: string) =>
   `onet:tech/${encodeURIComponent(lowercaseName)}`;
 
-// A Lightcast skill that no ESCO concept holds. Like an O*NET item, it merges
-// with no other row in stage dedupe; stage lightcast maps it onto the spine,
-// and stage dedupe applies its links. Stage list still merges it with a row of
-// the same name (the "same match"), an ESCO row included.
-export const lightcastItem = (refs: string[]): boolean =>
-  refs.some((r) => r.startsWith("lightcast:")) &&
-  !refs.some((r) => r.startsWith("esco:"));
-
-// A Claude judge's answer for one item (stages onet and lightcast): the same
+// A Claude judge's answer for one item (stage onet): the same
 // skill as a target row, a child of one, or none; or REFUSED, when Claude
 // refused the prompt (JUDGE_REFUSAL_ASKS).
-export type JudgeAnswer =
+type JudgeAnswer =
   | { label: "same" | "child"; target: string }
   | { label: "none" | typeof REFUSED };
 // The cache value of an answer: "none", REFUSED, or the label, a space, and a
@@ -1891,18 +1844,6 @@ export const ONET_MAP = table({
   },
 });
 
-// Claude's answer for the first Lightcast ref of each list row that no ESCO
-// concept holds (stage lightcast): the same skill as an ESCO skill or as an
-// O*NET row that stage onet put under one, a child of an ESCO skill or skill
-// group, or none.
-const lightcastAnswer = judgeAnswerCell(
-  '"none", "same" and an ESCO or O*NET ref, or "child" and an ESCO ref',
-  (l, t) => t.startsWith("esco:") || (l === "same" && t.startsWith("onet:")),
-);
-const lightcastRef: Cell<string> = {
-  as: "a lightcast: ref",
-  parse: (s) => s.startsWith("lightcast:") ? REF.parse(s) : undefined,
-};
 // The first HASH_HEX hex digits of the SHA-256 of v as JSON: the hash that a
 // judge answer carries of the text its prompt shows.
 const HASH_HEX = 8;
@@ -1915,56 +1856,6 @@ const jsonHash = async (v: unknown): Promise<string> =>
       ),
     ),
   ).slice(0, HASH_HEX);
-// NOTE: Each answer of LIGHTCAST_MAP carries the hash of LIGHTCAST_VERSION and
-// of the skill text that its prompt shows, as each answer of DOWNWARD_MAP
-// does. The candidates stay out of the hash. Alternative: hash the whole
-// prompt. Then each new embedding moves some candidate lists, and their paid
-// prompts ask again.
-// NOTE: Raise LIGHTCAST_VERSION when the prompt or the candidate rules of stage
-// lightcast change, so each paid answer asks again. Version 2: 30 ESCO skills
-// with their altLabels, skill groups unique by title, a synonym is "same", a
-// group is a last resort, and the description ranks below the name. Version 3:
-// 10 ESCO skills by exact cosine, asked of LIGHTCAST_MODEL.
-const LIGHTCAST_VERSION = 3;
-// NOTE: Stage lightcast asks Claude Opus 5.5 at effort "low": it agrees with
-// the 200 gold rows on 118 (10 Dec trial). Alternative: Sonnet 5.5, 108/200 at
-// about half the cost. Alternative: Haiku 5.5, the model of every other stage,
-// 79/200 at about 1/40 the cost.
-export const LIGHTCAST_MODEL = "claude-opus-5-5";
-// The hash folds in LIGHTCAST_MODEL, so a model change asks each prompt again.
-export const lightcastHash = (
-  s: { title: string; description: string },
-): Promise<string> =>
-  jsonHash([LIGHTCAST_VERSION, LIGHTCAST_MODEL, s.title, s.description]);
-export type HashedJudgeAnswer = JudgeAnswer & { hash: string };
-export const LIGHTCAST_MAP = table({
-  path: `${BUILD}/3e_lightcast_map.tsv.gz`,
-  key: "ref",
-  headerless: true,
-  columns: {
-    ref: lightcastRef,
-    answer: {
-      as:
-        `the skill text's ${HASH_HEX}-digit hex hash (lightcastHash), a space, and ${lightcastAnswer.as}`,
-      parse: (v: string): HashedJudgeAnswer | undefined => {
-        const sp = v.indexOf(" ");
-        const hash = v.slice(0, sp);
-        if (!new RegExp(`^[0-9a-f]{${HASH_HEX}}$`).test(hash)) return undefined;
-        const a = lightcastAnswer.parse(v.slice(sp + 1));
-        return a && { ...a, hash };
-      },
-    },
-  },
-});
-// What stage lightcast decided for stage dedupe: the answer of each Lightcast
-// ref of a list row. A ref on an ESCO row (stage list's same match) is "same"
-// that row's ESCO ref.
-export const LIGHTCAST_LINKS = table({
-  path: `${BUILD}/3f_lightcast_links.tsv`,
-  key: "ref",
-  empty: true,
-  columns: { ref: lightcastRef, answer: lightcastAnswer },
-});
 // What stage onet decided for later stages. `same`, `child`: target is the
 // ESCO ref. `none`: the item keeps its own row. `rare`: a tool or technology
 // with no match that under ONET_RARE_MIN occupations list; stage dedupe drops
@@ -2176,7 +2067,7 @@ export const DOWNWARD_LINKS = table({
 });
 // The prerequisite standards of each row of `rows` that has any: its own
 // links, else those of its nearest ancestor through `parent` that has a row
-// in DOWNWARD_LINKS. So an O*NET or Lightcast row under an ESCO skill takes
+// in DOWNWARD_LINKS. So an O*NET row under an ESCO skill takes
 // the skill's links. Throws on a links row that does not fit, or on an id
 // outside `rows`.
 export function readDownwardLinks(
@@ -2691,9 +2582,9 @@ function foldKey(title: string): string {
 // names a learnable topic, not a taxonomy node. Alternative: map to the
 // hierarchy row. That puts prereq edges on hierarchy rows.
 // NOTE: Each id that stage dedupe merged away (`aliases`, collapsed) still
-// resolves, by its slug and its fold, to the row that holds it: a Lightcast
-// or O*NET item that merges into an ESCO row loses its title. Alternative:
-// match only the titles of the rows. "Financial Accounting" then names no row.
+// resolves, by its slug and its fold, to the row that holds it: an O*NET item
+// that merges into an ESCO row loses its title. Alternative: match only the
+// titles of the rows. A merged item's title then names no row.
 export function skillIndex(
   skills: { id: string; title: string; tags: string }[],
   aliases: Map<string, string>,

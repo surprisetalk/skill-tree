@@ -37,9 +37,9 @@ Per-stage caches live in `build/`.
 
 Requires a local Ollama at `localhost:11434` with `nomic-embed-text`
 (embeddings), and `ANTHROPIC_API_KEY` for stages `enrich` and `prereq`, which
-generate text with Claude Haiku 5.5 through the Batches API; stage `lightcast`
-asks Claude Opus 5.5 (`LIGHTCAST_MODEL`). `SKIP_LLM=1` makes stages `prereq` and
-`snap` reuse their caches, less the stale rows (see `claude.md`).
+generate text with Claude Haiku 5.5 through the Batches API. `SKIP_LLM=1` makes
+stages `prereq` and `snap` reuse their caches, less the stale rows (see
+`claude.md`).
 
 The dataset catalog, schemas, and stage details follow the Attributions.
 
@@ -405,9 +405,8 @@ Florida, etc.), plus specialty frameworks (CASEL, 21st Century Skills, AP CS).
 ### pipeline.ts — Unified Skill Extraction Pipeline
 
 `deno run -A pipeline.ts [stage]` runs one stage, or every stage in order:
-`list`, `enrich`, `trees`, `embed`, `tag`, `onet`, `lightcast`, `dedupe`,
-`downward`, `seed-edges`, `difficulty`, `prereq`, `snap`, `postproc`,
-`finalize`, `status`.
+`list`, `enrich`, `trees`, `embed`, `tag`, `onet`, `dedupe`, `downward`,
+`seed-edges`, `difficulty`, `prereq`, `snap`, `postproc`, `finalize`, `status`.
 
 | File          | Holds                                                                  |
 | ------------- | ---------------------------------------------------------------------- |
@@ -434,20 +433,19 @@ depth, and emits `skills.tsv`. Stage outputs live in `build/`.
   `skills_en.csv` lists twice, the row with the later `modifiedDate` counts.
 - Stage `list`: each O\*NET element, DWA, task, tool commodity, and technology
   example is its own row, which merges with no other row (`onetItem`, `lib.ts`);
-  a supplemental task is rejected. A Lightcast skill merges with a row of the
-  same name, an ESCO row included; a Lightcast certification is rejected.
+  a supplemental task is rejected.
 - Stage `list`: ESCO, O\*NET (Skills/Knowledge/Abilities/Tasks/DWAs/Tools/Tech),
-  Lightcast, Learning Commons, Khan Academy, and the hubs in
-  `data/_foundations.json` (Parked sources lists the rest). Each Khan exercise
-  is one row titled by its Display Name, with ref `khan:<Code>`, tag
-  `khan:exercise`, and no grade tag. Learning Commons statements parse as HTML
-  with `deno-dom` and pass the scaffolding filters (`cleanStandard`). A
-  component is one skill with tag `learningcommons:component`, plus `grade:*`
-  when it names at most 4 grades. A standard is one skill per distinct
-  statement, tags `learningcommons:standard`, `grade:*` from each item that
-  names at most 4 grades, and `code:<statementCode>`. A `buildsTowards` endpoint
-  also gets `learningcommons:coherence` and skips the long-title drop. Other
-  sources keep `<…>` as text.
+  Learning Commons, Khan Academy, and the hubs in `data/_foundations.json`
+  (Parked sources lists the rest). Each Khan exercise is one row titled by its
+  Display Name, with ref `khan:<Code>`, tag `khan:exercise`, and no grade tag.
+  Learning Commons statements parse as HTML with `deno-dom` and pass the
+  scaffolding filters (`cleanStandard`). A component is one skill with tag
+  `learningcommons:component`, plus `grade:*` when it names at most 4 grades. A
+  standard is one skill per distinct statement, tags `learningcommons:standard`,
+  `grade:*` from each item that names at most 4 grades, and
+  `code:<statementCode>`. A `buildsTowards` endpoint also gets
+  `learningcommons:coherence` and skips the long-title drop. Other sources keep
+  `<…>` as text.
 - Stage `seed-edges`: Khan Academy, AL-CPL, Metacademy, course prerequisites,
   Learning Commons `buildsTowards`. A labelled pair whose labels fold to nothing
   or to one label goes to `build/1e_unresolved.tsv` with reason
@@ -470,10 +468,9 @@ depth, and emits `skills.tsv`. Stage outputs live in `build/`.
   as `slug → ancestors[]`. The same pass picks each dump's 5000 most-used
   broader targets as the topic refs of stage `tag`.
 
-**LLM enrichment** (stage `enrich`): fill missing Lightcast descriptions;
-summarize each title over 120 characters or with a slug over 80 into a 3-7 word
-name; expand short O\*NET task statements. Resumable via the `1b`–`1d` caches.
-Stage `list` applies them on its next run.
+**LLM enrichment** (stage `enrich`): summarize each title over 120 characters or
+with a slug over 80 into a 3-7 word name; expand short O\*NET task statements.
+Resumable via the `1b`–`1d` caches. Stage `list` applies them on its next run.
 
 **Prereq inference** (stage `prereq`): per-skill top-K candidates by cosine
 similarity (within-topic + ancestor + cross-topic pools; an IVF index serves the
@@ -502,20 +499,6 @@ prompt that Claude refuses on both rounds of one run caches `refused`
 (`JUDGE_REFUSAL_ASKS`, `lib.ts`) in both judge caches; stage `dedupe` drops its
 row with reason `claude-refused`.
 
-**Lightcast mapping** (stage `lightcast`): each Lightcast skill that no ESCO row
-holds by name is one prompt to Claude Opus 5.5 at effort low (`LIGHTCAST_MODEL`,
-`lib.ts`), with the 10 ESCO skills nearest by exact cosine (a scan of every ESCO
-skill, not the IVF index of stages `onet`, `downward`, and `prereq`) and their
-altLabels, the 5 nearest O\*NET rows that stage `onet` put under them, and the 3
-nearest ESCO skill groups of distinct titles. The answer is `same` (an ESCO
-skill or one of the O\*NET rows), `child` (an ESCO skill or group), or `none`
-(`build/3e_lightcast_map.tsv.gz`, a paid cache keyed by ref; each answer carries
-`lightcastHash` of `LIGHTCAST_VERSION`, `LIGHTCAST_MODEL`, and the skill text,
-and a changed hash asks again). The stage writes `build/3f_lightcast_links.tsv`,
-a link for each Lightcast ref of a list row: a ref on an ESCO row is `same` that
-row. Stage `dedupe` merges each `same` row into its target row and sets the
-`parent` of each `child` row; a `none` row keeps no parent.
-
 **Downward links** (stage `downward`): each ESCO skill and knowledge row is one
 prompt to Claude Haiku 5.5, with 10 school standards (`schoolRow`, `lib.ts`: a
 K–12 `grade:*` tag and no ESCO concept), each shown with its grade. The pool
@@ -534,19 +517,18 @@ foundational knowledge of the skill, never one that restates it, or `none`
 skill with no fresh answer links to nothing, with reason `unasked`. The stage
 writes `build/3j_downward_links.tsv`, and the count of ESCO skills and of
 unasked ones to `build/3j_stats.json`. `readDownwardLinks` (`lib.ts`) gives each
-row its own links, else those of its nearest ancestor, so an O\*NET or Lightcast
-row under an ESCO skill takes the skill's.
+row its own links, else those of its nearest ancestor, so an O\*NET row under an
+ESCO skill takes the skill's.
 
 **Merge step** (stage `dedupe`): token-sort signature merge + per-topic
 Jaccard+cosine merge + each Learning Commons `hasStandardAlignment` pair. Two
 groups whose `grade:*` tags share no grade never merge: they are two steps of a
 progression. Two rows that hold an ESCO concept never merge, an ESCO group
-merges with no row, and an O\*NET or Lightcast item merges only through its
-`same` link, or through a `child` link to a parent of the same slugged title
-(O\*NET tool "Milling machines" under ESCO "milling machines"). Canonical ID =
-shortest title; the canonical row holds the refs of its group. Dropped IDs
-become aliases in `3b_aliases.tsv`; stages `postproc` and `finalize` remap edges
-through it.
+merges with no row, and an O\*NET item merges only through its `same` link, or
+through a `child` link to a parent of the same slugged title (O\*NET tool
+"Milling machines" under ESCO "milling machines"). Canonical ID = shortest
+title; the canonical row holds the refs of its group. Dropped IDs become aliases
+in `3b_aliases.tsv`; stages `postproc` and `finalize` remap edges through it.
 
 ### data/download.ts — Dataset Downloader
 
@@ -622,7 +604,7 @@ Columns:
 - `refs` — comma-joined persistent ids of the source items the row holds:
   `esco:<uuid>` (or `esco:isced-f/<code>`), `onet:<element, DWA, or task id>`,
   `onet:tool/<UNSPSC commodity code>`, `onet:tech/<escaped lowercase example>`,
-  `lightcast:<id>`, `learningcommons:<node id>`. Foundations have none. An item
+  `khan:<Code>`, `learningcommons:<node id>`. Foundations have none. An item
   that no row holds sits in `build/1n_rejected.tsv`, `build/3b_rejected.tsv`, or
   `build/7_rejected.tsv` with a reason. `REF_SOURCES` and `SOURCE_LICENCE`
   (`lib.ts`) keep the prefixes of the parked sources, so a restored reader needs
@@ -637,14 +619,13 @@ Caches for per-stage resumption. Key files:
 - `1_skills.tsv` — post-parse, post-dedupe skill list (id, title, description,
   sources, tags). `1_stats.json` — its per-source counts.
 - `1n_rejected.tsv` — each source item that stage list drops (`ref, reason`):
-  long-title, scaffolding-type, certification, and so on. `7_rejected.tsv` — the
-  same for stage finalize: `class-area`, `class-other`, `orphan-cruft`.
-  `3b_rejected.tsv` — the same for stage dedupe: `onet-rare`, `claude-refused`.
+  long-title, scaffolding-type, and so on. `7_rejected.tsv` — the same for stage
+  finalize: `class-area`, `class-other`, `orphan-cruft`. `3b_rejected.tsv` — the
+  same for stage dedupe: `onet-rare`, `claude-refused`.
 - `1m_lc_ids.tsv` — Learning Commons node id to skill id (`node_id, skill_id`),
   written by stage `list`.
-- `1b_infill.tsv`, `1c_summarize.tsv`, `1d_onet_desc.tsv` — LLM enrichment
-  caches, `key<TAB>value`. The caches of parked sources stay on disk (Parked
-  sources).
+- `1c_summarize.tsv`, `1d_onet_desc.tsv` — LLM enrichment caches,
+  `key<TAB>value`. The caches of parked sources stay on disk (Parked sources).
 - `1e_seed_edges.tsv` — resolved expert-labeled prereq pairs from
   Khan/AL-CPL/Metacademy/courses/Learning Commons. A pair with `holdout` 1
   (`heldOut`, `lib.ts`) is for stage `status` only.
@@ -660,10 +641,6 @@ Caches for per-stage resumption. Key files:
   it with the paid caches. `3d_onet_links.tsv` — `ref, link, target`: links
   `same`, `child`, `none`, `rare`, `refused`, and `topic` (an ESCO ref and its
   O\*NET element).
-- `3e_lightcast_map.tsv.gz` — Claude's Lightcast answers, in the form of
-  `3c_onet_map.tsv.gz` after an 8-digit hash (`lightcastHash`); git tracks it
-  with the paid caches. `3f_lightcast_links.tsv` — `ref, answer`: the answer of
-  each Lightcast ref.
 - `3i_downward_map.tsv.gz` — Claude's downward answers,
   `esco ref<TAB><hash> tag <ref> <ref>`, `<hash> none`, or `<hash> refused`,
   where `<hash>` is the `downwardHash` (`lib.ts`) of the prompt version and the
@@ -699,15 +676,15 @@ Caches for per-stage resumption. Key files:
 
 ## Parked sources
 
-Rows come from ESCO, O\*NET, Lightcast, Learning Commons, and Khan Academy
-exercises only (decision, 10 Dec; Khan joined the same day, because parking CSP
-cut the Khan held-out pairs from 286 to 2). The seeds of Khan, courses,
-foundations, and Learning Commons coherence stay as evidence, and LectureBank,
-Junyi, AL-CPL, Metacademy, and hand gold stay as evals. Each parked source below
-keeps its data folder and its paid caches in git; nothing reads them. To restore
-one, take its reader from the commit in its row (`e240a25b`, the last commit
-before parking, unless the row names another), with its tests and status
-conditions, and rerun from stage `enrich` or `list`.
+Rows come from ESCO, O\*NET, Learning Commons, and Khan Academy exercises only
+(decision, 10 Dec; Khan joined the same day, because parking CSP cut the Khan
+held-out pairs from 286 to 2; Lightcast left on 12 Dec). The seeds of Khan,
+courses, foundations, and Learning Commons coherence stay as evidence, and
+LectureBank, Junyi, AL-CPL, Metacademy, and hand gold stay as evals. Each parked
+source below keeps its data folder and its paid caches in git; nothing reads
+them. To restore one, take its reader from the commit in its row (`e240a25b`,
+the last commit before parking, unless the row names another), with its tests
+and status conditions, and rerun from stage `enrich` or `list`.
 
 - NOTE: Khan exercises are rows of the school layer, and Khan seeds resolve to
   them by `khan:<Code>` ref. Alternative: Khan as seeds only, resolved by title.
@@ -717,17 +694,22 @@ conditions, and rerun from stage `enrich` or `list`.
 - NOTE: Park the non-spine row sources. Alternative: keep them. CSP alone gave
   most rows, and their school placements set the bands, the candidate rules, and
   most stage `list` time; the spine evals do not need them.
+- NOTE: Park Lightcast: it harms the graph more than it helps (your decision, 12
+  Dec). Alternative: keep it under the ESCO spine. It adds about 29,000 rows of
+  job-posting names, 28,865 paid Opus judge prompts, and a 200-row gold that
+  Claude labelled, not a person.
 
-| Source         | Reader at `e240a25b`                                                                                                                                                                                             | Paid caches                                            |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| CSP            | `sources.ts`: the CSP section of stage `list`, `cspSubjects`, `unmojibake`; enrich's English and translate calls; `graph.ts`: `CSP_SUBJECT`, `SUBJECT_TEXT`                                                      | `1h_csp_english.tsv`, `1i_csp_translate.tsv`           |
-| Skills England | `sources.ts`: `readSkillsEngland` and its list block; `prereq.ts`: `seLevels`, `seInverted`                                                                                                                      | none                                                   |
-| OpenSALT       | `sources.ts`: the OpenSALT list block, `opensaltFrameworks`, the `opensalt_grade` seeds, the Khan tag lookup; enrich's description call                                                                          | `1e_opensalt_desc.tsv`                                 |
-| BNCC           | `sources.ts`: `readBncc` and its list block; enrich's translate call; `graph.ts`: `BNCC_SUBJECT`                                                                                                                 | `1g_bncc_translate.tsv`                                |
-| Oak rows       | `sources.ts`: the Oak list block, `oakSkillOf`, `oakPriorNames` (stage `snap`); `graph.ts`: `OAK_SUBJECT`                                                                                                        | none                                                   |
-| Oak threads    | At `38d8d0a2`: `sources.ts`: `readOak`, `unquestion`, the crawl decoders, `gunzipJson`, `oakThreadPairs`, `oakJudgedPairs`, the seed-edges Oak block, enrich's thread judge; `lib.ts`: `oak_thread` in `HOLDOUT` | `1f_oak_thread.tsv`                                    |
-| DigComp        | `sources.ts`: the DigComp list block, `DIGCOMP_LEVELS`, `digcompSeedEdges`                                                                                                                                       | none                                                   |
-| Cert Atlas     | `graph.ts`: `stageCertatlas`, `certLinks`, the dedupe tag join; `lib.ts`: `readCertAtlas`, `CERTATLAS_MAP`, `CERTATLAS_LINKS`; `prereq.ts`: exam topics                                                          | `3g_certatlas_map.tsv.gz` (4,829 prompts, about $0.21) |
+| Source         | Reader at `e240a25b`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Paid caches                                                                       |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| CSP            | `sources.ts`: the CSP section of stage `list`, `cspSubjects`, `unmojibake`; enrich's English and translate calls; `graph.ts`: `CSP_SUBJECT`, `SUBJECT_TEXT`                                                                                                                                                                                                                                                                                                                                                                         | `1h_csp_english.tsv`, `1i_csp_translate.tsv`                                      |
+| Skills England | `sources.ts`: `readSkillsEngland` and its list block; `prereq.ts`: `seLevels`, `seInverted`                                                                                                                                                                                                                                                                                                                                                                                                                                         | none                                                                              |
+| OpenSALT       | `sources.ts`: the OpenSALT list block, `opensaltFrameworks`, the `opensalt_grade` seeds, the Khan tag lookup; enrich's description call                                                                                                                                                                                                                                                                                                                                                                                             | `1e_opensalt_desc.tsv`                                                            |
+| BNCC           | `sources.ts`: `readBncc` and its list block; enrich's translate call; `graph.ts`: `BNCC_SUBJECT`                                                                                                                                                                                                                                                                                                                                                                                                                                    | `1g_bncc_translate.tsv`                                                           |
+| Oak rows       | `sources.ts`: the Oak list block, `oakSkillOf`, `oakPriorNames` (stage `snap`); `graph.ts`: `OAK_SUBJECT`                                                                                                                                                                                                                                                                                                                                                                                                                           | none                                                                              |
+| Oak threads    | At `38d8d0a2`: `sources.ts`: `readOak`, `unquestion`, the crawl decoders, `gunzipJson`, `oakThreadPairs`, `oakJudgedPairs`, the seed-edges Oak block, enrich's thread judge; `lib.ts`: `oak_thread` in `HOLDOUT`                                                                                                                                                                                                                                                                                                                    | `1f_oak_thread.tsv`                                                               |
+| DigComp        | `sources.ts`: the DigComp list block, `DIGCOMP_LEVELS`, `digcompSeedEdges`                                                                                                                                                                                                                                                                                                                                                                                                                                                          | none                                                                              |
+| Cert Atlas     | `graph.ts`: `stageCertatlas`, `certLinks`, the dedupe tag join; `lib.ts`: `readCertAtlas`, `CERTATLAS_MAP`, `CERTATLAS_LINKS`; `prereq.ts`: exam topics                                                                                                                                                                                                                                                                                                                                                                             | `3g_certatlas_map.tsv.gz` (4,829 prompts, about $0.21)                            |
+| Lightcast      | At `ed2d34ad`: `sources.ts`: the Lightcast list block, the graded-item guard of the key merge, enrich's infill call, `SHORT_TECH_WHITELIST`; `graph.ts`: `stageLightcast`, `lightcastJobs`, `escoAltLabels`, the dedupe link join, the embed tag filter, the `model` field of `judge`; `lib.ts`: `lightcastItem`, `LIGHTCAST_MAP`, `LIGHTCAST_LINKS`, `LIGHTCAST_MODEL`, `lightcastHash`, the `model` option of `resumableClaude`; `prereq.ts`: the specialized-skill ancestor gap; `chain.sh` and `pipeline.ts`: stage `lightcast` | `3e_lightcast_map.tsv.gz` (28,865 prompts), `1b_infill.tsv` (28,721 descriptions) |
 
 Stage `downward` keeps its paid answers in `3i_downward_map.tsv.gz`; most of
 them pick a parked standard, so a free build links such a skill to nothing
@@ -753,6 +735,18 @@ sources, and left with them.
   subject decoders of stage `downward`; `oakThreadPairs`, `oakJudgedPairs`, and
   `readOak` (at `38d8d0a2`). Condition: the `oak_thread` floor of stage
   `seed-edges` (0.003 of 302 pairs).
+- Lightcast (at `ed2d34ad`). Conditions: "At least 95% of Lightcast skills map
+  onto the spine (same or child)."; "At least 85% of the hand-labelled Lightcast
+  mappings (data/\_gold_lightcast.tsv) agree with the build on relation and ESCO
+  target."; the coverage row "Every one of the Lightcast skills lands on a row
+  or on a rejection with a reason.". The refusal condition now grades the O\*NET
+  and downward judges only. Tests: the five `lightcast` stage tests (the cached
+  answers become links; a prompt offers ESCO skills, O\*NET rows, and groups;
+  refused once; refused twice; cut at max_tokens) and the malformed cache row
+  and untyped row test; the Lightcast reader error case; the SKIP infill list
+  test; the Lightcast parts of the list key-merge, dedupe, embed, finalize,
+  downward, and status fixture tests. The refusal, max_tokens, and malformed-row
+  tests now run on stage `onet`.
 
 ## Architecture
 
@@ -810,8 +804,11 @@ Evidence for each note: `research.md`.
 
 ## TODO
 
-- TODO: You build skill-tree from an ESCO spine: O\*NET, Lightcast, and Cert
-  Atlas map onto it, and the education sources hang below it. Evals come first.
+- TODO: You: confirm the Lightcast parking, which dropped three Lightcast status
+  conditions and seven Lightcast tests (Parked, not passing); then push it.
+
+- TODO: You build skill-tree from an ESCO spine: O\*NET maps onto it, and the
+  education sources hang below it. Evals come first.
   1. NOTE: Rebuild in place, one stage at a time, and delete each old stage when
      its replacement passes the evals. Alternative: delete the old pipeline now.
      It loses the baseline that the new build must beat.
@@ -819,7 +816,7 @@ Evidence for each note: `research.md`.
      - Structure: a DAG, every id resolves, `parent` forms a forest, each source
        ref sits on one row.
      - Coverage per source: the share of ESCO skills and skill groups, O\*NET
-       elements, DWAs, tasks, tools, and technologies, Lightcast skills, and
+       elements, DWAs, tasks, tools, and technologies, Khan exercises, and
        Learning Commons standards that land on a row, or on a rejection with a
        reason; and the refs that stage list read (`read_refs`, `1_stats.json`)
        against the refs on its rows and rejections. Each ref of
@@ -842,14 +839,6 @@ Evidence for each note: `research.md`.
      - Downward reach: each occupational skill reaches a K–12 skill.
      - Hand gold: `data/_gold_edges.tsv`, positive and negative pairs across
        trades, offices, and school subjects.
-     - Lightcast gold: `data/_gold_lightcast.tsv`, all 200 rows of
-       `data/_gold_lightcast_sample.tsv`. NOTE: Claude Opus labelled it (10
-       Dec), not a person: two labellers per row, blind to the judge's cache,
-       each searching ESCO beyond the 3 candidates; an adjudicator settled the
-       54 rows they disagreed on. `why` starts with "agreed:" or "adjudicated:"
-       and ends with the confidence. Alternative: human labels. They measure the
-       Opus judge of stage `lightcast` without a shared model bias, but cost
-       hours.
   3. Score the current build on the evals and record the scores as the baseline.
      Baseline (8 Dec): the build before `heldOut`, so its held-out pairs are 20%
      of every source, and AL-CPL and Metacademy were 80% seeds. After step 4:
@@ -1040,9 +1029,7 @@ Evidence for each note: `research.md`.
   1. Asked 2026-11-29. You chose to keep the AL-CPL edges and to mark
      `skills.tsv` non-commercial share-alike (Attributions).
   2. Decide the share-alike sources, whose licence CC BY-NC-SA 4.0 may not
-     satisfy. Lightcast Open Terms §3.3 bars a restriction stricter than its
-     own, and share-alike may count as one; its Wikipedia descriptions are CC
-     BY-SA 3.0. Metacademy content is CC BY-SA 3.0 (repo README; 73 edges), and
+     satisfy. Metacademy content is CC BY-SA 3.0 (repo README; 73 edges), and
      DBpedia is CC BY-SA 3.0 and GFDL (`dbpedia.org/about`; topic labels).
   3. Read the licences that a script cannot fetch: LCSH (`id.loc.gov/about`
      answers 403), the Khan Academy data map (a Google Sheet), and the DBpedia

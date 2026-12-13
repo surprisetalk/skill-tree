@@ -286,7 +286,7 @@ export function candidateShare(
   const slugLangs = skills.map((s) => langTokenOf(s.id));
   const isSced = skills.map((s) =>
     s.tags.includes("sced:catalog") &&
-    !/\b(esco|onet|lightcast)\b/.test(s.sources)
+    !/\b(esco|onet)\b/.test(s.sources)
   );
   const isStudyMeta = skills.map((s) => STUDY_SKILL_RE.test(s.id));
   const topQuintileRaw = (() => {
@@ -360,11 +360,8 @@ export function candidateShare(
 
     // Ancestor candidates — foundations within same topic (or expanded for advanced skills)
     const ancestorSet = new Set<number>();
-    // R9/R10: top-quintile OR specialized-tool skills get relaxed ancestor gap (0.1 vs 2)
-    const isSpecialized = skills[i].sources.includes("lightcast") &&
-      /specialized-skill|-package$|-framework$|-library$|-middleware$|-software$/
-        .test(skills[i].id + "|" + skills[i].tags);
-    const ancestorMin = (raw[i] >= topQuintileRaw || isSpecialized) ? 0.1 : 2;
+    // R9: top-quintile skills get a relaxed ancestor gap (0.1 vs 2)
+    const ancestorMin = raw[i] >= topQuintileRaw ? 0.1 : 2;
     if (topics.length > 0) {
       const aMax = raw[i] - ancestorMin;
       for (const t of topics) {
@@ -1378,7 +1375,7 @@ export function stagePostproc() {
   // downward judge already judged, across domains by design.
   // NOTE: A row under an ESCO row through `parent` takes the ESCO row's links
   // as its own edges (readDownwardLinks). `parent` is no prereq edge, so
-  // otherwise an O*NET or Lightcast row under a linked skill reaches no
+  // otherwise an O*NET row under a linked skill reaches no
   // standard. Alternative: edges on the ESCO row only. It adds fewer edges,
   // but each row under it loses the path to school that the hand-gold
   // condition of stage downward already counts.
@@ -2133,16 +2130,16 @@ export function stageFinalize() {
             `${r.id} under ${r.parent} ("${r.display}")`
           )
             .join(", ")
-        }. Only an ESCO group parent takes the " (field)" suffix; a parent of another kind holds a child with its own name, which the judge of stage onet or lightcast should have called "same".`,
+        }. Only an ESCO group parent takes the " (field)" suffix; a parent of another kind holds a child with its own name, which the judge of stage onet should have called "same".`,
       );
     }
   }
   const rows: string[][] = [];
   for (const r of pending) {
     const topics = [...new Set([...r.topics, ...r.spineTopics])];
-    // NOTE: A row credits each source it holds a ref of, so a merge or a
-    // Lightcast tag ref never adds data without its licence credit (lightcast:
-    // refs on 205 rows had none). Alternative: carry the merged sources only.
+    // NOTE: A row credits each source it holds a ref of, so a merge or a tag
+    // ref never adds data without its licence credit. Alternative: carry the
+    // merged sources only.
     // A ref that a later step adds then goes uncredited.
     const sources = [
       ...new Set([

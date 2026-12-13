@@ -15,7 +15,6 @@ import {
   lcClashes,
   type LcNode,
   lcNode,
-  lightcastItem,
   LIST_REJECTED,
   loadAliasesCollapsed,
   loadTsvCache,
@@ -129,9 +128,6 @@ function pct(arr: number[], p: number): number {
   return s[Math.min(s.length - 1, Math.floor(s.length * p))];
 }
 
-const INFILL_CACHE = `${BUILD}/1b_infill.tsv`;
-// The model's answer for a Lightcast name it cannot define.
-const INFILL_SKIP = "SKIP";
 const SUMMARIZE_CACHE = `${BUILD}/1c_summarize.tsv`;
 // The prompt asks for 3-6 words. Past 15, the model thinks out loud ("Wait,
 // that exceeds 7 words. Shortened version: ...").
@@ -139,33 +135,6 @@ const SUMMARIZE_CACHE = `${BUILD}/1c_summarize.tsv`;
 const isSummary = (t: string) =>
   t.split(/\s+/).filter(Boolean).length <= 15 && slugBase(t).length <= 80;
 const ONET_DESC_CACHE = `${BUILD}/1d_onet_desc.tsv`;
-
-const SHORT_TECH_WHITELIST = new Set([
-  "r",
-  "go",
-  "c#",
-  "c++",
-  "ada",
-  "apl",
-  "awk",
-  "css",
-  "db2",
-  "git",
-  "ios",
-  "jet",
-  "lua",
-  "mdx",
-  "mmx",
-  "php",
-  "qml",
-  "sql",
-  "tcl",
-  "xml",
-  "yml",
-  "vim",
-  "tex",
-  "rsa",
-]);
 
 type Foundations = {
   foundations: {
@@ -447,11 +416,10 @@ const codeTag = (raw: string): string | null => {
 export function stageList() {
   const foundations = readFoundations();
   console.log("[list] reading sources…");
-  const infill = loadTsvCache(INFILL_CACHE);
   const summarize = loadTsvCache(SUMMARIZE_CACHE);
   const onetDesc = loadTsvCache(ONET_DESC_CACHE);
   console.log(
-    `[list] caches: infill=${infill.size} summarize=${summarize.size} onet_desc=${onetDesc.size}`,
+    `[list] caches: summarize=${summarize.size} onet_desc=${onetDesc.size}`,
   );
   const raw: Skill[] = [];
   // Each source item this stage drops, with the reason (LIST_REJECTED).
@@ -792,79 +760,6 @@ export function stageList() {
       });
     }
     console.log(`  onet tech: ${seen.size}`);
-  }
-
-  // Lightcast
-  {
-    const path = "data/lightcast/skills.json";
-    // deno-lint-ignore no-explicit-any -- checked field by field below
-    const j = readJson(path) as any;
-    if (!Array.isArray(j?.data) || !j.data.length) {
-      throw new Error(
-        `${path}: expected {"data": [skill, …]}, received keys ${
-          JSON.stringify(Object.keys(j ?? {}))
-        }. Re-download the file.`,
-      );
-    }
-    let n = 0, infilled = 0, certsDropped = 0;
-    const TYPES: Record<string, string> = {
-      ST1: "Specialized Skill",
-      ST2: "Common Skill",
-      ST3: "Certification",
-    };
-    for (const s of j.data) {
-      const ok = typeof s === "object" && s !== null &&
-        Object.keys(s).sort().join() === "id,infoUrl,name,type" &&
-        typeof s.id === "string" && /^[A-Z0-9]{20}$/.test(s.id) &&
-        typeof s.infoUrl === "string" && s.infoUrl.endsWith(`/${s.id}`) &&
-        typeof s.name === "string" && s.name.trim() !== "" &&
-        typeof s.type === "object" && s.type !== null &&
-        Object.keys(s.type).sort().join() === "id,name" &&
-        Object.hasOwn(TYPES, s.type.id) && TYPES[s.type.id] === s.type.name;
-      if (!ok) {
-        throw new Error(
-          `${path}: expected each skill as {id: 20 capital letters or digits, infoUrl ending in "/<id>", name: non-empty text, type: {id, name} as one of ${
-            JSON.stringify(TYPES)
-          }}, received ${
-            JSON.stringify(s).slice(0, 200)
-          }. Re-download the file (rm ${path}; deno run -A data/download.ts); if the API changed its shape, update this reader in stageList (sources.ts).`,
-        );
-      }
-      const title = s.name.trim();
-      const id = slugify(title);
-      const typeName: string = s.type.name;
-      const refs = [`lightcast:${s.id}`];
-      // NOTE: A Lightcast certification (type ST3) becomes no row: a
-      // certification is a credential that tests skills, not a skill.
-      // Alternative: a row under the spine. Then stage lightcast pays to place
-      // 3,411 credentials that teach nothing, and stage prereq pays again for
-      // their edges.
-      if (typeName === "Certification") {
-        reject(refs, "certification");
-        certsDropped++;
-        continue;
-      }
-      let desc = infill.get(id) ?? "";
-      if (desc === INFILL_SKIP) desc = "";
-      const tags = [`lightcast:${typeName}`];
-      if (desc && desc.trim() !== typeName) infilled++;
-      else {
-        desc = "";
-        tags.push("desc:placeholder");
-      }
-      raw.push({
-        id: "",
-        title,
-        description: desc,
-        sources: ["lightcast"],
-        tags,
-        refs,
-      });
-      n++;
-    }
-    console.log(
-      `  lightcast: ${n} (infilled=${infilled}, certs=${certsDropped})`,
-    );
   }
 
   // Standards split hub concepts (addition, fractions, loops) into many grade
@@ -1217,7 +1112,7 @@ export function stageList() {
     // under a numbered key, when: they hold two ESCO concepts, or one is a
     // skill group or an O*NET item (spineApart, onetItem); they hold two
     // standards of one framework (lcClashes); they share no grade and no
-    // source statement; or the merge makes a graded Lightcast item.
+    // source statement.
     // NOTE: The grade guard applies only to rows whose source statements
     // differ: a summary, case, or parenthesis collision ("within 20", grade
     // 1, and "within 100", grade 2). One statement repeated per grade is one
@@ -1225,21 +1120,13 @@ export function stageList() {
     // when they share a grade (grades 3-5 and 4-6). Alternative: the guard on
     // every merge. It split 56,478 rows, most of them one statement, often
     // with one code, across grades.
-    // NOTE: A Lightcast item (a Lightcast skill on no ESCO row) merges by name
-    // with no graded row. Stage dedupe moves it into its target's group by
-    // its judged "same" link, which skips the grade guard, so a grade it took
-    // by name joins grades no source put together (`statistics`: grades 1 and
-    // 9). Alternative: the grade guard on "same" links. Then a judged link
-    // breaks on a grade that the Lightcast skill never had.
     const apart = (e: Skill) => {
       const at = gradesOf(e.tags);
       return spineApart(spineKind(e), spineKind(s)) || onetItem(e.refs) ||
         onetItem(s.refs) || lcClashes(keyNodes.get(e)!, nodes) ||
         (at.length > 0 && grades.length > 0 &&
           !at.some((g) => grades.includes(g)) &&
-          !keyStatements.get(e)!.has(statement)) ||
-        ((at.length > 0 || grades.length > 0) &&
-          lightcastItem([...e.refs, ...s.refs]));
+          !keyStatements.get(e)!.has(statement));
     };
     for (let n = 2; byKey.has(k) && apart(byKey.get(k)!); n++) {
       if (n > 1000) {
@@ -1417,7 +1304,6 @@ export function stageList() {
     [
       "esco",
       "onet",
-      "lightcast",
       "foundation",
       "learningcommons",
       "khan",
@@ -1496,16 +1382,14 @@ export function stageList() {
   console.log(`[stage 1] stats → ${BUILD}/1_stats.json`);
 }
 
-// ---------- stage enrich: Claude translate, judge, summarize, infill, describe ----------
+// ---------- stage enrich: Claude summarize, describe ----------
 
 export async function stageEnrich() {
   const SUM_MAX = 120;
-  const infillTargets: { id: string; title: string }[] = [];
   const sumTargets: { id: string; title: string }[] = [];
   const onetTargets: { id: string; title: string }[] = [];
-  let opaqueSkipped = 0;
   for (
-    const { id, title, description: desc, sources, tags } of readTable(
+    const { id, title, description: desc, sources } of readTable(
       SKILL_LIST,
     )
   ) {
@@ -1513,24 +1397,14 @@ export async function stageEnrich() {
     if (title.length > SUM_MAX || slugBase(title).length > 80) {
       sumTargets.push({ id, title });
     }
-    if (
-      sources.includes("lightcast") &&
-      (!desc || tags?.includes("desc:placeholder"))
-    ) {
-      if (title.length <= 3 && !SHORT_TECH_WHITELIST.has(title.toLowerCase())) {
-        opaqueSkipped++;
-      } else infillTargets.push({ id, title });
-    }
     if (sources === "onet" && !desc && title.length < 120) {
       onetTargets.push({ id, title });
     }
   }
   console.log(
-    `[enrich] infill=${infillTargets.length} (opaque=${opaqueSkipped}), summarize=${sumTargets.length}, onet-desc=${onetTargets.length}`,
+    `[enrich] summarize=${sumTargets.length}, onet-desc=${onetTargets.length}`,
   );
 
-  // Summaries rename skills, so they run before the slow infill (about 28k
-  // Lightcast descriptions); stop the stage there and the titles hold.
   await resumableClaude(
     "enrich:summarize",
     SUMMARIZE_CACHE,
@@ -1548,24 +1422,6 @@ export async function stageEnrich() {
         const c = cleanDef(raw);
         return isSummary(c) ? c : "";
       },
-    },
-  );
-
-  // Without context, the model reads "Protege" as mentorship, not the ontology editor.
-  const LIGHTCAST_CONTEXT =
-    "You are describing entries in a professional labor-market skills taxonomy (Lightcast). When a name is ambiguous between generic English and a specific technical tool/product/standard, assume the technical interpretation. Do not invent organization names, certifications, or statistics.";
-
-  await resumableClaude(
-    "enrich:infill",
-    INFILL_CACHE,
-    infillTargets,
-    (t) =>
-      `${LIGHTCAST_CONTEXT}\n\nWrite a single factual sentence (≤100 chars) defining the skill without marketing language, jargon, or elaboration. Do not begin with the skill name. If unclear, output: SKIP\n\nSkill: ${t.title}\n\nDefinition:`,
-    // Under 200 tokens, answers stop mid-word. A SKIP caches as SKIP, so a
-    // rerun does not ask again; stage list reads it as no description.
-    {
-      numPredict: 200,
-      clean: (raw) => /^\W*skip\W*$/i.test(raw) ? INFILL_SKIP : cleanDef(raw),
     },
   );
 

@@ -3,9 +3,9 @@
 skill-tree aggregates open datasets to build a skill prerequisite graph. See
 `TODO:` comments and readme `TODO:` items for the backlog, `research.md` for
 prior work, and `readme.md` for the dataset catalog, schemas, stage details, and
-build files. Rows come from ESCO, O\*NET, Lightcast, Learning Commons, and Khan
-Academy exercises only; the readme's "Parked sources" section lists each parked
-source, its reader or the commit to restore it from, and its paid caches.
+build files. Rows come from ESCO, O\*NET, Learning Commons, and Khan Academy
+exercises only; the readme's "Parked sources" section lists each parked source,
+its reader or the commit to restore it from, and its paid caches.
 
 ## Commands
 
@@ -29,14 +29,12 @@ source, its reader or the commit to restore it from, and its paid caches.
 ## Rules
 
 - Ollama runs at `localhost:11434` for embeddings. Stages `enrich`, `onet`,
-  `lightcast`, `downward`, and `prereq` send prompts through the Claude Batches
-  API (`resumableClaude`, `lib.ts`) and need `ANTHROPIC_API_KEY`. Stage
-  `lightcast` asks Claude Opus 5.5 (`LIGHTCAST_MODEL`); the others ask Haiku
-  5.5. Each in-flight batch id sits in `<cache>.batches`, so a rerun collects it
-  instead of paying again. A judge prompt (stages `onet`, `lightcast`,
-  `downward`) that Claude refuses on both rounds of one run caches `refused`;
-  stage `dedupe` rejects its row (`claude-refused`), and stage `downward` links
-  its skill to no standard.
+  `downward`, and `prereq` send prompts to Claude Haiku 5.5 through the Batches
+  API (`resumableClaude`, `lib.ts`) and need `ANTHROPIC_API_KEY`. Each in-flight
+  batch id sits in `<cache>.batches`, so a rerun collects it instead of paying
+  again. A judge prompt (stages `onet`, `downward`) that Claude refuses on both
+  rounds of one run caches `refused`; stage `dedupe` rejects its row
+  (`claude-refused`), and stage `downward` links its skill to no standard.
 - A paid stage `prereq` run asks only the sample skills (`8_prereq_sample.tsv`,
   written by stage `status`) while their pools changed; the next run asks the
   rest. Quote its cost from a pool-hash diff, not from the SKIP_LLM drop count.
@@ -54,13 +52,13 @@ source, its reader or the commit to restore it from, and its paid caches.
   `3b_tagged_deduped.tsv`. A new build table gets a schema; a new id goes
   through `slugify`.
 - `SKIP_LLM=1` reuses the caches, less the stale rows, for a regression build
-  without the generator. It rewrites the eight caches without the stale rows;
+  without the generator. It rewrites the seven caches without the stale rows;
   before a commit, restore the paid rows with
-  `jj restore build/3c_onet_map.tsv.gz build/3e_lightcast_map.tsv.gz build/3i_downward_map.tsv.gz build/5_prereqs.tsv.gz build/5b_expand.tsv.gz build/5c_snap.tsv.gz build/5d_testable.tsv.gz build/5_prereq_pools.tsv.gz`.
-  Stages `onet` and `lightcast` under `SKIP_LLM=1` throw on a ref with no cached
-  answer, with the count per kind; stage `downward` links such a skill to
-  nothing (`unasked`), stage `postproc` an unsnapped name, and stage `finalize`
-  keeps an unclassified skill as a node; `3j_stats.json`, `6_stats.json`, and
+  `jj restore build/3c_onet_map.tsv.gz build/3i_downward_map.tsv.gz build/5_prereqs.tsv.gz build/5b_expand.tsv.gz build/5c_snap.tsv.gz build/5d_testable.tsv.gz build/5_prereq_pools.tsv.gz`.
+  Stage `onet` under `SKIP_LLM=1` throws on a ref with no cached answer, with
+  the count per kind; stage `downward` links such a skill to nothing
+  (`unasked`), stage `postproc` an unsnapped name, and stage `finalize` keeps an
+  unclassified skill as a node; `3j_stats.json`, `6_stats.json`, and
   `7_stats.json` store the counts, and three status conditions go red. It keeps
   a pick row whose candidate pool changed: only a paid run computes the pools
   (`5_prereq_pools.tsv.gz`) and drops such rows.
