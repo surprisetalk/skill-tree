@@ -96,14 +96,21 @@ const verdictCell = (
   back: string,
   gold: Map<string, Verdict>,
 ) => {
-  const v = gold.get(pair(pre, dep)) ?? gold.get(pair(dep, pre));
+  const v = gold.get(pair(pre, dep));
   if (v) {
-    const fwd = gold.has(pair(pre, dep));
-    return `<td class="${v.label === "1" && fwd ? "yes" : "no"}">${
-      fwd ? "" : "reversed: "
-    }${v.label === "1" ? "prereq" : "not prereq"} ${escape(v.why)}</td>`;
+    return `<td class="${v.label === "1" ? "yes" : "no"}">${
+      v.label === "1" ? "prereq" : "not prereq"
+    } ${escape(v.why)}</td>`;
   }
-  return `<td><form method="post" action="/verdict">
+  // A row for the reverse pair is context: its 0 agrees with the edge, its 1
+  // contradicts it. The edge itself still takes a verdict.
+  const r = gold.get(pair(dep, pre));
+  const note = r
+    ? `<span class="${r.label === "1" ? "no" : "yes"}">reversed: ${
+      r.label === "1" ? "prereq" : "not prereq"
+    } ${escape(r.why)}</span>`
+    : "";
+  return `<td>${note}<form method="post" action="/verdict">
 <input type="hidden" name="prereq" value="${pre}">
 <input type="hidden" name="skill" value="${dep}">
 <input type="hidden" name="back" value="${escape(back)}">
@@ -232,6 +239,16 @@ const skillPage = (id: string, back: string) => {
 };
 
 const verdict = async (req: Request) => {
+  // Any page open in the browser can post a form here; only this page may.
+  const origin = req.headers.get("origin");
+  if (origin !== new URL(req.url).origin) {
+    return fail(
+      403,
+      `Expected origin ${
+        new URL(req.url).origin
+      }, received ${origin}. Post verdicts from the audit page.`,
+    );
+  }
   const f = await req.formData();
   const field = (k: string) => {
     const v = f.get(k);
@@ -268,17 +285,25 @@ const verdict = async (req: Request) => {
       }.`,
     );
   }
-  if (!back.startsWith("/")) {
+  // "//host" and "/\host" are off-site URLs to a browser.
+  if (!back.startsWith("/") || /^\/[\/\\]/.test(back)) {
     return fail(
       400,
       `Expected a back path that starts with /, received "${back}".`,
     );
   }
   const gold = verdicts();
-  if (gold.has(pair(pre, dep)) || gold.has(pair(dep, pre))) {
+  if (gold.has(pair(pre, dep))) {
     return fail(
       409,
-      `${GOLD} already holds a row for ${pre} and ${dep}. Edit the file to change it.`,
+      `${GOLD} already holds a row for ${pre} -> ${dep}. Edit the file to change it.`,
+    );
+  }
+  // The gold check in pipeline_test.ts refuses a two-way positive.
+  if (label === "1" && gold.get(pair(dep, pre))?.label === "1") {
+    return fail(
+      409,
+      `${GOLD} already holds ${dep} -> ${pre} as a prereq; both ways would make a cycle. Edit the file to change it.`,
     );
   }
   const body = Deno.readTextFileSync(GOLD);

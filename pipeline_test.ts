@@ -5426,7 +5426,7 @@ const auditP = early(async () => {
   );
   Deno.writeTextFileSync(
     `${dir}/data/_gold_edges.tsv`,
-    "prereq\tskill\tlabel\twhy\nbeta\tgamma\t1\tGamma builds on beta.\n",
+    "prereq\tskill\tlabel\twhy\nbeta\tgamma\t1\tGamma builds on beta.\nbeta\talpha\t0\tReversed.\n",
   );
   const proc = new Deno.Command(Deno.execPath(), {
     args: [
@@ -5480,10 +5480,16 @@ Deno.test("audit: pages render, a verdict appends to the gold file, a second one
     assertEquals(sample.status, 302);
     assert((await get(sample.to!)).body.includes("/skill/gamma"));
     assertEquals((await get("/skill/nope")).status, 404);
-    const post = (why: string) =>
+    // A reversed negative agrees with the edge; it leaves the form.
+    assert(
+      beta.body.includes('class="yes">reversed: not prereq Reversed.'),
+      beta.body,
+    );
+    const post = (why: string, origin = base) =>
       fetch(base + "/verdict", {
         method: "POST",
         redirect: "manual",
+        headers: { origin },
         body: new URLSearchParams({
           prereq: "alpha",
           skill: "beta",
@@ -5492,6 +5498,7 @@ Deno.test("audit: pages render, a verdict appends to the gold file, a second one
           back: "/skill/beta",
         }),
       }).then(async (r) => ({ status: r.status, body: await r.text() }));
+    assertEquals((await post("Elsewhere.", "http://evil.example")).status, 403);
     assertEquals((await post("Not needed.")).status, 303);
     const again = await post("Twice.");
     assertEquals(again.status, 409, again.body);
