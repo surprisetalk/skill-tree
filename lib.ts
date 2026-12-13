@@ -1450,8 +1450,8 @@ export const DIFFICULTY = table({
   key: "id",
   columns: { id: SLUG, difficulty_raw: finite },
 });
-// `source` names the step that wrote the edge: the seed's source (khan,
-// learningcommons, foundation), `pick` (5_prereqs.tsv.gz), `snap` (a named prereq through
+// `source` names the step that wrote the edge: the seed's source
+// (learningcommons, foundation), `pick` (5_prereqs.tsv.gz), `snap` (a named prereq through
 // 5c_snap.tsv.gz), `downward` (3j_downward_links.tsv), or `orphan` (postproc's
 // orphan fix). A seed outranks the other origins of its edge. Stage finalize
 // ignores the column.
@@ -1508,7 +1508,7 @@ export const PREREQ_POOLS = table({
 });
 // The skills that the graded pairs of stage status name, and the sources of
 // those pairs: `heldout` (held-out seeds), `gold` (data/_gold_edges.tsv),
-// `lecturebank`, `junyi`. Stage status writes it from the build it grades;
+// `junyi`. Stage status writes it from the build it grades;
 // stage prereq asks these skills first.
 export const PREREQ_SAMPLE = table({
   path: `${BUILD}/8_prereq_sample.tsv`,
@@ -2018,7 +2018,7 @@ export function writeTables(writes: Write[]) {
 export const writeTable = <C extends Columns>(s: Schema<C>, rows: string[][]) =>
   writeTables([[s, rows]]);
 
-// NOTE: The raw score (kNN over grade and Khan anchors, stage difficulty)
+// NOTE: The raw score (kNN over grade anchors, stage difficulty)
 // only breaks ties for heuristics that need an order: the cycle breaker's
 // rank, the hub caps' nearness, the onet:tech gap, and the orphan gap. No
 // band or raw score vetoes a content edge; stage finalize sets each band from
@@ -2031,14 +2031,13 @@ export function readDifficulty(): Map<string, { raw: number }> {
 }
 
 // Which prereq pairs of each seed source no stage but status reads: one in
-// five by a hash of the pair ("fifth"), or "none". LectureBank and Junyi never
-// reach stage seed-edges; stage status reads their files directly.
-// NOTE: Hold out one fifth of the sources that seed the bands. Alternative:
-// hold out a whole source. Each expert source that stage seed-edges could hold
-// out whole (AL-CPL, Metacademy) is parked. Foundations hold nothing out: their
-// pairs follow from tags, so they test no prereq.
+// five by a hash of the pair ("fifth"), or "none". Junyi never
+// reaches stage seed-edges; stage status reads their files directly.
+// NOTE: Hold out one fifth of the Learning Commons pairs. Alternative: hold
+// out a whole source. Each expert source that stage seed-edges could hold out
+// whole (AL-CPL, Metacademy) is parked, and so is Khan. Foundations hold
+// nothing out: their pairs follow from tags, so they test no prereq.
 const HOLDOUT: Record<string, "fifth" | "none"> = {
-  khan: "fifth",
   learningcommons: "fifth",
   foundation: "none",
 };
@@ -2759,93 +2758,7 @@ export async function embeddingFallback(
   return { matched, dropped };
 }
 
-// ---------- LectureBank expert prerequisite pairs ----------
-
-const LB = "data/lecturebank/LB-Paper";
-
 export type ExpertPair = { pre: string; dep: string; positive: boolean };
-
-// An annotation row `A,B,1` means topic A is a prerequisite of topic B. Each
-// file lists every ordered pair of its topics, so a 0 is a real negative.
-// A row naming a topic id that its topic file lacks counts as
-// unresolved and is dropped, like a topic that matches no skill. LB1 has 829
-// such rows, 8 of them positive: it names ids 210 and 211 but its topic file
-// stops at 209. Alternative: throw. It blocks the whole eval on an upstream
-// error that no code of ours can fix.
-export function readLectureBank(): { pairs: ExpertPair[]; unnamed: number } {
-  const sets: [string, RegExp, string, string][] = [
-    // LB1 topics are `id,name,url`; the url is `NULL` for some, and a name may hold commas.
-    [
-      "",
-      /^(\d+),(.+?)(?:,(?:NULL|https?:\/\/[^,]*))+$/,
-      "208topics.csv",
-      "prerequisite_annotation.csv",
-    ],
-    [
-      "LectureBank2/data/",
-      /^(\d+)\|(.+)$/,
-      "322topics_final.tsv",
-      "final_new_annotation.csv",
-    ],
-    [
-      "LectureBankCD/data/",
-      /^(\d+)\t(.+)$/,
-      "CV.topics.tsv",
-      "CV.annotation.csv",
-    ],
-    [
-      "LectureBankCD/data/",
-      /^(\d+)\t(.+)$/,
-      "BIO.topics.tsv",
-      "BIO.annotation.csv",
-    ],
-  ];
-  const lines = (path: string): [number, string][] => {
-    let text: string;
-    try {
-      text = Deno.readTextFileSync(path);
-    } catch (e) {
-      if (!(e instanceof Deno.errors.NotFound)) throw e;
-      throw new Deno.errors.NotFound(
-        `${path}: missing. Run: deno run -A data/download.ts`,
-      );
-    }
-    return text.split("\n").map((
-      l,
-      i,
-    ): [number, string] => [i + 1, l.replace(/\r$/, "")]).filter(([, l]) => l);
-  };
-  const pairs: ExpertPair[] = [];
-  let unnamed = 0;
-  for (const [dir, topicRe, topicsFile, annFile] of sets) {
-    const names = new Map<string, string>();
-    for (const [n, l] of lines(`${LB}/${dir}${topicsFile}`)) {
-      const m = l.match(topicRe);
-      if (!m || names.has(m[1])) {
-        throw new Error(
-          `${LB}/${dir}${topicsFile}:${n}: expected a topic line with a new id, received ${
-            JSON.stringify(l.slice(0, 80))
-          }. The LectureBank format changed: update readLectureBank in lib.ts.`,
-        );
-      }
-      names.set(m[1], m[2].trim());
-    }
-    for (const [n, l] of lines(`${LB}/${dir}${annFile}`)) {
-      const m = l.match(/^(\d+),(\d+),([01])$/);
-      if (!m) {
-        throw new Error(
-          `${LB}/${dir}${annFile}:${n}: expected "topic,topic,0|1", received ${
-            JSON.stringify(l.slice(0, 80))
-          }. The LectureBank format changed: update readLectureBank in lib.ts.`,
-        );
-      }
-      const pre = names.get(m[1]), dep = names.get(m[2]);
-      if (pre && dep) pairs.push({ pre, dep, positive: m[3] === "1" });
-      else unnamed++;
-    }
-  }
-  return { pairs, unnamed };
-}
 
 // ---------- Junyi Academy crowd prerequisite labels ----------
 

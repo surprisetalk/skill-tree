@@ -45,7 +45,6 @@ import {
   readJson,
   readJunyi,
   readLearningCommons,
-  readLectureBank,
   readSeeds,
   readTable,
   readText,
@@ -83,7 +82,6 @@ import {
   subjectAreaEdge,
 } from "./prereq.ts";
 import {
-  KHAN,
   stageEnrich,
   stageList,
   stageSeedEdges,
@@ -270,10 +268,8 @@ function statusInputs(): Fingerprint {
       ONET_TECH,
       ESCO_GROUPS,
       LC_EXTRACT,
-      KHAN,
     ]
   ) add(f);
-  walk("data/lecturebank/LB-Paper");
   walk("data/junyi");
   for (
     const f of ["pipeline.ts", "lib.ts", "graph.ts", "prereq.ts", "worker.ts"]
@@ -609,7 +605,6 @@ async function stageStatus() {
     return p;
   };
   const expertSources = [
-    ["Expert", () => expertOf("data/lecturebank", readLectureBank)],
     ["Junyi crowd", () => expertOf("data/junyi", readJunyi)],
   ] as const;
 
@@ -992,12 +987,12 @@ async function stageStatus() {
       ] as [string, () => Promise<number>][]
     ),
     // NOTE: An ESCO skill or knowledge row passes when it holds, or reaches
-    // through prereq edges, a Learning Commons or Khan row: the school layer
+    // through prereq edges, a Learning Commons row: the school layer
     // that a learner starts from. Pass at 95%, as for the K–12 reach below.
     // Alternative: reach a skill of depth 2 or less. Any skill with one prereq
     // passes it, so it grades nothing.
     [
-      "At least 95% of ESCO skill and knowledge rows reach a Learning Commons or Khan row through prereq edges.",
+      "At least 95% of ESCO skill and knowledge rows reach a Learning Commons row through prereq edges.",
       () => {
         const concepts = new Set(
           readCsvCols(ESCO_SKILLS, ["conceptUri"]).map(([u], k) =>
@@ -1009,9 +1004,8 @@ async function stageStatus() {
         for (const id of order()) {
           const s = m.get(id)!;
           if (
-            s.refs.some((r) =>
-              r.startsWith("learningcommons:") || r.startsWith("khan:")
-            ) || s.prereqs.some((p) => reach.has(p))
+            s.refs.some((r) => r.startsWith("learningcommons:")) ||
+            s.prereqs.some((p) => reach.has(p))
           ) reach.add(id);
         }
         const rows = skills().filter((s) =>
@@ -1019,7 +1013,7 @@ async function stageStatus() {
         );
         const hits = rows.filter((s) => reach.has(s.id)).length;
         console.error(
-          `school reach: ${hits}/${rows.length} ESCO skill and knowledge rows reach a Learning Commons or Khan row`,
+          `school reach: ${hits}/${rows.length} ESCO skill and knowledge rows reach a Learning Commons row`,
         );
         return grade(hits / rows.length, 0.95, 0);
       },
@@ -1140,14 +1134,6 @@ async function stageStatus() {
         ),
         ...readTsvCols(ONET_DWAS, ["DWA ID"]).map(([d]) => `onet:${d}`),
       ]],
-      [
-        "Khan exercises",
-        ["khan"],
-        () =>
-          readTsvCols(KHAN, ["Code"]).flatMap(([c]) =>
-            c.trim() ? [`khan:${c.trim()}`] : []
-          ),
-      ],
       [
         "Learning Commons standards",
         ["learningcommons"],
@@ -1781,7 +1767,6 @@ async function stageStatus() {
     const idx = skillIndex(rows, loadAliasesCollapsed());
     const labels = [
       ["gold", goldPairs()],
-      ["lecturebank", readLectureBank().pairs],
       ["junyi", readJunyi().pairs],
     ] as const;
     const ids = new Map<string, string>();

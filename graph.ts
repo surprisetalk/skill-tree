@@ -2588,12 +2588,8 @@ export function stageDifficulty() {
     }
   }
   // NOTE: Only official grades anchor the raw score. Alternative: also anchor
-  // each Khan exercise at its map V-Position. The map lays exercises out in
-  // Khan's prereq order, which stage status holds out, so the held-out order
-  // leaks into the raw score that breaks cycle ties and picks ancestor
-  // candidates.
-  // Job zones anchor nothing: a job zone rates the preparation of an
-  // occupation, and zone 1 sat above grade 12 (decision, 10 Nov).
+  // job zones. A job zone rates the preparation of an occupation, and zone 1
+  // sat above grade 12 (decision, 10 Nov).
   const anchorIdxs: number[] = [];
   for (let i = 0; i < skills.length; i++) {
     if (!Number.isNaN(anchor[i])) anchorIdxs.push(i);

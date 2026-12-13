@@ -3,10 +3,10 @@
 skill-tree aggregates open datasets to build a skill prerequisite graph. See
 `TODO:` comments and readme `TODO:` items for the backlog, `research.md` for
 prior work, and `readme.md` for the dataset catalog, schemas, stage details, and
-build files. Rows come from ESCO, O\*NET, Learning Commons, and Khan Academy
-exercises only, and seeds from Khan, foundations, and Learning Commons only; the
-readme's "Parked sources" section lists each parked source, its reader or the
-commit to restore it from, and its paid caches.
+build files. Rows come from ESCO, O\*NET, and Learning Commons only, and seeds
+from foundations and Learning Commons only; the readme's "Parked sources"
+section lists each parked source, its reader or the commit to restore it from,
+and its paid caches.
 
 ## Commands
 
@@ -71,14 +71,10 @@ commit to restore it from, and its paid caches.
 - Oak: The API at open-api.thenational.academy needs `OAK_API_KEY` and allows
   1000 calls an hour, so `data/download.ts` crawls one file at a time and
   resumes.
-- Licences: the Junyi and LectureBank data stay gitignored.
-  - The licence bars commercial use, so git does not track it, and no stage
-    reads it but stage `status`, which grades the edges against it.
-  - A DataShop login downloads it by hand (tab Files).
-  - The repo states no licence, so git does not track the clone;
-    `data/download.ts` clones it (depth 1).
-  - Stage `seed-edges` does not read it: the pairs are held out for stage
-    `status`.
+- Licences: the Junyi data stays gitignored. Its licence bars commercial use, so
+  no stage reads it but stage `status`, which grades the edges against it. A
+  DataShop login downloads it by hand (tab Files). The parked LectureBank clone
+  states no licence, so it stays gitignored too.
 - A seed source that gives both A → B and B → A loses both (`contested-order`).
 - Each ESCO skill and skill group is one row (`spineApart`, `lib.ts`). A stage
   that drops a source item writes its ref to its rejection table with a reason

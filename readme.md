@@ -101,8 +101,8 @@ under CC BY-SA 3.0 (https://lightcast.io/open-skills/faqs).
 > not endorse this use or these changes.
 
 Khan Academy Math Prerequisite Graph (`data/khanacademy/`): the community data
-map (a Google Sheet) states no licence (TODO below). `SOURCE_LICENCE` credits
-the data map and Khan Academy.
+map (a Google Sheet) states no licence (TODO below). It is parked: no stage
+reads it. `SOURCE_LICENCE` credits the data map and Khan Academy.
 
 AL-CPL (`data/al-cpl/`): CC BY-NC-SA 4.0
 (http://creativecommons.org/licenses/by-nc-sa/4.0/). It is parked: no stage
@@ -261,8 +261,8 @@ Uncompressed .csv files are gitignored.
 
 ### data/khanacademy/ — Khan Academy Math Prerequisite Graph (TSV)
 
-Community-mapped prerequisite graph of Khan Academy math exercises, from
-counting (K) through calculus (AP). Source:
+Parked (Parked sources): no stage reads it. Community-mapped prerequisite graph
+of Khan Academy math exercises, from counting (K) through calculus (AP). Source:
 [Google Sheets data map](https://docs.google.com/spreadsheets/d/1YiRwrDAuLx7K2NmPySs1K1GpR7Kxzfk5KjDTxpvP0rM/).
 
 **khandata.tsv** — columns:
@@ -272,9 +272,9 @@ counting (K) through calculus (AP). Source:
 - `Data Name` — exercise slug (e.g. `counting-out-1-20-objects`)
 - `Prereq(s)` — semicolon-separated prerequisite references; mixed numeric Codes
   and Data Name slugs. Some cells run several slugs together with no semicolon,
-  and 15 slugs name retired exercises: `readKhan` (`sources.ts`) splits a run by
-  greedy longest-prefix match and maps each retired slug through `KHAN_ALIAS`.
-  It drops one pair of each of the 2 cycles (`KHAN_CYCLE_DROPS`).
+  and 15 slugs name retired exercises. At `7a4fa2bd`, `readKhan` (`sources.ts`)
+  splits a run by greedy longest-prefix match and maps each retired slug through
+  `KHAN_ALIAS`. It drops one pair of each of the 2 cycles (`KHAN_CYCLE_DROPS`).
 - `H-Position, V-Position` — layout coordinates for visualization (`x` =
   unpositioned)
 - `Display Name` — human-readable exercise title
@@ -311,9 +311,9 @@ extract that git tracks. One JSON object per line, `k` names the kind:
 
 ### data/lecturebank/ — LectureBank Expert Prerequisite Pairs (gitignored clone)
 
-From github.com/Yale-LILY/LectureBank. The repo states no licence, so git does
-not track the clone; `data/download.ts` clones it (depth 1). Stage `seed-edges`
-does not read it: the pairs are held out for stage `status`. All files sit under
+Parked (Parked sources): no stage reads it. From
+github.com/Yale-LILY/LectureBank. The repo states no licence, so git does not
+track the clone; `data/download.ts` clones it (depth 1). All files sit under
 `LB-Paper/`:
 
 - **208topics.csv** + **prerequisite_annotation.csv** (LB1),
@@ -322,8 +322,9 @@ does not read it: the pairs are held out for stage `status`. All files sit under
   **{CV,BIO}.annotation.csv**.
 - An annotation row `A,B,1` means topic A is a prerequisite of topic B. A file
   lists every ordered pair of its topics, so a `0` is a real negative.
-- `readLectureBank` (`lib.ts`) reads the four sets. A row that names a topic id
-  with no name in its topic file is counted and dropped (LB1 ids 210 and 211).
+- At `7a4fa2bd`, `readLectureBank` (`lib.ts`) reads the four sets. A row that
+  names a topic id with no name in its topic file is counted and dropped (LB1
+  ids 210 and 211).
 
 ### data/junyi/ — Junyi Academy Crowd Prerequisite Ratings (gitignored)
 
@@ -439,30 +440,25 @@ depth, and emits `skills.tsv`. Stage outputs live in `build/`.
   example is its own row, which merges with no other row (`onetItem`, `lib.ts`);
   a supplemental task is rejected.
 - Stage `list`: ESCO, O\*NET (Skills/Knowledge/Abilities/Tasks/DWAs/Tools/Tech),
-  Learning Commons, Khan Academy, and the hubs in `data/_foundations.json`
-  (Parked sources lists the rest). Each Khan exercise is one row titled by its
-  Display Name, with ref `khan:<Code>`, tag `khan:exercise`, and no grade tag.
-  Learning Commons statements parse as HTML with `deno-dom` and pass the
-  scaffolding filters (`cleanStandard`). A component is one skill with tag
-  `learningcommons:component`, plus `grade:*` when it names at most 4 grades. A
-  standard is one skill per distinct statement, tags `learningcommons:standard`,
-  `grade:*` from each item that names at most 4 grades, and
-  `code:<statementCode>`. A `buildsTowards` endpoint also gets
+  Learning Commons, and the hubs in `data/_foundations.json` (Parked sources
+  lists the rest). Learning Commons statements parse as HTML with `deno-dom` and
+  pass the scaffolding filters (`cleanStandard`). A component is one skill with
+  tag `learningcommons:component`, plus `grade:*` when it names at most 4
+  grades. A standard is one skill per distinct statement, tags
+  `learningcommons:standard`, `grade:*` from each item that names at most 4
+  grades, and `code:<statementCode>`. A `buildsTowards` endpoint also gets
   `learningcommons:coherence` and skips the long-title drop. Other sources keep
   `<…>` as text.
-- Stage `seed-edges`: Khan Academy, foundations (`data/_foundations.json`), and
-  Learning Commons `buildsTowards`. The pair of each Khan cycle that
-  `KHAN_CYCLE_DROPS` names goes to `build/1e_unresolved.tsv` with reason
-  `cycle-drop`, and counts in its source total. Learning Commons resolves
-  through `build/1m_lc_ids.tsv` and `3b_aliases.tsv`, not by label. A pair with
-  an end that stage `list` dropped goes to `build/1e_unresolved.tsv` with reason
+- Stage `seed-edges`: foundations (`data/_foundations.json`) and Learning
+  Commons `buildsTowards`. Learning Commons resolves through
+  `build/1m_lc_ids.tsv` and `3b_aliases.tsv`, not by label. A pair with an end
+  that stage `list` dropped goes to `build/1e_unresolved.tsv` with reason
   `no-skill`. Pairs resolve to skill IDs by exact match (case, plurals, and
   -ing/-ed folded, unless two skills share the fold), then by embedding (cosine
   ≥ 0.90 and a shared token). An exact scan, split across one worker per core,
   finds each label's nearest skill. Unresolved pairs go to
   `build/1e_unresolved.tsv` with a reason for each end. A source that gives both
-  A → B and B → A loses both (`contested-order`). Khan pairs resolve through the
-  `khan:<Code>` refs of `3b_tagged_deduped.tsv`, not by label.
+  A → B and B → A loses both (`contested-order`).
 - Stage `trees`: LCSH (gunzip) and DBpedia (bzcat) SKOS broader chains, cached
   as `slug → ancestors[]`. The same pass picks each dump's 5000 most-used
   broader targets as the topic refs of stage `tag`.
@@ -551,13 +547,12 @@ Downloads all datasets from their sources; the command sits in `claude.md`.
   `sh chain.sh status`.
 - Stage `status` — grades the build, stores the grades, and prints them. It ends
   each build (`chain.sh`, or `pipeline.ts` with no stage). Three conditions
-  grade the edges against the LectureBank pairs, and three against the Junyi
-  pairs: the matched-pair count, precision, and recall. `status` resolves the
-  topic names with `resolveConcept`, then `embeddingFallback` (`lib.ts`, shared
-  with stage `seed-edges`; it calls Ollama for names with no exact skill, and
-  the embedding cache keeps later runs offline). Precision counts the
-  `skills.tsv` edges whose pair an expert annotated. Recall counts the positive
-  pairs inside the transitive closure.
+  grade the edges against the Junyi pairs: the matched-pair count, precision,
+  and recall. `status` resolves the topic names with `resolveConcept`, then
+  `embeddingFallback` (`lib.ts`, shared with stage `seed-edges`; it calls Ollama
+  for names with no exact skill, and the embedding cache keeps later runs
+  offline). Precision counts the `skills.tsv` edges whose pair an expert
+  annotated. Recall counts the positive pairs inside the transitive closure.
 
 ## Output Files
 
@@ -602,8 +597,8 @@ Columns:
 - `refs` — comma-joined persistent ids of the source items the row holds:
   `esco:<uuid>` (or `esco:isced-f/<code>`), `onet:<element, DWA, or task id>`,
   `onet:tool/<UNSPSC commodity code>`, `onet:tech/<escaped lowercase example>`,
-  `khan:<Code>`, `learningcommons:<node id>`. Foundations have none. An item
-  that no row holds sits in `build/1n_rejected.tsv`, `build/3b_rejected.tsv`, or
+  `learningcommons:<node id>`. Foundations have none. An item that no row holds
+  sits in `build/1n_rejected.tsv`, `build/3b_rejected.tsv`, or
   `build/7_rejected.tsv` with a reason. `REF_SOURCES` and `SOURCE_LICENCE`
   (`lib.ts`) keep the prefixes of the parked sources, so a restored reader needs
   no schema change.
@@ -624,9 +619,9 @@ Caches for per-stage resumption. Key files:
   written by stage `list`.
 - `1c_summarize.tsv`, `1d_onet_desc.tsv` — LLM enrichment caches,
   `key<TAB>value`. The caches of parked sources stay on disk (Parked sources).
-- `1e_seed_edges.tsv` — resolved prereq pairs from Khan, foundations, and
-  Learning Commons. A pair with `holdout` 1 (`heldOut`, `lib.ts`) is for stage
-  `status` only.
+- `1e_seed_edges.tsv` — resolved prereq pairs from foundations and Learning
+  Commons. A pair with `holdout` 1 (`heldOut`, `lib.ts`) is for stage `status`
+  only.
 - `1e_unresolved.tsv` — seed pairs that failed to resolve, with a reason for
   each end (`src_reason`, `dst_reason`).
 - `1j_lcsh_tree.tsv`, `1k_dbpedia_tree.tsv` — SKOS broader-chain caches:
@@ -674,22 +669,16 @@ Caches for per-stage resumption. Key files:
 
 ## Parked sources
 
-Rows come from ESCO, O\*NET, Learning Commons, and Khan Academy exercises only
-(decision, 10 Dec; Khan joined the same day, because parking CSP cut the Khan
-held-out pairs from 286 to 2; Lightcast left on 12 Dec). The seeds of Khan,
-foundations, and Learning Commons coherence stay as evidence, and LectureBank,
-Junyi, and hand gold stay as evals; AL-CPL, Metacademy, and courses left as
-seeds and evals on 12 Dec. Each parked source below keeps its data folder and
-its paid caches in git; nothing reads them. To restore one, take its reader from
-the commit in its row (`e240a25b`, the last commit before parking, unless the
-row names another), with its tests and status conditions, and rerun from stage
-`enrich` or `list`.
+Rows come from ESCO, O\*NET, and Learning Commons only (decision, 10 Dec;
+Lightcast and Khan left on 12 Dec). The seeds of foundations and Learning
+Commons coherence stay as evidence, and Junyi and hand gold stay as evals;
+AL-CPL, Metacademy, and courses left as seeds and evals on 12 Dec, and Khan left
+as rows and seeds and LectureBank as an eval the same day. Each parked source
+below keeps its data folder and its paid caches in git; nothing reads them. To
+restore one, take its reader from the commit in its row (`e240a25b`, the last
+commit before parking, unless the row names another), with its tests and status
+conditions, and rerun from stage `enrich` or `list`.
 
-- NOTE: Khan exercises are rows of the school layer, and Khan seeds resolve to
-  them by `khan:<Code>` ref. Alternative: Khan as seeds only, resolved by title.
-  With CSP and OpenSALT parked, 31 of 1,943 pairs resolved (2 held out); as
-  rows, 1,921 of 1,997 resolve (375 held out). A Khan row has no grade tag: its
-  depth sets its band.
 - NOTE: Park the non-spine row sources. Alternative: keep them. CSP alone gave
   most rows, and their school placements set the bands, the candidate rules, and
   most stage `list` time; the spine evals do not need them.
@@ -704,6 +693,18 @@ row names another), with its tests and status conditions, and rerun from stage
   (0.034), courses 306/21,108 (0.065). Alternative: lower the floors. Then
   sources that resolve almost nothing pass, and a course seed needs its own
   `gradeGap` veto and seed-cycle drop.
+- NOTE: Park Khan rows and seeds (your decision, 12 Dec). Alternative: keep
+  them. They gave 1,486 exercise rows and 1,921 of 1,999 seed pairs (375 held
+  out). If Khan returns, its exercises are rows of the school layer with no
+  grade tag, and its seeds resolve by `khan:<Code>` ref: as seeds resolved by
+  title, with CSP and OpenSALT parked, 31 of 1,943 pairs resolved.
+- NOTE: Park LectureBank with Khan. Its ML, NLP, CV, and BIO topic names
+  resolved mostly to Khan rows: 591 of 130,139 annotated pairs resolved (22
+  positive, 1 predicted edge, precision and recall 0); without Khan, 91 resolve
+  with 0 positive and 0 predicted, and stage status stops (it needs at least 1
+  of each). Alternative: keep it and let its condition score 0 instead of
+  stopping. Then a condition grades an eval that no row can reach. Junyi stays:
+  137 of 1,954 pairs resolve, 8 positive (minimum 3).
 
 | Source         | Reader at `e240a25b`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Paid caches                                                                       |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -718,6 +719,8 @@ row names another), with its tests and status conditions, and rerun from stage
 | Lightcast      | At `ed2d34ad`: `sources.ts`: the Lightcast list block, the graded-item guard of the key merge, enrich's infill call, `SHORT_TECH_WHITELIST`; `graph.ts`: `stageLightcast`, `lightcastJobs`, `escoAltLabels`, the dedupe link join, the embed tag filter, the `model` field of `judge`; `lib.ts`: `lightcastItem`, `LIGHTCAST_MAP`, `LIGHTCAST_LINKS`, `LIGHTCAST_MODEL`, `lightcastHash`, the `model` option of `resumableClaude`; `prereq.ts`: the specialized-skill ancestor gap; `chain.sh` and `pipeline.ts`: stage `lightcast` | `3e_lightcast_map.tsv.gz` (28,865 prompts), `1b_infill.tsv` (28,721 descriptions) |
 | AL-CPL         | At `e14b7475`: `sources.ts`: the AL-CPL block of stage `seed-edges`, `normalizeLabel` and its `self-or-empty-label` drop; `lib.ts`: the four `alcpl_*` entries in `HOLDOUT`; the four `alcpl_*` floors in `SEED_FLOORS`                                                                                                                                                                                                                                                                                                             | none                                                                              |
 | Metacademy     | At `e14b7475`: `sources.ts`: `readMetacademy`, its seed-edges block, its floor in `SEED_FLOORS`; `lib.ts`: `metacademy` in `HOLDOUT`                                                                                                                                                                                                                                                                                                                                                                                                | none                                                                              |
+| Khan           | At `7a4fa2bd`: `sources.ts`: `readKhan`, `KHAN`, `KHAN_ALIAS`, `KHAN_CYCLE_DROPS`, the Khan list block and its `perSource` entry, `khanSeedEdges` and its seed-edges block, the `khan` floor in `SEED_FLOORS`, the `Khan` strip of `codeTag`; `lib.ts`: `khan` in `HOLDOUT`; `pipeline.ts`: the Khan coverage row, `KHAN` in the graded files, the `khan:` ref of the school-reach condition                                                                                                                                        | none                                                                              |
+| LectureBank    | At `7a4fa2bd`: `lib.ts`: `readLectureBank`, `LB`; `pipeline.ts`: its `expertSources` entry ("Expert"), its graded-file walk, its `8_prereq_sample.tsv` source                                                                                                                                                                                                                                                                                                                                                                       | none                                                                              |
 | Courses        | At `e14b7475`: `lib.ts`: `readCoursePairs`, `courseTopic`, `courses` in `HOLDOUT`; `sources.ts`: the course seed-edges block and its dropped-pair count, the course seed-cycle drop (`stronglyConnected`), its floor; `prereq.ts`: the course-seed `gradeGap` drop of stage `postproc` (`expertKeys`)                                                                                                                                                                                                                               | none                                                                              |
 
 Stage `downward` keeps its paid answers in `3i_downward_map.tsv.gz`; most of
@@ -766,6 +769,21 @@ sources, and left with them.
   past the grade gap drops; an expert seed stays"; the AL-CPL
   `self-or-empty-label` and Metacademy and courses parts of the seed-edges stage
   test; the whole-source cases of the `heldOut` test.
+- Khan and LectureBank (at `7a4fa2bd`). Conditions: "Every one of the Khan
+  exercises lands on a row or on a rejection with a reason."; the seed-edges
+  floor `khan` (0.9); "Enough expert prereq pairs resolve to skills to grade
+  them.", "Expert prereq edges have precision above the floor.", and "Expert
+  prereq pairs have recall above the floor." (LectureBank). The school-reach
+  condition now reads "At least 95% of ESCO skill and knowledge rows reach a
+  Learning Commons row through prereq edges." (pass 95%, unchanged), and the
+  held-out conditions grade Learning Commons only. Tests: "list: each Khan
+  exercise is a khan:<Code> ref on a row of its Display Name, or a rejection";
+  the two `readKhan` tests; the `khanSeedEdges` test; the Khan map-position part
+  of the difficulty anchor test; the Khan cycle-drop seed-edges stage test, now
+  a Learning Commons seed-edges stage test; the LectureBank parts of the status
+  fixture, the expert precision and recall test, and the missing-file test. The
+  status, finalize, postproc, and difficulty fixtures use `learningcommons`
+  where they used `khan`.
 
 ## Architecture
 
@@ -826,8 +844,14 @@ Evidence for each note: `research.md`.
 - TODO: You: confirm the Lightcast parking, which dropped three Lightcast status
   conditions and seven Lightcast tests, and the parking of the seed and eval
   sources AL-CPL, Metacademy, and courses, which dropped six seed-edges floors,
-  eight reader tests, and the course-seed postproc test (Parked, not passing);
-  then push it.
+  eight reader tests, and the course-seed postproc test, and the parking of Khan
+  rows and seeds and of the LectureBank eval, which dropped the Khan coverage
+  condition, the `khan` seed floor, the three LectureBank conditions, and five
+  Khan tests (Parked, not passing); and the `data/_sanity.tsv` re-points:
+  `probability` → `understanding-probability-as-a-number` (7.SP.C.5, also in the
+  `above` column of `machine-learning`), `phonics` →
+  `know-and-apply-grade-level-phonics-and-word-analysis-skills-in-decoding-words`
+  (RF.K.3, RF.1.3); then push it.
 
 - TODO: You build skill-tree from an ESCO spine: O\*NET maps onto it, and the
   education sources hang below it. Evals come first.
@@ -838,12 +862,11 @@ Evidence for each note: `research.md`.
      - Structure: a DAG, every id resolves, `parent` forms a forest, each source
        ref sits on one row.
      - Coverage per source: the share of ESCO skills and skill groups, O\*NET
-       elements, DWAs, tasks, tools, and technologies, Khan exercises, and
-       Learning Commons standards that land on a row, or on a rejection with a
-       reason; and the refs that stage list read (`read_refs`, `1_stats.json`)
-       against the refs on its rows and rejections. Each ref of
-       `3b_tagged_deduped.tsv` lands on a `skills.tsv` row or a rejection of
-       stage finalize.
+       elements, DWAs, tasks, tools, and technologies, and Learning Commons
+       standards that land on a row, or on a rejection with a reason; and the
+       refs that stage list read (`read_refs`, `1_stats.json`) against the refs
+       on its rows and rejections. Each ref of `3b_tagged_deduped.tsv` lands on
+       a `skills.tsv` row or a rejection of stage finalize.
      - ESCO hierarchy: each ESCO broader pair stays an ancestor pair, or the
        broader concept is a topic of the row.
      - Occupation crosswalk: the official ESCO–O\*NET crosswalk. For each
@@ -852,9 +875,8 @@ Evidence for each note: `research.md`.
      - Difficulty: depth rises with official grade (Spearman ρ above 0.5), and
        `data/_sanity.tsv` holds: placement rows for skills whose depth follows
        the school chain, and relative rows (a skill above named skills).
-     - Held-out prereq pairs: LectureBank and Junyi whole, plus 20% of Khan and
-       Learning Commons coherence pairs by a hash of the pair. No stage reads a
-       held-out pair.
+     - Held-out prereq pairs: Junyi whole, plus 20% of Learning Commons
+       coherence pairs by a hash of the pair. No stage reads a held-out pair.
      - Grade order: a prereq's `grade_start` never exceeds its dependent's.
      - Cross-curriculum: each Learning Commons `hasStandardAlignment` pair lands
        on one row, or on a parent and its child.
@@ -989,24 +1011,23 @@ Evidence for each note: `research.md`.
   past every guard. 1. Quote the full run from a pool-hash diff against
   `5_prereq_pools.tsv.gz`, not from the SKIP_LLM drop count: topic changes stale
   most picks. 1. Built: the sample run. Stage status writes the skills that its
-  graded pairs name (held-out, hand gold, LectureBank, Junyi) to
-  `build/8_prereq_sample.tsv`. A paid run of stage prereq whose sample skills
-  have a changed pool asks only the sample, each with its full candidate pool,
-  and keeps every other row; the next run asks the rest (NOTE in `stagePrereq`,
-  `prereq.ts`). Stage status then grades the held-out, gold, LectureBank, and
-  Junyi conditions as before. NOTE: The sample grades order quality for a few
-  dollars before the full run. Alternative: a random sample. It touches few
-  graded pairs, so it measures nothing. 1. Pay for the full run only when the
-  sample beats the baseline in step 3. 1. The full paid run waits until the
-  held-out eval can pass. After the sample, 116 of 749 held-out pairs were paths
-  (15.5%). A full run fixes only the 91 pairs that run through stale rows: its
-  ceiling is 27.6%, a likely result 18–20%, at $26–31. 1. Done: pool reach. Each
-  pool takes `COS_K` (20) cosine slots after its 15 topic-gated ones (NOTE in
-  `candidateShare`). The table measured the old easier-than rule, which depth
-  bands removed (Architecture). Reach of the recomputed pools of the 749
-  held-out, 82 gold, and 75 gold-negative pairs (a scratch harness on the repo's
-  `candidateShare`; pool size over the 606 graded dependents, except the two
-  full recomputes):
+  graded pairs name (held-out, hand gold, Junyi) to `build/8_prereq_sample.tsv`.
+  A paid run of stage prereq whose sample skills have a changed pool asks only
+  the sample, each with its full candidate pool, and keeps every other row; the
+  next run asks the rest (NOTE in `stagePrereq`, `prereq.ts`). Stage status then
+  grades the held-out, gold, and Junyi conditions as before. NOTE: The sample
+  grades order quality for a few dollars before the full run. Alternative: a
+  random sample. It touches few graded pairs, so it measures nothing. 1. Pay for
+  the full run only when the sample beats the baseline in step 3. 1. The full
+  paid run waits until the held-out eval can pass. After the sample, 116 of 749
+  held-out pairs were paths (15.5%). A full run fixes only the 91 pairs that run
+  through stale rows: its ceiling is 27.6%, a likely result 18–20%, at
+  $26–31. 1. Done: pool reach. Each pool takes `COS_K` (20) cosine slots after
+  its 15 topic-gated ones (NOTE in `candidateShare`). The table measured the old
+  easier-than rule, which depth bands removed (Architecture). Reach of the
+  recomputed pools of the 749 held-out, 82 gold, and 75 gold-negative pairs (a
+  scratch harness on the repo's `candidateShare`; pool size over the 606 graded
+  dependents, except the two full recomputes):
 
         | Variant                         | Held-out | Gold | Gold neg | Pool size |
         | ------------------------------- | -------- | ---- | -------- | --------- |
@@ -1055,8 +1076,8 @@ Evidence for each note: `research.md`.
   2. Decide the share-alike sources. DBpedia is CC BY-SA 3.0 and GFDL
      (`dbpedia.org/about`; topic labels).
   3. Read the licences that a script cannot fetch: LCSH (`id.loc.gov/about`
-     answers 403), the Khan Academy data map (a Google Sheet), and the DBpedia
-     2016-10 folder.
+     answers 403), the Khan Academy data map (a Google Sheet; Khan is parked, so
+     it matters only if Khan returns), and the DBpedia 2016-10 folder.
   4. Then add each to the readme's Attributions.
 - TODO: You: ASN standards that CSP lacks appear in `skills.tsv` (CSP is
   parked). Blocker: ASN's reply. You sent the bulk-access request through

@@ -405,7 +405,7 @@ function cleanStandard(
 // Stage finalize shows a code:* tag as a display title, so a sub-item label
 // like "a" must not become one.
 const codeTag = (raw: string): string | null => {
-  const code = raw.trim().replace(/^Khan\s+/i, "");
+  const code = raw.trim();
   return code.length >= 4 && (/[A-Z]/.test(code) || /\./.test(code))
     ? `code:${code}`
     : null;
@@ -890,26 +890,6 @@ export function stageList() {
     );
   }
 
-  // Khan Academy: one row per exercise, titled by its Display Name.
-  // NOTE: A Khan row carries no grade tag: the data map has none, and its
-  // depth in the prereq tree sets its band. Alternative: a grade from the
-  // V-Position of the map. It encodes where Khan teaches a skill, not what
-  // the skill needs.
-  {
-    const k = readKhan();
-    for (const e of k.exercises) {
-      raw.push({
-        id: "",
-        title: e.display,
-        description: "",
-        sources: ["khan"],
-        tags: ["khan:exercise"],
-        refs: [`khan:${e.code}`],
-      });
-    }
-    console.log(`  khan: ${k.exercises.length} exercises`);
-  }
-
   // ESCO skill groups: one row each, so that every ESCO skill has a chain of
   // `parent` rows up to a root (stage finalize). They come last, so a group
   // whose slug an older row holds takes the -N suffix, and no older row
@@ -1304,7 +1284,6 @@ export function stageList() {
       "onet",
       "foundation",
       "learningcommons",
-      "khan",
     ]
       .map((
         src,
@@ -1635,134 +1614,6 @@ export async function stageTrees() {
 
 // ---------- stage seed-edges ----------
 
-export const KHAN = "data/khanacademy/khandata.tsv";
-// Prereq refs in khandata.tsv that name no Code or Data Name: the slug of a
-// retired exercise, mapped to the nearest live exercise by display name. The
-// first 7 stand alone in a cell; the last 8 sit inside concatenated refs.
-const KHAN_ALIAS: Record<string, string> = {
-  "addition-and-subtraction-within-10": "put-together",
-  "comparing-lengths": "order-by-length",
-  "scientific_notation_intuition": "orders-of-magnitude",
-  "measurement-precision": "rounding_numbers",
-  "factoring_polynomials_with_two_variables": "factoring-polynomials",
-  "exp-log-trig-radical-composite-diff": "differentiate-composite-functions",
-  "equivalent-ratio-word-problems--basic-": "ratio_word_problems",
-  "select-strategies-for-adding-within-1000":
-    "select-strategies-for-adding-within-100",
-  "select-strategies-for-subtracting-within-1000":
-    "subtract-within-1000--level-2",
-  "break-apart-3-digit-subtraction-problems": "subtract-within-1000--level-2",
-  "subtract-on-a-number-line":
-    "adding-and-subtracting-within-1000-using-a-number-line",
-  "writing-expressions-3": "writing_expressions_1",
-  "understanding-the-process-for-solving-linear-equations":
-    "linear_equations_3",
-  "graphing_linear_equations": "graph-from-slope-intercept-equation",
-  "domain-and-range-piecewise": "piecewise-graphs-linear",
-};
-// NOTE: Drop one pair of each Khan prereq cycle: slope needs the secant
-// (average rate of change), and trig-identity limits need piecewise limits.
-// The dropped pair is the one that puts the later course first, and stage
-// seed-edges quarantines it as cycle-drop. Alternative: keep both and let stage
-// seed-edges quarantine the cycle. Then the whole cycle leaves the seeds, and
-// its sound pairs with it.
-const KHAN_CYCLE_DROPS = new Set([
-  "recognizing_slope->secants-and-average-rate-of-change",
-  "find-limits-using-trig-identities->limits-of-piecewise-functions",
-]);
-
-// Each Khan exercise, keyed by Code, and its prereq pairs as Codes. A prereq
-// cell lists Codes and Data Names by semicolon; some entries lack the
-// semicolon ("factoring_polynomials_2factoring_difference_of_squares_3"),
-// so an unknown entry splits by greedy longest-prefix match on the Data
-// Names and KHAN_ALIAS keys.
-export function readKhan(): {
-  exercises: { code: string; name: string; display: string }[];
-  pairs: { pre: string; dep: string }[];
-  cycleDrops: { pre: string; dep: string }[];
-} {
-  const rows = readTsv(KHAN);
-  const [iCode, iName, iPre, iDisp] = [
-    "Code",
-    "Data Name",
-    "Prereq(s)",
-    "Display Name",
-  ].map((c) => col(rows, c, KHAN));
-  const exercises: { code: string; name: string; display: string }[] = [];
-  const pres: string[] = [];
-  rows.slice(1).forEach((r, k) => {
-    if (r.every((x) => !x.trim())) return;
-    const [code, name, display] = [iCode, iName, iDisp].map((i) =>
-      (r[i] ?? "").trim()
-    );
-    if (!/^\d+$/.test(code) || !name || !display) {
-      throw new Error(
-        `${KHAN}:${
-          k + 2
-        }: expected a numeric Code, a Data Name, and a Display Name, received ${
-          JSON.stringify([code, name, display])
-        }. Re-download it: deno run -A data/download.ts`,
-      );
-    }
-    exercises.push({ code, name, display });
-    pres.push((r[iPre] ?? "").trim());
-  });
-  const codeOf = new Map<string, string>();
-  for (const e of exercises) codeOf.set(e.code, e.code).set(e.name, e.code);
-  for (const [from, to] of Object.entries(KHAN_ALIAS)) {
-    const code = codeOf.get(to);
-    if (code === undefined) {
-      throw new Error(
-        `${KHAN}: expected an exercise with Data Name "${to}", because KHAN_ALIAS maps "${from}" to "${to}", received no such exercise. Source: KHAN_ALIAS (sources.ts). Fix: map "${from}" to the live exercise that replaced "${to}".`,
-      );
-    }
-    codeOf.set(from, code);
-  }
-  const known = [...codeOf.keys()].filter((k) => !/^\d+$/.test(k))
-    .sort((a, b) => b.length - a.length);
-  const split = (ref: string, dep: string): string[] => {
-    const out: string[] = [];
-    for (let rest = ref; rest;) {
-      const hit = known.find((k) => rest.startsWith(k));
-      if (!hit) {
-        throw new Error(
-          `${KHAN}: expected each prereq of ${dep} to name a Code or Data Name, received "${ref}" (no name starts "${rest}"). Add the retired slug to KHAN_ALIAS (sources.ts).`,
-        );
-      }
-      out.push(codeOf.get(hit)!);
-      rest = rest.slice(hit.length);
-    }
-    return out;
-  };
-  const nameOf = new Map(exercises.map((e) => [e.code, e.name]));
-  const seen = new Set<string>();
-  const pairs: { pre: string; dep: string }[] = [];
-  const cycleDrops: { pre: string; dep: string }[] = [];
-  const dropped = new Set<string>();
-  exercises.forEach((e, k) => {
-    if (!pres[k] || pres[k] === "root") return;
-    for (const p of pres[k].split(";").map((x) => x.trim()).filter(Boolean)) {
-      for (const pre of codeOf.has(p) ? [codeOf.get(p)!] : split(p, e.name)) {
-        if (pre === e.code || seen.has(`${pre}\t${e.code}`)) continue;
-        seen.add(`${pre}\t${e.code}`);
-        const named = `${nameOf.get(pre)}->${e.name}`;
-        if (KHAN_CYCLE_DROPS.has(named)) {
-          dropped.add(named);
-          cycleDrops.push({ pre, dep: e.code });
-        } else pairs.push({ pre, dep: e.code });
-      }
-    }
-  });
-  for (const d of KHAN_CYCLE_DROPS) {
-    if (!dropped.has(d)) {
-      throw new Error(
-        `${KHAN}: expected the prereq pair of KHAN_CYCLE_DROPS entry "${d}", received no such pair. Source: KHAN_CYCLE_DROPS (sources.ts). Fix: the map dropped that prereq, so its cycle is gone: delete the entry.`,
-      );
-    }
-  }
-  return { exercises, pairs, cycleDrops };
-}
-
 // Each buildsTowards edge runs prereq (source) to dependent (target). The export
 // links misconceptions with hinders and symmetric ties with relatesTo; the
 // extract holds neither. Aliases fold a skill that stage dedupe merged.
@@ -1788,47 +1639,6 @@ export function lcSeedEdges(
     if (src === dst) {
       dropped.push({ from: e.from, to: e.to, raw, reason: "self-loop" });
     } else edges.push({ src, dst, raw });
-  }
-  return { edges, dropped };
-}
-
-// Khan pairs carry exercise Codes: each end resolves to the row that holds its
-// khan:<Code> ref, as Learning Commons resolves by node id. A dropped pair is
-// a 1e_unresolved.tsv line. `raw` is the text of the old label reader, which
-// heldOut hashes: "<prereq Data Name>-><Data Name>".
-export function khanSeedEdges(
-  rows: { id: string; refs: string[] }[],
-  khan: ReturnType<typeof readKhan>,
-): { edges: { src: string; dst: string; raw: string }[]; dropped: string[] } {
-  const rowOf = new Map(
-    rows.flatMap((s) =>
-      s.refs.filter((r) => r.startsWith("khan:")).map((r) => [r, s.id])
-    ),
-  );
-  const nameOf = new Map(khan.exercises.map((e) => [e.code, e.name]));
-  const edges: { src: string; dst: string; raw: string }[] = [];
-  const dropped: string[] = [];
-  for (const p of khan.pairs) {
-    const raw = `${nameOf.get(p.pre)}->${nameOf.get(p.dep)}`;
-    const src = rowOf.get(`khan:${p.pre}`), dst = rowOf.get(`khan:${p.dep}`);
-    if (src && dst && src !== dst) {
-      edges.push({ src, dst, raw });
-      continue;
-    }
-    const reason = (id: string | undefined) =>
-      !id ? "no-skill" : src === dst ? "self-loop" : "ok";
-    dropped.push(
-      `khan:${p.pre}\tkhan:${p.dep}\tkhan\t${raw}\t${reason(src)}\t${
-        reason(dst)
-      }`,
-    );
-  }
-  for (const p of khan.cycleDrops) {
-    dropped.push(
-      `khan:${p.pre}\tkhan:${p.dep}\tkhan\t${nameOf.get(p.pre)}->${
-        nameOf.get(p.dep)
-      }\tcycle-drop\tcycle-drop`,
-    );
   }
   return { edges, dropped };
 }
@@ -2010,24 +1820,6 @@ export async function stageSeedEdges() {
       );
     }
   }
-  {
-    const k = khanSeedEdges(tagged, readKhan());
-    perSource.khan = {
-      total: k.edges.length + k.dropped.length,
-      resolved: k.edges.length,
-    };
-    for (const e of k.edges) {
-      edges.push({
-        src: e.src,
-        dst: e.dst,
-        source: "khan",
-        confidence: 1,
-        holdout: heldOut("khan", e.raw),
-        fallback: false,
-      });
-    }
-    quarantine.push(...k.dropped);
-  }
   // NOTE: A held-out pair skips every rule below, and stage seed-edges writes
   // it with holdout 1, so that stage status grades it and readSeeds hides it
   // from every other stage. Alternative: a file of held-out pairs. It adds a
@@ -2067,7 +1859,6 @@ export async function stageSeedEdges() {
   // it, so a lost source stops the stage, and embedding jitter does not.
   // Alternative: a status condition. It lets a quarantined source ship.
   const SEED_FLOORS: Record<string, number> = {
-    khan: 0.9,
     foundation: 0.9,
     learningcommons: 0.71,
   };
