@@ -844,18 +844,6 @@ Evidence for each note: `research.md`.
 
 ## TODO
 
-- TODO: You: confirm the Lightcast parking, which dropped three Lightcast status
-  conditions and seven Lightcast tests, and the parking of the seed and eval
-  sources AL-CPL, Metacademy, and courses, which dropped six seed-edges floors,
-  eight reader tests, and the course-seed postproc test, and the parking of Khan
-  rows and seeds and of the LectureBank eval, which dropped the Khan coverage
-  condition, the `khan` seed floor, the three LectureBank conditions, and five
-  Khan tests (Parked, not passing); and the `data/_sanity.tsv` re-points:
-  `probability` → `understanding-probability-as-a-number` (7.SP.C.5, also in the
-  `above` column of `machine-learning`), `phonics` →
-  `know-and-apply-grade-level-phonics-and-word-analysis-skills-in-decoding-words`
-  (RF.K.3, RF.1.3); then push it.
-
 - TODO: You build skill-tree from an ESCO spine: O\*NET maps onto it, and the
   education sources hang below it. Evals come first.
   1. NOTE: Rebuild in place, one stage at a time, and delete each old stage when
