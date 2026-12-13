@@ -371,6 +371,11 @@ const GEN_MODEL = "claude-haiku-5-5";
 // then picks grow ("Count backward from 20": 8 picks), ungraded.
 // Thinking counts against max_tokens; a reply that hits the cap is rejected.
 const THINK_TOKENS = 2000;
+// Opus 5.5 and Sonnet 5.5 reject the thinking field "disabled", so a request
+// to a model other than GEN_MODEL sends no thinking field. Its replies stay
+// far below WIDE_MAX_TOKENS (a judge reply takes about 16 tokens), so a reply
+// cut at the cap shows a broken prompt, and the stage stops.
+const WIDE_MAX_TOKENS = 4000;
 // A batch takes up to 100,000 requests. request_counts stays at 0 until the
 // batch ends, so smaller batches show progress (one of 10,000 took 7.5 h).
 const BATCH_SIZE = 2_000;
@@ -518,10 +523,12 @@ export async function resumableClaude<T extends { id: string }>(
   opts:
     & {
       numPredict?: number;
-      model?: string;
       // A JSON schema for the reply; the API constrains the output to it.
       schema?: Record<string, unknown>;
-      // Adaptive thinking at effort "low"; else thinking off.
+      // Default GEN_MODEL. Another model gets WIDE_MAX_TOKENS, no thinking
+      // field, and no numPredict.
+      model?: string;
+      // Adaptive thinking at effort "low"; else thinking off. GEN_MODEL only.
       think?: true;
       // The cache value of a prompt refused JUDGE_REFUSAL_ASKS times; without
       // it, a refused prompt stays uncached.
@@ -537,6 +544,12 @@ export async function resumableClaude<T extends { id: string }>(
 ): Promise<void> {
   const cleanFn = opts.parse ?? opts.clean ?? cleanDef;
   const model = opts.model ?? GEN_MODEL;
+  const gen = model === GEN_MODEL;
+  if (!gen && (opts.think || opts.numPredict !== undefined)) {
+    throw new Error(
+      `[${label}] expected think and numPredict only with ${GEN_MODEL}, received them with ${model}. Drop them from the stage's resumableClaude call (lib.ts sends ${model} max_tokens ${WIDE_MAX_TOKENS} and no thinking field).`,
+    );
+  }
   const statePath = `${cachePath}.batches`;
   const readState = (): string[] => {
     try {
@@ -600,8 +613,12 @@ export async function resumableClaude<T extends { id: string }>(
   const t0 = performance.now();
   let done = 0, rejected = 0, stale = 0, inTok = 0, outTok = 0;
   let firstRejected = "", firstInvalid = "";
+  let firstCut = { stop: "", id: "" };
   const failed: string[] = [];
   const invalid: string[] = [];
+  // Replies of a model other than GEN_MODEL that stopped for another reason
+  // than end_turn or refusal: max_tokens, or a stop this code does not know.
+  const cut: string[] = [];
   // Refusals of each prompt hash in this run, and the hashes to ask again.
   const refusals = new Map<string, number>();
   const refusedOnce: string[] = [];
@@ -681,6 +698,15 @@ export async function resumableClaude<T extends { id: string }>(
           }
           continue;
         }
+        if (
+          !gen && m.stop_reason !== "end_turn" && m.stop_reason !== "refusal"
+        ) {
+          if (!cut.length) {
+            firstCut = { stop: `${m.stop_reason}`, id: items[0].id };
+          }
+          cut.push(r.custom_id);
+          continue;
+        }
         // A refusal or a reply cut at max_tokens is not an answer. A rejected
         // prompt stays uncached, so the next run sends it again.
         const raw = m.stop_reason === "end_turn"
@@ -751,6 +777,11 @@ export async function resumableClaude<T extends { id: string }>(
         `[${label}] expected ${model} to accept every prompt, received invalid_request_error on ${invalid.length}. First: ${firstInvalid}. Fix the request in resumableClaude (lib.ts), then rerun; the cache keeps every answer.`,
       );
     }
+    if (cut.length) {
+      throw new Error(
+        `[${label}] expected ${model} to end each reply (stop_reason end_turn or refusal), received ${firstCut.stop} on ${cut.length} at max_tokens ${WIDE_MAX_TOKENS}. First: ${firstCut.id}. Read that prompt and its reply; fix the prompt, or raise WIDE_MAX_TOKENS (lib.ts). A rerun asks these prompts again; the cache keeps every answer.`,
+      );
+    }
     // A healthy model answers most prompts; mostly rejects means it is broken.
     if (done >= 200 && rejected / done > 0.5) {
       throw new Error(
@@ -775,9 +806,13 @@ export async function resumableClaude<T extends { id: string }>(
           custom_id: h,
           params: {
             model,
-            max_tokens: (opts.numPredict ?? 120) +
-              (opts.think ? THINK_TOKENS : 0),
-            thinking: { type: opts.think ? "adaptive" : "disabled" },
+            ...(gen
+              ? {
+                max_tokens: (opts.numPredict ?? 120) +
+                  (opts.think ? THINK_TOKENS : 0),
+                thinking: { type: opts.think ? "adaptive" : "disabled" },
+              }
+              : { max_tokens: WIDE_MAX_TOKENS }),
             output_config: opts.schema
               ? {
                 effort: "low",
@@ -1888,11 +1923,19 @@ const jsonHash = async (v: unknown): Promise<string> =>
 // NOTE: Raise LIGHTCAST_VERSION when the prompt or the candidate rules of stage
 // lightcast change, so each paid answer asks again. Version 2: 30 ESCO skills
 // with their altLabels, skill groups unique by title, a synonym is "same", a
-// group is a last resort, and the description ranks below the name.
-const LIGHTCAST_VERSION = 2;
+// group is a last resort, and the description ranks below the name. Version 3:
+// 10 ESCO skills by exact cosine, asked of LIGHTCAST_MODEL.
+const LIGHTCAST_VERSION = 3;
+// NOTE: Stage lightcast asks Claude Opus 5.5 at effort "low": it agrees with
+// the 200 gold rows on 118 (10 Dec trial). Alternative: Sonnet 5.5, 108/200 at
+// about half the cost. Alternative: Haiku 5.5, the model of every other stage,
+// 79/200 at about 1/40 the cost.
+export const LIGHTCAST_MODEL = "claude-opus-5-5";
+// The hash folds in LIGHTCAST_MODEL, so a model change asks each prompt again.
 export const lightcastHash = (
   s: { title: string; description: string },
-): Promise<string> => jsonHash([LIGHTCAST_VERSION, s.title, s.description]);
+): Promise<string> =>
+  jsonHash([LIGHTCAST_VERSION, LIGHTCAST_MODEL, s.title, s.description]);
 export type HashedJudgeAnswer = JudgeAnswer & { hash: string };
 export const LIGHTCAST_MAP = table({
   path: `${BUILD}/3e_lightcast_map.tsv.gz`,
@@ -2832,38 +2875,45 @@ export function ivfTop(
 }
 
 // One worker's share of the nearest-skill scan: labels w, w + of, w + 2·of, …
-// It writes each label's nearest row of mat above floor into nearest, else -1.
+// It writes each label's k nearest rows of mat above floor, best first, into
+// nearest[label·k …], and -1 past the last. A tie keeps the lower row first.
 // The arrays sit on SharedArrayBuffers, so no worker copies them.
 export type NearestShare = {
   job: "nearest";
   mat: Float32Array;
   labels: Float32Array;
   floor: number;
+  k: number;
   nearest: Int32Array;
   w: number;
   of: number;
 };
 
 export function nearestShare(
-  { mat, labels, floor, nearest, w, of }: NearestShare,
+  { mat, labels, floor, k, nearest, w, of }: NearestShare,
 ): null {
   const n = mat.length / EMBED_DIM;
   // Skills outside, labels inside: each skill row leaves memory once for all
   // of this worker's labels, not once per label.
   const mine: number[] = [];
   for (let li = w; li < labels.length / EMBED_DIM; li += of) mine.push(li);
-  const best = new Int32Array(mine.length).fill(-1);
-  const bestScore = new Float64Array(mine.length).fill(floor);
+  const best = new Int32Array(mine.length * k).fill(-1);
+  const bestScore = new Float64Array(mine.length * k).fill(floor);
   for (let si = 0; si < n; si++) {
-    for (let k = 0; k < mine.length; k++) {
-      const sc = dot(labels, mine[k] * EMBED_DIM, mat, si * EMBED_DIM);
-      if (sc > bestScore[k]) {
-        best[k] = si;
-        bestScore[k] = sc;
+    for (let m = 0; m < mine.length; m++) {
+      const sc = dot(labels, mine[m] * EMBED_DIM, mat, si * EMBED_DIM);
+      const o = m * k;
+      if (!(sc > bestScore[o + k - 1])) continue;
+      let p = o + k - 1;
+      for (; p > o && sc > bestScore[p - 1]; p--) {
+        best[p] = best[p - 1];
+        bestScore[p] = bestScore[p - 1];
       }
+      best[p] = si;
+      bestScore[p] = sc;
     }
   }
-  mine.forEach((li, k) => nearest[li] = best[k]);
+  mine.forEach((li, m) => nearest.set(best.subarray(m * k, m * k + k), li * k));
   return null;
 }
 
@@ -3001,6 +3051,7 @@ export async function embeddingFallback(
       mat,
       labels: labelVecs,
       floor: FALLBACK,
+      k: 1,
       nearest,
       w,
       of,

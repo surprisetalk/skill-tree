@@ -1968,7 +1968,7 @@ const fakeClaude = (
   reply?: (
     k: number,
     prompt: string,
-  ) => { stop_reason: "end_turn" | "refusal"; text: string },
+  ) => { stop_reason: "end_turn" | "refusal" | "max_tokens"; text: string },
 ) => {
   const bodies: string[] = [];
   const asks = new Map<string, number>();
@@ -4203,6 +4203,7 @@ Deno.test("lightcast: a prompt offers ESCO skills, the O*NET rows under them, an
         params: {
           messages: { content: string }[];
           output_config: {
+            effort: string;
             format: { schema: { properties: { answer: { enum: string[] } } } };
           };
         };
@@ -4210,6 +4211,9 @@ Deno.test("lightcast: a prompt offers ESCO skills, the O*NET rows under them, an
     }).requests.map((r) => r.params)
   );
   assertEquals(reqs.length, 1, stderr);
+  const { messages: _m, output_config: _o, ...rest } = reqs[0];
+  assertEquals(rest, { model: "claude-opus-5-5", max_tokens: 4000 });
+  assertEquals(reqs[0].output_config.effort, "low");
   assertEquals(
     reqs[0].messages[0].content.split("\n\nSkill (")[1],
     [
@@ -4238,7 +4242,7 @@ Deno.test("lightcast: a prompt offers ESCO skills, the O*NET rows under them, an
 // The row of LC2 has no cached answer, and Claude refuses its prompt on the
 // first ask; `second` is the second ask. The row's first ref is a CSP
 // standard, so the answer must key on its Lightcast ref.
-const lightcastRefusalP = (second: "end_turn" | "refusal") =>
+const lightcastRefusalP = (second: "end_turn" | "refusal" | "max_tokens") =>
   early(async () => {
     const build = await lightcastBuild();
     build["build/3e_lightcast_map.tsv.gz"] =
@@ -4246,7 +4250,9 @@ const lightcastRefusalP = (second: "end_turn" | "refusal") =>
     build["build/1_skills.tsv"] = (build["build/1_skills.tsv"] as string)
       .replace("\tlightcast:LC2\n", "\tcsp:set1/em1,lightcast:LC2\n");
     const claude = fakeClaude((k) =>
-      k === 1 || second === "refusal"
+      second === "max_tokens"
+        ? { stop_reason: "max_tokens", text: '{"answer":"chi' }
+        : k === 1 || second === "refusal"
         ? { stop_reason: "refusal", text: "" }
         : { stop_reason: "end_turn", text: '{"answer":"child 2"}' }
     );
@@ -4262,6 +4268,7 @@ const lightcastRefusalP = (second: "end_turn" | "refusal") =>
   });
 const lightcastRefusedOnceP = lightcastRefusalP("end_turn");
 const lightcastRefusedTwiceP = lightcastRefusalP("refusal");
+const lightcastTruncatedP = lightcastRefusalP("max_tokens");
 Deno.test("lightcast: a refused prompt stays open, and the second ask answers it", async () => {
   const { code, stderr, files, bodies } = await lightcastRefusedOnceP();
   assertEquals(code, 0, stderr);
@@ -4286,6 +4293,22 @@ Deno.test("lightcast: a prompt refused twice caches refused, and its ref links r
   );
   assert(
     files["build/3f_lightcast_links.tsv"].includes("lightcast:LC2\trefused\n"),
+    stderr,
+  );
+});
+
+Deno.test("lightcast: a reply cut at max_tokens stops the stage, and its prompt stays uncached", async () => {
+  const { code, stderr, files, bodies } = await lightcastTruncatedP();
+  assertEquals(code, 1, stderr);
+  assertEquals(bodies.length, 1, stderr);
+  assert(
+    stderr.includes(
+      "[lightcast] expected claude-opus-5-5 to end each reply (stop_reason end_turn or refusal), received max_tokens on 1 at max_tokens 4000. First: lightcast:LC2.",
+    ),
+    stderr,
+  );
+  assert(
+    !files["build/3e_lightcast_map.tsv.gz"].includes("lightcast:LC2"),
     stderr,
   );
 });
@@ -4640,6 +4663,8 @@ Deno.test("downward: a standard with no known subject or no ref leaves the pool;
     (JSON.parse(b) as {
       requests: {
         params: {
+          model: string;
+          thinking: { type: string };
           messages: { content: string }[];
           output_config: {
             format: {
@@ -4649,6 +4674,12 @@ Deno.test("downward: a standard with no known subject or no ref leaves the pool;
         };
       }[];
     }).requests.map((r) => r.params)
+  );
+  assert(
+    reqs.every((r) =>
+      r.model === "claude-haiku-5-5" && r.thinking.type === "disabled"
+    ),
+    JSON.stringify(reqs[0]),
   );
   const prompt = (skill: string) =>
     reqs.filter((r) => r.messages[0].content.includes(`Skill: ${skill}\n`)).map(

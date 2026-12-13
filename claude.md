@@ -28,11 +28,13 @@ source, its reader or the commit to restore it from, and its paid caches.
 
 - Ollama runs at `localhost:11434` for embeddings. Stages `enrich`, `onet`,
   `lightcast`, `downward`, and `prereq` send prompts through the Claude Batches
-  API (`resumableClaude`, `lib.ts`) and need `ANTHROPIC_API_KEY`. Each in-flight
-  batch id sits in `<cache>.batches`, so a rerun collects it instead of paying
-  again. A judge prompt (stages `onet`, `lightcast`, `downward`) that Claude
-  refuses on both rounds of one run caches `refused`; stage `dedupe` rejects its
-  row (`claude-refused`), and stage `downward` links its skill to no standard.
+  API (`resumableClaude`, `lib.ts`) and need `ANTHROPIC_API_KEY`. Stage
+  `lightcast` asks Claude Opus 5.5 (`LIGHTCAST_MODEL`); the others ask Haiku
+  5.5. Each in-flight batch id sits in `<cache>.batches`, so a rerun collects it
+  instead of paying again. A judge prompt (stages `onet`, `lightcast`,
+  `downward`) that Claude refuses on both rounds of one run caches `refused`;
+  stage `dedupe` rejects its row (`claude-refused`), and stage `downward` links
+  its skill to no standard.
 - A paid stage `prereq` run asks only the sample skills (`8_prereq_sample.tsv`,
   written by stage `status`) while their pools changed; the next run asks the
   rest. Quote its cost from a pool-hash diff, not from the SKIP_LLM drop count.

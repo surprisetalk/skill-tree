@@ -30,9 +30,9 @@ Per-stage caches live in `build/`.
 
 Requires a local Ollama at `localhost:11434` with `nomic-embed-text`
 (embeddings), and `ANTHROPIC_API_KEY` for stages `enrich` and `prereq`, which
-generate text with Claude Haiku 5.5 through the Batches API. `SKIP_LLM=1` makes
-stages `prereq` and `snap` reuse their caches, less the stale rows (see
-`claude.md`).
+generate text with Claude Haiku 5.5 through the Batches API; stage `lightcast`
+asks Claude Opus 5.5 (`LIGHTCAST_MODEL`). `SKIP_LLM=1` makes stages `prereq` and
+`snap` reuse their caches, less the stale rows (see `claude.md`).
 
 The dataset catalog, schemas, and stage details follow the Attributions.
 
@@ -496,12 +496,14 @@ prompt that Claude refuses on both rounds of one run caches `refused`
 row with reason `claude-refused`.
 
 **Lightcast mapping** (stage `lightcast`): each Lightcast skill that no ESCO row
-holds by name is one prompt to Claude Haiku 5.5, with 30 ESCO skills by
-embedding and their altLabels, the 5 nearest O\*NET rows that stage `onet` put
-under them, and the 3 nearest ESCO skill groups of distinct titles. The answer
-is `same` (an ESCO skill or one of the O\*NET rows), `child` (an ESCO skill or
-group), or `none` (`build/3e_lightcast_map.tsv.gz`, a paid cache keyed by ref;
-each answer carries `lightcastHash` of `LIGHTCAST_VERSION` and the skill text,
+holds by name is one prompt to Claude Opus 5.5 at effort low (`LIGHTCAST_MODEL`,
+`lib.ts`), with the 10 ESCO skills nearest by exact cosine (a scan of every ESCO
+skill, not the IVF index of stages `onet`, `downward`, and `prereq`) and their
+altLabels, the 5 nearest O\*NET rows that stage `onet` put under them, and the 3
+nearest ESCO skill groups of distinct titles. The answer is `same` (an ESCO
+skill or one of the O\*NET rows), `child` (an ESCO skill or group), or `none`
+(`build/3e_lightcast_map.tsv.gz`, a paid cache keyed by ref; each answer carries
+`lightcastHash` of `LIGHTCAST_VERSION`, `LIGHTCAST_MODEL`, and the skill text,
 and a changed hash asks again). The stage writes `build/3f_lightcast_links.tsv`,
 a link for each Lightcast ref of a list row: a ref on an ESCO row is `same` that
 row. Stage `dedupe` merges each `same` row into its target row and sets the
@@ -839,7 +841,8 @@ Evidence for each note: `research.md`.
        each searching ESCO beyond the 3 candidates; an adjudicator settled the
        54 rows they disagreed on. `why` starts with "agreed:" or "adjudicated:"
        and ends with the confidence. Alternative: human labels. They measure the
-       Haiku judge without a shared model bias, but cost hours.
+       Opus judge of stage `lightcast` without a shared model bias, but cost
+       hours.
   3. Score the current build on the evals and record the scores as the baseline.
      Baseline (8 Dec): the build before `heldOut`, so its held-out pairs are 20%
      of every source, and AL-CPL and Metacademy were 80% seeds. After step 4:

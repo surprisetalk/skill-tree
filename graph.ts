@@ -15,6 +15,7 @@ import {
   ESCO_GROUP,
   escoRef,
   IDS,
+  inWorkers,
   isJunkTopic,
   ivfIndex,
   ivfTop,
@@ -25,9 +26,11 @@ import {
   lcNode,
   LIGHTCAST_LINKS,
   LIGHTCAST_MAP,
+  LIGHTCAST_MODEL,
   lightcastHash,
   lightcastItem,
   loadTsvCache,
+  type NearestShare,
   need,
   normalize,
   normalizedEmbeddingsForSkills,
@@ -889,6 +892,8 @@ async function judge<A, J extends JudgeJob>(
     schema: Record<string, unknown>;
     parse: (raw: string, job: J) => string;
     refused: (job: J) => string;
+    // Default: resumableClaude's GEN_MODEL, with numPredict.
+    model?: string;
     numPredict: number;
   },
   what: string,
@@ -914,7 +919,9 @@ async function judge<A, J extends JudgeJob>(
   if (skip) console.log(`[${stage}] SKIP_LLM=1: using the existing cache only`);
   else if (asked.length) {
     await resumableClaude(label, map.path, asked, (t) => t.text, {
-      numPredict: reply.numPredict,
+      ...(reply.model
+        ? { model: reply.model }
+        : { numPredict: reply.numPredict }),
       schema: reply.schema,
       parse: reply.parse,
       refused: reply.refused,
@@ -1434,7 +1441,31 @@ export async function lightcastJobs(list: ListRow[], items: ListRow[]) {
     ...onetRows.map((o) => o.row.id),
     ...items.map((r) => r.id),
   ]);
-  const ivf = ivfIndex(vecs, nE);
+  // NOTE: An exact cosine scan picks the LIGHTCAST_K ESCO skills, the items
+  // split across one worker per core. Alternative: the IVF index (ivfTop) of
+  // stages onet, downward, and prereq. It costs about 1/4 of the scan's CPU
+  // time, but its top 10 missed the gold target of 3 of 200 gold rows (exact
+  // 152/200, IVF 149/200). On the Mac, lightcastJobs takes 60 s with the scan
+  // on every core, and 96 s with the index on one.
+  const nQ = nE + nG + nO;
+  const top = new Int32Array(
+    new SharedArrayBuffer(items.length * LIGHTCAST_K * 4),
+  );
+  const of = Math.max(1, Math.min(navigator.hardwareConcurrency, items.length));
+  await inWorkers(
+    Array.from({ length: of }, (_, w): NearestShare => ({
+      job: "nearest",
+      mat: vecs.subarray(0, nE * EMBED_DIM),
+      labels: vecs.subarray(nQ * EMBED_DIM),
+      floor: -Infinity,
+      k: LIGHTCAST_K,
+      nearest: top,
+      w,
+      of,
+    })),
+    "lightcast",
+    "the nearest ESCO skills",
+  );
   const ranked = (q: number, xs: number[]) =>
     xs.map((j) => ({ j, sc: dot(vecs, q * EMBED_DIM, vecs, j * EMBED_DIM) }))
       .sort((a, b) => b.sc - a.sc || a.j - b.j).map((c) => c.j);
@@ -1444,14 +1475,9 @@ export async function lightcastJobs(list: ListRow[], items: ListRow[]) {
   // it. Alternative: more slots. It pays for the repeats.
   const groupTitle = (g: number) => groups[g].title.toLowerCase();
   const jobs = await Promise.all(items.map(async (it, i) => {
-    const q = nE + nG + nO + i;
-    const skills = ivfTop(
-      ivf,
-      vecs,
-      vecs.subarray(q * EMBED_DIM, (q + 1) * EMBED_DIM),
-      LIGHTCAST_K,
-      () => true,
-    ).map((c) => c.idx);
+    const q = nQ + i;
+    const skills = [...top.subarray(i * LIGHTCAST_K, (i + 1) * LIGHTCAST_K)]
+      .filter((s) => s >= 0);
     const onet = ranked(
       q,
       skills.flatMap((s) =>
@@ -1522,6 +1548,7 @@ export async function lightcastJobs(list: ListRow[], items: ListRow[]) {
 // skill text that its prompt showed.
 export const lightcastReply = {
   ...oneAnswer(LIGHTCAST_OPTIONS),
+  model: LIGHTCAST_MODEL,
   parse: (
     raw: string,
     j: { options: Record<string, string>; hash: string },
