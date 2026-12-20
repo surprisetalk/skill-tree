@@ -2462,6 +2462,16 @@ export function tagGrades(tags: string): number[] {
   return out;
 }
 
+// The grade of a skill as a prompt shows it: "grade 5", "grade K", or
+// "grades 9–12", from its K–12 grade tags; null for a skill with none.
+export const gradeLabel = (tags: string): string | null => {
+  const gs = tagGrades(tags).filter((g) => g >= 1 && g <= 13);
+  if (!gs.length) return null;
+  const name = (g: number) => g === 1 ? "K" : `${g - 1}`;
+  const lo = Math.min(...gs), hi = Math.max(...gs);
+  return lo === hi ? `grade ${name(lo)}` : `grades ${name(lo)}–${name(hi)}`;
+};
+
 function gradeToDifficulty(token: string): number | null {
   const t = token.toUpperCase().trim();
   if (t === "PK" || t === "PR" || t === "PRE-K" || t === "EC") return 0;

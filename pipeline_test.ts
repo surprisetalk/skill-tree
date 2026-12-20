@@ -1867,9 +1867,10 @@ Deno.test("snap: no area or other skill is a match or a candidate", async () => 
     }).requests.map((r) => r.params.messages[0].content)
   );
   assertEquals(prompts.length, 1, stderr);
+  // The prompt shows the grade of the dependent and of each candidate.
   assertEquals(
-    prompts[0].split("Candidates:\n")[1],
-    "1. addition — The arithmetic skill addition.",
+    prompts[0].split("\n\nSkill: ")[1],
+    "Counting (a prerequisite of addition, grade 1)\n\nCandidates:\n1. addition (grade 1) — The arithmetic skill addition.",
   );
 });
 

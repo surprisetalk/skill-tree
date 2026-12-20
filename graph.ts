@@ -14,6 +14,7 @@ import {
   embedBatch,
   ESCO_GROUP,
   escoRef,
+  gradeLabel,
   IDS,
   isJunkTopic,
   ivfIndex,
@@ -1458,15 +1459,6 @@ Example of one pick: for the skill "count money", "Count a collection of coins (
 Example of none: for the skill "tolerate stress", "Identify healthy ways to manage stress (grade 6)" restates the skill, and no candidate holds knowledge it builds on. ${
     PICK_FIELDS[0]
   } is "none", and ${PICK_FIELDS.slice(1).join(" and ")} are "-".`;
-
-// The grade of a school row as a prompt shows it: "grade 5", "grade K", or
-// "grades 9–12", from its K–12 grade tags.
-const gradeLabel = (tags: string) => {
-  const gs = tagGrades(tags).filter((g) => g >= 1 && g <= 13);
-  const name = (g: number) => g === 1 ? "K" : `${g - 1}`;
-  const lo = Math.min(...gs), hi = Math.max(...gs);
-  return lo === hi ? `grade ${name(lo)}` : `grades ${name(lo)}–${name(hi)}`;
-};
 
 // Links each ESCO skill and knowledge row to the school standards a learner
 // needs before it: Claude picks from the nearest graded rows (DOWNWARD_MAP),

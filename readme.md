@@ -873,7 +873,8 @@ Evidence for each note: `research.md`.
      ("Adding small whole numbers" → "Add and subtract within 20 mentally");
      without snap edges, 0 pairs run backwards. Show each candidate's grade in
      `SNAP_PROMPT`, then prune and re-ask the 12,706 names whose target changed
-     since 13 Dec (about $0.50).
+     since 13 Dec (about $0.50). Asked 2026-12-20: you approved this step alone;
+     the full run waits for your go after you see its backwards rate.
   4. Run `sh chain.sh prereq` (it asks the rest, then runs snap through status).
 - TODO: 95% of Learning Commons alignments land on one row, or on a parent and
   its child.

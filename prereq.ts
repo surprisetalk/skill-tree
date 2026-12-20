@@ -12,6 +12,7 @@ import {
   escoRef,
   EXPAND,
   FINAL_REJECTED,
+  gradeLabel,
   inWorkers,
   isJunkTopic,
   type Ivf,
@@ -878,17 +879,21 @@ export async function stageSnap() {
     "snap",
     SNAP.path,
     snapJobs,
-    (j) =>
-      `${SNAP_PROMPT}\n\nSkill: ${j.name} (a prerequisite of ${
-        byId.get(j.dep)!.title
+    (j) => {
+      const dep = byId.get(j.dep)!;
+      const dg = gradeLabel(dep.tags);
+      return `${SNAP_PROMPT}\n\nSkill: ${j.name} (a prerequisite of ${dep.title}${
+        dg ? `, ${dg}` : ""
       })\n\nCandidates:\n${
         j.cands.map((id, i) => {
           const c = byId.get(id)!;
-          return `${i + 1}. ${c.title}${
+          const g = gradeLabel(c.tags);
+          return `${i + 1}. ${c.title}${g ? ` (${g})` : ""}${
             c.description ? ` — ${c.description.slice(0, 100)}` : ""
           }`;
         }).join("\n")
-      }`,
+      }`;
+    },
     { numPredict: 20, schema: SNAP_SCHEMA, parse: snapClean },
   );
 }
@@ -2357,8 +2362,15 @@ const TESTABLE_SCHEMA = {
   additionalProperties: false,
 };
 
+// NOTE: The prompt shows the grade of the dependent and of each candidate, and
+// one sentence says that a later grade is no match. Claude then sees that "Add
+// and subtract within 20 mentally (grade 2)" is not "Adding small whole
+// numbers" for a grade K dependent. Alternative: drop each candidate that
+// starts after the dependent's grade. It also drops a true match whose
+// standard sits one grade late, and it is no help for a name of an ungraded
+// dependent; gradeGap already vetoes the far cases.
 const SNAP_PROMPT =
-  `You match a skill name to a list of skills. Answer the number of the candidate that names the same skill: the same concept at the same scope. A broader, narrower, or merely related skill is not a match. Answer "none" when no candidate matches.`;
+  `You match a skill name to a list of skills. Answer the number of the candidate that names the same skill: the same concept at the same scope. A broader, narrower, or merely related skill is not a match. A candidate of a later grade than the skill's dependent is not a match: a prerequisite comes before its dependent. Answer "none" when no candidate matches.`;
 
 const SNAP_SCHEMA = {
   type: "object",
