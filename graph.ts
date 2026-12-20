@@ -580,8 +580,9 @@ export async function stageTag() {
     // 6.5k hits) and finalize MAX_FREQ (about 4.7k) are far above 100. The
     // dedupe backfill no longer cascades (8 Dec); offline that cut the max to
     // 4,888 but left the 10–100 share at 21%.
-    //   1. Start after the two status `TODO:` conditions at the end of
-    //      stageStatus (pipeline.ts): they change which skills exist.
+    //   1. Start after the pre-K closure condition and the red sanity
+    //      condition at the end of stageStatus (pipeline.ts) turn green: they
+    //      change which skills exist.
     //   2. Cap the hits of each topic ref near 100 in pruneMask, or raise
     //      TOPIC_TH. Rerun oversamplePass (432k skills × 9.9k refs) offline,
     //      and print the deciles, the 10–100 share, and skills with no topic.

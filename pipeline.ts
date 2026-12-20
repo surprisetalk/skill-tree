@@ -1646,8 +1646,8 @@ async function stageStatus() {
     ],
     // NOTE: Pass at 95%: every job rests on school skills, but a few
     // occupational skills (lift heavy loads, tolerate stress) have no K–12
-    // standard below them. It and the first `TODO:` condition below share one
-    // sample, `occ` (above).
+    // standard below them. It and the pre-K closure condition below share
+    // one sample, `occ` (above).
     ["At least 95% of occupational skills reach a K–12 skill.", () => {
       const m = byId();
       const k12 = (id: string) => {
