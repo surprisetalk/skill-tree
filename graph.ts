@@ -1356,26 +1356,46 @@ export function pickAnswer(
 // onet found "same" sits on its ESCO row.
 // Alternative: ask for each DWA and child too. It costs 3.6 times the
 // prompts, for rows whose parent already names the skill.
-// NOTE: The candidates come in two tiers, as in stage onet: first the
-// DOWNWARD_SUBJECT_K nearest standards in an academic subject that the row's
-// O*NET elements bridge to (subjectBridge), then the nearest of the whole pool
-// up to DOWNWARD_K. A row with no element of its own takes those of its
-// nearest ancestor. Alternative: the whole pool alone. Then the subject that
-// an occupation names (Mathematics for a pharmacist) competes with every
-// standard whose words echo the skill's.
-// NOTE: Tier 1 queries with the sum of the skill's and the element's
-// embeddings, one query per bridged element, taken in turn: the embedding of
-// "element title plus skill title" without a new embedding. The skill's own
-// embedding returned siblings ("Count a collection of coins" for "Count
-// money"); the sum leans toward the subject's general standards ("Use
+// NOTE: The candidates come in three tiers: first the DOWNWARD_SEED_K nearest
+// seeded standards, then the nearest standards in an academic subject that the
+// row's O*NET elements bridge to, up to DOWNWARD_SUBJECT_K, then the nearest
+// of the whole pool up to DOWNWARD_K. A row with no element of its own takes
+// those of its nearest ancestor. Alternative: the whole pool alone. Then the
+// subject that an occupation names (Mathematics for a pharmacist) competes
+// with every standard whose words echo the skill's.
+// NOTE: A seeded standard is an end of a training seed (readSeeds): a
+// foundation's variant or a Learning Commons buildsTowards end, nearly all of
+// them mathematics. The tier runs for each row, so a row with no academic
+// bridge (7,954 of 13,939 on the 12 Dec data) also sees a foundation, not only
+// siblings of the skill by its own embedding. Offline, on the 12 Dec build:
+// the hand-gold pairs whose candidates hold a standard with the gold
+// standard in its seed chain went from 0 to 2 of 2, but weakly: "Fluently
+// divide multi-digit whole numbers" for "Count money", and "Add multimedia",
+// an ELA standard under the wrong seed addition → add-multimedia, for
+// "Maintain financial records". Of 13 probe rows (the sampled "none" rows of
+// version 2 and the ESCO skills of the hand-gold file), the rows whose
+// candidates hold the missed foundation went from 5 to 8 (density for
+// "Advise on tanker operations", liquid volume for "Install plumbing
+// systems", statistics for "Machine learning"). Still missed: buoyancy for
+// "Manage ocean-going oil tankers", forces for "Operate tower crane",
+// circuits for "Maintain computer hardware". The tier costs 2 slots of
+// mathematics for a row with no use for it ("Apply the Pythagorean Theorem"
+// for "Apply anti-oppressive practices"); the prompt's "none" covers them.
+// Alternative: a tier by the row's nearest ESCO knowledge rows ("Electrical
+// testing methods" for "Test computer hardware"). It added 1 probe row, for a
+// second index over 3,219 knowledge rows. Alternative: a tier capped below the
+// grade of the row's nearest standards. It added no probe row.
+// NOTE: The subject tier queries with the sum of the skill's and the
+// element's embeddings, one query per bridged element, taken in turn: the
+// embedding of "element title plus skill title" without a new embedding. The
+// skill's own embedding returned siblings ("Count a collection of coins" for
+// "Count money"); the sum leans toward the subject's general standards ("Use
 // linguistic and grammatical knowledge" for "Use word processing software").
 // Alternative: the element alone. Then every row with the element (thousands
-// for Mathematics) sees the same 6 standards. Alternative: embed the joined
-// text. It costs an Ollama call per row and element, and a cache. On the 16
-// hand-gold rows no query shows the gold standard: 7 rows have no element,
-// 4 only soft-skill ones, and the gold standard ranks 196th to 51,595th by
-// the skill's embedding (readme step 8b).
+// for Mathematics) sees the same standards. Alternative: embed the joined
+// text. It costs an Ollama call per row and element, and a cache.
 const DOWNWARD_K = 10;
+const DOWNWARD_SEED_K = 2;
 const DOWNWARD_SUBJECT_K = 6;
 // Stage downward decodes the subject of each school standard from its
 // Learning Commons framework or component attribution. A standard holds each
@@ -1574,6 +1594,12 @@ export async function stageDownward() {
     std.slice(0, nL).flatMap((r) => r.refs.map((x) => [x, r] as const)),
   );
   const poolIdx = new Map(std.slice(0, nL).map((r, j) => [r.id, j]));
+  // A seed end outside the pool (a foundation hub has no ref) is no candidate.
+  const seeded = new Set(
+    readSeeds().flatMap((s) =>
+      [poolIdx.get(s.pre), poolIdx.get(s.dep)].filter((j) => j !== undefined)
+    ),
+  );
   const desc = (d: string) => d ? ` — ${d.slice(0, 150)}` : "";
   // NOTE: A prompt shows one candidate per statement: the nearest row of each
   // token signature (tokenSig, the key of stage dedupe's signature merge), or
@@ -1628,6 +1654,7 @@ export async function stageDownward() {
         }
       }
     };
+    fill(DOWNWARD_SEED_K, [{ q, ok: (j) => seeded.has(j) }]);
     fill(
       DOWNWARD_SUBJECT_K,
       bridgedEls.map((e) => {

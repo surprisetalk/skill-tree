@@ -29,7 +29,7 @@ run() {
 FROM=${1:-enrich}
 go=0
 # A Claude batch can take 24 h, so enrich, onet, downward, and prereq get 26 h.
-for s in enrich:26h list:30m embed:4h tag:4h onet:26h dedupe:4h downward:26h seed-edges:4h \
+for s in enrich:26h list:30m embed:4h tag:4h onet:26h dedupe:4h seed-edges:4h downward:26h \
   difficulty:2h prereq:26h snap:26h postproc:12h finalize:4h status:4h; do
   name=${s%%:*}
   [ "$name" = "$FROM" ] && go=1

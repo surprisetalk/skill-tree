@@ -3779,17 +3779,18 @@ const downwardRows: DownwardRow[] = [
   ]),
   lcStd("count-objects", "Count objects", "grade:K", "k1", [[0, 0.5], [1, 1]]),
   lcStd("pay-with-coins", "Pay with coins", "grade:03", "c1", [[1, 1]]),
+  // Between the fourth and the fifth filler by Calculate dosages.
   lcStd("write-an-essay", "Write an essay", "grade:09,grade:10", "e1", [[
     0,
     0.6,
-  ], [1, 0.5]]),
+  ], [1, 0.6]]),
   // The statement of Multiply fractions in another state's set, worded with
   // a stopword: one candidate with it.
   lcStd("multiply-the-fractions", "Multiply the fractions", "grade:05", "m2", [[
     0,
     1,
   ], [2, 0.3]]),
-  // Six ELA fillers: the first five fill the 10 slots.
+  // Six ELA fillers: the first four fill the 10 slots.
   ...Array.from(
     { length: 6 },
     (_, n): DownwardRow =>
@@ -3823,6 +3824,8 @@ const downwardRows: DownwardRow[] = [
     0.3,
   ]]],
   lcStd("balance-equations", "Balance equations", "grade:10", "q1", [[20, 1]]),
+  // A seed end far from every skill: the seed tier shows it first.
+  lcStd("add-within-100", "Add within 100", "grade:02", "a1", [[30, 1]]),
 ];
 Object.assign(downwardFramework, {
   m1: 0,
@@ -3832,6 +3835,7 @@ Object.assign(downwardFramework, {
   m2: 0,
   p1: 0,
   q1: 2,
+  a1: 0,
   k1: 3,
   r1: 3,
   e1: 1,
@@ -3871,6 +3875,10 @@ const downwardBuild = async (): Promise<Fixture> => {
       ),
     ].join("\n") + "\n",
     "build/2_ids.tsv": downwardRows.map(([id]) => id).join("\n") + "\n",
+    // Addition has no ref, so it is no candidate.
+    "build/1e_seed_edges.tsv":
+      "src_id\tdst_id\tsource\tconfidence\tholdout\tfallback\naddition\tadd-within-100\tfoundation\t1.00\t0\t0\n",
+    "build/3b_aliases.tsv": "dropped_id\tcanonical_id\n",
     "build/2_embeddings.bin": new Uint8Array(emb.buffer),
     "data/learningcommons/graph.jsonl.gz": await lcExtractOf(
       DOWNWARD_FRAMEWORKS,
@@ -3920,12 +3928,12 @@ const downwardSkipP = early(async () =>
     SKIP_LLM: "1",
   })
 );
-Deno.test("downward: a standard with no known subject or no ref leaves the pool; an O*NET element bridges to an academic subject of its nearest standards; tier 1 queries with the skill plus the element, tier 2 with the skill, one candidate per statement, in 10 full slots; a new prompt version, a changed skill, or a gone standard asks again, unless SKIP_LLM=1; links name the picked rows, and whether one sits in a bridged subject", async () => {
+Deno.test("downward: a standard with no known subject or no ref leaves the pool; an O*NET element bridges to an academic subject of its nearest standards; tier 1 shows the nearest seed end, tier 2 queries with the skill plus the element, tier 3 with the skill, one candidate per statement, in 10 full slots; a new prompt version, a changed skill, or a gone standard asks again, unless SKIP_LLM=1; links name the picked rows, and whether one sits in a bridged subject", async () => {
   const { code, stderr, stdout, bodies, files } = await downwardP();
   assertEquals(code, 0, stderr);
   for (
     const line of [
-      "[downward] pool: 13 of 16 school standards; out: 2 with no known subject, 1 with no ref",
+      "[downward] pool: 14 of 17 school standards; out: 2 with no known subject, 1 with no ref",
       "[downward] bridge: Mathematics → math (1 of 1)",
       "[downward] bridge: Chemistry → science (1 of 1)",
     ]
@@ -3956,9 +3964,10 @@ Deno.test("downward: a standard with no known subject or no ref leaves the pool;
     reqs.filter((r) => r.messages[0].content.includes(`Skill: ${skill}\n`)).map(
       (r) => r.messages[0].content.split("\n\nSkill: ")[1],
     );
-  // Tier 1 by the sum of the skill and Mathematics: Use ratios, Multiply
-  // fractions (Multiply the fractions is its statement), then the sibling
-  // Compute medicine doses, which the skill alone ranks first.
+  // Tier 1: the seed end Add within 100. Tier 2 by the sum of the skill and
+  // Mathematics: Use ratios, Multiply fractions (Multiply the fractions is its
+  // statement), then the sibling Compute medicine doses, which the skill alone
+  // ranks first.
   assertEquals(prompt("Calculate dosages"), [
     [
       "Calculate dosages",
@@ -3966,13 +3975,14 @@ Deno.test("downward: a standard with no known subject or no ref leaves the pool;
       "O*NET areas: Mathematics",
       "",
       "Candidates:",
-      "1. Use ratios (grade 6) — Compare two quantities.",
-      "2. Multiply fractions (grade 5)",
-      "3. Compute medicine doses (grade 7)",
-      "4. Pay with coins (grade 3)",
+      "1. Add within 100 (grade 2)",
+      "2. Use ratios (grade 6) — Compare two quantities.",
+      "3. Multiply fractions (grade 5)",
+      "4. Compute medicine doses (grade 7)",
+      "5. Pay with coins (grade 3)",
       ...Array.from(
-        { length: 5 },
-        (_, n) => `${n + 5}. Filler ${FILLERS[n]} (grade 7)`,
+        { length: 4 },
+        (_, n) => `${n + 6}. Filler ${FILLERS[n]} (grade 7)`,
       ),
       "10. Write an essay (grades 9–10)",
     ].join("\n"),
@@ -3990,10 +4000,10 @@ Deno.test("downward: a standard with no known subject or no ref leaves the pool;
     const line of [
       `esco:${ESCO_A}\t${await downwardHashOf("calculate-dosages", [
         "Mathematics",
-      ])} tag learningcommons:m1 learningcommons:n1\n`,
+      ])} tag learningcommons:n1 learningcommons:a1\n`,
       `esco:${ESCO_B}\t${await downwardHashOf("keep-records", [
         "Mathematics",
-      ])} tag learningcommons:n1 learningcommons:m1\n`,
+      ])} tag learningcommons:m1 learningcommons:a1\n`,
       `esco:${ESCO_D}\t${await downwardHashOf(
         "tolerate-stress",
         [],
@@ -4005,8 +4015,8 @@ Deno.test("downward: a standard with no known subject or no ref leaves the pool;
     files["build/3j_downward_links.tsv"],
     [
       "id\tstandards\treason\tsubject",
-      "calculate-dosages\tmultiply-fractions,use-ratios\t\tin",
-      "keep-records\tuse-ratios,multiply-fractions\t\tin",
+      "calculate-dosages\tuse-ratios,add-within-100\t\tin",
+      "keep-records\tmultiply-fractions,add-within-100\t\tin",
       "lift-heavy-loads\t\tdownward-none\t",
       "tolerate-stress\t\tclaude-refused\t",
       "note-keeping\t\tdownward-none\t",

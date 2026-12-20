@@ -453,10 +453,11 @@ async function stageStatus() {
         topics: r.topics.split(",").filter(Boolean),
       })),
     );
-  // Stage downward's links, when they are newer than the rows they name.
+  // Stage downward's links, when they are newer than the rows they name and
+  // the seeds of their seed tier.
   let downwardCached: ReturnType<typeof readDownward> | undefined;
   const readDownward = () => {
-    current(DOWNWARD_LINKS.path, [TAGGED_DEDUPED.path]);
+    current(DOWNWARD_LINKS.path, [TAGGED_DEDUPED.path, SEEDS.path]);
     return readTable(DOWNWARD_LINKS);
   };
   const downward = () => downwardCached ??= readDownward();
@@ -1840,11 +1841,11 @@ const stages: Record<string, () => void | Promise<void>> = {
   // Reads the list and the embeddings; stage dedupe applies its links.
   onet: stageOnet,
   dedupe: stageDedupe,
-  // Reads the deduped rows and the embeddings; stage prereq is to read its
-  // links (readme, ESCO spine step 9).
-  downward: stageDownward,
   // Reads the deduped ids and the embeddings, so it runs after dedupe.
   "seed-edges": stageSeedEdges,
+  // Reads the deduped rows, the embeddings, and the seeds; stage prereq is to
+  // read its links (readme, ESCO spine step 9).
+  downward: stageDownward,
   difficulty: stageDifficulty,
   prereq: stagePrereq,
   snap: stageSnap,

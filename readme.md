@@ -29,10 +29,10 @@ sources and each source's bands. ✓ or ✗ on an edge appends
 `prereq, skill, 1 or 0, why` to `data/_gold_edges.tsv`, so stage `status` grades
 the next build against the verdict. Commit the file to keep it.
 
-Stages, in order: `list` → `enrich` → `trees` → `embed` → `tag` → `dedupe` →
-`seed-edges` → `difficulty` → `prereq` → `snap` → `postproc` → `finalize` →
-`status`. `pipeline.ts` dispatches them; `sources.ts`, `graph.ts`, and
-`prereq.ts` hold them; `lib.ts` holds what they share.
+Stages, in order: `list` → `enrich` → `trees` → `embed` → `tag` → `onet` →
+`dedupe` → `seed-edges` → `downward` → `difficulty` → `prereq` → `snap` →
+`postproc` → `finalize` → `status`. `pipeline.ts` dispatches them; `sources.ts`,
+`graph.ts`, and `prereq.ts` hold them; `lib.ts` holds what they share.
 
 Final output: `skills.tsv`
 (`id title display_title description difficulty prereqs occupations topics grade_start grade_end sources`).
@@ -413,8 +413,8 @@ Florida, etc.), plus specialty frameworks (CASEL, 21st Century Skills, AP CS).
 ### pipeline.ts — Unified Skill Extraction Pipeline
 
 `deno run -A pipeline.ts [stage]` runs one stage, or every stage in order:
-`list`, `enrich`, `trees`, `embed`, `tag`, `onet`, `dedupe`, `downward`,
-`seed-edges`, `difficulty`, `prereq`, `snap`, `postproc`, `finalize`, `status`.
+`list`, `enrich`, `trees`, `embed`, `tag`, `onet`, `dedupe`, `seed-edges`,
+`downward`, `difficulty`, `prereq`, `snap`, `postproc`, `finalize`, `status`.
 
 | File          | Holds                                                                  |
 | ------------- | ---------------------------------------------------------------------- |
@@ -502,21 +502,22 @@ prompt to Claude Haiku 5.5, with 10 school standards (`schoolRow`, `lib.ts`: a
 K–12 `grade:*` tag and no ESCO concept), each shown with its grade. The pool
 holds each standard with a ref and a subject that its Learning Commons framework
 or component attribution names. The stage log prints the pool and what it leaves
-out. First come the 6 nearest in an academic subject (math, ELA, science, social
-studies) that the row's O\*NET Knowledge and Skills elements bridge to, queried
-with the sum of the skill's and the element's embeddings; then the nearest of
-all to the skill. An element bridges to an academic subject that is
-over-represented among its nearest standards; a soft skill such as Persuasion
-bridges to none, and the stage log prints the bridge. A row with no element
-takes those of its nearest ancestor. Claude picks 1 to 3 standards that hold
-foundational knowledge of the skill, never one that restates it, or `none`
-(`build/3i_downward_map.tsv.gz`, a paid cache keyed by ESCO ref; NOTEs at
-`DOWNWARD_K`, `graph.ts`, and `downwardHash`, `lib.ts`). Under `SKIP_LLM=1` a
-skill with no fresh answer links to nothing, with reason `unasked`. The stage
-writes `build/3j_downward_links.tsv`, and the count of ESCO skills and of
-unasked ones to `build/3j_stats.json`. `readDownwardLinks` (`lib.ts`) gives each
-row its own links, else those of its nearest ancestor, so an O\*NET row under an
-ESCO skill takes the skill's.
+out. First come the 2 nearest standards that end a training seed (stage
+`seed-edges`, so it runs first); then, up to 6, the nearest in an academic
+subject (math, ELA, science, social studies) that the row's O\*NET Knowledge and
+Skills elements bridge to, queried with the sum of the skill's and the element's
+embeddings; then the nearest of all to the skill. An element bridges to an
+academic subject that is over-represented among its nearest standards; a soft
+skill such as Persuasion bridges to none, and the stage log prints the bridge. A
+row with no element takes those of its nearest ancestor. Claude picks 1 to 3
+standards that hold foundational knowledge of the skill, never one that restates
+it, or `none` (`build/3i_downward_map.tsv.gz`, a paid cache keyed by ESCO ref;
+NOTEs at `DOWNWARD_K`, `graph.ts`, and `downwardHash`, `lib.ts`). Under
+`SKIP_LLM=1` a skill with no fresh answer links to nothing, with reason
+`unasked`. The stage writes `build/3j_downward_links.tsv`, and the count of ESCO
+skills and of unasked ones to `build/3j_stats.json`. `readDownwardLinks`
+(`lib.ts`) gives each row its own links, else those of its nearest ancestor, so
+an O\*NET row under an ESCO skill takes the skill's.
 
 **Merge step** (stage `dedupe`): token-sort signature merge + per-topic
 Jaccard+cosine merge + each Learning Commons `hasStandardAlignment` pair. Two
@@ -879,21 +880,7 @@ Evidence for each note: `research.md`.
      the prompt, gives each a distinct title.
 - TODO: Each ESCO row's candidates in stage `downward` show the foundations the
   skill builds on, not siblings of the skill.
-  1. Design a foundation query: for example a foundation tier
-     (`data/_foundations.json` and Learning Commons components, nearest by the
-     element), a tier capped below the grade of the skill's nearest standards,
-     or a query by the knowledge the skill needs rather than by the skill. In
-     version 2, 81% of rows have no academic bridge, so tier 1 never runs for
-     them, and tier 1 often shows generic standards ("Solve problems that arise
-     in mathematics").
-  2. Check it offline before paying. Count the hand-gold rows whose candidates
-     hold the gold standard (version 2: none), and the sampled "none" rows whose
-     candidates hold the missed foundation: measurement for "Measure performance
-     space", buoyancy for tankers, forces for cranes, circuits for computer
-     hardware.
-  3. Bump `DOWNWARD_VERSION`: candidates sit outside `downwardHash`, so a cached
-     answer stays fresh after a retrieval change unless the version changes.
-  4. Run stage `downward` paid (version 1: $0.90 for 13,939 prompts). The run
+  1. Run stage `downward` paid (version 1: $0.90 for 13,939 prompts). The run
      also asks the rows that the parking left `unasked`. Approved 2026-12-19,
      with the enrich summaries of long O\*NET tool titles and the paid sample of
      stage `prereq`: up to about $10 in all.

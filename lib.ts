@@ -1780,10 +1780,11 @@ export function readCrosswalk(): Map<string, string[]> {
 // NOTE: Raise DOWNWARD_VERSION when the prompt or the candidate rules of stage
 // downward change, so each paid answer asks again. Version 2: an academic pool
 // without CTE standards, an academic bridge, a tier 1 queried with the O*NET
-// element, and a prompt that asks for foundations. Alternative: hash the
-// prompt text. Then a fix of one word re-asks all 13,939 rows, and a change
-// of the candidate rules, outside the text, re-asks none.
-const DOWNWARD_VERSION = 2;
+// element, and a prompt that asks for foundations. Version 3: a first tier of
+// seeded standards. Alternative: hash the prompt text. Then a fix of one word
+// re-asks all 13,939 rows, and a change of the candidate rules, outside the
+// text, re-asks none.
+const DOWNWARD_VERSION = 3;
 export const downwardHash = (
   s: { title: string; description: string; elements: string[] },
 ): Promise<string> =>
