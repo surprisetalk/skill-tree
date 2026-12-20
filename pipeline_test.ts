@@ -243,6 +243,7 @@ Deno.test("foundations: each dependent_pattern match on a list id starts and end
   const f = JSON.parse(Deno.readTextFileSync("data/_foundations.json")) as {
     seed_edges: { dependent_pattern?: string }[];
   };
+  assertGreater(rows.length, 20000, "too few rows");
   const bad = f.seed_edges.flatMap(({ dependent_pattern: p }) => {
     if (!p) return [];
     const re = new RegExp(p);
@@ -3356,6 +3357,9 @@ Deno.test(
         10,
         0.96,
       ],
+      // Two tens in words: apart.
+      ["te-a", "Count to thirty by ones", "grade:K", 0, "K.CC.2", 14, 1],
+      ["te-b", "Count to fifty by ones", "grade:K", 1, "K.CC.A.2", 14, 0.96],
       // A heading that shares a word with a standard: apart.
       ["hd-a", "I: Using Evidence (UE)", "grade:3", 0, "", 12, 1],
       [

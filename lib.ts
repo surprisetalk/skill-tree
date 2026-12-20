@@ -1781,16 +1781,17 @@ export function readCrosswalk(): Map<string, string[]> {
 // downward change, so each paid answer asks again. Version 2: an academic pool
 // without CTE standards, an academic bridge, a tier 1 queried with the O*NET
 // element, and a prompt that asks for foundations. Version 3: a first tier of
-// seeded standards. Version 4: the seeds and twin merges after their fixes. Alternative: hash the prompt text. Then a fix of one word
-// re-asks all 13,939 rows, and a change of the candidate rules, outside the
-// text, re-asks none.
+// seeded standards. Version 4: the seeds and twin merges after their fixes.
+// Alternative: hash the prompt text. Then a fix of one word re-asks all
+// 13,939 rows, and a change of the candidate rules, outside the text, re-asks
+// none.
 const DOWNWARD_VERSION = 4;
 export const downwardHash = (
   s: { title: string; description: string; elements: string[] },
 ): Promise<string> =>
   jsonHash([DOWNWARD_VERSION, s.title, s.description, s.elements]);
 // The picking judge's answer (stage downward): the hash of the
-// text its prompt showed, then the target refs of 1 to PICKS candidates, best
+// skill text its prompt showed, then the target refs of 1 to PICKS candidates, best
 // first; "none"; or REFUSED.
 export const PICKS = 3;
 export type PickAnswer =

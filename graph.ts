@@ -46,6 +46,7 @@ import {
   resumableClaude,
   type Schema,
   schoolRow,
+  SEEDS,
   SIG_STOP,
   SKILL_LIST,
   slugify,
@@ -1595,11 +1596,31 @@ export async function stageDownward() {
     std.slice(0, nL).flatMap((r) => r.refs.map((x) => [x, r] as const)),
   );
   const poolIdx = new Map(std.slice(0, nL).map((r, j) => [r.id, j]));
-  // A seed end outside the pool (a foundation hub has no ref) is no candidate.
-  const seeded = new Set(
-    readSeeds().flatMap((s) =>
-      [poolIdx.get(s.pre), poolIdx.get(s.dep)].filter((j) => j !== undefined)
-    ),
+  // A seed end outside the pool is a foundation hub (no ref) or a row with
+  // no known subject; an end that is no row at all means stale seeds.
+  const seeded = new Set<number>();
+  let seedOut = 0;
+  for (const end of readSeeds().flatMap((s) => [s.pre, s.dep])) {
+    const j = poolIdx.get(end);
+    if (j !== undefined) seeded.add(j);
+    else if (byId.has(end)) seedOut++;
+    else {
+      throw new Error(
+        `${SEEDS.path}: expected seed ends that are rows of ${TAGGED_DEDUPED.path}, received "${end}". ${
+          rerun(SEEDS.path)
+        }`,
+      );
+    }
+  }
+  if (nL && !seeded.size) {
+    throw new Error(
+      `${SEEDS.path}: expected seeds that end on a pool standard, received none of ${seedOut} ends. ${
+        rerun(SEEDS.path)
+      }`,
+    );
+  }
+  console.log(
+    `[downward] seed tier: ${seeded.size} pool standards; ${seedOut} seed ends outside the pool`,
   );
   const desc = (d: string) => d ? ` — ${d.slice(0, 150)}` : "";
   // NOTE: A prompt shows one candidate per statement: the nearest row of each
@@ -1694,9 +1715,10 @@ export async function stageDownward() {
     };
   }));
 
-  // A cached answer is stale when its row is gone, when the text its prompt
-  // showed or DOWNWARD_VERSION changed (downwardHash), or when a pick left the
-  // pool.
+  // A cached answer is stale when its row is gone, when the skill text its
+  // prompt showed or DOWNWARD_VERSION changed (downwardHash), or when a pick
+  // left the pool. A new candidate list alone asks nothing again (NOTE at
+  // DOWNWARD_VERSION, lib.ts).
   const hashOf = new Map(
     jobs.map((j) => [j.it.refs.find((x) => x.startsWith("esco:"))!, j.hash]),
   );
@@ -2218,7 +2240,21 @@ export function stageDedupe() {
       ten: "10",
       eleven: "11",
       twelve: "12",
+      thirteen: "13",
+      fourteen: "14",
+      fifteen: "15",
+      sixteen: "16",
+      seventeen: "17",
+      eighteen: "18",
+      nineteen: "19",
       twenty: "20",
+      thirty: "30",
+      forty: "40",
+      fifty: "50",
+      sixty: "60",
+      seventy: "70",
+      eighty: "80",
+      ninety: "90",
       hundred: "100",
       thousand: "1000",
       million: "1000000",
@@ -2232,15 +2268,16 @@ export function stageDedupe() {
         ),
       ].sort().join(",");
     const byGrade = new Map<number, number[]>();
+    let noGrade = 0;
     rows.forEach((r, i) => {
       const g = Math.min(...tagGrades(r.tags));
       const standard = r.refs.some((x) =>
         x.startsWith("learningcommons:") &&
         lcItem.has(x.slice("learningcommons:".length))
       );
-      if (standard && Number.isFinite(g)) {
-        (byGrade.get(g) ?? byGrade.set(g, []).get(g)!).push(i);
-      }
+      if (!standard) return;
+      if (!Number.isFinite(g)) noGrade++;
+      else (byGrade.get(g) ?? byGrade.set(g, []).get(g)!).push(i);
     });
     const pairs: [number, number, number][] = [];
     for (const idxs of byGrade.values()) {
@@ -2256,28 +2293,28 @@ export function stageDedupe() {
     }
     // The closest pair merges first, so a framework guard keeps the best twin.
     pairs.sort((x, y) => y[0] - x[0]);
-    let twinMerged = 0, twinBlocked = 0;
+    let twinMerged = 0,
+      byWords = 0,
+      byNumbers = 0,
+      byFramework = 0,
+      byUnion = 0;
     for (const [, a, b] of pairs) {
       if (find(a) === find(b)) continue;
       const sa = sigSets[a], sb = sigSets[b];
       let inter = 0;
       for (const t of sa) if (sb.has(t)) inter++;
       const na = lcNodes[find(a)], nb = lcNodes[find(b)];
-      if (
-        // Of the longer title: a heading ("I: Using Evidence (UE)") or a
-        // narrower title ("Capitalize holidays") shares too few of its words.
-        inter < 0.4 * Math.max(sa.size, sb.size) ||
-        numbers(rows[a].title) !== numbers(rows[b].title) ||
-        na.some((n) => nb.some((m) => m.framework === n.framework))
-      ) {
-        twinBlocked++;
-        continue;
-      }
-      if (union(a, b)) twinMerged++;
-      else twinBlocked++;
+      // Of the longer title: a heading ("I: Using Evidence (UE)") or a
+      // narrower title ("Capitalize holidays") shares too few of its words.
+      if (inter < 0.4 * Math.max(sa.size, sb.size)) byWords++;
+      else if (numbers(rows[a].title) !== numbers(rows[b].title)) byNumbers++;
+      else if (na.some((n) => nb.some((m) => m.framework === n.framework))) {
+        byFramework++;
+      } else if (union(a, b)) twinMerged++;
+      else byUnion++;
     }
     console.log(
-      `[dedupe] standard twins of two frameworks: merged ${twinMerged} (blocked ${twinBlocked} by words, numbers, framework, or grade)`,
+      `[dedupe] standard twins of two frameworks: merged ${twinMerged}; apart by words ${byWords}, numbers ${byNumbers}, a shared framework ${byFramework}, union guards (antonym, grade, spine, judged item, framework clash) ${byUnion}; ${noGrade} standards with no grade tag`,
     );
   }
 

@@ -1684,8 +1684,9 @@ async function stageStatus() {
     // twins"). It keeps "Count to 20" and "Count to 100", and two start
     // grades, apart: a closure that stays red on such near twins needs a
     // prereq edge between them, not a merge. An empty closure stays out of
-    // the median, and a sample with no closure scores 0. Alternative: count an
-    // empty closure as share 0. Then a sample of unlinked skills passes.
+    // the median, and a sample with no closure scores 0 with its reason.
+    // Alternative: count an empty closure as share 0. Then a sample of
+    // unlinked skills passes.
     [
       "Under 35% of the median occupational closure sits in bands 1 and 2.",
       () => {
@@ -1694,7 +1695,11 @@ async function stageStatus() {
           .filter((c) => c.length)
           .map((c) => c.filter((p) => m.get(p)!.band <= 2).length / c.length)
           .sort((a, b) => a - b);
-        if (!shares.length) return 0;
+        if (!shares.length) {
+          throw new Deno.errors.NotFound(
+            `expected at least one sampled occupational skill (occ) with a non-empty closure, received 0 of ${occ().length}. Stage prereq or postproc left them unlinked: sh chain.sh prereq`,
+          );
+        }
         return grade(shares[shares.length >> 1], 0.35, 1);
       },
     ],
