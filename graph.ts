@@ -1369,10 +1369,10 @@ export function pickAnswer(
 // bridge (7,954 of 13,939 on the 12 Dec data) also sees a foundation, not only
 // siblings of the skill by its own embedding. Offline, on the 12 Dec build:
 // the hand-gold pairs whose candidates hold a standard with the gold
-// standard in its seed chain went from 0 to 2 of 2, but weakly: "Fluently
-// divide multi-digit whole numbers" for "Count money", and "Add multimedia",
-// an ELA standard under the wrong seed addition → add-multimedia, for
-// "Maintain financial records". Of 13 probe rows (the sampled "none" rows of
+// standard in its seed chain went from 0 to 1 of 2: "Fluently divide
+// multi-digit whole numbers" for "Count money". (The second hit, "Add
+// multimedia", hung under a wrong seed addition → add-multimedia, since
+// fixed in data/_foundations.json.) Of 13 probe rows (the sampled "none" rows of
 // version 2 and the ESCO skills of the hand-gold file), the rows whose
 // candidates hold the missed foundation went from 5 to 8 (density for
 // "Advise on tanker operations", liquid volume for "Install plumbing

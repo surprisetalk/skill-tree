@@ -237,6 +237,24 @@ Deno.test("list: a summary names a task whose slug overflows", () => {
   );
 });
 
+// "^add-(multi)" once seeded addition → add-multimedia.
+Deno.test("foundations: each dependent_pattern match on a list id ends at a hyphen or at the id's end", () => {
+  const f = JSON.parse(Deno.readTextFileSync("data/_foundations.json")) as {
+    seed_edges: { dependent_pattern?: string }[];
+  };
+  const bad = f.seed_edges.flatMap(({ dependent_pattern: p }) => {
+    if (!p) return [];
+    const re = new RegExp(p);
+    return rows.flatMap(([id]) => {
+      const m = re.exec(id);
+      if (!m || m[0].endsWith("-")) return [];
+      const next = id[m.index + m[0].length];
+      return next === undefined || next === "-" ? [] : [`${p} → ${id}`];
+    });
+  });
+  assertEquals(bad, []);
+});
+
 Deno.test("enrich: a definition that says cannot is an answer; a first-person hedge is not", () => {
   const def =
     "A class in object-oriented programming that cannot be instantiated.";
