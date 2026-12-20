@@ -855,15 +855,20 @@ Evidence for each note: `research.md`.
      `build/status.json` (`deno task status`) are the baseline that each step
      below must beat.
   3. Land Learning Commons alignments on one row: the next item.
-  4. Link each ESCO row down to its foundations: the item after it.
-  5. Prereqs between rows: reuse stage `prereq` on the new rows, then delete the
+  4. Prereqs between rows: reuse stage `prereq` on the new rows, then delete the
      old stages that lost. The hand-gold downward condition stays red until
      stage `prereq` supplies the chains between standards (NOTE after
      `DOWNWARD_K`, `graph.ts`).
-  6. Run the paid sample of stage `prereq` first (NOTE in `stagePrereq`,
-     `prereq.ts`). Pay for the full run only when the sample beats the baseline.
-     Quote the full run from a pool-hash diff against `5_prereq_pools.tsv.gz`;
-     the 10 Dec estimate was $35–41, at most $51–60.
+- TODO: You: approve the full paid run of stage `prereq`, which asks the 50,459
+  skills outside the sample.
+  1. The sample (20 Dec) beat the baseline on paths: held-out pairs as paths
+     rose from 18% to 30%, and depth ρ from 0.20 to 0.46. Held-out pairs that
+     run backwards rose from 0.8% to 4.5% (pass under 2%): find the backwards
+     pairs and their edge source before you pay.
+  2. Cost: the sample used 848 input and 367 output tokens per prompt, so the
+     picks cost about $7 at batch prices ($0.05 and $0.25 per million); with
+     expand and snap of the new names, about $10–15.
+  3. Run `sh chain.sh prereq` (it asks the rest, then runs snap through status).
 - TODO: 95% of Learning Commons alignments land on one row, or on a parent and
   its child.
   1. Alignments that name a standard that stage list drops (long title,
@@ -879,12 +884,6 @@ Evidence for each note: `research.md`.
      two rows one title ("Solving word problems with addition and subtraction"
      twice). A paid re-summary of the colliding keys, with the code's grade in
      the prompt, gives each a distinct title.
-- TODO: Each ESCO row's candidates in stage `downward` show the foundations the
-  skill builds on, not siblings of the skill.
-  1. Run stage `downward` paid (version 1: $0.90 for 13,939 prompts). The run
-     also asks the rows that the parking left `unasked`. Approved 2026-12-19,
-     with the enrich summaries of long O\*NET tool titles and the paid sample of
-     stage `prereq`: up to about $10 in all.
 - TODO: You see the badge that each skill counts toward, and the skills a badge
   still needs.
   1. NOTE: A badge is a topic that holds 10 to 100 skills. Alternative: cluster

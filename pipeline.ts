@@ -808,15 +808,6 @@ async function stageStatus() {
       }
       return grade(bad / edgeCount(), 0, 1);
     }],
-    // TODO: Every skill id stays under the 80-character slug cap. Fact (19
-    // Dec): 28 ids carry a hex suffix, all O*NET tools whose UNSPSC title
-    // runs past 80 characters ("Medical linear accelerator intensity
-    // modulated radiation therapy IMRT collimators"); three of them share
-    // their first 70 characters, so the hash keeps them apart.
-    //   1. Send each O*NET tool and technology title over 80 characters
-    //      through the summary of stage enrich, as long Learning Commons
-    //      titles go. Rerun enrich (paid, about 28 prompts), then rebuild from
-    //      stage list.
     [
       "No skill has a hex-overflow id, a junk topic, or a hex-overflow occupation.",
       () => {
