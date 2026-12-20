@@ -1677,26 +1677,27 @@ async function stageStatus() {
       },
     ],
     //
-    // TODO: A goal closure lists each pre-K skill once. Fact (25 Nov): in the
-    // median occupational closure, 68% of the skills sit in bands 1 and 2,
-    // mostly one infant milestone that many state frameworks restate
-    // (`notices-and-responds-to-emotions-displayed-by-others` and its twins).
-    // `pod-security-admissions` has 3,245 closure skills, 1,211 in band 1.
-    // The pass grade: bands 1 and 2 are 2 of the 12 bands under band 13, about
-    // 17% of an even closure, and the grade allows twice that.
-    //   1. Take 200 band 1 skills. For each, print its 5 nearest band 1
-    //      neighbours with the cosine and the reason stage dedupe kept them
-    //      apart (graph.ts, stageDedupe: threshold, grade tags).
-    //   2. Fix the rule that blocks the most true twins. Do not lower the
-    //      threshold for every band.
-    //   3. Rerun from stage dedupe with SKIP_LLM=1, then restore the paid
-    //      caches (claude.md).
-    // ["Under 35% of the median occupational closure sits in bands 1 and 2.", () => {
-    //   const m = byId();
-    //   const shares = occ().map((s) => [...above()(s.id)]).filter((c) => c.length)
-    //     .map((c) => c.filter((p) => m.get(p)!.band <= 2).length / c.length).sort((a, b) => a - b);
-    //   return grade(shares[shares.length >> 1], 0.35, 1);
-    // }],
+    // NOTE: A goal closure lists each pre-K skill once. Pass at 35%: bands 1
+    // and 2 are 2 of the 12 bands under band 13, about 17% of an even
+    // closure, and the grade allows twice that. Stage dedupe merges the
+    // standards that two frameworks restate at one grade (graph.ts, "standard
+    // twins"). It keeps "Count to 20" and "Count to 100", and two start
+    // grades, apart: a closure that stays red on such near twins needs a
+    // prereq edge between them, not a merge. An empty closure stays out of
+    // the median, and a sample with no closure scores 0. Alternative: count an
+    // empty closure as share 0. Then a sample of unlinked skills passes.
+    [
+      "Under 35% of the median occupational closure sits in bands 1 and 2.",
+      () => {
+        const m = byId();
+        const shares = occ().map((s) => [...above()(s.id)])
+          .filter((c) => c.length)
+          .map((c) => c.filter((p) => m.get(p)!.band <= 2).length / c.length)
+          .sort((a, b) => a - b);
+        if (!shares.length) return 0;
+        return grade(shares[shares.length >> 1], 0.35, 1);
+      },
+    ],
     //
     // TODO: A direct prereq sits near its skill in difficulty. Fact (25 Nov):
     // 33,744 of 1,012,594 edges (3.3%) span 9 or more bands. Many prereqs are
@@ -1711,8 +1712,9 @@ async function stageStatus() {
     // unanchored in band 11 to 13 (`use-the-colon-and-semicolon-accurately`
     // b11, `conjugate-perfect-tense-verbs` b13), 8 share one word, and 7 have
     // a strand name as the prereq.
-    //   1. Start after the pre-K `TODO:` above, and after the red sanity
-    //      condition: the largest cause is the dependent's band, not the edge.
+    //   1. Start after the pre-K condition above and the red sanity
+    //      condition turn green: the largest cause is the dependent's band,
+    //      not the edge.
     //   2. Then read 50 edges again. NOTE: Do not drop every long edge in
     //      postproc. Alternative: a span cap. It hides the step that writes
     //      the edge, and it drops true edges such as counting → cash handling.

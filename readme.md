@@ -520,7 +520,8 @@ skills and of unasked ones to `build/3j_stats.json`. `readDownwardLinks`
 an O\*NET row under an ESCO skill takes the skill's.
 
 **Merge step** (stage `dedupe`): token-sort signature merge + per-topic
-Jaccard+cosine merge + each Learning Commons `hasStandardAlignment` pair. Two
+Jaccard+cosine merge + each Learning Commons `hasStandardAlignment` pair + each
+pair of standards of two frameworks at one start grade and cosine 0.92. Two
 groups whose `grade:*` tags share no grade never merge: they are two steps of a
 progression. Two rows that hold an ESCO concept never merge, an ESCO group
 merges with no row, and an O\*NET item merges only through its `same` link, or

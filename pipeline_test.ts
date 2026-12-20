@@ -416,7 +416,7 @@ const junyiFixture = (
 const goodBuild = (): Fixture => {
   const skills: [string, number, string, string, string][] = [
     ["counting", 1, "", "", "cell-division"],
-    ["addition", 2, "counting", "", ""],
+    ["addition", 3, "counting", "", ""],
     ["multiplication", 4, "addition", "", ""],
     ["calculus", 15, "multiplication", "", ""],
     ["cell-division", 8, "counting", "", "biology"],
@@ -605,8 +605,9 @@ const goodBuild = (): Fixture => {
       "addition\tcounting\nmultiplication\taddition\ncell-division\tnone\n",
     "build/5d_testable.tsv.gz": skills.map(([id]) => `${id}\ttask\n`).join("") +
       "accounting-records\tarea\n",
-    // Fixture bands: addition 2 (K-1 is bands 2-3), calculus 15 (11-13 is
-    // 13-15), calculate-derivatives 15 above addition 2 and counting 1.
+    // Fixture bands: addition 3 (K-1 is bands 2-3), calculus 15 (11-13 is
+    // 13-15), calculate-derivatives 15 above addition 3 and counting 1. Of
+    // the closure of calculus, only counting sits in bands 1 and 2.
     "data/_sanity.tsv":
       "id\tsubject\tgrade_from\tgrade_to\tabove\tmax_gap\twhy\naddition\tmath\tK\t1\t\t\tx\ncalculus\tmath\t11\t13\t\t\tx\ncalculate-derivatives\tmath\t\t\taddition,counting\t14\tx\n",
     ...junyiFixture(),
@@ -3277,6 +3278,112 @@ Deno.test(
       ["i-c", "j-c", "k-c", "k-e"].map((id) => parent[id]),
       ["i-p", "j-p", "", ""],
     );
+  }),
+);
+
+Deno.test(
+  "dedupe: two standards of two frameworks that start at one grade merge at cosine 0.92 with no topic, unless they share a framework, start at two grades, or name two numbers",
+  early(async () => {
+    // id, title, tags, node framework, node code, axis, cosine to the axis
+    // (the rest on axis + 1).
+    const rows: [string, string, string, number, string, number, number][] = [
+      // Twins: merge.
+      [
+        "tw-a",
+        "Name all upper and lowercase letters",
+        "grade:K",
+        0,
+        "K.RF.1d",
+        0,
+        1,
+      ],
+      [
+        "tw-b",
+        "Recognize and name all uppercase and lowercase letters",
+        "grade:K",
+        1,
+        "RF.K.1.D",
+        0,
+        0.95,
+      ],
+      // Cosine under 0.92: apart.
+      ["lo-a", "Identify common types of texts", "grade:1", 0, "1.RL.5", 2, 1],
+      [
+        "lo-b",
+        "Recognize common types of text by listening",
+        "grade:1",
+        1,
+        "RL.1.5",
+        2,
+        0.9,
+      ],
+      // One framework, no codes: apart.
+      ["fw-a", "Greek geometry", "grade:10", 2, "", 4, 1],
+      ["fw-b", "Greek algebra and number sense", "grade:10", 2, "", 4, 0.95],
+      // Two start grades: apart.
+      ["gr-a", "Describe goods and services", "grade:1", 0, "1.E.1", 6, 1],
+      [
+        "gr-b",
+        "Distinguish goods and services",
+        "grade:2",
+        1,
+        "2.E.1",
+        6,
+        0.95,
+      ],
+      // Two numbers: apart.
+      ["nu-a", "Count to 20 by ones", "grade:K", 0, "K.CC.1", 8, 1],
+      ["nu-b", "Count to 100 by ones", "grade:K", 1, "K.CC.A.1", 8, 0.95],
+    ];
+    const emb = new Float32Array(rows.length * 768);
+    rows.forEach(([, , , , , axis, c], i) => {
+      emb[i * 768 + axis] = c;
+      emb[i * 768 + axis + 1] = Math.sqrt(1 - c * c);
+    });
+    const { code, stderr, files } = await runIn("dedupe", {
+      "build/3_tagged.tsv": [
+        "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
+        ...rows.map(([id, title, tags]) =>
+          [
+            id,
+            title,
+            "",
+            "learningcommons",
+            tags,
+            "",
+            "",
+            `learningcommons:n-${id}`,
+          ]
+            .join("\t")
+        ),
+      ].join("\n") + "\n",
+      "build/2_ids.tsv": rows.map(([id]) => id).join("\n") + "\n",
+      "build/2_embeddings.bin": new Uint8Array(emb.buffer),
+      "build/1j_lcsh_tree.tsv": "",
+      "build/1k_dbpedia_tree.tsv": "",
+      "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
+      "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
+      "build/1m_lc_ids.tsv": [
+        "node_id\tskill_id",
+        ...rows.map(([id]) => `n-${id}\t${id}`),
+      ].join("\n") + "\n",
+      "data/learningcommons/graph.jsonl.gz": [
+        { k: "attributions", statements: ["F0", "F1", "F2"] },
+        ...rows.map(([id, title, , framework, code]) => ({
+          k: "item",
+          id: `n-${id}`,
+          text: title,
+          code,
+          type: "Standard",
+          grades: ["K"],
+          attribution: framework,
+        })),
+      ].map((r) => JSON.stringify(r)).join("\n") + "\n",
+    }, ["build/3b_aliases.tsv"]);
+    assertEquals(code, 0, stderr);
+    const pairs = files["build/3b_aliases.tsv"].split("\n").slice(1)
+      .filter((l) => l).map((l) => l.split("\t").sort().join("+")).sort();
+    assertEquals(pairs, ["tw-a+tw-b"]);
   }),
 );
 

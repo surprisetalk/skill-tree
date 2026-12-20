@@ -2183,6 +2183,74 @@ export function stageDedupe() {
     );
   }
 
+  // NOTE: Two Learning Commons standards of two frameworks that start at one
+  // grade merge at cosine 0.92, in any topic bucket and at any word overlap
+  // of 40% or more: many states restate one standard ("Recognize and name all
+  // upper and lowercase letters", "Identify and name all uppercase (capital)
+  // and lowercase letters"). The topic, Jaccard, and 0.96 bars of the pass
+  // above kept 978 of 1,000 band 1 neighbour pairs apart, and most of these
+  // rows have no topic, so they sit in the oversize bucket that the pass
+  // skips. Two titles that name two numbers ("Count to 20", "Count to 100")
+  // stay apart, and so does a group that already holds a standard of the
+  // other's framework: one framework does not restate itself. A component row
+  // holds no Learning Commons node and takes no part: two components of one
+  // standard ("Print uppercase L", "Print lowercase l") look like twins.
+  // Alternative: cosine 0.90. It merges about 770 pairs, not 538, but it also
+  // merges related rows ("Maps show where things are located", "Geographic
+  // representation"). Cost: one pass over all pairs of one start grade, about
+  // 16 s on the full build.
+  {
+    const TWIN_COSINE = 0.92;
+    const numbers = (s: string) =>
+      [...new Set(s.match(/\d+/g))].sort().join(",");
+    const byGrade = new Map<number, number[]>();
+    rows.forEach((r, i) => {
+      const g = Math.min(...tagGrades(r.tags));
+      const standard = r.refs.some((x) =>
+        x.startsWith("learningcommons:") &&
+        lcItem.has(x.slice("learningcommons:".length))
+      );
+      if (standard && Number.isFinite(g)) {
+        (byGrade.get(g) ?? byGrade.set(g, []).get(g)!).push(i);
+      }
+    });
+    const pairs: [number, number, number][] = [];
+    for (const idxs of byGrade.values()) {
+      for (let a = 0; a < idxs.length; a++) {
+        const oa = idxs[a] * EMBED_DIM;
+        for (let b = a + 1; b < idxs.length; b++) {
+          const ob = idxs[b] * EMBED_DIM;
+          let sc = 0;
+          for (let d = 0; d < EMBED_DIM; d++) sc += vecs[oa + d] * vecs[ob + d];
+          if (sc >= TWIN_COSINE) pairs.push([sc, idxs[a], idxs[b]]);
+        }
+      }
+    }
+    // The closest pair merges first, so a framework guard keeps the best twin.
+    pairs.sort((x, y) => y[0] - x[0]);
+    let twinMerged = 0, twinBlocked = 0;
+    for (const [, a, b] of pairs) {
+      if (find(a) === find(b)) continue;
+      const sa = sigSets[a], sb = sigSets[b];
+      let inter = 0;
+      for (const t of sa) if (sb.has(t)) inter++;
+      const na = lcNodes[find(a)], nb = lcNodes[find(b)];
+      if (
+        inter < 0.4 * Math.min(sa.size, sb.size) ||
+        numbers(rows[a].title) !== numbers(rows[b].title) ||
+        na.some((n) => nb.some((m) => m.framework === n.framework))
+      ) {
+        twinBlocked++;
+        continue;
+      }
+      if (union(a, b)) twinMerged++;
+      else twinBlocked++;
+    }
+    console.log(
+      `[dedupe] standard twins of two frameworks: merged ${twinMerged} (blocked ${twinBlocked} by words, numbers, framework, or grade)`,
+    );
+  }
+
   // Each "same" link moves its O*NET row into the group of its
   // target row. The judge decided, so the grade and antonym guards of union do
   // not apply.
