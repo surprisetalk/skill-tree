@@ -894,7 +894,9 @@ Evidence for each note: `research.md`.
   3. Bump `DOWNWARD_VERSION`: candidates sit outside `downwardHash`, so a cached
      answer stays fresh after a retrieval change unless the version changes.
   4. Run stage `downward` paid (version 1: $0.90 for 13,939 prompts). The run
-     also asks the rows that the parking left `unasked`.
+     also asks the rows that the parking left `unasked`. Approved 2026-12-19,
+     with the enrich summaries of long O\*NET tool titles and the paid sample of
+     stage `prereq`: up to about $10 in all.
 - TODO: You see the badge that each skill counts toward, and the skills a badge
   still needs.
   1. NOTE: A badge is a topic that holds 10 to 100 skills. Alternative: cluster
