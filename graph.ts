@@ -2184,8 +2184,8 @@ export function stageDedupe() {
   }
 
   // NOTE: Two Learning Commons standards of two frameworks that start at one
-  // grade merge at cosine 0.92, in any topic bucket and at any word overlap
-  // of 40% or more: many states restate one standard ("Recognize and name all
+  // grade merge at cosine 0.92, in any topic bucket, when they share 40% of
+  // the words of the longer title: many states restate one standard ("Recognize and name all
   // upper and lowercase letters", "Identify and name all uppercase (capital)
   // and lowercase letters"). The topic, Jaccard, and 0.96 bars of the pass
   // above kept 978 of 1,000 band 1 neighbour pairs apart, and most of these
@@ -2201,8 +2201,35 @@ export function stageDedupe() {
   // 16 s on the full build.
   {
     const TWIN_COSINE = 0.92;
+    // A number in words counts as its digits: "one and two step" and "two or
+    // three step" name two pairs of numbers.
+    const WORD_NUM: Record<string, string> = {
+      zero: "0",
+      one: "1",
+      two: "2",
+      three: "3",
+      four: "4",
+      five: "5",
+      six: "6",
+      seven: "7",
+      eight: "8",
+      nine: "9",
+      ten: "10",
+      eleven: "11",
+      twelve: "12",
+      twenty: "20",
+      hundred: "100",
+      thousand: "1000",
+      million: "1000000",
+    };
     const numbers = (s: string) =>
-      [...new Set(s.match(/\d+/g))].sort().join(",");
+      [
+        ...new Set(
+          (s.toLowerCase().match(/[a-z]+|\d+/g) ?? []).flatMap((w) =>
+            /^\d+$/.test(w) ? [String(Number(w))] : WORD_NUM[w] ?? []
+          ),
+        ),
+      ].sort().join(",");
     const byGrade = new Map<number, number[]>();
     rows.forEach((r, i) => {
       const g = Math.min(...tagGrades(r.tags));
@@ -2236,7 +2263,9 @@ export function stageDedupe() {
       for (const t of sa) if (sb.has(t)) inter++;
       const na = lcNodes[find(a)], nb = lcNodes[find(b)];
       if (
-        inter < 0.4 * Math.min(sa.size, sb.size) ||
+        // Of the longer title: a heading ("I: Using Evidence (UE)") or a
+        // narrower title ("Capitalize holidays") shares too few of its words.
+        inter < 0.4 * Math.max(sa.size, sb.size) ||
         numbers(rows[a].title) !== numbers(rows[b].title) ||
         na.some((n) => nb.some((m) => m.framework === n.framework))
       ) {

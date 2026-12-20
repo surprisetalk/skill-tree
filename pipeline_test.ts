@@ -237,8 +237,9 @@ Deno.test("list: a summary names a task whose slug overflows", () => {
   );
 });
 
-// "^add-(multi)" once seeded addition → add-multimedia.
-Deno.test("foundations: each dependent_pattern match on a list id ends at a hyphen or at the id's end", () => {
+// "^add-(multi)" once seeded addition → add-multimedia, and "place-values?"
+// would match "replace-values".
+Deno.test("foundations: each dependent_pattern match on a list id starts and ends at a hyphen or at an end of the id", () => {
   const f = JSON.parse(Deno.readTextFileSync("data/_foundations.json")) as {
     seed_edges: { dependent_pattern?: string }[];
   };
@@ -247,9 +248,11 @@ Deno.test("foundations: each dependent_pattern match on a list id ends at a hyph
     const re = new RegExp(p);
     return rows.flatMap(([id]) => {
       const m = re.exec(id);
-      if (!m || m[0].endsWith("-")) return [];
-      const next = id[m.index + m[0].length];
-      return next === undefined || next === "-" ? [] : [`${p} → ${id}`];
+      if (!m) return [];
+      const prev = id[m.index - 1], next = id[m.index + m[0].length];
+      const starts = prev === undefined || prev === "-" || m[0][0] === "-";
+      const ends = next === undefined || next === "-" || m[0].endsWith("-");
+      return starts && ends ? [] : [`${p} → ${id}`];
     });
   });
   assertEquals(bad, []);
@@ -3334,6 +3337,36 @@ Deno.test(
       // Two numbers: apart.
       ["nu-a", "Count to 20 by ones", "grade:K", 0, "K.CC.1", 8, 1],
       ["nu-b", "Count to 100 by ones", "grade:K", 1, "K.CC.A.1", 8, 0.95],
+      // Two numbers in words: apart.
+      [
+        "wd-a",
+        "Follow simple one and two step oral directions",
+        "grade:K",
+        0,
+        "K.SL.1",
+        10,
+        1,
+      ],
+      [
+        "wd-b",
+        "Follow simple two or three step oral directions",
+        "grade:K",
+        1,
+        "SL.K.1",
+        10,
+        0.96,
+      ],
+      // A heading that shares a word with a standard: apart.
+      ["hd-a", "I: Using Evidence (UE)", "grade:3", 0, "", 12, 1],
+      [
+        "hd-b",
+        "Evaluate sources and use evidence to support a claim",
+        "grade:3",
+        1,
+        "3.H.2",
+        12,
+        0.93,
+      ],
     ];
     const emb = new Float32Array(rows.length * 768);
     rows.forEach(([, , , , , axis, c], i) => {
