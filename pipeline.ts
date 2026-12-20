@@ -807,17 +807,15 @@ async function stageStatus() {
       }
       return grade(bad / edgeCount(), 0, 1);
     }],
-    // TODO: Every skill id stays under the 80-character slug cap. Fact (28
-    // Nov): 8 ids carry a hex suffix, all Skills England statements
-    // (`apply-the-principles-of-ome-to-achieve-the-required-explosive-effect-
-    // for-b09639`). A rerun of enrich asked 12 summaries again and rejected 8.
-    // Fact (8 Dec): one hex id remains,
-    // `use-products-techniques-methods-and-equipment-for-spraying-complex-
-    // shapes-ba1b14`. Its summary prompt ends with stop_reason "refusal" and
-    // no text on two runs; the API, not isSummary, rejects it.
-    //   1. Send each prompt that ends in "refusal" again to the next larger
-    //      model, in resumableClaude (lib.ts). Rerun enrich (1 prompt), then
-    //      rebuild from stage list.
+    // TODO: Every skill id stays under the 80-character slug cap. Fact (19
+    // Dec): 28 ids carry a hex suffix, all O*NET tools whose UNSPSC title
+    // runs past 80 characters ("Medical linear accelerator intensity
+    // modulated radiation therapy IMRT collimators"); three of them share
+    // their first 70 characters, so the hash keeps them apart.
+    //   1. Send each O*NET tool and technology title over 80 characters
+    //      through the summary of stage enrich, as long Learning Commons
+    //      titles go. Rerun enrich (paid, about 28 prompts), then rebuild from
+    //      stage list.
     [
       "No skill has a hex-overflow id, a junk topic, or a hex-overflow occupation.",
       () => {
@@ -1712,8 +1710,8 @@ async function stageStatus() {
     // unanchored in band 11 to 13 (`use-the-colon-and-semicolon-accurately`
     // b11, `conjugate-perfect-tense-verbs` b13), 8 share one word, and 7 have
     // a strand name as the prereq.
-    //   1. Start after the band `TODO:` above (sanity skills): the largest
-    //      cause is the dependent's band, not the edge.
+    //   1. Start after the pre-K `TODO:` above, and after the red sanity
+    //      condition: the largest cause is the dependent's band, not the edge.
     //   2. Then read 50 edges again. NOTE: Do not drop every long edge in
     //      postproc. Alternative: a span cap. It hides the step that writes
     //      the edge, and it drops true edges such as counting → cash handling.

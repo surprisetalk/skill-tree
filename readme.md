@@ -849,226 +849,68 @@ Evidence for each note: `research.md`.
   1. NOTE: Rebuild in place, one stage at a time, and delete each old stage when
      its replacement passes the evals. Alternative: delete the old pipeline now.
      It loses the baseline that the new build must beat.
-  2. Evals as status conditions, before any new stage. Gold data and checks:
-     - Structure: a DAG, every id resolves, `parent` forms a forest, each source
-       ref sits on one row.
-     - Coverage per source: the share of ESCO skills and skill groups, O\*NET
-       elements, DWAs, tasks, tools, and technologies, and Learning Commons
-       standards that land on a row, or on a rejection with a reason; and the
-       refs that stage list read (`read_refs`, `1_stats.json`) against the refs
-       on its rows and rejections. Each ref of `3b_tagged_deduped.tsv` lands on
-       a `skills.tsv` row or a rejection of stage finalize.
-     - ESCO hierarchy: each ESCO broader pair stays an ancestor pair, or the
-       broader concept is a topic of the row.
-     - Occupation crosswalk: the official ESCO–O\*NET crosswalk. For each
-       occupation pair, the O\*NET element of each essential ESCO skill rates
-       importance 3 or more.
-     - Difficulty: depth rises with official grade (Spearman ρ above 0.5), and
-       `data/_sanity.tsv` holds: placement rows for skills whose depth follows
-       the school chain, and relative rows (a skill above named skills).
-     - Held-out prereq pairs: Junyi whole, plus 20% of Learning Commons
-       coherence pairs by a hash of the pair. No stage reads a held-out pair.
-     - Grade order: a prereq's `grade_start` never exceeds its dependent's.
-     - Cross-curriculum: each Learning Commons `hasStandardAlignment` pair lands
-       on one row, or on a parent and its child.
-     - Downward reach: each occupational skill reaches a K–12 skill.
-     - Hand gold: `data/_gold_edges.tsv`, positive and negative pairs across
-       trades, offices, and school subjects.
-  3. Score the current build on the evals and record the scores as the baseline.
-     Baseline (8 Dec): the build before `heldOut`, so its held-out pairs are 20%
-     of every source, and AL-CPL and Metacademy were 80% seeds. After step 4:
-     the SKIP_LLM build of 8 Dec with the ESCO spine, graded after the paid
-     caches were restored. After step 5: the SKIP_LLM build of 8 Dec with the
-     paid O\*NET mapping, graded from `3b_tagged_deduped.tsv` after the paid
-     caches were restored; it stops at stage finalize, so each condition on
-     `skills.tsv` is skipped. After step 8a: the SKIP_LLM build of 9 Dec from
-     stage list, with the list guards and sub-standard parents of step 8a,
-     graded the same way; the LC row now grades `3b_tagged_deduped.tsv` too. The
-     step 5 column of the two new rows grades the step 5 build after the fact.
-     After step 8b: the paid version 2 links of 9 Dec, after the subject decoder
-     fixes of the same day and their paid re-ask of 302 rows; only the three
-     downward rows are graded. The academic-bridge row stays red because tier 1
-     shows generic standards (the retrieval `TODO:` in step 8b). Coverage: ESCO,
-     O\*NET, Lightcast, Cert Atlas, and standards. LC: Learning Commons
-     alignments on one row, or a parent and its child. Merged rows over 2
-     grades: rows that stage dedupe merged whose members start more than 2
-     grades apart. Framework clashes: rows that hold two Learning Commons
-     standards of one framework (two codes, two statements), of the rows that
-     hold two or more. After step 9 sample: the paid sample run of 9 Dec (step
-     9), with `RAW_DELTA` and the repointed research-project sanity row, graded
-     after stages postproc, finalize, and status reran. After parking and depth:
-     the free build of 10 Dec (SKIP_LLM=1) with the parked sources out and depth
-     bands in (Parked sources, Architecture). It is no quality reading: a row
-     change renamed many ids (a slug that no longer collides loses its suffix),
-     so the prune dropped 265,146 of 284,868 cached picks and 79,490 of 337,167
-     named prereqs went unsnapped; 847 skills have no class; most downward
-     answers named parked standards (`unasked`). Depth ρ grades depth against
-     official grade (pass 0.5), not job zone; the sanity file now holds 13
-     placement and 4 relative rows. LectureBank: precision 39.6%, recall 19.1%;
-     Junyi: precision 100%, recall 6/11. A paid `sh chain.sh prereq` asks every
-     row: `PREREQ_VERSION` changes each pool hash. After Khan rows: the free
-     build of 10 Dec with Khan exercises as rows (1,486 exercises on 1,337
-     rows), Khan seeds by ref, and Metacademy's own 418 concept pairs. Reach an
-     LC or Khan row: ESCO skill and knowledge rows that hold or reach a Learning
-     Commons or Khan row through prereq edges; it replaced the depth-2 reach
-     condition, which any skill with one prereq passed. 21.6% of named prereqs
-     are unsnapped and 1,210 skills have no class until a paid run.
-
-     | Measure                   | Baseline       | After step 4         | After step 5          | After step 8a         | After step 8b         | After step 9 sample   | After parking and depth | After Khan rows      | Pass      |
-     | ------------------------- | -------------- | -------------------- | --------------------- | --------------------- | --------------------- | --------------------- | ----------------------- | -------------------- | --------- |
-     | `parent` forest defects   | waiting        | 0                    | 0                     | 0                     | not graded            | 0                     | 0                       | 0                    | 0         |
-     | Refs on two rows          | waiting        | 0                    | 0                     | 0                     | not graded            | 0                     | 0                       | 0                    | 0         |
-     | Coverage of each source   | waiting        | 100% each            | 100% each             | 100% each             | not graded            | 100% each             | 100% each               | 100% each            | 100%      |
-     | ESCO broader pairs kept   | waiting        | 20,819/20,819 (100%) | 20,819/20,819 (100%)  | 20,819/20,819 (100%)  | not graded            | 20,819/20,819 (100%)  | 100%                    | 100%                 | 100%      |
-     | Crosswalk importance 3+   | waiting        | 410/477 (86.0%)      | 55,368/58,591 (94.5%) | 55,368/58,591 (94.5%) | not graded            | 55,368/58,591 (94.5%) | 94.5%                   | 94.5%                | 80%       |
-     | DWAs on an ESCO concept   | waiting        | waiting              | 2,027/2,087 (97.1%)   | 2,027/2,087 (97.1%)   | not graded            | 2,027/2,087 (97.1%)   | 97.1%                   | 97.1%                | 90%       |
-     | Job zone ρ, then depth ρ  | −0.08 (11,594) | −0.11 (12,969)       | skipped               | skipped               | not graded            | −0.10 (13,007)        | depth ρ 0.27            | depth ρ 0.37         | 0.3       |
-     | Sanity skills in band     | 12/23          | 12/23                | skipped               | skipped               | not graded            | 10/23                 | 3/17 (new file)         | 4/17                 | 80%       |
-     | Held-out pairs as paths   | 24.7%          | 17.3%                | skipped               | skipped               | not graded            | 128/749 (17.1%)       | 18.4% (69/760)          | 16.3% (105/646)      | 50%       |
-     | Held-out pairs backwards  | 0.5%           | 2.0%                 | skipped               | skipped               | not graded            | 19/749 (2.5%)         | 4.8% (18/760)           | 2.6% (17/646)        | under 2%  |
-     | Edges from a later grade  | 0.2%           | 0.2%                 | skipped               | skipped               | not graded            | 0.2%                  | 14.2%                   | 14.3%                | 0         |
-     | LC alignments joined      | 8,551/25,371   | 8,551/25,371 (33.7%) | skipped               | 18,251/25,371 (71.9%) | not graded            | 18,251/25,371 (71.9%) | 72.0%                   | 72.0%                | 95%       |
-     | Merged rows over 2 grades | waiting        | waiting              | 11/21,671             | 0/21,843              | not graded            | 0                     | 0                       | 0                    | 0         |
-     | Framework clashes         | waiting        | waiting              | 236/3,063             | 0/2,992               | not graded            | 0                     | 0                       | 0                    | 0         |
-     | Reach a K–12 skill        | 98.8%          | 93.5%                | skipped               | skipped               | not graded            | 96.5%                 | 100%                    | 100%                 | 95%       |
-     | Reach an LC or Khan row   | new            | new                  | new                   | new                   | new                   | new                   | new                     | 64.3% (7,809/12,140) | 95%       |
-     | ESCO rows linked down     | waiting        | waiting              | waiting               | waiting               | 13,428/13,939 (96.3%) | 13,428/13,939 (96.3%) | 0.2% (unasked)          | 0.2% (unasked)       | 80%       |
-     | Links in academic bridge  | waiting        | waiting              | waiting               | waiting               | 1,926/2,488 (77.4%)   | 1,926/2,488 (77.4%)   | 66.7%                   | 66.7%                | 80%       |
-     | Gold pairs linked down    | waiting        | waiting              | waiting               | waiting               | 0/16                  | 0/16                  | 0/16                    | 0/5                  | 80%       |
-     | Gold positives as paths   | 23/82 (28%)    | 23/82 (28%)          | skipped               | skipped               | not graded            | 25/82 (30%)           | 14/82 (17%)             | 15/82 (18%)          | 90%       |
-     | Gold negatives as paths   | 0/75           | 0/75                 | skipped               | skipped               | not graded            | 0/74                  | 0/75                    | 0/32                 | under 10% |
-
+  2. The evals are the conditions of `stageStatus`, `pipeline.ts`. The grades in
+     `build/status.json` (`deno task status`) are the baseline that each step
+     below must beat.
+  3. Land Learning Commons alignments on one row: the next item.
+  4. Link each ESCO row down to its foundations: the item after it.
+  5. Prereqs between rows: reuse stage `prereq` on the new rows, then delete the
+     old stages that lost. The hand-gold downward condition stays red until
+     stage `prereq` supplies the chains between standards (NOTE after
+     `DOWNWARD_K`, `graph.ts`).
+  6. Run the paid sample of stage `prereq` first (NOTE in `stagePrereq`,
+     `prereq.ts`). Pay for the full run only when the sample beats the baseline.
+     Quote the full run from a pool-hash diff against `5_prereq_pools.tsv.gz`;
+     the 10 Dec estimate was $35–41, at most $51–60.
 - TODO: 95% of Learning Commons alignments land on one row, or on a parent and
-  its child (71.9% after 8a). 1. 5,769 alignments name a standard that stage
-  list drops (long title, scaffolding type) and that aligns to no standard on a
-  row. A paid summary of each long title (stage enrich) gives it a row. 2. 1,106
-  aligned pairs that name a common grade stay apart on a framework clash that no
-  sub-standard parent resolves: a coarse standard aligns to two sibling or
-  cousin standards of one framework ("G.GPE.A.3" to HSG-SRT.B.4 on another row),
-  or to a row that holds another code of the framework (RI.K.1 and RL.K.1 rows).
-  Decide whether such a pair counts as joined through a shared ancestor, or the
-  coarse standard takes a row of its own. 3. 239 pairs name no common grade, and
-  6 that name one stay apart on `GRADE_SPAN` or the spine. 4. 994 summary titles
-  of `1c_summarize.tsv` serve 2,363 source titles. Stage list now keeps two such
-  standards apart, but their rows share a title ("Solving word problems with
-  addition and subtraction" twice). A paid re-summary of the colliding keys,
-  with the code's grade in the prompt, gives each a distinct title. 2. Built
-  (8b): stage `downward` links each ESCO skill and knowledge row to the 1 to 3
-  school standards that hold its foundational knowledge, by retrieval and a
-  Claude judge, not by generation (NOTEs at `DOWNWARD_K`, `graph.ts`). NOTE: The
-  25 Nov tree pilot (Architecture) drifted when Claude named prereqs freely.
-  Stage status grades the share of ESCO rows with a link (80%), the share of
-  linked rows with an academic bridge that pick in its subjects (80%), and the
-  hand-gold pairs from a school standard to an ESCO skill that a link and the
-  standard's seed chain reach (80%). Prompt version 1 ran paid ($0.90 for 13,939
-  prompts, 1,169 input tokens each); a hand check of 117 picks found 34% true
-  prerequisites, 63% CTE standards, and 78% at grade 9–12. Version 2 (CTE out,
-  academic bridge, element-led tier 1, foundation prompt) ran paid on every row
-  (step 3 table). Hand checks of two 40-row samples found 28% and 37% true
-  prerequisites, 10–15% restatements of the skill (39% in version 1), and 13–17%
-  unrelated standards. - TODO: Each ESCO row's candidates show the foundations
-  the skill builds on, not siblings of the skill. On version 2, 81% of rows have
-  no academic bridge, so tier 1 never runs for them. About 8 of 15 sampled
-  "none" rows have a foundation in the pool that the query never shows:
-  measurement for "Measure performance space", buoyancy for tankers, forces for
-  cranes, circuits for computer hardware. Tier 1 often shows generic standards
-  ("Solve problems that arise in mathematics"). The hand-gold standard sits
-  among a row's 10 candidates for 0 of 16 hand-gold rows: 7 of them have no
-  O*NET element, 4 only soft-skill ones, the skill's embedding ranks the gold
-  standard 196th to 51,595th ("Addition" 344th for "Count money"), and 2 gold
-  standards ("Record transactions in a journal") are CTE and left the pool. 1.
-  Design a foundation query: for example a foundation tier
-  (data/_foundations.json and Learning Commons components, nearest by the
-  element), a tier capped below the grade of the skill's nearest standards, or a
-  query by the knowledge the skill needs rather than by the skill. 2. Before
-  paying, check it on the 16 hand-gold rows and the 8 sampled "none" rows: count
-  the rows whose candidates hold the gold or the missed foundation. 3. Bump
-  `DOWNWARD_VERSION`: candidates sit outside `downwardHash`, so a cached answer
-  stays fresh after a retrieval change unless the version changes. 9. Prereqs
-  between rows: reuse stage `prereq` on the new rows, then delete the old stages
-  that lost. NOTE: The hand-gold condition of stage `downward` follows a link,
-  then the linked standard's seed chain; only 57 of 21,608 standards that
-  version 1 linked have a seed chain. The condition becomes meaningful once
-  stage `prereq` supplies the chains between standards. 1. Built: stage
-  `postproc` reads `readDownwardLinks` (`lib.ts`) and adds each link as an edge
-  with source `downward`, under `gradeGap` and the cycle breaker, not the
-  keep-always rule of a seed. A row under an ESCO row through `parent` takes its
-  links as its own edges (NOTE in `stagePostproc`, `prereq.ts`). NOTE: Links
-  enter as edges, not as candidates of stage `prereq`. Alternative:
-  candidate-pool entries. Each ESCO row's pool hash then changes, and its paid
-  pick asks again (about 14,000 prompts) for a pair that the downward judge
-  already judged. Alternative: seed edges. Stage `difficulty` then pushes each
-  ESCO row above its standards' band, and stage `postproc` keeps a wrong link
-  past every guard. 1. Quote the full run from a pool-hash diff against
-  `5_prereq_pools.tsv.gz`, not from the SKIP_LLM drop count: topic changes stale
-  most picks. 1. Built: the sample run. Stage status writes the skills that its
-  graded pairs name (held-out, hand gold, Junyi) to `build/8_prereq_sample.tsv`.
-  A paid run of stage prereq whose sample skills have a changed pool asks only
-  the sample, each with its full candidate pool, and keeps every other row; the
-  next run asks the rest (NOTE in `stagePrereq`, `prereq.ts`). Stage status then
-  grades the held-out, gold, and Junyi conditions as before. NOTE: The sample
-  grades order quality for a few dollars before the full run. Alternative: a
-  random sample. It touches few graded pairs, so it measures nothing. 1. Pay for
-  the full run only when the sample beats the baseline in step 3. 1. The full
-  paid run waits until the held-out eval can pass. After the sample, 116 of 749
-  held-out pairs were paths (15.5%). A full run fixes only the 91 pairs that run
-  through stale rows: its ceiling is 27.6%, a likely result 18–20%, at
-  $26–31. 1. Done: pool reach. Each pool takes `COS_K` (20) cosine slots after
-  its 15 topic-gated ones (NOTE in `candidateShare`). The table measured the old
-  easier-than rule, which depth bands removed (Architecture). Reach of the
-  recomputed pools of the 749 held-out, 82 gold, and 75 gold-negative pairs (a
-  scratch harness on the repo's `candidateShare`; pool size over the 606 graded
-  dependents, except the two full recomputes):
-
-        | Variant                         | Held-out | Gold | Gold neg | Pool size |
-        | ------------------------------- | -------- | ---- | -------- | --------- |
-        | Before                          | 62       | 3    | 1        | 12.8      |
-        | 10 cosine slots                 | 98       | 4    | 3        | 22.1      |
-        | 20 cosine slots                 | 119      | 4    | 3        | 32.1      |
-        | 30 cosine slots                 | 133      | 4    | 3        | 42.1      |
-        | Raw within δ counts as easier   | 84       | 4    | 3        | 12.2      |
-        | Postproc rule as easier         | 90       | 4    | 2        | 12.2      |
-        | Postproc rule, 10 slots         | 136      | 6    | 3        | 22.1      |
-        | Postproc rule, 20 slots (built) | 161      | 6    | 3        | 32.8      |
-        | Postproc rule, 30 slots         | 182      | 6    | 4        | 42.1      |
-        | Postproc rule with δ 1.0, 20    | 170      | 7    | 3        | 32.1      |
-
-        Held-out misses left: 279 share no topic and rank below the cosine
-        slots, 227 are not easier, 76 rank below the topic slots, 6 fail another
-        guard. Cost: all 365,403 pools change (358,738 were stale already), and
-        a prompt grows from about 1,190 to 2,270 characters (470 → about 900
-        input tokens). If output stays at 190 tokens and costs 5× input, the
-        full run costs about $35–41, not $26–31; at most $51–60. The candidate
-        search takes 20 min on 6 workers, not 7.
-  1. The baseline is not like for like: it trained on 80% of the AL-CPL and
-     Metacademy pairs, which the held-out eval later held out whole (both are
-     now parked). Compare the sample columns with each other, not with the
-     baseline.
-
-- TODO: Work the audit items in this order, because each one changes the input
-  of the next. Each code item holds its own steps.
-  1. Low-band duplicates and long edges: two `TODO:` conditions at the end of
-     `stageStatus`, `pipeline.ts`.
-  2. Oversized topics: a `TODO:` item in `stageTag`, `graph.ts`.
-  3. The readme items below.
+  its child.
+  1. Alignments that name a standard that stage list drops (long title,
+     scaffolding type), and that align to no standard on a row: a paid summary
+     of each long title (stage `enrich`) gives it a row.
+  2. Aligned pairs that name a common grade stay apart on a framework clash that
+     no sub-standard parent resolves: a coarse standard aligns to two sibling or
+     cousin standards of one framework ("G.GPE.A.3" to HSG-SRT.B.4 on another
+     row), or to a row that holds another code of the framework (RI.K.1 and
+     RL.K.1 rows). Decide whether such a pair counts as joined through a shared
+     ancestor, or the coarse standard takes a row of its own.
+  3. Summary titles of `1c_summarize.tsv` that serve several source titles give
+     two rows one title ("Solving word problems with addition and subtraction"
+     twice). A paid re-summary of the colliding keys, with the code's grade in
+     the prompt, gives each a distinct title.
+- TODO: Each ESCO row's candidates in stage `downward` show the foundations the
+  skill builds on, not siblings of the skill.
+  1. Design a foundation query: for example a foundation tier
+     (`data/_foundations.json` and Learning Commons components, nearest by the
+     element), a tier capped below the grade of the skill's nearest standards,
+     or a query by the knowledge the skill needs rather than by the skill. In
+     version 2, 81% of rows have no academic bridge, so tier 1 never runs for
+     them, and tier 1 often shows generic standards ("Solve problems that arise
+     in mathematics").
+  2. Check it offline before paying. Count the hand-gold rows whose candidates
+     hold the gold standard (version 2: none), and the sampled "none" rows whose
+     candidates hold the missed foundation: measurement for "Measure performance
+     space", buoyancy for tankers, forces for cranes, circuits for computer
+     hardware.
+  3. Bump `DOWNWARD_VERSION`: candidates sit outside `downwardHash`, so a cached
+     answer stays fresh after a retrieval change unless the version changes.
+  4. Run stage `downward` paid (version 1: $0.90 for 13,939 prompts). The run
+     also asks the rows that the parking left `unasked`.
 - TODO: You see the badge that each skill counts toward, and the skills a badge
   still needs.
   1. NOTE: A badge is a topic that holds 10 to 100 skills. Alternative: cluster
      the embeddings into badges. It adds a noun and a clustering step, and a
      cluster has no name.
-  2. Start after the topic `TODO:` in `stageTag`: it changes which skills a
-     topic holds.
+  2. Start after the topic `TODO:` in `stageTag`, `graph.ts`: it changes which
+     skills a topic holds.
   3. Add a status condition for the share of skills in at least one badge.
 - TODO: You: `skills.tsv` credits each source of its prereq edges and topics,
   and holds no edge that a licence bars.
-  1. Asked 2026-11-29. You chose to keep the AL-CPL edges and to mark
-     `skills.tsv` non-commercial share-alike (Attributions). AL-CPL is parked,
-     so no edge comes from it now.
+  1. Asked 2026-11-29. You chose to mark `skills.tsv` non-commercial share-alike
+     (Attributions).
   2. Decide the share-alike sources. DBpedia is CC BY-SA 3.0 and GFDL
      (`dbpedia.org/about`; topic labels).
   3. Read the licences that a script cannot fetch: LCSH (`id.loc.gov/about`
-     answers 403), the Khan Academy data map (a Google Sheet; Khan is parked, so
-     it matters only if Khan returns), and the DBpedia 2016-10 folder.
+     answers 403) and the DBpedia 2016-10 folder.
   4. Then add each to the readme's Attributions.
 - TODO: You: ASN standards that CSP lacks appear in `skills.tsv` (CSP is
   parked). Blocker: ASN's reply. You sent the bulk-access request through
@@ -1078,26 +920,19 @@ Evidence for each note: `research.md`.
      states from ASN, so ASN adds mostly duplicates.
   2. Asked 2026-11-28.
 - TODO: You give an expert skill, and Sonnet returns its prerequisite tree down
-  to kindergarten, with the same skills on each run. Fact (25 Nov):
-  `decompose/decompose.ts` ran 3 starts, 3 runs each, into `decompose/runs/`;
-  `deno run -A decompose/decompose.ts cmp` prints the comparison (needs Ollama).
-  - Every run reaches grade 0 with no dead end; depth 12 to 16.
-  - Two runs of one start share 7% of exact titles, no exact edge, and 41% to
-    67% of skills by meaning (cosine 0.85). Node counts range 163 to 349 for one
-    start.
-  - Runs of different starts share 46% of K–2 skills, 19% of grades 3–5, and
-    nothing above grade 8. This shared base is the goal, not a fault.
-  - 59% to 88% of each tree sits in K–2: one grade 1 layer grew a tree from 89
-    to 173 skills.
-  - The rule "each prerequisite has a lower grade" drops same-grade steps: the
-    blood culture start never names "perform a venipuncture".
+  to kindergarten, with the same skills on each run.
   1. Allow a prerequisite of the same grade at grade 13 and above; keep the tree
-     acyclic with a check on the path to the root.
+     acyclic with a check on the path to the root. The rule "each prerequisite
+     has a lower grade" drops same-grade steps: the blood culture start never
+     names "perform a venipuncture".
   2. Give grades 0 to 5 as a fixed list that the model picks from, and reject a
      title outside it. NOTE: The list comes from the catalogue skills of bands 2
      to 7. Alternative: merge the K–5 skills of many runs by embedding. It needs
      a threshold, and pairs at cosine 0.84 are still one skill.
-  3. Rerun the 9 runs. Goal: two runs of one start share 80% of K–5 skills by
-     exact title, and K–2 holds under half of each tree.
+  3. Rerun the 9 runs of `decompose/decompose.ts` into `decompose/runs/` (paid
+     Sonnet calls). Goal: two runs of one start share 80% of K–5 skills by exact
+     title (25 Nov: 7%), and K–2 holds under half of each tree (25 Nov: 59% to
+     88%). `deno run -A decompose/decompose.ts cmp` prints the comparison (needs
+     Ollama).
   4. Compare each tree with the closure of the nearest catalogue skill in
      `skills.tsv`: the share of tree skills with a catalogue match, per grade.
