@@ -868,13 +868,10 @@ Evidence for each note: `research.md`.
   2. Cost: the sample used 848 input and 367 output tokens per prompt, so the
      picks cost about $7 at batch prices ($0.05 and $0.25 per million); with
      expand and snap of the new names, about $10–15.
-  3. First fix snap. Each of the 6 backwards held-out pairs runs through a snap
-     edge whose name matched a broader or later standard after the parking
-     ("Adding small whole numbers" → "Add and subtract within 20 mentally");
-     without snap edges, 0 pairs run backwards. Show each candidate's grade in
-     `SNAP_PROMPT`, then prune and re-ask the 12,706 names whose target changed
-     since 13 Dec (about $0.50). Asked 2026-12-20: you approved this step alone;
-     the full run waits for your go after you see its backwards rate.
+  3. Done 20 Dec: snap shows grades and re-asked 12,673 names ($0.55). Backwards
+     fell from 4.5% to 3.1% (4 of 132), paths fell from 30% to 26%, and depth ρ
+     from 0.46 to 0.40. Asked 2026-12-20: you approved the snap fix alone; the
+     full run waits for your go.
   4. Run `sh chain.sh prereq` (it asks the rest, then runs snap through status).
 - TODO: 95% of Learning Commons alignments land on one row, or on a parent and
   its child.
