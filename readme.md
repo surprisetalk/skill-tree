@@ -854,7 +854,8 @@ Evidence for each note: `research.md`.
   2. The evals are the conditions of `stageStatus`, `pipeline.ts`. The grades in
      `build/status.json` (`deno task status`) are the baseline that each step
      below must beat.
-  3. Land Learning Commons alignments on one row: the next item.
+  3. Land Learning Commons alignments on one row: the Learning Commons item
+     below.
   4. Prereqs between rows: reuse stage `prereq` on the new rows, then delete the
      old stages that lost. The hand-gold downward condition stays red until
      stage `prereq` supplies the chains between standards (NOTE after
@@ -872,7 +873,11 @@ Evidence for each note: `research.md`.
      fell from 4.5% to 3.1% (4 of 132), paths fell from 30% to 26%, and depth ρ
      from 0.46 to 0.40. Asked 2026-12-20: you approved the snap fix alone; the
      full run waits for your go.
-  4. Run `sh chain.sh prereq` (it asks the rest, then runs snap through status).
+  4. Before the run, land the changes that move pools, so that the run pays for
+     each pool once: `frameworkOnly` (`TODO:` at `candidateShare`, `prereq.ts`),
+     and `capPool` and `dot` (`TODO:` at `stageDifficulty`, `graph.ts`). The
+     sample skills ask again.
+  5. Run `sh chain.sh prereq` (it asks the rest, then runs snap through status).
 - TODO: 95% of Learning Commons alignments land on one row, or on a parent and
   its child.
   1. Alignments that name a standard that stage list drops (long title,
@@ -888,6 +893,53 @@ Evidence for each note: `research.md`.
      two rows one title ("Solving word problems with addition and subtraction"
      twice). A paid re-summary of the colliding keys, with the code's grade in
      the prompt, gives each a distinct title.
+- TODO: The repo holds only what a stage or a test reads.
+  1. NOTE: Delete the data and the paid caches of the parked sources. Git
+     history keeps them, as it keeps their readers. Alternative: keep them in
+     the working copy (the choice of 12 Dec). It costs 28,261 of 28,376 tracked
+     files and 385 MB in each checkout, about 770 lines of `data/download.ts`,
+     and about 270 lines of this readme.
+  2. Delete `data/csp`, `oak`, `skillsengland`, `opensalt`, `bncc`, `al-cpl`,
+     `metacademy`, `courses`, `khanacademy`, `lightcast`, `digcomp`,
+     `certatlas`, and the two `data/_gold_lightcast*.tsv` files.
+  3. Delete `build/1b_infill.tsv`, `1e_opensalt_desc.tsv`, `1f_oak_thread.tsv`,
+     `1g_bncc_translate.tsv`, `1h_csp_english.tsv`, `1i_csp_translate.tsv`,
+     `3e_lightcast_map.tsv.gz`, `3g_certatlas_map.tsv.gz`, and their
+     `.gitignore` lines. Delete the `.gitignore` patterns for
+     `data/lecturebank/`, `data/courses/*.csv`, and the raw DBpedia and LCSH
+     files that no code makes.
+  4. Delete each `data/esco` and `data/onet` file whose name no `*.ts` file
+     holds: 40 files, 73 MB, `Work Context.txt` among them. Fix the two "Key
+     files" lists under Datasets.
+  5. `data/download.ts`: keep `learningCommons`, `escoOnet`, and the step
+     runner, and delete the 11 parked steps. A stage error that says to run
+     `data/download.ts` for ESCO, O\*NET, or a SKOS dump says
+     `jj restore <path>` instead.
+  6. Tests: swap the parked prefixes of the fixtures (`oak:`, `bncc:`, `csp`,
+     `digcomp`, `opensalt`) one site at a time: an `esco:` ref makes a spine
+     row, and an `onet:` ref an O\*NET item. Delete the "unlicensed source"
+     case, the stdout loop for parked names in the seed-edges test, and
+     `3h_certatlas_links.tsv` in `dedupeBuild`.
+  7. `lib.ts`: `REF_SOURCES` keeps esco, learningcommons, and onet;
+     `SOURCE_LICENCE` keeps those and foundation. A restored source adds its
+     prefix and its licence.
+  8. readme: Parked sources keeps its NOTEs and one table: source, commit, and
+     the paths for `jj restore --from <commit>`. Delete the dataset schemas, the
+     attributions, and the "Parked, not passing" lists of parked sources.
+     claude.md: delete the Oak and courses rules.
+  9. Run `sh chain.sh status`: stage status fingerprints each file of `build/`,
+     so `deno task status` exits 1 until the regrade.
+- TODO: The readme, claude.md, and `chain.sh` name the same Claude stages and
+  the same use of `raw`.
+  1. The Claude stages are enrich, onet, downward, prereq, and snap. Fix the two
+     comments of `chain.sh`, the Requires paragraph and the `sh chain.sh prereq`
+     comment of the readme, and claude.md Rules.
+  2. `raw` does more than break ties: it gates the ancestor slots of a prereq
+     pool (`ancestorMin`, `prereq.ts`), so a change of `raw` moves pools and
+     costs paid prompts. Fix the three readme sentences and the NOTE at
+     `readDifficulty` (`lib.ts`).
+  3. `research.md`: delete the Ingest rows of DigComp, courses, Cert Atlas, and
+     BNCC. They are parked.
 - TODO: You see the badge that each skill counts toward, and the skills a badge
   still needs.
   1. NOTE: A badge is a topic that holds 10 to 100 skills. Alternative: cluster

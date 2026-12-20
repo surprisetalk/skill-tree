@@ -342,6 +342,28 @@ function printStatus() {
   if (Object.values(report).some((r) => !(r["0"] >= 1))) Deno.exit(1);
 }
 
+// TODO: Stage status states each computation once.
+//   1. Add `depths(skills, path)` to lib.ts: topoOrder, the cycle throw of
+//      `depth` below, and the longest-path loop. Call it here, in
+//      stageFinalize (prereq.ts), and in audit.ts, in place of three copies.
+//   2. Add `const memo = <T>(f: () => T) => { let v: T | undefined; return
+//      () => (v ??= f()); }` and write each `xCached ??=` memo with it.
+//      Memoize `loadAliasesCollapsed` the same way for its 6 call sites.
+//   3. Delete `StatusSkill` and `readSkillsTsv`: read
+//      `readTable(SKILLS_OUT)`, and rename `.band` to `.difficulty`, also
+//      in the commented condition at the end.
+//   4. Merge `resolveLabels`, the resolve loop of the downward hand-gold
+//      condition, and that of the PREREQ_SAMPLE block into one
+//      `resolveOn(labels, idx, rows)`; memoize the index of the tagged rows.
+//   5. Replace `experts`, `expertOf`, and `expertSources` with one memoized
+//      Junyi read and three literal conditions of the same names. `readJunyi`
+//      moves here from lib.ts and drops `unnamed`, which is always 0.
+//   6. Each coverage condition takes one source, not a `sources` array of one.
+//   7. Merge `readTsvCols` and `readCsvCols` into
+//      `readCols(read, path, names)`.
+//   8. In the REVIEW above the expert floors, delete the LectureBank figures
+//      (258, 6, 12, 10) and the pointer to a TODO at candidateShare.
+//   9. Check: `sh chain.sh status` stores the same grades.
 async function stageStatus() {
   // Before the first read, so that a stage that writes during the grading
   // makes the report stale.
@@ -901,6 +923,15 @@ async function stageStatus() {
       "Addition is a transitive prereq of multiplication.",
       () => above()("multiplication").has("addition") ? 1 : 0,
     ],
+    // TODO: The spot-check condition grades skills that skills.tsv holds.
+    // Five of its seven ids left with the parked sources: the js, bio, and
+    // calc checks fail on every build, and two false-prereq checks pass
+    // because their dependent names no skill.
+    //   1. Point each check at a live id of the same intent: a programming
+    //      row, a cell-division row, a derivatives row, and three false
+    //      pairs whose dependent exists (`cut -f1 skills.tsv`).
+    //   2. A check whose id names no skill fails: `!!dep && !has(...)`.
+    //   3. Update the ids of the status fixtures in pipeline_test.ts.
     [
       "Spot checks pass: known tags present, known false prereqs absent.",
       () => {
@@ -1695,25 +1726,17 @@ async function stageStatus() {
       },
     ],
     //
-    // TODO: A direct prereq sits near its skill in difficulty. Fact (25 Nov):
-    // 33,744 of 1,012,594 edges (3.3%) span 9 or more bands. Many prereqs are
-    // strand names that sit in band 2 (`data-and-analysis`,
-    // `algorithms-and-programming`, `safety-rules-and-laws`) or share one word
-    // with the skill: `initiates-explorations-investigations-and-interactions`
-    // (band 1) → `conduct-or-oversee-the-conduct-of-investigations-on-matters`
-    // (band 12).
-    // Fact (29 Nov): 41,063 of 1,105,096 edges (3.7%); `pick` wrote 24,326
-    // and `snap` 16,651, so no one step writes them. In a sample of 50, about
-    // 18 are right, 17 have a school standard as the dependent that sits
-    // unanchored in band 11 to 13 (`use-the-colon-and-semicolon-accurately`
-    // b11, `conjugate-perfect-tense-verbs` b13), 8 share one word, and 7 have
-    // a strand name as the prereq.
-    //   1. Start after the pre-K condition above and the red sanity
-    //      condition turn green: the largest cause is the dependent's band,
-    //      not the edge.
-    //   2. Then read 50 edges again. NOTE: Do not drop every long edge in
-    //      postproc. Alternative: a span cap. It hides the step that writes
-    //      the edge, and it drops true edges such as counting → cash handling.
+    // TODO: A direct prereq sits near its skill in difficulty. The causes
+    // on the builds before the source parking: a strand name as the prereq,
+    // one shared word, and a school standard as the dependent in a band far
+    // too high. No one step wrote the long edges.
+    //   1. Start after the sanity condition turns green: the largest cause
+    //      was the dependent's band, not the edge.
+    //   2. Count the edges that span 9 or more bands on the current build, by
+    //      the `source` of `6_edges.tsv`, and read 50 of them. NOTE: Do not
+    //      drop every long edge in postproc. Alternative: a span cap. It
+    //      hides the step that writes the edge, and it drops true edges such
+    //      as counting → cash handling.
     // ["Under 1% of prereq edges span 9 or more bands.", () => {
     //   const m = byId();
     //   const long = skills().flatMap((s) => s.prereqs.filter((p) => s.band - m.get(p)!.band >= 9));
@@ -1829,6 +1852,19 @@ async function stageStatus() {
 }
 
 // ---------- dispatch ----------
+
+// TODO: One list holds the stage order: chain.sh. A run with no stage takes
+// the order of `stages` below, list before enrich; chain.sh runs enrich
+// before list.
+//   1. NOTE: chain.sh is the full build. Alternative: the no-argument run
+//      here. It has no timeout and no log file for each stage, and it does
+//      not skip stage trees.
+//   2. Delete the no-argument branch. No argument throws, and the message
+//      names the stages and `sh chain.sh`.
+//   3. Delete the order comments inside `stages`.
+//   4. readme.md and claude.md: `sh chain.sh` is the full build, and one
+//      sentence replaces the two stage lists: chain.sh holds the order, and
+//      stage `trees` runs by hand when a SKOS dump changes.
 
 const stages: Record<string, () => void | Promise<void>> = {
   list: stageList,

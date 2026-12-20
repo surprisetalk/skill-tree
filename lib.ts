@@ -6,6 +6,41 @@ import entityList from "@std/html/named-entity-list.json" with {
   type: "json",
 };
 
+// TODO: lib.ts holds one copy of each helper, and nothing for one caller.
+//   1. `heldOut(raw)`: delete HOLDOUT and the source argument. Keep the hash
+//      input `learningcommons|<raw>`, so the held-out set stays. Stage
+//      seed-edges writes holdout 0 for a foundation pair. Check:
+//      `1e_seed_edges.tsv` stays byte-identical.
+//   2. One `sha256Hex(s)` serves the custom_id of `resumableClaude`,
+//      `poolHash`, and `downwardHash`; `jsonHash` goes. The hashed strings
+//      stay byte-identical: the tests pin both hashes.
+//   3. One `readOrEmpty(path)` serves `appendRows`, `loadTsvCache`, and
+//      `readState`.
+//   4. `stronglyConnected`: delete the `lowlink` Map, and share one `visit`
+//      between the root and each child.
+//   5. Inline `judgeAnswerCell`, `pickAnswerCell`, and `prefixedRef` at
+//      their one call site each. Their parameters served the Lightcast and
+//      Cert Atlas maps.
+//   6. `gradeToDifficulty` and `tagGrades` accept PK, K, and 1 to 12 only,
+//      and throw on any other token. The test fixtures write `grade:N`, not
+//      `grade:0N`.
+//   7. Delete TAGGED and PREREQ_CACHE: use `TAGGED_DEDUPED.path` and
+//      `PREREQS.path`.
+//   8. Delete `gunzipText`: `readLearningCommons` calls `readText` and
+//      rethrows NotFound with the path and the fix.
+//   9. Export one `sigTokens` (SIG_STOP) for `titleTokSet` (graph.ts) and
+//      `sigSlugToks` (prereq.ts). `embeddingFallback` keeps STOPWORDS: a
+//      swap there moves seed edges.
+//   10. Move each name that one file imports to that file: `readDifficulty`
+//       (prereq.ts, as a Map of numbers), `readOnetLinks` (graph.ts),
+//       IVF_EXACT_MAX (prereq.ts), `Skill` (sources.ts). Drop `export` from
+//       `h32`, `SpineKind`, and DOWNWARD_REASONS.
+//   11. Add `pushTop(top, k, idx, score)` beside `ivfTop` for the three
+//       bounded top-k insertions: two in candidateShare (prereq.ts), one in
+//       `ivfTop`. The pools stay byte-identical.
+//   12. Fix three comments: `listDefects` (the list test reads no CSP set),
+//       the `onetItem` comment that sits above `onetElement`, and the
+//       LectureBank timing in the `embeddingFallback` NOTE.
 export const BUILD = "build";
 
 export type Skill = {

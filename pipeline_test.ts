@@ -22,6 +22,38 @@ import {
   writeAtomic,
 } from "./lib.ts";
 
+// TODO: The suite states each fixture and each run once. No step drops an
+// assertion.
+//   1. Inline each `xxxP = early(...)` constant that feeds one test into that
+//      test: `Deno.test(name, early(async () => {...}))`. A test that awaits
+//      two runs starts both with Promise.all.
+//   2. `finalBuild` holds `2_ids.tsv`, `2_embeddings.bin`, and
+//      `2_pathological.tsv` once. Seven fixtures stop rebuilding
+//      `goodBuild()` for them.
+//   3. `fakeClaude` becomes `runClaude(stage, fixture, outFiles, reply?)`:
+//      it starts the server, runs the stage, and shuts down in `finally`.
+//   4. Fold "status: a healthy build passes every condition…" into the
+//      report test, which runs the same stage on `goodBuild`.
+//   5. Fold the three single-condition status tests (sanity rows, seed cycle
+//      pairs, empty key drops) into the expected-score table of the spine
+//      eval test. Keep a test apart when a score in the table moves.
+//   6. Merge the two tests that await `lcKeyP`. Then one
+//      `listRun(files, outFiles)` serves `lcAttachP`, `lcKeyP`, and
+//      `listWithData`; it appends to the copied `1c_summarize.tsv`.
+//   7. Move the two extra checks of the `lcSeedEdges` unit test into the
+//      seed-edges stage test: an alias self-loop, and an edge from a node
+//      with no skill. The unit test calls `Deno.chdir` while other runs are
+//      in flight.
+//   8. Extract `writeFixture(fixture)` from `runIn` for the three tests that
+//      copy its loop, and `cacheRec(text, vec)` for the three hand-built
+//      `2_cache.bin` records. Inline `difficultyBuild` and `withSeeds`.
+//   9. Move the top-level `await listP` block to the end of the file, so
+//      that the fixture runs below it start at module load. Compare the
+//      wall-clock time of 3 runs before and after.
+//   10. Import `lcSeedEdges`, `resumableClaude`, `appendRows`, and
+//       `loadTsvCache` statically. Use `seedHeader` for the three
+//       hand-written headers. Drop the `REG-xx` tokens.
+
 // Stage list runs for real on a sample of the data, without Ollama. Every
 // other stage runs on a small fixture build.
 const PIPELINE = new URL("./pipeline.ts", import.meta.url).pathname;

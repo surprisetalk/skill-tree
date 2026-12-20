@@ -206,6 +206,29 @@ function readFoundations(): Foundations {
   return f;
 }
 
+// TODO: Stage list holds no filter that matches no Learning Commons item.
+// The rules below served CSP, OpenSALT, and Skills England. Check after each
+// step: `1_skills.tsv` and `1n_rejected.tsv` stay byte-identical. Restore a
+// rule when its removal changes a row.
+//   1. SCAFFOLDING_TYPES: delete the 22 types that the extract lacks (`gzip
+//      -dc data/learningcommons/graph.jsonl.gz | grep -o '"type":"[^"]*"' |
+//      sort -u`), and each alternative of SCAFFOLDING_SIMPLE_RE that matches
+//      no item.
+//   2. `cleanStandard(stmt, typed)` returns the title or a reason. Its one
+//      caller passes abbrev "" and notes "", so that branch, the description
+//      cleanup, `stuPrefix`, and `truncated` go.
+//   3. stageList: delete the nine description filters (SCED, "We took this
+//      down", Big Idea, state assessment, and the rest) and both DEPRECATED
+//      checks.
+//   4. Delete `normGrade`: `readLearningCommons` (lib.ts) rejects a grade
+//      outside PK, K, and 1 to 12.
+//   5. stageList: delete the id uniqueness check. The key of the SKILL_LIST
+//      schema rejects an empty or repeated id.
+//   6. stageList: delete the `1_stats.json` keys that nothing reads
+//      (`total_rows`, `slug_collisions`, `title_len`, `empty_description`)
+//      and `pct`.
+//   7. stageList: build the Learning Commons item map once (`lcItemOf`,
+//      `itemOf`), and rewrite the comments that cite CSP and OpenSALT rows.
 const SCAFFOLDING_TYPES = new Set([
   "Grade Level",
   "Domain",
@@ -741,6 +764,9 @@ export function stageList() {
     const seen = new Map<string, { orig: string; desc: string }>();
     for (let i = 1; i < rows.length; i++) {
       const ex = rows[i][iEx]?.trim();
+      // TODO: The Technology Skills reader throws on an empty Example or
+      // Commodity Title, as the Tools Used reader does. Now it skips the row
+      // and writes no rejection.
       if (!ex) continue;
       const key = ex.toLowerCase();
       if (!seen.has(key)) {
@@ -1654,6 +1680,20 @@ export const unseenHeld = <E extends { src: string; dst: string }>(
   return held.filter((e) => !seen.has(`${e.src}\t${e.dst}`));
 };
 
+// TODO: Stage seed-edges resolves each foundation pair by id, and needs no
+// Ollama. Each pair of `data/_foundations.json` names skill ids, but the
+// stage resolves them by title: `resolveConcept`, then `embeddingFallback`.
+//   1. Resolve as `lcSeedEdges` does: map each end through
+//      `loadAliasesCollapsed()`, and throw on an id outside
+//      `3b_tagged_deduped.tsv`. The message names FOUNDATIONS_PATH and stage
+//      list.
+//   2. Delete `RawPair`, `rawPairs`, `addRaw`, `labelToId`,
+//      `resolveExact`, the `embeddingFallback` call, `dropReason`, and
+//      `labelReason`.
+//   3. Delete the SEEDS columns `confidence` and `fallback`: nothing reads
+//      them.
+//   4. Check: the pairs of `1e_seed_edges.tsv` stay the same; then run
+//      `sh chain.sh status`.
 export async function stageSeedEdges() {
   console.log("[seed-edges] collecting…");
   const tagged = readTable(TAGGED_DEDUPED);

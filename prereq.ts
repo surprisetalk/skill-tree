@@ -179,6 +179,23 @@ export type CandidateShare = {
   of: number;
 };
 
+// TODO: candidateShare holds no rule for a parked source. Steps 1 to 3 keep
+// each pool hash; step 4 does not.
+//   1. Delete `isSced` (no source writes `sced:catalog`), the `src` field
+//      of `allPicks`, `.slice(0, K)`, `Math.max(1, …)`, and the two
+//      topic-length guards that change nothing.
+//   2. Inline `parseSkillsWithDifficulty` here, its one user. stagePrereq
+//      and stageSnap read `readTable(TAGGED_DEDUPED)`.
+//   3. Delete from FOUNDATION_IDS, FOUNDATION (stagePostproc), and
+//      LANG_TOKENS the ids that name no skill: math, arithmetic, reading,
+//      literacy, numeracy, problem-solving, research, probability; swazi,
+//      kanuri, pulaar.
+//   4. Paid, so do it with the full run (readme TODO): delete
+//      `frameworkOnly` and FRAME_RE. They are CSP framework-slug residue, and
+//      now they bar 29 real skills from the cross-topic pool. Do not raise
+//      PREREQ_VERSION: each changed pool gets a new hash.
+//   5. Fix the comments: the dead rule labels (R1, H2), the dedupe comment,
+//      "grade caps", and the CSP reference. Change no prompt string.
 export function candidateShare(
   { vecs, cent, members, starts, w, of }: CandidateShare,
 ): {
@@ -230,9 +247,11 @@ export function candidateShare(
   // Order: AUC 0.56 on 195 training seeds that guards drop, against cosine
   // neighbours. Its job-only question separates workplace rows (12/20 at p ≥
   // 0.5) from school rows (2%).
-  //   1. Rerun the Junyi and LectureBank pick trials on the pools with COS_K
-  //      cosine slots. Switch prereq to clef-flash only if its precision holds
-  //      on at least 20 graded edges.
+  //   1. Rerun the pick trial on the pools with COS_K cosine slots, graded
+  //      by Junyi and the hand-gold pairs (`data/_gold_edges.tsv`):
+  //      LectureBank is parked, and Junyi alone gives under 20 graded edges.
+  //      Switch prereq to clef-flash only if its precision holds on at least
+  //      20 graded edges.
   const K = 15;
   // NOTE: After the K topic-gated slots, each pool takes the COS_K nearest
   // skills by plain cosine (IVF), any topic, under candOk. The slots reach
@@ -925,6 +944,25 @@ export function subjectAreaEdge(
     (n.get(pre) ?? 0) >= SUBJECT_MIN && (topicsOf.get(dep)?.has(pre) ?? false);
 }
 
+// TODO: Stages snap, postproc, and finalize hold no filter that cannot
+// fire. Steps 1 to 4 keep `skills.tsv` byte-identical; step 5 does not.
+//   1. stagePostproc: delete LEAF_PATTERN and its filter (0 edges dropped),
+//      the `twin` check after the transitive reduction, the `firstNonTech`
+//      fallback, and the upfront 4_difficulty loop (`diffOf` throws at the
+//      lookup).
+//   2. stageFinalize: delete the alias remap of canonical edges, the two
+//      cruft rules that never fire, and the 4 blocklist entries that
+//      WIKI_CAT_RE covers. `tagGrades` replaces the hand-rolled grade parse,
+//      and MAX_FREQ is 1200.
+//   3. stageSnap: one prune call, one alias load, and an IVF index only when
+//      a name needs a prompt. Still call `resumableClaude` on every run: it
+//      collects the in-flight batches.
+//   4. Move `escoBroader`, `escoParents`, and ESCO_BROADER to graph.ts, and
+//      `prune` to lib.ts. Then graph.ts imports nothing from this file.
+//   5. NOTE: Delete the heuristic orphan fix. Alternative: keep it. It costs
+//      40 lines, and it links 56 of 15,398 orphans by an id substring. Also
+//      delete the `isSeed` exemptions that run before seed ingestion, which
+//      adds those edges back. Compare the status grades before and after.
 export function stagePostproc() {
   const tagged = readTable(TAGGED_DEDUPED);
   const skill = new Map(

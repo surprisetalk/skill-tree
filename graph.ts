@@ -79,6 +79,17 @@ function embedSignature(v: Float32Array): string {
 const tagHint = (tags: string, n: number) =>
   tags.split(",").filter(Boolean).join(" ").slice(0, n);
 
+// TODO: Stage embed throws on colliding vectors, and `2_pathological.tsv`
+// leaves the build. On the current build the retry re-embeds 0 skills, and
+// the pathological set is empty.
+//   1. NOTE: Throw. Alternative: keep the retry and the table. They cost
+//      about 60 lines for a case that no live source hits.
+//   2. Keep one signature pass over `vecs`. When a group holds more than 5
+//      ids, throw: the group count, the ids of the first group, and the fix
+//      (lengthen the padding of short inputs).
+//   3. Delete the retry block, the rescan, PATHOLOGICAL (lib.ts), and its
+//      readers: `isPathological` in candidateShare (prereq.ts), the read in
+//      stage status, and the test fixtures.
 export async function stageEmbed() {
   const skills = readTable(SKILL_LIST).map((
     { id, title, description, tags },
@@ -323,6 +334,24 @@ function parseEscoSkillOccupations(): Map<string, string[]> {
   return out;
 }
 
+// TODO: Stages tag, onet, and dedupe hold no step whose result nothing
+// reads. Each step keeps `3b_tagged_deduped.tsv` byte-identical.
+//   1. stageTag: filter the TOPIC_BADCAT2 refs out before the embedding;
+//      `poisoned` leaves oversamplePass.
+//   2. stageTag: push each row at the end of the first loop. `pickedOccs`,
+//      `pickedTopics`, the second loop, and its self-topic throw go.
+//   3. stageTag: delete `tagOccs`. No stage writes an `occupation:*` tag;
+//      Skills England did.
+//   4. stageOnet: delete the diagnostic that recomputes the candidates of
+//      every task with `items.indexOf`; `ask` returns `answers` only.
+//   5. Judge plumbing: `rowAnswers` and `judge` take the table schema.
+//      `JudgeCache`, `numbered`, `judgeSchema`, and `oneAnswer` become one
+//      `ONET_REPLY` literal with the same enum order.
+//   6. stageDedupe: BF_STOP becomes `w.length >= 4 && w !== "with" && w !==
+//      "from"`. `judgedRaw.path` and the `lcshTree.size` guard go. The two
+//      merge logs say "blocked by a union guard", not "antonym clash".
+//   7. Rewrite the NOTEs that argue from CSP, health and PE standards, and
+//      CTE rows.
 export async function stageTag() {
   const skills = readTable(SKILL_LIST);
   const skillVecs = normalizedEmbeddingsForSkills(skills.map((s) => s.id));
@@ -571,25 +600,20 @@ export async function stageTag() {
     let occs: Picked[] = [];
 
     // TODO: A topic holds skills on one subject, in a size a learner can
-    // finish. Badges (readme TODO) need this first. Fact (8 Dec): 3,262 of
-    // 6,965 topics hold 10 to 100 skills, and they cover 20.7% of skills;
-    // deciles p50 22, p90 274, max 10,348 (`problem-solving`, class other,
-    // whitelisted past the finalize cap). In 50-skill samples, about 2 of
-    // `differential-equations-numerical-solutions`, 10 of
-    // `image-processing-digital-techniques`, and 20 of `colors` belong. The
-    // ref "Differential equations--Numerical solutions" matches any "solve …
-    // equations" skill at 0.62–0.67, just over TOPIC_TH 0.62. IDF_MAX (about
-    // 6.5k hits) and finalize MAX_FREQ (about 4.7k) are far above 100. The
-    // dedupe backfill no longer cascades (8 Dec); offline that cut the max to
-    // 4,888 but left the 10–100 share at 21%.
-    //   1. Start after the pre-K closure condition and the red sanity
-    //      condition at the end of stageStatus (pipeline.ts) turn green: they
-    //      change which skills exist.
-    //   2. Cap the hits of each topic ref near 100 in pruneMask, or raise
-    //      TOPIC_TH. Rerun oversamplePass (432k skills × 9.9k refs) offline,
-    //      and print the deciles, the 10–100 share, and skills with no topic.
-    //   3. Keep the variant that raises the 10–100 share most without adding
-    //      more than 20k skills with no topic.
+    // finish. Badges (readme TODO) need this first. Before the source
+    // parking, a fifth of skills sat in a topic of 10 to 100 skills. The ref
+    // "Differential equations--Numerical solutions" matches any "solve …
+    // equations" skill just over TOPIC_TH, and IDF_MAX and finalize MAX_FREQ
+    // sit far above 100 skills.
+    //   1. Start after the sanity condition of stageStatus (pipeline.ts)
+    //      turns green: it changes which skills exist.
+    //   2. Print three figures on the current build: the topic-size deciles,
+    //      the share of skills in a topic of 10 to 100, and the share of
+    //      skills with no topic.
+    //   3. Cap the hits of each topic ref near 100 in pruneMask, or raise
+    //      TOPIC_TH. Rerun oversamplePass offline, and print the same figures.
+    //   4. Keep the variant that raises the 10–100 share most without adding
+    //      more than 5% of skills with no topic.
     let topics: Picked[] = topicPass.out[i]
       .filter((r) => topicMask[r.idx])
       .map((r) => ({ slug: slugify(topicRefs[r.idx]), score: r.score }))
@@ -2715,6 +2739,19 @@ export function stageDedupe() {
 
 // K is difficulty 1 and grade 12 is 13.
 const K_TO_12 = 12;
+// TODO: Stage difficulty writes `4_difficulty.tsv` only, and throws where
+// it guesses now.
+//   1. Move the seed-cycle count into the condition "Under 1% of seed pairs
+//      sit inside a cycle." (pipeline.ts), which reads `readSeeds()`. Delete
+//      `writeStats(4, …)`, `4_stats.json`, and its fixtures.
+//   2. Delete the timers (`secs`, `lap`) and `gradeAnchored`; throw when no
+//      skill is an anchor.
+//   3. Throw for a skill whose K neighbours give no positive cosine (`den`
+//      0), with the count and the first id. Delete the fallbacks to raw 10
+//      and to `anchor[i]`.
+//   4. Moves raw, so it moves prereq pools: do it with the full paid run
+//      (readme TODO). `ivfTop` replaces the stride sample `capPool`, and
+//      lib.ts `dot` replaces the five hand-rolled cosine loops of this file.
 export function stageDifficulty() {
   // Seconds per part: the CSP scale needs the slow one.
   const secs: Record<string, number> = {};
