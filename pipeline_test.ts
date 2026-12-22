@@ -3,12 +3,14 @@ import { parse as parseCsv } from "@std/csv";
 import { judgeAnswer, pickAnswer } from "./graph.ts";
 import { unseenHeld } from "./sources.ts";
 import {
+  appendRows,
   cleanDef,
   col,
   downwardHash,
   expertScores,
   heldOut,
   listDefects,
+  loadTsvCache,
   parseTable,
   poolHash,
   readCrosswalk,
@@ -16,42 +18,12 @@ import {
   readText,
   readTsv,
   resolveConcept,
+  resumableClaude,
   skillIndex,
   stronglyConnected,
   TAGGED_RAW,
   writeAtomic,
 } from "./lib.ts";
-
-// TODO: The suite states each fixture and each run once. No step drops an
-// assertion.
-//   1. Inline each `xxxP = early(...)` constant that feeds one test into that
-//      test: `Deno.test(name, early(async () => {...}))`. A test that awaits
-//      two runs starts both with Promise.all.
-//   2. `finalBuild` holds `2_ids.tsv` and `2_embeddings.bin` once. Seven fixtures stop rebuilding
-//      `goodBuild()` for them.
-//   3. `fakeClaude` becomes `runClaude(stage, fixture, outFiles, reply?)`:
-//      it starts the server, runs the stage, and shuts down in `finally`.
-//   4. Fold "status: a healthy build passes every condition…" into the
-//      report test, which runs the same stage on `goodBuild`.
-//   5. Fold the three single-condition status tests (sanity rows, seed cycle
-//      pairs, empty key drops) into the expected-score table of the spine
-//      eval test. Keep a test apart when a score in the table moves.
-//   6. Merge the two tests that await `lcKeyP`. Then one
-//      `listRun(files, outFiles)` serves `lcAttachP`, `lcKeyP`, and
-//      `listWithData`; it appends to the copied `1c_summarize.tsv`.
-//   7. Move the two extra checks of the `lcSeedEdges` unit test into the
-//      seed-edges stage test: an alias self-loop, and an edge from a node
-//      with no skill. The unit test calls `Deno.chdir` while other runs are
-//      in flight.
-//   8. Extract `writeFixture(fixture)` from `runIn` for the three tests that
-//      copy its loop, and `cacheRec(text, vec)` for the three hand-built
-//      `2_cache.bin` records. Inline `difficultyBuild` and `withSeeds`.
-//   9. Move the top-level `await listP` block to the end of the file, so
-//      that the fixture runs below it start at module load. Compare the
-//      wall-clock time of 3 runs before and after.
-//   10. Import `lcSeedEdges`, `resumableClaude`, `appendRows`, and
-//       `loadTsvCache` statically. Use `seedHeader` for the three
-//       hand-written headers. Drop the `REG-xx` tokens.
 
 // Stage list runs for real on a sample of the data, without Ollama. Every
 // other stage runs on a small fixture build.
@@ -85,7 +57,7 @@ const run = async (
       ],
       cwd,
       // No fixture run may pay for a Claude call: the key is empty, or it is
-      // fake and goes to fakeClaude.
+      // fake and goes to the server of runClaude.
       env: { ANTHROPIC_API_KEY: "", ...env },
       // The bound starts when the run does, not while it waits for a slot.
       signal: AbortSignal.timeout(boundMs),
@@ -356,8 +328,8 @@ Deno.test("list stats: every source contributes, and dedupe merged rows", () => 
   assertGreater(s.dedupe_collisions, 0, "no dedupe collisions");
 });
 
-// REG-EC1, REG-EC2, REG-R5: metadata, question, and scaffolding title prefixes.
-// REG-TG2: deriveDisplay falls back to code:* tags, so a short one becomes a display title.
+// Metadata, question, and scaffolding title prefixes.
+// deriveDisplay falls back to code:* tags, so a short one becomes a display title.
 // Mojibake is UTF-8 read as Windows-1252: a lead byte (Â, Ã, â) followed by a char
 // from the 0x80–0xBF continuation range as cp1252 shows it. A lone Â is a mangled
 // no-break space after the pipeline collapses whitespace.
@@ -448,6 +420,12 @@ const junyiFixture = (
     "data/junyi/relationship_annotation_testing.csv": csv,
   };
 };
+// n embeddings on one axis, so every pair has cosine 1.
+const oneAxis = (n: number) => {
+  const emb = new Float32Array(n * 768);
+  for (let i = 0; i < n; i++) emb[i * 768] = i + 1;
+  return new Uint8Array(emb.buffer);
+};
 const goodBuild = (): Fixture => {
   const skills: [string, number, string, string, string][] = [
     ["counting", 1, "", "", "molecular-and-cellular-immunology"],
@@ -471,8 +449,6 @@ const goodBuild = (): Fixture => {
       "accounting-records,addition",
     ],
   ];
-  const emb = new Float32Array(skills.length * 768);
-  skills.forEach((_, i) => emb[i * 768] = i + 1);
   // skills.tsv only, for the depth, grade order, and K–12 conditions.
   const out: Record<string, [string, string, string]> = {
     counting: ["", "0", "0"],
@@ -574,8 +550,8 @@ const goodBuild = (): Fixture => {
     "data/onet/Abilities.txt": onetRated(null),
     "data/onet/DWA Reference.txt":
       "Element ID\tIWA ID\tDWA ID\tDWA Title\n4.A.1.a.1\t4.A.1.a.1.I01\t4.A.1.a.1.I01.D01\tReview art.\n",
-    "build/1e_seed_edges.tsv":
-      "src_id\tdst_id\tsource\tholdout\ncounting\taddition\tlearningcommons\t0\ncounting\tcalculus\tlearningcommons\t1\n",
+    "build/1e_seed_edges.tsv": seedHeader +
+      "counting\taddition\tlearningcommons\t0\ncounting\tcalculus\tlearningcommons\t1\n",
     "build/6_edges.tsv": [
       "skill_id\tprereq_id\tsource",
       ...skills.filter(([, , pre]) => pre).map(([id, , pre]) =>
@@ -583,7 +559,7 @@ const goodBuild = (): Fixture => {
       ),
     ].join("\n") + "\n",
     "build/2_ids.tsv": skills.map(([id]) => id).join("\n") + "\n",
-    "build/2_embeddings.bin": new Uint8Array(emb.buffer),
+    "build/2_embeddings.bin": oneAxis(skills.length),
     "build/3b_aliases.tsv": "dropped_id\tcanonical_id\n",
     "build/3b_tagged_deduped.tsv": [
       TAGGED_HEAD,
@@ -717,12 +693,7 @@ const lcAligned = (
     })),
   ].map((o) => JSON.stringify(o)).join("\n") + "\n";
 
-const runIn = async (
-  stage: string,
-  fixture: Fixture,
-  outFiles = ["skills.tsv"],
-  env: Record<string, string> = {},
-) => {
+const writeFixture = (fixture: Fixture): string => {
   const dir = Deno.makeTempDirSync();
   for (const [path, body] of Object.entries(fixture)) {
     const parent = path.slice(0, path.lastIndexOf("/") + 1);
@@ -730,6 +701,15 @@ const runIn = async (
     // A string for a .gz path is the file's text: writeAtomic gzips it.
     writeAtomic(`${dir}/${path}`, body);
   }
+  return dir;
+};
+const runIn = async (
+  stage: string,
+  fixture: Fixture,
+  outFiles = ["skills.tsv"],
+  env: Record<string, string> = {},
+) => {
+  const dir = writeFixture(fixture);
   const out = await run([stage], dir, 10_000, env);
   const files = Object.fromEntries(
     outFiles.map((f) => {
@@ -767,25 +747,108 @@ const runIn = async (
   };
 };
 
-Deno.test(
-  "status: a healthy build passes every condition, and names the skills of its graded pairs for stage prereq",
-  early(async () => {
-    const { code, stderr, stdout, files } = await runIn("status", goodBuild(), [
-      "build/8_prereq_sample.tsv",
-    ]);
-    const report: Record<string, { "0": number }> = JSON.parse(stdout);
-    const names = Object.keys(report);
-    assertEquals(names.filter((n) => report[n]["0"] < 1), [], stderr);
-    assertEquals(code, 0, stderr);
-    assertEquals(
-      files["build/8_prereq_sample.tsv"],
-      "id\tsources\ncounting\theldout,gold,junyi\ncalculus\theldout,gold,junyi\naddition\tgold,junyi\nmolecular-and-cellular-immunology\tgold\nmultiplication\tgold,junyi\nfind-the-derivatives-of-sums-products-quotients-and-composite-functions\tgold\n",
+// A local stand-in for the Batches API. It keeps each request body. With no
+// `reply`, it answers 400, so the stage stops before any batch exists. With
+// one, each batch ends at once, and `reply` gives the stop reason and text of
+// the k-th ask of a prompt.
+const runClaude = async (
+  stage: string,
+  fixture: Fixture,
+  outFiles: string[],
+  reply?: (
+    k: number,
+    prompt: string,
+  ) => { stop_reason: "end_turn" | "refusal" | "max_tokens"; text: string },
+) => {
+  const bodies: string[] = [];
+  const asks = new Map<string, number>();
+  const results: string[] = [];
+  const server = Deno.serve(
+    { hostname: "127.0.0.1", port: 0, onListen: () => {} },
+    async (req) => {
+      const url = new URL(req.url);
+      const batch = (id: string) =>
+        Response.json({
+          id,
+          type: "message_batch",
+          processing_status: "ended",
+          results_url: `${url.origin}/v1/messages/batches/${id}/results`,
+        });
+      if (req.method === "POST") {
+        const body = await req.text();
+        bodies.push(body);
+        if (!reply) {
+          return Response.json({
+            type: "error",
+            error: { type: "invalid_request_error", message: "fixture" },
+          }, { status: 400 });
+        }
+        const { requests } = JSON.parse(body) as {
+          requests: {
+            custom_id: string;
+            params: { messages: { content: string }[] };
+          }[];
+        };
+        results.push(
+          requests.map(({ custom_id, params }) => {
+            const k = (asks.get(custom_id) ?? 0) + 1;
+            asks.set(custom_id, k);
+            const { stop_reason, text } = reply(
+              k,
+              params.messages[0].content,
+            );
+            return JSON.stringify({
+              custom_id,
+              result: {
+                type: "succeeded",
+                message: {
+                  stop_reason,
+                  content: text ? [{ type: "text", text }] : [],
+                  usage: { input_tokens: 1, output_tokens: 1 },
+                },
+              },
+            }) + "\n";
+          }).join(""),
+        );
+        return batch(`b${results.length - 1}`);
+      }
+      const m = url.pathname.match(
+        /^\/v1\/messages\/batches\/b(\d+)(\/results)?$/,
+      );
+      if (!m) return new Response("fixture: no such route", { status: 404 });
+      return m[2] ? new Response(results[Number(m[1])]) : batch(`b${m[1]}`);
+    },
+  );
+  try {
+    const out = await runIn(stage, fixture, outFiles, {
+      ANTHROPIC_API_KEY: "fixture",
+      ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.addr.port}`,
+    });
+    return { ...out, bodies };
+  } finally {
+    await server.shutdown();
+  }
+};
+
+// The embedding cache of these texts, each on axis 0 with the given weight, so
+// a run needs no Ollama.
+const embedCache = async (vecs: [text: string, weight: number][]) => {
+  const cache = new Uint8Array(vecs.length * (32 + 768 * 4));
+  for (const [k, [t, x]] of vecs.entries()) {
+    const at = k * (32 + 768 * 4);
+    cache.set(
+      new Uint8Array(
+        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)),
+      ),
+      at,
     );
-  }),
-);
+    cache.set(new Uint8Array(new Float32Array([x]).buffer), at + 32);
+  }
+  return cache;
+};
 
 Deno.test(
-  "status: ESCO spine evals score below 1 on a build that breaks each",
+  "status: ESCO spine evals, sanity rows, seed cycle pairs, and empty key drops score below 1 on a build that breaks each",
   early(async () => {
     const build = goodBuild();
     // Gold: multiplication > molecular-and-cellular-immunology has no path, and addition >
@@ -874,9 +937,29 @@ Deno.test(
       esco_skills: 4,
       unasked: 1,
     });
+    // molecular-and-cellular-immunology sits in band 8, not K–1; addition (3)
+    // sits below calculus (15), not above it.
+    build["data/_sanity.tsv"] +=
+      "molecular-and-cellular-immunology\tscience\tK\t1\t\t\tx\n" +
+      "addition\tmath\t\t\tcalculus\t20\tx\n";
+    // Of the 4 training seeds, counting > addition and its reverse are a cycle.
+    build["build/1e_seed_edges.tsv"] +=
+      "addition\tcounting\tlearningcommons\t0\ncounting\tmultiplication\tlearningcommons\t0\n";
+    build["build/1_stats.json"] = JSON.stringify({
+      ...JSON.parse(build["build/1_stats.json"] as string),
+      empty_key_drops: 5,
+      empty_slug_drops: 5,
+    });
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1, stderr);
     const expected: [string, number][] = [
+      // 3 of 5 sanity rows fit, and the floor is 80%.
+      [
+        "At least 80% of the sanity skills sit in their expected band.",
+        3 / 5 / 0.8,
+      ],
+      ["Under 1% of seed pairs sit inside a cycle.", (0.5 - 1) / (0.01 - 1)],
+      ["Under 0.1% of source titles drop for an empty key or slug.", 0],
       ["No ESCO skill is left unasked by stage downward.", 3 / 4],
       [
         "At least 95% of ESCO skill and knowledge rows reach a Learning Commons row through prereq edges.",
@@ -1048,13 +1131,7 @@ Deno.test(
 Deno.test(
   "status: a list rejection table newer than 3b_tagged_deduped.tsv makes the spine evals stale",
   early(async () => {
-    const dir = Deno.makeTempDirSync();
-    for (const [path, body] of Object.entries(goodBuild())) {
-      Deno.mkdirSync(`${dir}/${path.slice(0, path.lastIndexOf("/") + 1)}`, {
-        recursive: true,
-      });
-      writeAtomic(`${dir}/${path}`, body);
-    }
+    const dir = writeFixture(goodBuild());
     const hourAgo = new Date(Date.now() - 3_600_000);
     for (
       const f of [
@@ -1082,13 +1159,7 @@ Deno.test(
 Deno.test(
   "status: a skills.tsv older than the spine tables scores each of its conditions 0 and names the rebuild; the spine evals still grade",
   early(async () => {
-    const dir = Deno.makeTempDirSync();
-    for (const [path, body] of Object.entries(goodBuild())) {
-      Deno.mkdirSync(`${dir}/${path.slice(0, path.lastIndexOf("/") + 1)}`, {
-        recursive: true,
-      });
-      writeAtomic(`${dir}/${path}`, body);
-    }
+    const dir = writeFixture(goodBuild());
     const hourAgo = new Date(Date.now() - 3_600_000);
     Deno.utimeSync(`${dir}/skills.tsv`, hourAgo, hourAgo);
     const out = await run(["status"], dir, 10_000);
@@ -1145,20 +1216,26 @@ Deno.test("heldOut: a fifth of the pairs", () => {
 });
 
 Deno.test(
-  "report: prints what stage status stored, and fails once a graded file changes",
+  "status: a healthy build passes every condition, and names the skills of its graded pairs for stage prereq; report prints what it stored, and fails once a graded file changes",
   early(async () => {
     const FRESH =
       "build/status.json grades the build, expert data, and grading code on disk now.";
-    const dir = Deno.makeTempDirSync();
-    for (const [path, body] of Object.entries(goodBuild())) {
-      Deno.mkdirSync(`${dir}/${path.slice(0, path.lastIndexOf("/") + 1)}`, {
-        recursive: true,
-      });
-      writeAtomic(`${dir}/${path}`, body);
-    }
+    const dir = writeFixture(goodBuild());
     const text = (b: Uint8Array) => new TextDecoder().decode(b);
     const graded = await run(["status"], dir, 10_000);
     assertEquals(graded.code, 0, text(graded.stderr));
+    const stored: Record<string, { "0": number }> = JSON.parse(
+      text(graded.stdout),
+    );
+    assertEquals(
+      Object.keys(stored).filter((n) => stored[n]["0"] < 1),
+      [],
+      text(graded.stderr),
+    );
+    assertEquals(
+      Deno.readTextFileSync(`${dir}/build/8_prereq_sample.tsv`),
+      "id\tsources\ncounting\theldout,gold,junyi\ncalculus\theldout,gold,junyi\naddition\tgold,junyi\nmolecular-and-cellular-immunology\tgold\nmultiplication\tgold,junyi\nfind-the-derivatives-of-sums-products-quotients-and-composite-functions\tgold\n",
+    );
     const report = async () => {
       const r = await run(["report"], dir, 10_000);
       return { ...r, json: JSON.parse(text(r.stdout)), err: text(r.stderr) };
@@ -1169,10 +1246,7 @@ Deno.test(
       [],
       fresh.err,
     );
-    assertEquals(fresh.json, {
-      ...JSON.parse(text(graded.stdout)),
-      [FRESH]: { "0": 1 },
-    });
+    assertEquals(fresh.json, { ...stored, [FRESH]: { "0": 1 } });
     Deno.writeTextFileSync(`${dir}/skills.tsv`, "\n", { append: true });
     const stale = await report();
     assertEquals([stale.code, stale.json[FRESH]], [1, { "0": 0 }]);
@@ -1325,61 +1399,6 @@ Deno.test(
 );
 
 Deno.test(
-  "status: a sanity skill outside its expected band, or not above its named skills, scores below 1",
-  early(async () => {
-    const build = goodBuild();
-    // molecular-and-cellular-immunology sits in band 8, not K–1; addition (2) sits below
-    // calculus (15), not above it.
-    build["data/_sanity.tsv"] +=
-      "molecular-and-cellular-immunology\tscience\tK\t1\t\t\tx\n" +
-      "addition\tmath\t\t\tcalculus\t20\tx\n";
-    const { code, score } = await runIn("status", build);
-    assertEquals(code, 1);
-    // 3 of 5 fit, and the floor is 80%.
-    assertEquals(
-      score("At least 80% of the sanity skills sit in their expected band."),
-      3 / 5 / 0.8,
-    );
-  }),
-);
-
-Deno.test(
-  "status: seed pairs that sit in a cycle score below 1",
-  early(async () => {
-    const build = goodBuild();
-    build["build/1e_seed_edges.tsv"] = seedHeader +
-      ["counting\taddition", "addition\tcounting"].concat(
-        ["counting\tmultiplication", "addition\tmultiplication"],
-      ).map((p) => `${p}\tlearningcommons\t0\n`).join("") +
-      "counting\tcalculus\tlearningcommons\t1\n";
-    const { code, score } = await runIn("status", build);
-    assertEquals(code, 1);
-    assertEquals(
-      score("Under 1% of seed pairs sit inside a cycle."),
-      (0.5 - 1) / (0.01 - 1),
-    );
-  }),
-);
-
-Deno.test(
-  "status: titles dropped for an empty key or slug score below 1",
-  early(async () => {
-    const build = goodBuild();
-    build["build/1_stats.json"] = JSON.stringify({
-      ...JSON.parse(build["build/1_stats.json"] as string),
-      empty_key_drops: 5,
-      empty_slug_drops: 5,
-    });
-    const { code, score } = await runIn("status", build);
-    assertEquals(code, 1);
-    assertEquals(
-      score("Under 0.1% of source titles drop for an empty key or slug."),
-      0,
-    );
-  }),
-);
-
-Deno.test(
   "status: a missing build file scores 0 and names the stage to rerun",
   early(async () => {
     const build = goodBuild();
@@ -1474,6 +1493,8 @@ const finalBuild = (): Fixture => {
   const ids = ["counting", "addition", "multiplication"];
   return {
     "skills.tsv": "",
+    "build/2_ids.tsv": ids.join("\n") + "\n",
+    "build/2_embeddings.bin": oneAxis(ids.length),
     "build/3b_tagged_deduped.tsv": [
       TAGGED_HEAD,
       ...ids.map((id) =>
@@ -1640,78 +1661,6 @@ Deno.test(
   }),
 );
 
-// A cache row that names a gone id drops, and its prompt goes out again.
-const staleP = early(() =>
-  runIn("prereq", {
-    ...finalBuild(),
-    "build/2_ids.tsv": "counting\naddition\nmultiplication\n",
-    "build/2_embeddings.bin": goodBuild()["build/2_embeddings.bin"].slice(
-      0,
-      3 * 768 * 4,
-    ),
-    "build/5_prereqs.tsv.gz": "addition\tcounting\nmultiplication\tghost\n",
-    "build/5b_expand.tsv.gz": "ghost\tCounting\naddition\tCounting\n",
-    "build/5c_snap.tsv.gz": "number-sense\tghost\ncounting\tcounting\n",
-    "build/5d_testable.tsv.gz": "ghost\tarea\naddition\ttask\n",
-  }, [
-    "build/5_prereqs.tsv.gz",
-    "build/5b_expand.tsv.gz",
-    "build/5d_testable.tsv.gz",
-  ])
-);
-// Stage snap drops a match to a gone id, and keeps one that an alias renames.
-const staleSnapP = early(() =>
-  runIn("snap", {
-    ...finalBuild(),
-    "build/2_ids.tsv": "counting\naddition\nmultiplication\n",
-    "build/2_embeddings.bin": goodBuild()["build/2_embeddings.bin"].slice(
-      0,
-      3 * 768 * 4,
-    ),
-    "build/3b_aliases.tsv": "dropped_id\tcanonical_id\noldadd\taddition\n",
-    "build/5b_expand.tsv.gz": "addition\tCounting\n",
-    "build/5c_snap.tsv.gz":
-      "number-sense\tghost\ncounting\tcounting\nsums\toldadd\n",
-  }, ["build/5c_snap.tsv.gz"])
-);
-// A repeated key keeps one row; a cache with no fresh row goes away. A row
-// that names a merged id is stale, as is a row whose skill's candidate pool
-// changed. Addition's pool is [counting, multiplication]; counting's has no
-// stored hash, so its row is stale.
-const ADDITION_POOL = ["counting", "multiplication"];
-const staleCases = [
-  ["addition\tcounting\naddition\tcounting\n", ADDITION_POOL],
-  ["addition\tghost\n", ADDITION_POOL],
-  ["addition\tcounting\ncounting\taddition\n", ADDITION_POOL],
-  ["addition\tcounting\noldadd\tcounting\n", ADDITION_POOL],
-  // Addition is the sample. Its pool changed, so its row drops and only it
-  // asks, and multiplication keeps its stale row and pool hash.
-  ["addition\tcounting\nmultiplication\tcounting\n", [
-    "counting",
-  ], "multiplication\tffffffffffff\n"],
-  // With the sample fresh, the stale rest asks.
-  [
-    "addition\tcounting\nmultiplication\tcounting\n",
-    ADDITION_POOL,
-    "multiplication\tffffffffffff\n",
-  ],
-].map(([cache, pool, rest = ""]) =>
-  early(async () =>
-    runIn("prereq", {
-      ...finalBuild(),
-      "build/2_ids.tsv": "counting\naddition\nmultiplication\n",
-      "build/2_embeddings.bin": goodBuild()["build/2_embeddings.bin"].slice(
-        0,
-        3 * 768 * 4,
-      ),
-      "build/3b_aliases.tsv": "dropped_id\tcanonical_id\noldadd\taddition\n",
-      "build/5_prereqs.tsv.gz": cache as string,
-      "build/5_prereq_pools.tsv.gz": `addition\t${await poolHash(
-        pool as string[],
-      )}\n${rest}`,
-    }, ["build/5_prereqs.tsv.gz", "build/5_prereq_pools.tsv.gz"])
-  )
-);
 // Counting is an area and subtraction is other: neither is a candidate nor a
 // dependent. Multiplication's raw score sits above addition's, and each is a
 // candidate of the other: no difficulty bars a candidate. Multiplication has
@@ -1719,263 +1668,219 @@ const staleCases = [
 // empty and it gets no full scan: addition enters only through a cosine slot.
 // The cached rows match the pools, so no prompt goes out and the run needs no
 // key.
-const areaIds = ["counting", "addition", "multiplication", "subtraction"];
-const areaP = early(async () =>
-  runIn("prereq", {
-    ...finalBuild(),
-    "build/3b_tagged_deduped.tsv": [
-      TAGGED_HEAD,
-      ...areaIds.map((id) =>
-        id === "multiplication"
-          ? `${id}\t${id}\tThe arithmetic skill ${id}.\tlearningcommons,foundation\tgrade:1\t\t\t\t\t`
-          : `${id}\t${id}\tThe arithmetic skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics\t\t\t`
-      ),
-    ].join("\n") + "\n",
-    "build/4_difficulty.tsv":
-      "id\tdifficulty_raw\ncounting\t1\naddition\t2\nmultiplication\t3\nsubtraction\t1\n",
-    "build/2_ids.tsv": areaIds.join("\n") + "\n",
-    "build/2_embeddings.bin": goodBuild()["build/2_embeddings.bin"].slice(
-      0,
-      4 * 768 * 4,
-    ),
-    "build/5b_expand.tsv.gz": "addition\tnone\nmultiplication\tnone\n",
-    "build/5d_testable.tsv.gz":
-      "counting\tarea\naddition\ttask\nmultiplication\ttask\nsubtraction\tother\n",
-    "build/5_prereqs.tsv.gz":
+Deno.test(
+  "prereq: no area or other skill is a candidate or a dependent; a harder skill enters through a cosine slot",
+  early(async () => {
+    const areaIds = ["counting", "addition", "multiplication", "subtraction"];
+    const pools = `addition\t${await poolHash([
+      "multiplication",
+    ])}\nmultiplication\t${await poolHash(["addition"])}\n`;
+    const { code, stderr, files } = await runIn("prereq", {
+      ...finalBuild(),
+      "build/3b_tagged_deduped.tsv": [
+        TAGGED_HEAD,
+        ...areaIds.map((id) =>
+          id === "multiplication"
+            ? `${id}\t${id}\tThe arithmetic skill ${id}.\tlearningcommons,foundation\tgrade:1\t\t\t\t\t`
+            : `${id}\t${id}\tThe arithmetic skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics\t\t\t`
+        ),
+      ].join("\n") + "\n",
+      "build/4_difficulty.tsv":
+        "id\tdifficulty_raw\ncounting\t1\naddition\t2\nmultiplication\t3\nsubtraction\t1\n",
+      "build/2_ids.tsv": areaIds.join("\n") + "\n",
+      "build/2_embeddings.bin": oneAxis(areaIds.length),
+      "build/5b_expand.tsv.gz": "addition\tnone\nmultiplication\tnone\n",
+      "build/5d_testable.tsv.gz":
+        "counting\tarea\naddition\ttask\nmultiplication\ttask\nsubtraction\tother\n",
+      "build/5_prereqs.tsv.gz":
+        "addition\tmultiplication\nmultiplication\taddition\n",
+      "build/5_prereq_pools.tsv.gz": pools,
+    }, ["build/5_prereqs.tsv.gz", "build/5_prereq_pools.tsv.gz"]);
+    assertEquals(code, 0, stderr);
+    assertEquals(files["build/5_prereq_pools.tsv.gz"], pools, stderr);
+    assertEquals(
+      files["build/5_prereqs.tsv.gz"],
       "addition\tmultiplication\nmultiplication\taddition\n",
-    "build/5_prereq_pools.tsv.gz": `addition\t${await poolHash([
-      "multiplication",
-    ])}\nmultiplication\t${await poolHash(["addition"])}\n`,
-  }, ["build/5_prereqs.tsv.gz", "build/5_prereq_pools.tsv.gz"])
+    );
+  }),
 );
-Deno.test("prereq: no area or other skill is a candidate or a dependent; a harder skill enters through a cosine slot", async () => {
-  const { code, stderr, files } = await areaP();
-  assertEquals(code, 0, stderr);
-  assertEquals(
-    files["build/5_prereq_pools.tsv.gz"],
-    `addition\t${await poolHash([
-      "multiplication",
-    ])}\nmultiplication\t${await poolHash(["addition"])}\n`,
-    stderr,
-  );
-  assertEquals(
-    files["build/5_prereqs.tsv.gz"],
-    "addition\tmultiplication\nmultiplication\taddition\n",
-  );
-});
 
-// A local stand-in for the Batches API. It keeps each request body. With no
-// `reply`, it answers 400, so the stage stops before any batch exists. With
-// one, each batch ends at once, and `reply` gives the stop reason and text of
-// the k-th ask of a prompt.
-const fakeClaude = (
-  reply?: (
-    k: number,
-    prompt: string,
-  ) => { stop_reason: "end_turn" | "refusal" | "max_tokens"; text: string },
-) => {
-  const bodies: string[] = [];
-  const asks = new Map<string, number>();
-  const results: string[] = [];
-  const server = Deno.serve(
-    { hostname: "127.0.0.1", port: 0, onListen: () => {} },
-    async (req) => {
-      const url = new URL(req.url);
-      const batch = (id: string) =>
-        Response.json({
-          id,
-          type: "message_batch",
-          processing_status: "ended",
-          results_url: `${url.origin}/v1/messages/batches/${id}/results`,
-        });
-      if (req.method === "POST") {
-        const body = await req.text();
-        bodies.push(body);
-        if (!reply) {
-          return Response.json({
-            type: "error",
-            error: { type: "invalid_request_error", message: "fixture" },
-          }, { status: 400 });
-        }
-        const { requests } = JSON.parse(body) as {
-          requests: {
-            custom_id: string;
-            params: { messages: { content: string }[] };
-          }[];
-        };
-        results.push(
-          requests.map(({ custom_id, params }) => {
-            const k = (asks.get(custom_id) ?? 0) + 1;
-            asks.set(custom_id, k);
-            const { stop_reason, text } = reply(
-              k,
-              params.messages[0].content,
-            );
-            return JSON.stringify({
-              custom_id,
-              result: {
-                type: "succeeded",
-                message: {
-                  stop_reason,
-                  content: text ? [{ type: "text", text }] : [],
-                  usage: { input_tokens: 1, output_tokens: 1 },
-                },
-              },
-            }) + "\n";
-          }).join(""),
-        );
-        return batch(`b${results.length - 1}`);
-      }
-      const m = url.pathname.match(
-        /^\/v1\/messages\/batches\/b(\d+)(\/results)?$/,
-      );
-      if (!m) return new Response("fixture: no such route", { status: 404 });
-      return m[2] ? new Response(results[Number(m[1])]) : batch(`b${m[1]}`);
-    },
-  );
-  return {
-    env: {
-      ANTHROPIC_API_KEY: "fixture",
-      ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.addr.port}`,
-    },
-    bodies,
-    server,
-  };
-};
 // Counting is an area and multiplication is other. The cached match to
 // counting drops. "Counting" then matches no title, and its one candidate
 // is addition. The cached embedding of its prompt text points along every
 // skill's, so the run needs no Ollama.
-const snapAreaP = early(async () => {
-  const text = "Counting. Skill: Counting. Counting.";
-  const rec = new Uint8Array(32 + 768 * 4);
-  rec.set(
-    new Uint8Array(
-      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)),
-    ),
-  );
-  rec.set(new Uint8Array(new Float32Array([1]).buffer), 32);
-  const claude = fakeClaude();
-  try {
-    const out = await runIn(
-      "snap",
-      {
-        ...finalBuild(),
-        "build/2_ids.tsv": "counting\naddition\nmultiplication\n",
-        "build/2_embeddings.bin": goodBuild()["build/2_embeddings.bin"].slice(
-          0,
-          3 * 768 * 4,
-        ),
-        "build/2_cache.bin": rec,
-        "build/5b_expand.tsv.gz": "addition\tCounting\n",
-        "build/5c_snap.tsv.gz": "counting\tcounting\nsums\taddition\n",
-        "build/5d_testable.tsv.gz":
-          "counting\tarea\naddition\ttask\nmultiplication\tother\n",
-      },
-      ["build/5c_snap.tsv.gz"],
-      claude.env,
+Deno.test(
+  "snap: no area or other skill is a match or a candidate",
+  early(async () => {
+    const { code, stdout, stderr, files, bodies } = await runClaude("snap", {
+      ...finalBuild(),
+      "build/2_cache.bin": await embedCache([
+        ["Counting. Skill: Counting. Counting.", 1],
+      ]),
+      "build/5b_expand.tsv.gz": "addition\tCounting\n",
+      "build/5c_snap.tsv.gz": "counting\tcounting\nsums\taddition\n",
+      "build/5d_testable.tsv.gz":
+        "counting\tarea\naddition\ttask\nmultiplication\tother\n",
+    }, ["build/5c_snap.tsv.gz"]);
+    assert(code !== 0, stderr);
+    assertEquals(files["build/5c_snap.tsv.gz"], "sums\taddition\n", stderr);
+    assert(
+      stdout.includes(
+        "dropped 1 of 2 rows of build/5c_snap.tsv.gz: a gone id, or a match of class area or other",
+      ),
+      stdout,
     );
-    return { ...out, bodies: claude.bodies };
-  } finally {
-    await claude.server.shutdown();
-  }
-});
-Deno.test("snap: no area or other skill is a match or a candidate", async () => {
-  const { code, stdout, stderr, files, bodies } = await snapAreaP();
-  assert(code !== 0, stderr);
-  assertEquals(files["build/5c_snap.tsv.gz"], "sums\taddition\n", stderr);
-  assert(
-    stdout.includes(
-      "dropped 1 of 2 rows of build/5c_snap.tsv.gz: a gone id, or a match of class area or other",
-    ),
-    stdout,
-  );
-  const prompts = bodies.flatMap((b) =>
-    (JSON.parse(b) as {
-      requests: { params: { messages: { content: string }[] } }[];
-    }).requests.map((r) => r.params.messages[0].content)
-  );
-  assertEquals(prompts.length, 1, stderr);
-  // The prompt shows the grade of the dependent and of each candidate.
-  assertEquals(
-    prompts[0].split("\n\nSkill: ")[1],
-    "Counting (a prerequisite of addition, grade 1)\n\nCandidates:\n1. addition (grade 1) — The arithmetic skill addition.",
-  );
-});
+    const prompts = bodies.flatMap((b) =>
+      (JSON.parse(b) as {
+        requests: { params: { messages: { content: string }[] } }[];
+      }).requests.map((r) => r.params.messages[0].content)
+    );
+    assertEquals(prompts.length, 1, stderr);
+    // The prompt shows the grade of the dependent and of each candidate.
+    assertEquals(
+      prompts[0].split("\n\nSkill: ")[1],
+      "Counting (a prerequisite of addition, grade 1)\n\nCandidates:\n1. addition (grade 1) — The arithmetic skill addition.",
+    );
+  }),
+);
 
 // Cached picks with no pools file: the stage stops and keeps every row.
-const noPoolsP = early(() =>
-  runIn("prereq", {
-    ...finalBuild(),
-    "build/2_ids.tsv": "counting\naddition\nmultiplication\n",
-    "build/2_embeddings.bin": goodBuild()["build/2_embeddings.bin"].slice(
-      0,
-      3 * 768 * 4,
-    ),
-    "build/5_prereqs.tsv.gz": "addition\tcounting\n",
-  }, ["build/5_prereqs.tsv.gz"])
+Deno.test(
+  "prereq: cached picks with no pools file stop the stage",
+  early(async () => {
+    const { code, stderr, files } = await runIn("prereq", {
+      ...finalBuild(),
+      "build/5_prereqs.tsv.gz": "addition\tcounting\n",
+    }, ["build/5_prereqs.tsv.gz"]);
+    assert(
+      code !== 0 && stderr.includes("jj restore build/5_prereq_pools.tsv.gz"),
+      stderr,
+    );
+    assertEquals(files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
+  }),
 );
-Deno.test("prereq: cached picks with no pools file stop the stage", async () => {
-  const { code, stderr, files } = await noPoolsP();
-  assert(
-    code !== 0 && stderr.includes("jj restore build/5_prereq_pools.tsv.gz"),
-    stderr,
-  );
-  assertEquals(files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
-});
 
-Deno.test("prereq: a cache row that names a gone id drops and asks again", async () => {
-  const { files, stderr } = await staleP();
-  assertEquals(files["build/5_prereqs.tsv.gz"], "addition\tcounting\n", stderr);
-  assertEquals(files["build/5b_expand.tsv.gz"], "addition\tCounting\n");
-  assertEquals(files["build/5d_testable.tsv.gz"], "addition\ttask\n");
-  const snap = await staleSnapP();
-  assertEquals(
-    snap.files["build/5c_snap.tsv.gz"],
-    "counting\tcounting\nsums\toldadd\n",
-    snap.stderr,
-  );
-  assert(stderr.includes("expected ANTHROPIC_API_KEY"), stderr);
-  const [dup, none, drifted, merged, sampled, rest] = await Promise.all(
-    staleCases.map((c) => c()),
-  );
-  assertEquals(
-    sampled.files["build/5_prereqs.tsv.gz"],
-    "multiplication\tcounting\n",
-    sampled.stderr,
-  );
-  assertEquals(
-    sampled.files["build/5_prereq_pools.tsv.gz"],
-    `addition\t${await poolHash(
-      ADDITION_POOL,
-    )}\nmultiplication\tffffffffffff\n`,
-  );
-  assertEquals(rest.files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
-  for (
-    const [out, lines] of [
-      [sampled, [
-        "[prereq] 3 of 3 skills have a changed candidate pool, 1 of the 1 sample skills",
-        "[prereq] sample run: only the sample skills ask. Grade them: sh chain.sh snap. Then sh chain.sh prereq asks the other 2 skills.",
-        "[prereq] targets=1 todo=1 prompts",
-      ]],
-      [rest, [
-        "[prereq] 2 of 3 skills have a changed candidate pool, 0 of the 1 sample skills",
-        "[prereq] targets=3 todo=2 prompts",
-      ]],
-    ] as const
-  ) {
-    for (const l of lines) assert(out.stdout.includes(l), out.stdout);
-  }
-  assertEquals(drifted.files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
-  assertEquals(merged.files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
-  assert(sampled.stderr.includes("expected ANTHROPIC_API_KEY"), sampled.stderr);
-  assertEquals(
-    dup.files["build/5_prereqs.tsv.gz"],
-    "addition\tcounting\n",
-    dup.stderr,
-  );
-  assert(none.stderr.includes("expected ANTHROPIC_API_KEY"), none.stderr);
-});
+Deno.test(
+  "prereq: a cache row that names a gone id drops and asks again",
+  early(async () => {
+    // A repeated key keeps one row; a cache with no fresh row goes away. A row
+    // that names a merged id is stale, as is a row whose skill's candidate pool
+    // changed. Addition's pool is [counting, multiplication]; counting's has no
+    // stored hash, so its row is stale.
+    const ADDITION_POOL = ["counting", "multiplication"];
+    const cases: [cache: string, pool: string[], rest: string][] = [
+      ["addition\tcounting\naddition\tcounting\n", ADDITION_POOL, ""],
+      ["addition\tghost\n", ADDITION_POOL, ""],
+      ["addition\tcounting\ncounting\taddition\n", ADDITION_POOL, ""],
+      ["addition\tcounting\noldadd\tcounting\n", ADDITION_POOL, ""],
+      // Addition is the sample. Its pool changed, so its row drops and only it
+      // asks, and multiplication keeps its stale row and pool hash.
+      ["addition\tcounting\nmultiplication\tcounting\n", [
+        "counting",
+      ], "multiplication\tffffffffffff\n"],
+      // With the sample fresh, the stale rest asks.
+      [
+        "addition\tcounting\nmultiplication\tcounting\n",
+        ADDITION_POOL,
+        "multiplication\tffffffffffff\n",
+      ],
+    ];
+    const [{ files, stderr }, snap, dup, none, drifted, merged, sampled, rest] =
+      await Promise.all([
+        // A cache row that names a gone id drops, and its prompt goes out again.
+        runIn("prereq", {
+          ...finalBuild(),
+          "build/5_prereqs.tsv.gz":
+            "addition\tcounting\nmultiplication\tghost\n",
+          "build/5b_expand.tsv.gz": "ghost\tCounting\naddition\tCounting\n",
+          "build/5c_snap.tsv.gz": "number-sense\tghost\ncounting\tcounting\n",
+          "build/5d_testable.tsv.gz": "ghost\tarea\naddition\ttask\n",
+        }, [
+          "build/5_prereqs.tsv.gz",
+          "build/5b_expand.tsv.gz",
+          "build/5d_testable.tsv.gz",
+        ]),
+        // Stage snap drops a match to a gone id, and keeps one that an alias renames.
+        runIn("snap", {
+          ...finalBuild(),
+          "build/3b_aliases.tsv":
+            "dropped_id\tcanonical_id\noldadd\taddition\n",
+          "build/5b_expand.tsv.gz": "addition\tCounting\n",
+          "build/5c_snap.tsv.gz":
+            "number-sense\tghost\ncounting\tcounting\nsums\toldadd\n",
+        }, ["build/5c_snap.tsv.gz"]),
+        ...cases.map(async ([cache, pool, rest]) =>
+          runIn("prereq", {
+            ...finalBuild(),
+            "build/3b_aliases.tsv":
+              "dropped_id\tcanonical_id\noldadd\taddition\n",
+            "build/5_prereqs.tsv.gz": cache,
+            "build/5_prereq_pools.tsv.gz": `addition\t${await poolHash(
+              pool,
+            )}\n${rest}`,
+          }, ["build/5_prereqs.tsv.gz", "build/5_prereq_pools.tsv.gz"])
+        ),
+      ]);
+    assertEquals(
+      files["build/5_prereqs.tsv.gz"],
+      "addition\tcounting\n",
+      stderr,
+    );
+    assertEquals(files["build/5b_expand.tsv.gz"], "addition\tCounting\n");
+    assertEquals(files["build/5d_testable.tsv.gz"], "addition\ttask\n");
+    assertEquals(
+      snap.files["build/5c_snap.tsv.gz"],
+      "counting\tcounting\nsums\toldadd\n",
+      snap.stderr,
+    );
+    assert(stderr.includes("expected ANTHROPIC_API_KEY"), stderr);
+    assertEquals(
+      sampled.files["build/5_prereqs.tsv.gz"],
+      "multiplication\tcounting\n",
+      sampled.stderr,
+    );
+    assertEquals(
+      sampled.files["build/5_prereq_pools.tsv.gz"],
+      `addition\t${await poolHash(
+        ADDITION_POOL,
+      )}\nmultiplication\tffffffffffff\n`,
+    );
+    assertEquals(rest.files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
+    for (
+      const [out, lines] of [
+        [sampled, [
+          "[prereq] 3 of 3 skills have a changed candidate pool, 1 of the 1 sample skills",
+          "[prereq] sample run: only the sample skills ask. Grade them: sh chain.sh snap. Then sh chain.sh prereq asks the other 2 skills.",
+          "[prereq] targets=1 todo=1 prompts",
+        ]],
+        [rest, [
+          "[prereq] 2 of 3 skills have a changed candidate pool, 0 of the 1 sample skills",
+          "[prereq] targets=3 todo=2 prompts",
+        ]],
+      ] as const
+    ) {
+      for (const l of lines) assert(out.stdout.includes(l), out.stdout);
+    }
+    assertEquals(
+      drifted.files["build/5_prereqs.tsv.gz"],
+      "addition\tcounting\n",
+    );
+    assertEquals(
+      merged.files["build/5_prereqs.tsv.gz"],
+      "addition\tcounting\n",
+    );
+    assert(
+      sampled.stderr.includes("expected ANTHROPIC_API_KEY"),
+      sampled.stderr,
+    );
+    assertEquals(
+      dup.files["build/5_prereqs.tsv.gz"],
+      "addition\tcounting\n",
+      dup.stderr,
+    );
+    assert(none.stderr.includes("expected ANTHROPIC_API_KEY"), none.stderr);
+  }),
+);
 
 // An edge that another path implies is gone, and every closure is unchanged.
 // Stage downward links four ESCO rows to school standards. count-money's link
@@ -1985,239 +1890,244 @@ Deno.test("prereq: a cache row that names a gone id drops and asks again", async
 // gap, and read-scales a standard whose seed needs read-scales: a cycle.
 // sum-coins and sort-coins pick count-money above them in raw score: both
 // stay. keep-tally and read-scales pick each other: both picks drop.
-const reduceP = early(() => {
-  const b = finalBuild();
-  const extra: [string, string, string, number, number?][] = [
-    ["count-money", "", "", 4],
-    ["tally-coins", "", "count-money", 5],
-    ["keep-tally", "", "", 1],
-    ["measure-dose", "grade:1", "", 6],
-    ["fractions", "grade:5", "", 3],
-    ["read-scales", "", "", 4],
-    ["sum-coins", "", "", 4, 3.7],
-    ["sort-coins", "", "", 4, 3.4],
-  ];
-  b["build/3b_tagged_deduped.tsv"] += extra.map(([id, tags, parent]) =>
-    `${id}\t${id}\tThe skill ${id}.\tesco\t${tags}\t\tarithmetic\t\t${parent}\t\n`
-  ).join("");
-  b["build/4_difficulty.tsv"] += extra.map(([id, , , band, raw]) =>
-    `${id}\t${raw ?? band}\n`
-  ).join("");
-  b["build/3j_downward_links.tsv"] += [
-    "count-money\tmultiplication\t\tin",
-    "keep-tally\tmultiplication\t\tin",
-    "measure-dose\tfractions\t\t",
-    "read-scales\tmultiplication\t\tout",
-  ].join("\n") + "\n";
-  return runIn("postproc", {
-    ...b,
-    "build/5_prereqs.tsv.gz":
-      "addition\tcounting\nmultiplication\taddition,counting\nsum-coins\tcount-money\nsort-coins\tcount-money\nkeep-tally\tread-scales\nread-scales\tkeep-tally\n",
-    "build/1e_seed_edges.tsv": seedHeader +
-      "read-scales\tmultiplication\tlearningcommons\t0\n",
-  }, ["build/6_edges.tsv"]);
-});
-Deno.test("postproc: keeps direct prereqs only, with every closure unchanged; a downward link, own or through parent, is an edge under the grade and DAG guards; a pick of any raw score stays; a pair picked both ways drops", async () => {
-  const out = await reduceP();
-  assertEquals(out.code, 0, out.stderr);
-  assertEquals(
-    out.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\ncount-money\tmultiplication\tdownward\nkeep-tally\tmultiplication\tdownward\nmultiplication\taddition\tpick\nmultiplication\tread-scales\tlearningcommons\nsort-coins\tcount-money\tpick\nsum-coins\tcount-money\tpick\ntally-coins\tmultiplication\tdownward\n",
-  );
-  for (
-    const line of [
-      "[postproc] dropped 2 picks of pairs picked both ways",
-      "[postproc] downward: 5 links (1 through parent); dropped 1 past the grade gap; added 4",
-      "[postproc] cycle-breaker: 1 edges (0 seed, 1 downward)",
-    ]
-  ) assert(out.stdout.includes(line), out.stdout);
-});
+Deno.test(
+  "postproc: keeps direct prereqs only, with every closure unchanged; a downward link, own or through parent, is an edge under the grade and DAG guards; a pick of any raw score stays; a pair picked both ways drops",
+  early(async () => {
+    const b = finalBuild();
+    const extra: [string, string, string, number, number?][] = [
+      ["count-money", "", "", 4],
+      ["tally-coins", "", "count-money", 5],
+      ["keep-tally", "", "", 1],
+      ["measure-dose", "grade:1", "", 6],
+      ["fractions", "grade:5", "", 3],
+      ["read-scales", "", "", 4],
+      ["sum-coins", "", "", 4, 3.7],
+      ["sort-coins", "", "", 4, 3.4],
+    ];
+    b["build/3b_tagged_deduped.tsv"] += extra.map(([id, tags, parent]) =>
+      `${id}\t${id}\tThe skill ${id}.\tesco\t${tags}\t\tarithmetic\t\t${parent}\t\n`
+    ).join("");
+    b["build/4_difficulty.tsv"] += extra.map(([id, , , band, raw]) =>
+      `${id}\t${raw ?? band}\n`
+    ).join("");
+    b["build/3j_downward_links.tsv"] += [
+      "count-money\tmultiplication\t\tin",
+      "keep-tally\tmultiplication\t\tin",
+      "measure-dose\tfractions\t\t",
+      "read-scales\tmultiplication\t\tout",
+    ].join("\n") + "\n";
+    const out = await runIn("postproc", {
+      ...b,
+      "build/5_prereqs.tsv.gz":
+        "addition\tcounting\nmultiplication\taddition,counting\nsum-coins\tcount-money\nsort-coins\tcount-money\nkeep-tally\tread-scales\nread-scales\tkeep-tally\n",
+      "build/1e_seed_edges.tsv": seedHeader +
+        "read-scales\tmultiplication\tlearningcommons\t0\n",
+    }, ["build/6_edges.tsv"]);
+    assertEquals(out.code, 0, out.stderr);
+    assertEquals(
+      out.files["build/6_edges.tsv"],
+      "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\ncount-money\tmultiplication\tdownward\nkeep-tally\tmultiplication\tdownward\nmultiplication\taddition\tpick\nmultiplication\tread-scales\tlearningcommons\nsort-coins\tcount-money\tpick\nsum-coins\tcount-money\tpick\ntally-coins\tmultiplication\tdownward\n",
+    );
+    for (
+      const line of [
+        "[postproc] dropped 2 picks of pairs picked both ways",
+        "[postproc] downward: 5 links (1 through parent); dropped 1 past the grade gap; added 4",
+        "[postproc] cycle-breaker: 1 edges (0 seed, 1 downward)",
+      ]
+    ) assert(out.stdout.includes(line), out.stdout);
+  }),
+);
 
 // Addition is class area, so finalize drops multiplication → addition →
 // counting. The reduction keeps multiplication → counting, so multiplication
 // still reaches counting.
-const areaPathP = early(async () => {
-  const b = {
-    ...finalBuild(),
-    "build/5_prereqs.tsv.gz":
-      "addition\tcounting\nmultiplication\taddition,counting\n",
-    "build/5d_testable.tsv.gz":
-      "counting\ttask\naddition\tarea\nmultiplication\ttask\n",
-  };
-  const post = await runIn("postproc", b, ["build/6_edges.tsv"]);
-  const fin = await runIn("finalize", {
-    ...b,
-    "build/6_edges.tsv": post.files["build/6_edges.tsv"],
-  });
-  return { post, fin };
-});
-Deno.test("postproc: a path through an area skill implies no edge", async () => {
-  const { post, fin } = await areaPathP();
-  assertEquals(post.code, 0, post.stderr);
-  assertEquals(
-    post.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\nmultiplication\tcounting\tpick\n",
-  );
-  assertEquals(fin.code, 0, fin.stderr);
-  assertEquals(
-    fin.files["skills.tsv"].split("\n").filter((l) =>
-      l.startsWith("multiplication\t")
-    ).map((l) => l.split("\t")[5]),
-    ["counting"],
-  );
-});
+Deno.test(
+  "postproc: a path through an area skill implies no edge",
+  early(async () => {
+    const b = {
+      ...finalBuild(),
+      "build/5_prereqs.tsv.gz":
+        "addition\tcounting\nmultiplication\taddition,counting\n",
+      "build/5d_testable.tsv.gz":
+        "counting\ttask\naddition\tarea\nmultiplication\ttask\n",
+    };
+    const post = await runIn("postproc", b, ["build/6_edges.tsv"]);
+    const fin = await runIn("finalize", {
+      ...b,
+      "build/6_edges.tsv": post.files["build/6_edges.tsv"],
+    });
+    assertEquals(post.code, 0, post.stderr);
+    assertEquals(
+      post.files["build/6_edges.tsv"],
+      "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\nmultiplication\tcounting\tpick\n",
+    );
+    assertEquals(fin.code, 0, fin.stderr);
+    assertEquals(
+      fin.files["skills.tsv"].split("\n").filter((l) =>
+        l.startsWith("multiplication\t")
+      ).map((l) => l.split("\t")[5]),
+      ["counting"],
+    );
+  }),
+);
 
 // "mathematics" names the topic of 50 skills: a subject area. As a prereq of
 // addition and multiplication, both inside it, its LLM edge and its seed edge
 // leave the graph.
-const subjectP = early(() => {
-  const b = finalBuild();
-  const fillers = Array.from({ length: 50 }, (_, i) => `filler-${i}`);
-  b["build/3b_tagged_deduped.tsv"] += [
-    "mathematics\tMathematics\t\tfoundation\t\t\t\t\t\t",
-    ...fillers.map((id) => `${id}\t${id}\t\tfoundation\t\t\tmathematics\t\t\t`),
-  ].join("\n") + "\n";
-  b["build/4_difficulty.tsv"] += ["mathematics", ...fillers].map((id) =>
-    `${id}\t0.5\n`
-  ).join("");
-  return runIn("postproc", {
-    ...b,
-    "build/5_prereqs.tsv.gz":
-      "addition\tcounting,mathematics\nmultiplication\taddition\n",
-    "build/1e_seed_edges.tsv": seedHeader +
-      "mathematics\tmultiplication\tlearningcommons\t0\n",
-  }, ["build/6_edges.tsv"]);
-});
-Deno.test("postproc: a subject area is no prereq of a skill inside it, seed edges included", async () => {
-  const out = await subjectP();
-  assertEquals(out.code, 0, out.stderr);
-  assertEquals(
-    out.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\n",
-  );
-});
+Deno.test(
+  "postproc: a subject area is no prereq of a skill inside it, seed edges included",
+  early(async () => {
+    const b = finalBuild();
+    const fillers = Array.from({ length: 50 }, (_, i) => `filler-${i}`);
+    b["build/3b_tagged_deduped.tsv"] += [
+      "mathematics\tMathematics\t\tfoundation\t\t\t\t\t\t",
+      ...fillers.map((id) =>
+        `${id}\t${id}\t\tfoundation\t\t\tmathematics\t\t\t`
+      ),
+    ].join("\n") + "\n";
+    b["build/4_difficulty.tsv"] += ["mathematics", ...fillers].map((id) =>
+      `${id}\t0.5\n`
+    ).join("");
+    const out = await runIn("postproc", {
+      ...b,
+      "build/5_prereqs.tsv.gz":
+        "addition\tcounting,mathematics\nmultiplication\taddition\n",
+      "build/1e_seed_edges.tsv": seedHeader +
+        "mathematics\tmultiplication\tlearningcommons\t0\n",
+    }, ["build/6_edges.tsv"]);
+    assertEquals(out.code, 0, out.stderr);
+    assertEquals(
+      out.files["build/6_edges.tsv"],
+      "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\n",
+    );
+  }),
+);
 
-// Claude names Calculus (grade 9) as a prereq of addition (grade 1): past the
-// grade gap, so it drops. It names Counting Drills, harder in raw score, as a
+// Claude names Calculus (grade 9) and Number Bonds (grade 2) as prereqs of
+// addition (grade 1): both start in a later grade, so both drop. It names Counting Drills, harder in raw score, as a
 // prereq of multiplication: no difficulty vetoes a named edge. Latin as a
 // prereq of French I is cross-language. Counting-drills has no pick, so it
 // stays a root.
-const namedP = early(() => {
-  const b = finalBuild();
-  b["build/3b_tagged_deduped.tsv"] += [
-    ["calculus", "grade:9"],
-    ["latin", "grade:1"],
-    ["french-i", "grade:1"],
-    ["counting-drills", "grade:1"],
-  ].map(([id, g]) =>
-    `${id}\t${id}\tThe skill ${id}.\tfoundation\t${g}\t\tarithmetic,mathematics\t\t\t\n`
-  ).join("");
-  b["build/4_difficulty.tsv"] +=
-    "calculus\t4\nlatin\t1\nfrench-i\t3\ncounting-drills\t5\n";
-  return runIn("postproc", {
-    ...b,
-    "build/5_prereqs.tsv.gz": "addition\tcounting\nmultiplication\taddition\n",
-    "build/5b_expand.tsv.gz":
-      "addition\tCalculus; Ghost Skill\nfrench-i\tLatin\nmultiplication\tCounting Drills\n",
-    "build/5c_snap.tsv.gz":
-      "calculus\tcalculus\nghost-skill\tnone\nlatin\tlatin\ncounting-drills\tcounting-drills\n",
-    "build/1e_seed_edges.tsv": seedHeader,
-  }, ["build/6_edges.tsv"]);
-});
-Deno.test("postproc: a named prereq past the grade gap drops, a harder one stays; a cross-language one drops", async () => {
-  const out = await namedP();
-  assertEquals(out.code, 0, out.stderr);
-  assertEquals(
-    out.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\nmultiplication\tcounting-drills\tsnap\n",
-  );
-});
+Deno.test(
+  "postproc: a named prereq of a later grade drops, a harder one stays; a cross-language one drops",
+  early(async () => {
+    const b = finalBuild();
+    b["build/3b_tagged_deduped.tsv"] += [
+      ["calculus", "grade:9"],
+      ["latin", "grade:1"],
+      ["french-i", "grade:1"],
+      ["counting-drills", "grade:1"],
+      ["number-bonds", "grade:2"],
+    ].map(([id, g]) =>
+      `${id}\t${id}\tThe skill ${id}.\tfoundation\t${g}\t\tarithmetic,mathematics\t\t\t\n`
+    ).join("");
+    b["build/4_difficulty.tsv"] +=
+      "calculus\t4\nlatin\t1\nfrench-i\t3\ncounting-drills\t5\nnumber-bonds\t2\n";
+    const out = await runIn("postproc", {
+      ...b,
+      "build/5_prereqs.tsv.gz":
+        "addition\tcounting\nmultiplication\taddition\n",
+      "build/5b_expand.tsv.gz":
+        "addition\tCalculus; Ghost Skill; Number Bonds\nfrench-i\tLatin\nmultiplication\tCounting Drills\n",
+      "build/5c_snap.tsv.gz":
+        "calculus\tcalculus\nghost-skill\tnone\nlatin\tlatin\ncounting-drills\tcounting-drills\nnumber-bonds\tnumber-bonds\n",
+      "build/1e_seed_edges.tsv": seedHeader,
+    }, ["build/6_edges.tsv"]);
+    assertEquals(out.code, 0, out.stderr);
+    assertEquals(
+      out.files["build/6_edges.tsv"],
+      "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\nmultiplication\tcounting-drills\tsnap\n",
+    );
+  }),
+);
 
 // Two of the three named prereqs have no snap answer: past the 5% bound.
-const unsnappedBuild = (): Fixture => ({
-  ...finalBuild(),
-  "build/5_prereqs.tsv.gz": "addition\tcounting\nmultiplication\taddition\n",
-  "build/5b_expand.tsv.gz": "addition\tCounting; Tally\nmultiplication\tSums\n",
-  "build/5c_snap.tsv.gz": "counting\tcounting\n",
-  "build/1e_seed_edges.tsv": seedHeader,
-});
-const unsnappedFreeP = early(() =>
-  runIn("postproc", unsnappedBuild(), [
-    "build/6_edges.tsv",
-    "build/6_stats.json",
-  ], { SKIP_LLM: "1" })
+Deno.test(
+  "postproc: unsnapped names link to nothing and count in 6_stats.json under SKIP_LLM=1; past 5% a paid run stops",
+  early(async () => {
+    const build: Fixture = {
+      ...finalBuild(),
+      "build/5_prereqs.tsv.gz":
+        "addition\tcounting\nmultiplication\taddition\n",
+      "build/5b_expand.tsv.gz":
+        "addition\tCounting; Tally\nmultiplication\tSums\n",
+      "build/5c_snap.tsv.gz": "counting\tcounting\n",
+      "build/1e_seed_edges.tsv": seedHeader,
+    };
+    const [free, paid] = await Promise.all([
+      runIn("postproc", build, ["build/6_edges.tsv", "build/6_stats.json"], {
+        SKIP_LLM: "1",
+      }),
+      runIn("postproc", build),
+    ]);
+    assertEquals(free.code, 0, free.stderr);
+    assertEquals(JSON.parse(free.files["build/6_stats.json"]), {
+      names: 3,
+      unsnapped: 2,
+    });
+    assert(free.files["build/6_edges.tsv"].includes("addition\tcounting\t"));
+    assert(
+      paid.code !== 0 &&
+        paid.stderr.includes(
+          "build/5c_snap.tsv.gz: expected an answer for at least 95% of the 3 names in build/5b_expand.tsv.gz, received none for 2.",
+        ),
+      paid.stderr,
+    );
+  }),
 );
-const unsnappedPaidP = early(() => runIn("postproc", unsnappedBuild()));
-Deno.test("postproc: unsnapped names link to nothing and count in 6_stats.json under SKIP_LLM=1; past 5% a paid run stops", async () => {
-  const free = await unsnappedFreeP();
-  assertEquals(free.code, 0, free.stderr);
-  assertEquals(JSON.parse(free.files["build/6_stats.json"]), {
-    names: 3,
-    unsnapped: 2,
-  });
-  assert(free.files["build/6_edges.tsv"].includes("addition\tcounting\t"));
-  const paid = await unsnappedPaidP();
-  assert(
-    paid.code !== 0 &&
-      paid.stderr.includes(
-        "build/5c_snap.tsv.gz: expected an answer for at least 95% of the 3 names in build/5b_expand.tsv.gz, received none for 2.",
-      ),
-    paid.stderr,
-  );
-});
 
 // Two picks that one alias folds into one edge are one edge, not a redundant pair.
-const reduceDupP = early(() =>
-  runIn("postproc", {
-    ...finalBuild(),
-    "build/3b_aliases.tsv": "dropped_id\tcanonical_id\nplus\taddition\n",
-    "build/5_prereqs.tsv.gz":
-      "addition\tcounting\nmultiplication\taddition,plus\n",
-    "build/1e_seed_edges.tsv": seedHeader,
-  }, ["build/6_edges.tsv"])
+Deno.test(
+  "postproc: an edge that an alias repeats survives once",
+  early(async () => {
+    const out = await runIn("postproc", {
+      ...finalBuild(),
+      "build/3b_aliases.tsv": "dropped_id\tcanonical_id\nplus\taddition\n",
+      "build/5_prereqs.tsv.gz":
+        "addition\tcounting\nmultiplication\taddition,plus\n",
+      "build/1e_seed_edges.tsv": seedHeader,
+    }, ["build/6_edges.tsv"]);
+    assertEquals(out.code, 0, out.stderr);
+    assertEquals(
+      out.files["build/6_edges.tsv"],
+      "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\n",
+    );
+  }),
 );
-Deno.test("postproc: an edge that an alias repeats survives once", async () => {
-  const out = await reduceDupP();
-  assertEquals(out.code, 0, out.stderr);
-  assertEquals(
-    out.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\n",
-  );
-});
 
 // 33 skills share one topic and one prereq, past PER_TOPIC_CAP (30). "far" is
 // the last in line at the cap and has a second prereq.
-const cappedP = early(() => {
-  const ids = Array.from({ length: 33 }, (_, i) => `s${i}`);
-  const row = (id: string) =>
-    `${id}\t${id}\tThe skill ${id}.\tfoundation\t\t\tarithmetic\t\t\t`;
-  return runIn("postproc", {
-    ...finalBuild(),
-    "build/3b_tagged_deduped.tsv": [
-      TAGGED_HEAD,
-      ...["counting", "addition", "far", ...ids].map(row),
-    ].join("\n") + "\n",
-    "build/4_difficulty.tsv": [
-      "id\tdifficulty_raw",
-      "counting\t1",
-      "addition\t2",
-      "far\t9",
-      ...ids.map((id) => `${id}\t3`),
-    ].join("\n") + "\n",
-    "build/5_prereqs.tsv.gz": "far\tcounting,addition\n" +
-      ids.map((id) => `${id}\tcounting\n`).join(""),
-    "build/1e_seed_edges.tsv": seedHeader,
-  }, ["build/6_edges.tsv"]);
-});
-Deno.test("postproc: a hub cap never takes the last prereq of a skill", async () => {
-  const out = await cappedP();
-  assertEquals(out.code, 0, out.stderr);
-  const edges = out.files["build/6_edges.tsv"].split("\n");
-  assertEquals(edges.filter((e) => /^s\d+\tcounting\t/.test(e)).length, 33);
-  assertEquals(edges.filter((e) => e.startsWith("far\t")), [
-    "far\taddition\tpick",
-  ]);
-});
+Deno.test(
+  "postproc: a hub cap never takes the last prereq of a skill",
+  early(async () => {
+    const ids = Array.from({ length: 33 }, (_, i) => `s${i}`);
+    const row = (id: string) =>
+      `${id}\t${id}\tThe skill ${id}.\tfoundation\t\t\tarithmetic\t\t\t`;
+    const out = await runIn("postproc", {
+      ...finalBuild(),
+      "build/3b_tagged_deduped.tsv": [
+        TAGGED_HEAD,
+        ...["counting", "addition", "far", ...ids].map(row),
+      ].join("\n") + "\n",
+      "build/4_difficulty.tsv": [
+        "id\tdifficulty_raw",
+        "counting\t1",
+        "addition\t2",
+        "far\t9",
+        ...ids.map((id) => `${id}\t3`),
+      ].join("\n") + "\n",
+      "build/5_prereqs.tsv.gz": "far\tcounting,addition\n" +
+        ids.map((id) => `${id}\tcounting\n`).join(""),
+      "build/1e_seed_edges.tsv": seedHeader,
+    }, ["build/6_edges.tsv"]);
+    assertEquals(out.code, 0, out.stderr);
+    const edges = out.files["build/6_edges.tsv"].split("\n");
+    assertEquals(edges.filter((e) => /^s\d+\tcounting\t/.test(e)).length, 33);
+    assertEquals(edges.filter((e) => e.startsWith("far\t")), [
+      "far\taddition\tpick",
+    ]);
+  }),
+);
 
 // Each of these wrote a skills.tsv that breaks its own invariants, exit 0.
 Deno.test(
@@ -2733,9 +2643,9 @@ Deno.test(
   }),
 );
 
-// REG-MF1: OpenSALT splits these concepts into hundreds of grade variants and
-// emits no hub, so data/_foundations.json supplies them. A foundation may merge
-// into an existing skill, so the check follows its foundation:<id> tag.
+// data/_foundations.json supplies the hub concepts that a source splits into
+// grade variants. A foundation may merge into an existing skill, so the check
+// follows its foundation:<id> tag.
 Deno.test("list: every foundation lands in a skill", () => {
   const tags = new Set(rows.flatMap((c) => c[4].split(",")));
   const { foundations } = JSON.parse(
@@ -2749,7 +2659,6 @@ Deno.test("list: every foundation lands in a skill", () => {
   }
 });
 
-// Learning Commons: 5 nodes and 3 edges. The ids are node uuids in the export.
 const lcExtractOf = (frameworks: string[], rows: object[]) =>
   gzip(
     [{ k: "attributions", statements: frameworks }, ...rows]
@@ -2766,22 +2675,6 @@ const lcItem = (id: string, text: string, code = "") => ({
   grades: ["3"],
   attribution: 0,
 });
-const lcFixture = () => [
-  lcItem("n1", "Add fractions with like denominators", "3.NF.A.1"),
-  lcItem("n2", "Compare two fractions with the same numerator"),
-  lcItem("n3", "Solve word problems about money"),
-  {
-    k: "component",
-    id: "n4",
-    text: "Name a unit fraction",
-    grades: ["3"],
-    attribution: 0,
-  },
-  lcItem("n5", "Round whole numbers to the nearest ten"),
-  { k: "edge", rel: "buildsTowards", from: "n2", to: "n1" },
-  { k: "edge", rel: "buildsTowards", from: "n3", to: "n5" },
-  { k: "edge", rel: "hasStandardAlignment", from: "n3", to: "n5" },
-];
 
 Deno.test("list: Learning Commons rows carry the source, grade tags, and a clean title", () => {
   const lc = rows.filter((c) => c[3].includes("learningcommons"));
@@ -2810,77 +2703,95 @@ Deno.test("list: Learning Commons rows carry the source, grade tags, and a clean
   );
 });
 
+// Stage list over a temp data dir whose Learning Commons folder holds only
+// `files`. A file of build/ appends to the copy there. Name no other data/
+// folder: it links to the repo's.
+const listRun = async (files: Fixture, outFiles: string[] = []) => {
+  const dir = listDir("learningcommons");
+  for (const [path, body] of Object.entries(files)) {
+    Deno.writeFileSync(
+      `${dir}/${path}`,
+      typeof body === "string" ? new TextEncoder().encode(body) : body,
+      { append: true },
+    );
+  }
+  const out = await run(["list"], dir, LIST_BOUND_MS);
+  const read = outFiles.map((f): [string, string] => [
+    f,
+    // A failed stage can write nothing; the caller asserts on its stderr.
+    out.success ? Deno.readTextFileSync(`${dir}/${f}`) : "",
+  ]);
+  Deno.removeSync(dir, { recursive: true });
+  return {
+    code: out.code,
+    stderr: new TextDecoder().decode(out.stderr),
+    files: Object.fromEntries(read),
+  };
+};
+
 // Stage list over Learning Commons nodes that an alignment ties to a kept
 // standard: k1 holds a row. k2, a Component, aligns to k1; k5, a Component of
 // a third framework, aligns only to k2; k3 shares no grade with k1; k4 is a
 // second code of k2's framework with another statement.
-const lcAttachP = early(async () => {
-  const dir = listDir("learningcommons");
-  const item = (
-    id: string,
-    text: string,
-    type: string,
-    framework: number,
-    grades: string[],
-    code = "",
-  ) => ({ k: "item", id, text, code, type, grades, attribution: framework });
-  Deno.writeFileSync(
-    `${dir}/data/learningcommons/graph.jsonl.gz`,
-    await lcExtractOf(["F0", "F1", "F2"], [
-      item("k1", "Add fractions with like denominators", "Standard", 0, [
-        "3",
-      ]),
-      item("k2", "Add fractions that share a denominator", "Component", 1, [
-        "3",
-      ], "B.1"),
-      item("k3", "Add fractions with unlike denominators", "Component", 2, [
-        "5",
-      ]),
-      item(
-        "k4",
-        "Subtract fractions that share a denominator",
-        "Component",
-        1,
-        [
+Deno.test(
+  "list: a dropped Learning Commons standard lands on the row of an aligned standard that names its grade, unless the row holds another code of its framework",
+  early(async () => {
+    const item = (
+      id: string,
+      text: string,
+      type: string,
+      framework: number,
+      grades: string[],
+      code = "",
+    ) => ({ k: "item", id, text, code, type, grades, attribution: framework });
+    const { code, stderr, files } = await listRun({
+      "data/learningcommons/graph.jsonl.gz": await lcExtractOf([
+        "F0",
+        "F1",
+        "F2",
+      ], [
+        item("k1", "Add fractions with like denominators", "Standard", 0, [
           "3",
-        ],
-        "B.2",
-      ),
-      item("k5", "Sum fractions over one denominator", "Component", 2, ["3"]),
-      ...[["k2", "k1"], ["k3", "k1"], ["k4", "k1"], ["k5", "k2"]].map((
-        [from, to],
-      ) => ({ k: "edge", rel: "hasStandardAlignment", from, to })),
-    ]),
-  );
-  const out = await run(["list"], dir, LIST_BOUND_MS);
-  const read = (f: string) =>
-    out.success ? Deno.readTextFileSync(`${dir}/build/${f}`) : "";
-  const r = {
-    code: out.code,
-    stderr: new TextDecoder().decode(out.stderr),
-    skills: read("1_skills.tsv"),
-    rejected: read("1n_rejected.tsv"),
-  };
-  Deno.removeSync(dir, { recursive: true });
-  return r;
-});
-
-Deno.test("list: a dropped Learning Commons standard lands on the row of an aligned standard that names its grade, unless the row holds another code of its framework", async () => {
-  const { code, stderr, skills, rejected } = await lcAttachP();
-  assertEquals(code, 0, stderr);
-  const refs = skills.split("\n").map((l) => l.split("\t"))
-    .filter((c) => c[5]?.includes("learningcommons:k1")).map((c) => c[5]);
-  assertEquals(refs, [
-    "learningcommons:k1,learningcommons:k2,learningcommons:k5",
-  ]);
-  const dropped = rejected.split("\n").filter((l) =>
-    l.startsWith("learningcommons:")
-  ).sort();
-  assertEquals(dropped, [
-    "learningcommons:k3\tscaffolding-type",
-    "learningcommons:k4\tscaffolding-type",
-  ]);
-});
+        ]),
+        item("k2", "Add fractions that share a denominator", "Component", 1, [
+          "3",
+        ], "B.1"),
+        item("k3", "Add fractions with unlike denominators", "Component", 2, [
+          "5",
+        ]),
+        item(
+          "k4",
+          "Subtract fractions that share a denominator",
+          "Component",
+          1,
+          [
+            "3",
+          ],
+          "B.2",
+        ),
+        item("k5", "Sum fractions over one denominator", "Component", 2, ["3"]),
+        ...[["k2", "k1"], ["k3", "k1"], ["k4", "k1"], ["k5", "k2"]].map((
+          [from, to],
+        ) => ({ k: "edge", rel: "hasStandardAlignment", from, to })),
+      ]),
+    }, ["build/1_skills.tsv", "build/1n_rejected.tsv"]);
+    assertEquals(code, 0, stderr);
+    const refs = files["build/1_skills.tsv"].split("\n").map((l) =>
+      l.split("\t")
+    )
+      .filter((c) => c[5]?.includes("learningcommons:k1")).map((c) => c[5]);
+    assertEquals(refs, [
+      "learningcommons:k1,learningcommons:k2,learningcommons:k5",
+    ]);
+    const dropped = files["build/1n_rejected.tsv"].split("\n").filter((l) =>
+      l.startsWith("learningcommons:")
+    ).sort();
+    assertEquals(dropped, [
+      "learningcommons:k3\tscaffolding-type",
+      "learningcommons:k4\tscaffolding-type",
+    ]);
+  }),
+);
 
 // Stage list over Learning Commons standards whose titles share a key: s1
 // and s2, two codes of one framework, summarize to one title; g1, g2, and g3
@@ -2889,132 +2800,77 @@ Deno.test("list: a dropped Learning Commons standard lands on the row of an alig
 // one framework, clean to one text. w1 and w2: one statement at grades 1 and 4 in
 // two frameworks. c1 and c2: two statements at grades 1 and 2 whose summaries
 // collide.
-const lcKeyP = early(async () => {
-  const dir = listDir("learningcommons");
-  const item = (
-    id: string,
-    text: string,
-    framework: number,
-    grade: string,
-    code: string,
-    grades = [grade],
-  ) => ({
-    k: "item",
-    id,
-    text,
-    code,
-    type: "Standard",
-    grades,
-    attribution: framework,
-  });
-  Deno.writeFileSync(
-    `${dir}/data/learningcommons/graph.jsonl.gz`,
-    await lcExtractOf(["F0", "F1", "F2"], [
-      item("s1", "Solve word problems within 20", 0, "3", "3.OA.A.1"),
-      item("s2", "Solve word problems within 100", 0, "3", "3.OA.A.2"),
-      item("g1", "Count objects in a line", 0, "1", "1.CC.1"),
-      item("g2", "Count Objects in a line", 1, "2", "2.CC.1"),
-      item("g3", "Count objects in a Line", 2, "1", "1.C.1"),
-      item(
-        "p1",
-        "With prompting and support, name the parts of a book.",
-        0,
-        "K",
-        "RL.K.5",
-      ),
-      item("p2", "Name the parts of a book.", 0, "1", "RL.1.5"),
-      item("o1", "Compare Decimals", 0, "3", "3.D.1", ["3", "4", "5"]),
-      item("o2", "Compare decimals", 1, "4", "4.D.1", ["4", "5", "6"]),
-      item("w1", "Stages of the water cycle and their causes", 1, "1", "W.1"),
-      item("w2", "Stages of the water cycle and their causes", 2, "4", "W.4"),
-      item("c1", "Add numbers within 20", 1, "1", "C.1"),
-      item("c2", "Add numbers within 100", 2, "2", "C.2"),
-    ]),
-  );
-  Deno.writeTextFileSync(
-    `${dir}/build/1c_summarize.tsv`,
-    "solve-word-problems-within-20\tSolving word problems with sums\nsolve-word-problems-within-100\tSolving word problems with sums\nadd-numbers-within-20\tAdding numbers with sums\nadd-numbers-within-100\tAdding numbers with sums\n",
-    { append: true },
-  );
-  const out = await run(["list"], dir, LIST_BOUND_MS);
-  const r = {
-    code: out.code,
-    stderr: new TextDecoder().decode(out.stderr),
-    skills: out.success
-      ? Deno.readTextFileSync(`${dir}/build/1_skills.tsv`)
-      : "",
-  };
-  Deno.removeSync(dir, { recursive: true });
-  return r;
-});
-
-Deno.test("list: the text and key merges keep two standards of one framework apart, and the key merge rows that share no grade", async () => {
-  const { code, stderr, skills } = await lcKeyP();
-  assertEquals(code, 0, stderr);
-  const cols = skills.split("\n").map((l) => l.split("\t"));
-  const rowOf = (ref: string) => {
-    const r = cols.filter((c) => c[5]?.split(",").includes(ref));
-    assertEquals(r.length, 1, `rows of ${ref}`);
-    return r[0];
-  };
-  const lc = (id: string) => rowOf(`learningcommons:${id}`);
-  assertEquals([lc("s1")[0], lc("s2")[0]].sort(), [
-    "solving-word-problems-with-sums",
-    "solving-word-problems-with-sums-2",
-  ]);
-  assertEquals(lc("g1")[0], lc("g3")[0]);
-  assert(lc("g1")[0] !== lc("g2")[0], "g1 and g2 share no grade");
-  assertEquals(lc("o1")[0], lc("o2")[0]);
-  assert(lc("p1")[0] !== lc("p2")[0], "p1 and p2: one text, two codes");
-});
-
-Deno.test("list: one statement at two grades is one row; two statements whose summaries collide at two grades are two", async () => {
-  const { code, stderr, skills } = await lcKeyP();
-  assertEquals(code, 0, stderr);
-  const rowOf = (id: string) => {
-    const r = skills.split("\n").map((l) => l.split("\t")).filter((c) =>
-      c[5]?.split(",").includes(`learningcommons:${id}`)
+Deno.test(
+  "list: the text and key merges keep two standards of one framework apart, and the key merge rows that share no grade; one statement at two grades is one row; two statements whose summaries collide at two grades are two",
+  early(async () => {
+    const item = (
+      id: string,
+      text: string,
+      framework: number,
+      grade: string,
+      code: string,
+      grades = [grade],
+    ) => ({
+      k: "item",
+      id,
+      text,
+      code,
+      type: "Standard",
+      grades,
+      attribution: framework,
+    });
+    const { code, stderr, files } = await listRun({
+      "data/learningcommons/graph.jsonl.gz": await lcExtractOf([
+        "F0",
+        "F1",
+        "F2",
+      ], [
+        item("s1", "Solve word problems within 20", 0, "3", "3.OA.A.1"),
+        item("s2", "Solve word problems within 100", 0, "3", "3.OA.A.2"),
+        item("g1", "Count objects in a line", 0, "1", "1.CC.1"),
+        item("g2", "Count Objects in a line", 1, "2", "2.CC.1"),
+        item("g3", "Count objects in a Line", 2, "1", "1.C.1"),
+        item(
+          "p1",
+          "With prompting and support, name the parts of a book.",
+          0,
+          "K",
+          "RL.K.5",
+        ),
+        item("p2", "Name the parts of a book.", 0, "1", "RL.1.5"),
+        item("o1", "Compare Decimals", 0, "3", "3.D.1", ["3", "4", "5"]),
+        item("o2", "Compare decimals", 1, "4", "4.D.1", ["4", "5", "6"]),
+        item("w1", "Stages of the water cycle and their causes", 1, "1", "W.1"),
+        item("w2", "Stages of the water cycle and their causes", 2, "4", "W.4"),
+        item("c1", "Add numbers within 20", 1, "1", "C.1"),
+        item("c2", "Add numbers within 100", 2, "2", "C.2"),
+      ]),
+      "build/1c_summarize.tsv":
+        "solve-word-problems-within-20\tSolving word problems with sums\nsolve-word-problems-within-100\tSolving word problems with sums\nadd-numbers-within-20\tAdding numbers with sums\nadd-numbers-within-100\tAdding numbers with sums\n",
+    }, ["build/1_skills.tsv"]);
+    assertEquals(code, 0, stderr);
+    const cols = files["build/1_skills.tsv"].split("\n").map((l) =>
+      l.split("\t")
     );
-    assertEquals(r.length, 1, `rows of ${id}`);
-    return r[0][0];
-  };
-  assertEquals(rowOf("w1"), rowOf("w2"));
-  assert(rowOf("c1") !== rowOf("c2"), "grades 1 and 2, two statements");
-});
-
-Deno.test("lcSeedEdges: buildsTowards runs prereq to dependent through aliases; the rest is quarantined", async () => {
-  const { lcSeedEdges } = await import("./sources.ts");
-  const dir = Deno.makeTempDirSync();
-  Deno.mkdirSync(`${dir}/data/learningcommons`, { recursive: true });
-  Deno.writeFileSync(
-    `${dir}/data/learningcommons/graph.jsonl.gz`,
-    await lcExtract(lcFixture()),
-  );
-  const cwd = Deno.cwd();
-  Deno.chdir(dir);
-  try {
-    const { edges, dropped } = lcSeedEdges(
-      new Map([["n1", "add-fractions"], ["n2", "compare-fractions"], [
-        "n3",
-        "money",
-      ], ["n5", "round-tens"]]),
-      new Map([["compare-fractions", "fractions"], ["round-tens", "money"]]),
-    );
-    // n2 -> n1 resolves; n3 -> n5 folds into one skill through an alias.
-    assertEquals(edges.map((e) => [e.src, e.dst]), [[
-      "fractions",
-      "add-fractions",
-    ]]);
-    assertEquals(dropped.map((d) => d.reason), ["self-loop"]);
-    // A node that stage list dropped has no skill; the edge goes to quarantine.
-    const none = lcSeedEdges(new Map([["n1", "add-fractions"]]), new Map());
-    assertEquals(none.edges, []);
-    assertEquals(none.dropped.map((d) => d.reason), ["no-skill", "no-skill"]);
-  } finally {
-    Deno.chdir(cwd);
-    Deno.removeSync(dir, { recursive: true });
-  }
-});
+    const rowOf = (id: string) => {
+      const r = cols.filter((c) =>
+        c[5]?.split(",").includes(`learningcommons:${id}`)
+      );
+      assertEquals(r.length, 1, `rows of ${id}`);
+      return r[0][0];
+    };
+    assertEquals([rowOf("s1"), rowOf("s2")].sort(), [
+      "solving-word-problems-with-sums",
+      "solving-word-problems-with-sums-2",
+    ]);
+    assertEquals(rowOf("g1"), rowOf("g3"));
+    assert(rowOf("g1") !== rowOf("g2"), "g1 and g2 share no grade");
+    assertEquals(rowOf("o1"), rowOf("o2"));
+    assert(rowOf("p1") !== rowOf("p2"), "p1 and p2: one text, two codes");
+    assertEquals(rowOf("w1"), rowOf("w2"));
+    assert(rowOf("c1") !== rowOf("c2"), "grades 1 and 2, two statements");
+  }),
+);
 
 // Embeddings: one orthogonal axis per group, so a group of rows shares a vector.
 Deno.test(
@@ -3637,24 +3493,14 @@ const onetBuild = (): Fixture => {
 
 // The row of tasks 100 and 101 has a cached answer for 100 only: 101 takes
 // it, and no prompt goes out.
-const onetP = early(async () => {
-  const claude = fakeClaude();
-  try {
-    const out = await runIn(
+Deno.test(
+  "onet: the cached answers become links, a rare tool, a refused tool, and element topics; a gone ref's answer drops, and a refused one stays; each ref of a row takes the row's one answer, with no prompt",
+  early(async () => {
+    const { code, stderr, stdout, files, bodies } = await runClaude(
       "onet",
       onetBuild(),
       ["build/3d_onet_links.tsv", "build/3c_onet_map.tsv.gz"],
-      claude.env,
     );
-    return { ...out, bodies: claude.bodies };
-  } finally {
-    await claude.server.shutdown();
-  }
-});
-Deno.test(
-  "onet: the cached answers become links, a rare tool, a refused tool, and element topics; a gone ref's answer drops, and a refused one stays; each ref of a row takes the row's one answer, with no prompt",
-  async () => {
-    const { code, stderr, stdout, files, bodies } = await onetP();
     assertEquals(code, 0, stderr);
     assertEquals(bodies, [], stdout);
     assertEquals(
@@ -3680,7 +3526,7 @@ Deno.test(
       stdout,
     );
     assert(stdout.includes("task: 1 prompts for 2 refs"), stdout);
-  },
+  }),
 );
 
 Deno.test(
@@ -3717,69 +3563,76 @@ Deno.test(
 
 // The widgets tool has no cached answer, and Claude refuses its prompt on the
 // first ask; `second` is the second ask.
-const onetRefusalP = (second: "end_turn" | "refusal" | "max_tokens") =>
-  early(async () => {
-    const build = onetBuild();
-    build["build/3c_onet_map.tsv.gz"] =
-      (build["build/3c_onet_map.tsv.gz"] as string)
-        .replace("onet:tool/22222222\trefused\n", "");
-    const claude = fakeClaude((k) =>
+const onetRefusal = (second: "end_turn" | "refusal" | "max_tokens") => {
+  const build = onetBuild();
+  build["build/3c_onet_map.tsv.gz"] =
+    (build["build/3c_onet_map.tsv.gz"] as string)
+      .replace("onet:tool/22222222\trefused\n", "");
+  return runClaude(
+    "onet",
+    build,
+    [
+      "build/3c_onet_map.tsv.gz",
+      "build/3d_onet_links.tsv",
+    ],
+    (k) =>
       second === "max_tokens"
         ? { stop_reason: "max_tokens", text: '{"answer":"no' }
         : k === 1 || second === "refusal"
         ? { stop_reason: "refusal", text: "" }
-        : { stop_reason: "end_turn", text: '{"answer":"none"}' }
+        : { stop_reason: "end_turn", text: '{"answer":"none"}' },
+  );
+};
+Deno.test(
+  "onet: a refused prompt stays open, and the second ask answers it",
+  early(async () => {
+    const { code, stderr, files, bodies } = await onetRefusal("end_turn");
+    assertEquals(code, 0, stderr);
+    assertEquals(bodies.length, 2, stderr);
+    assert(stderr.includes("refused onet:tool/22222222 (ask 1 of 2)"), stderr);
+    assert(
+      files["build/3c_onet_map.tsv.gz"].includes("onet:tool/22222222\tnone\n"),
+      stderr,
     );
-    try {
-      const out = await runIn("onet", build, [
-        "build/3c_onet_map.tsv.gz",
-        "build/3d_onet_links.tsv",
-      ], claude.env);
-      return { ...out, bodies: claude.bodies };
-    } finally {
-      await claude.server.shutdown();
-    }
-  });
-const onetRefusedOnceP = onetRefusalP("end_turn");
-const onetRefusedTwiceP = onetRefusalP("refusal");
-const onetTruncatedP = onetRefusalP("max_tokens");
-Deno.test("onet: a refused prompt stays open, and the second ask answers it", async () => {
-  const { code, stderr, files, bodies } = await onetRefusedOnceP();
-  assertEquals(code, 0, stderr);
-  assertEquals(bodies.length, 2, stderr);
-  assert(stderr.includes("refused onet:tool/22222222 (ask 1 of 2)"), stderr);
-  assert(
-    files["build/3c_onet_map.tsv.gz"].includes("onet:tool/22222222\tnone\n"),
-    stderr,
-  );
-});
-Deno.test("onet: a prompt refused twice caches refused, and its ref links refused", async () => {
-  const { code, stderr, files, bodies } = await onetRefusedTwiceP();
-  assertEquals(code, 0, stderr);
-  assertEquals(bodies.length, 2, stderr);
-  assert(
-    files["build/3c_onet_map.tsv.gz"].includes("onet:tool/22222222\trefused\n"),
-    stderr,
-  );
-  assert(
-    files["build/3d_onet_links.tsv"].includes("onet:tool/22222222\trefused\t"),
-    stderr,
-  );
-});
-Deno.test("onet: a reply cut at max_tokens is rejected and stays uncached, and the stage stops", async () => {
-  const { code, stderr, files, bodies } = await onetTruncatedP();
-  assertEquals(code, 1, stderr);
-  assertEquals(bodies.length, 1, stderr);
-  assert(
-    stderr.includes("rejected onet:tool/22222222 (max_tokens)") &&
-      stderr.includes("received none for 1 (1 tool)"),
-    stderr,
-  );
-  assert(
-    !files["build/3c_onet_map.tsv.gz"].includes("onet:tool/22222222"),
-    stderr,
-  );
-});
+  }),
+);
+Deno.test(
+  "onet: a prompt refused twice caches refused, and its ref links refused",
+  early(async () => {
+    const { code, stderr, files, bodies } = await onetRefusal("refusal");
+    assertEquals(code, 0, stderr);
+    assertEquals(bodies.length, 2, stderr);
+    assert(
+      files["build/3c_onet_map.tsv.gz"].includes(
+        "onet:tool/22222222\trefused\n",
+      ),
+      stderr,
+    );
+    assert(
+      files["build/3d_onet_links.tsv"].includes(
+        "onet:tool/22222222\trefused\t",
+      ),
+      stderr,
+    );
+  }),
+);
+Deno.test(
+  "onet: a reply cut at max_tokens is rejected and stays uncached, and the stage stops",
+  early(async () => {
+    const { code, stderr, files, bodies } = await onetRefusal("max_tokens");
+    assertEquals(code, 1, stderr);
+    assertEquals(bodies.length, 1, stderr);
+    assert(
+      stderr.includes("rejected onet:tool/22222222 (max_tokens)") &&
+        stderr.includes("received none for 1 (1 tool)"),
+      stderr,
+    );
+    assert(
+      !files["build/3c_onet_map.tsv.gz"].includes("onet:tool/22222222"),
+      stderr,
+    );
+  }),
+);
 
 // A malformed cache row stops the stage: no prune deletes a paid answer it
 // cannot read.
@@ -3806,40 +3659,25 @@ Deno.test(
 
 // Stage embed pads a short text with its tags, and a short text with no tags
 // pads with its own title.
-// The cache holds each padded text, so the run needs no Ollama.
-const embedCache = async (vecs: [text: string, axis1: number][]) => {
-  const cache = new Uint8Array(vecs.length * (32 + 768 * 4));
-  for (const [k, [t, x]] of vecs.entries()) {
-    const at = k * (32 + 768 * 4);
-    cache.set(
-      new Uint8Array(
-        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)),
-      ),
-      at,
-    );
-    cache.set(new Uint8Array(new Float32Array([0, x]).buffer), at + 32);
-  }
-  return cache;
-};
-const embedPadP = early(async () =>
-  runIn("embed", {
-    "build/1_skills.tsv": [
-      "id\ttitle\tdescription\tsources\ttags\trefs",
-      "bihari\tBihari\t\tfoundation\t\t",
-      "count\tCount\t\tlearningcommons\tlearningcommons:component,grade:K\tlearningcommons:n1",
-    ].join("\n") + "\n",
-    "build/2_cache.bin": await embedCache([
-      ["Bihari. Skill: Bihari. Bihari.", 1],
-      ["Count. learningcommons:component grade:K", 2],
-    ]),
-  }, ["build/2_ids.tsv"])
+Deno.test(
+  "embed: a short text pads with its tags, and a short text with no tags pads with itself",
+  early(async () => {
+    const { code, stderr, files } = await runIn("embed", {
+      "build/1_skills.tsv": [
+        "id\ttitle\tdescription\tsources\ttags\trefs",
+        "bihari\tBihari\t\tfoundation\t\t",
+        "count\tCount\t\tlearningcommons\tlearningcommons:component,grade:K\tlearningcommons:n1",
+      ].join("\n") + "\n",
+      "build/2_cache.bin": await embedCache([
+        ["Bihari. Skill: Bihari. Bihari.", 1],
+        ["Count. learningcommons:component grade:K", 2],
+      ]),
+    }, ["build/2_ids.tsv"]);
+    assertEquals(code, 0, stderr);
+    assert(stderr.includes("[embed] embedding 2 (0 new)"), stderr);
+    assertEquals(files["build/2_ids.tsv"], "bihari\ncount\n");
+  }),
 );
-Deno.test("embed: a short text pads with its tags, and a short text with no tags pads with itself", async () => {
-  const { code, stderr, files } = await embedPadP();
-  assertEquals(code, 0, stderr);
-  assert(stderr.includes("[embed] embedding 2 (0 new)"), stderr);
-  assertEquals(files["build/2_ids.tsv"], "bihari\ncount\n");
-});
 Deno.test(
   "embed: 6 skills with one vector stop the stage and keep the old vectors",
   early(async () => {
@@ -4081,8 +3919,8 @@ const downwardBuild = async (): Promise<Fixture> => {
     ].join("\n") + "\n",
     "build/2_ids.tsv": downwardRows.map(([id]) => id).join("\n") + "\n",
     // Addition has no ref, so it is no candidate.
-    "build/1e_seed_edges.tsv":
-      "src_id\tdst_id\tsource\tholdout\naddition\tadd-within-100\tfoundation\t0\n",
+    "build/1e_seed_edges.tsv": seedHeader +
+      "addition\tadd-within-100\tfoundation\t0\n",
     "build/3b_aliases.tsv": "dropped_id\tcanonical_id\n",
     "build/2_embeddings.bin": new Uint8Array(emb.buffer),
     "data/learningcommons/graph.jsonl.gz": await lcExtractOf(
@@ -4109,144 +3947,144 @@ const downwardBuild = async (): Promise<Fixture> => {
     ].join("\n") + "\n",
   };
 };
-const downwardP = early(async () => {
-  const claude = fakeClaude((_, prompt) =>
-    prompt.includes("Skill: Tolerate stress")
-      ? { stop_reason: "refusal", text: "" }
-      : { stop_reason: "end_turn", text: '{"tag1":"2","tag2":"1","tag3":"-"}' }
-  );
-  try {
-    const out = await runIn(
-      "downward",
-      await downwardBuild(),
-      ["build/3i_downward_map.tsv.gz", "build/3j_downward_links.tsv"],
-      claude.env,
-    );
-    return { ...out, bodies: claude.bodies };
-  } finally {
-    await claude.server.shutdown();
-  }
-});
-// Under SKIP_LLM=1 the three skills with no fresh answer link to nothing.
-const downwardSkipP = early(async () =>
-  runIn("downward", await downwardBuild(), ["build/3j_downward_links.tsv"], {
-    SKIP_LLM: "1",
-  })
-);
-Deno.test("downward: a standard with no known subject or no ref leaves the pool; an O*NET element bridges to an academic subject of its nearest standards; tier 1 shows the nearest seed end, tier 2 queries with the skill plus the element, tier 3 with the skill, one candidate per statement, in 10 full slots; a new prompt version, a changed skill, or a gone standard asks again, unless SKIP_LLM=1; links name the picked rows, and whether one sits in a bridged subject", async () => {
-  const { code, stderr, stdout, bodies, files } = await downwardP();
-  assertEquals(code, 0, stderr);
-  for (
-    const line of [
-      "[downward] pool: 14 of 17 school standards; out: 2 with no known subject, 1 with no ref",
-      "[downward] bridge: Mathematics → math (1 of 1)",
-      "[downward] bridge: Chemistry → science (1 of 1)",
-    ]
-  ) assert(stdout.includes(line), `${line}\n${stdout}`);
-  const reqs = bodies.flatMap((b) =>
-    (JSON.parse(b) as {
-      requests: {
-        params: {
-          model: string;
-          thinking: { type: string };
-          messages: { content: string }[];
-          output_config: {
-            format: {
-              schema: { properties: Record<string, { enum: string[] }> };
+Deno.test(
+  "downward: a standard with no known subject or no ref leaves the pool; an O*NET element bridges to an academic subject of its nearest standards; tier 1 shows the nearest seed end, tier 2 queries with the skill plus the element, tier 3 with the skill, one candidate per statement, in 10 full slots; a new prompt version, a changed skill, or a gone standard asks again, unless SKIP_LLM=1; links name the picked rows, and whether one sits in a bridged subject",
+  early(async () => {
+    const build = await downwardBuild();
+    const [{ code, stderr, stdout, bodies, files }, skip] = await Promise.all([
+      runClaude(
+        "downward",
+        build,
+        ["build/3i_downward_map.tsv.gz", "build/3j_downward_links.tsv"],
+        (_, prompt) =>
+          prompt.includes("Skill: Tolerate stress")
+            ? { stop_reason: "refusal", text: "" }
+            : {
+              stop_reason: "end_turn",
+              text: '{"tag1":"2","tag2":"1","tag3":"-"}',
+            },
+      ),
+      // Under SKIP_LLM=1 the three skills with no fresh answer link to nothing.
+      runIn("downward", build, ["build/3j_downward_links.tsv"], {
+        SKIP_LLM: "1",
+      }),
+    ]);
+    assertEquals(code, 0, stderr);
+    for (
+      const line of [
+        "[downward] pool: 14 of 17 school standards; out: 2 with no known subject, 1 with no ref",
+        "[downward] bridge: Mathematics → math (1 of 1)",
+        "[downward] bridge: Chemistry → science (1 of 1)",
+      ]
+    ) assert(stdout.includes(line), `${line}\n${stdout}`);
+    const reqs = bodies.flatMap((b) =>
+      (JSON.parse(b) as {
+        requests: {
+          params: {
+            model: string;
+            thinking: { type: string };
+            messages: { content: string }[];
+            output_config: {
+              format: {
+                schema: { properties: Record<string, { enum: string[] }> };
+              };
             };
           };
-        };
-      }[];
-    }).requests.map((r) => r.params)
-  );
-  assert(
-    reqs.every((r) =>
-      r.model === "claude-haiku-5-5" && r.thinking.type === "disabled"
-    ),
-    JSON.stringify(reqs[0]),
-  );
-  const prompt = (skill: string) =>
-    reqs.filter((r) => r.messages[0].content.includes(`Skill: ${skill}\n`)).map(
-      (r) => r.messages[0].content.split("\n\nSkill: ")[1],
+        }[];
+      }).requests.map((r) => r.params)
     );
-  // Tier 1: the seed end Add within 100. Tier 2 by the sum of the skill and
-  // Mathematics: Use ratios, Multiply fractions (Multiply the fractions is its
-  // statement), then the sibling Compute medicine doses, which the skill alone
-  // ranks first.
-  assertEquals(prompt("Calculate dosages"), [
-    [
-      "Calculate dosages",
-      "Description: Work out drug doses.",
-      "O*NET areas: Mathematics",
-      "",
-      "Candidates:",
-      "1. Add within 100 (grade 2)",
-      "2. Use ratios (grade 6) — Compare two quantities.",
-      "3. Multiply fractions (grade 5)",
-      "4. Compute medicine doses (grade 7)",
-      "5. Pay with coins (grade 3)",
-      ...Array.from(
-        { length: 4 },
-        (_, n) => `${n + 6}. Filler ${FILLERS[n]} (grade 7)`,
+    assert(
+      reqs.every((r) =>
+        r.model === "claude-haiku-5-5" && r.thinking.type === "disabled"
       ),
-      "10. Write an essay (grades 9–10)",
-    ].join("\n"),
-  ]);
-  // Asked again under the new prompt version.
-  assertEquals(prompt("Keep records").length, 1, stderr);
-  const props = reqs[0].output_config.format.schema.properties;
-  assertEquals(Object.keys(props), ["tag1", "tag2", "tag3"]);
-  assertEquals(props.tag1.enum.slice(0, 2), ["none", "1"]);
-  // Asked: Calculate dosages and Keep records once, and Tolerate stress on
-  // both rounds.
-  assertEquals(reqs.length, 4, stderr);
-  const map = files["build/3i_downward_map.tsv.gz"];
-  for (
-    const line of [
-      `esco:${ESCO_A}\t${await downwardHashOf("calculate-dosages", [
-        "Mathematics",
-      ])} tag learningcommons:n1 learningcommons:a1\n`,
-      `esco:${ESCO_B}\t${await downwardHashOf("keep-records", [
-        "Mathematics",
-      ])} tag learningcommons:m1 learningcommons:a1\n`,
-      `esco:${ESCO_D}\t${await downwardHashOf(
-        "tolerate-stress",
-        [],
-      )} refused\n`,
-      `esco:${ESCO_H}\t${await downwardHashOf("lift-heavy-loads", [])} none\n`,
-    ]
-  ) assert(map.includes(line), `${line}\n${map}`);
-  assertEquals(
-    files["build/3j_downward_links.tsv"],
-    [
-      "id\tstandards\treason\tsubject",
-      "calculate-dosages\tuse-ratios,add-within-100\t\tin",
-      "keep-records\tmultiply-fractions,add-within-100\t\tin",
-      "lift-heavy-loads\t\tdownward-none\t",
-      "tolerate-stress\t\tclaude-refused\t",
-      "note-keeping\t\tdownward-none\t",
-    ].join("\n") + "\n",
-  );
-  const skip = await downwardSkipP();
-  assertEquals(skip.code, 0, skip.stderr);
-  assertEquals(
-    skip.files["build/3j_downward_links.tsv"],
-    [
-      "id\tstandards\treason\tsubject",
-      "calculate-dosages\t\tunasked\t",
-      "keep-records\t\tunasked\t",
-      "lift-heavy-loads\t\tdownward-none\t",
-      "tolerate-stress\t\tunasked\t",
-      "note-keeping\t\tdownward-none\t",
-    ].join("\n") + "\n",
-  );
-  assert(
-    skip.stdout.includes(
-      "3 of 5 skills have no fresh answer and link to nothing (unasked)",
-    ),
-    skip.stdout,
-  );
-});
+      JSON.stringify(reqs[0]),
+    );
+    const prompt = (skill: string) =>
+      reqs.filter((r) => r.messages[0].content.includes(`Skill: ${skill}\n`))
+        .map(
+          (r) => r.messages[0].content.split("\n\nSkill: ")[1],
+        );
+    // Tier 1: the seed end Add within 100. Tier 2 by the sum of the skill and
+    // Mathematics: Use ratios, Multiply fractions (Multiply the fractions is its
+    // statement), then the sibling Compute medicine doses, which the skill alone
+    // ranks first.
+    assertEquals(prompt("Calculate dosages"), [
+      [
+        "Calculate dosages",
+        "Description: Work out drug doses.",
+        "O*NET areas: Mathematics",
+        "",
+        "Candidates:",
+        "1. Add within 100 (grade 2)",
+        "2. Use ratios (grade 6) — Compare two quantities.",
+        "3. Multiply fractions (grade 5)",
+        "4. Compute medicine doses (grade 7)",
+        "5. Pay with coins (grade 3)",
+        ...Array.from(
+          { length: 4 },
+          (_, n) => `${n + 6}. Filler ${FILLERS[n]} (grade 7)`,
+        ),
+        "10. Write an essay (grades 9–10)",
+      ].join("\n"),
+    ]);
+    // Asked again under the new prompt version.
+    assertEquals(prompt("Keep records").length, 1, stderr);
+    const props = reqs[0].output_config.format.schema.properties;
+    assertEquals(Object.keys(props), ["tag1", "tag2", "tag3"]);
+    assertEquals(props.tag1.enum.slice(0, 2), ["none", "1"]);
+    // Asked: Calculate dosages and Keep records once, and Tolerate stress on
+    // both rounds.
+    assertEquals(reqs.length, 4, stderr);
+    const map = files["build/3i_downward_map.tsv.gz"];
+    for (
+      const line of [
+        `esco:${ESCO_A}\t${await downwardHashOf("calculate-dosages", [
+          "Mathematics",
+        ])} tag learningcommons:n1 learningcommons:a1\n`,
+        `esco:${ESCO_B}\t${await downwardHashOf("keep-records", [
+          "Mathematics",
+        ])} tag learningcommons:m1 learningcommons:a1\n`,
+        `esco:${ESCO_D}\t${await downwardHashOf(
+          "tolerate-stress",
+          [],
+        )} refused\n`,
+        `esco:${ESCO_H}\t${await downwardHashOf(
+          "lift-heavy-loads",
+          [],
+        )} none\n`,
+      ]
+    ) assert(map.includes(line), `${line}\n${map}`);
+    assertEquals(
+      files["build/3j_downward_links.tsv"],
+      [
+        "id\tstandards\treason\tsubject",
+        "calculate-dosages\tuse-ratios,add-within-100\t\tin",
+        "keep-records\tmultiply-fractions,add-within-100\t\tin",
+        "lift-heavy-loads\t\tdownward-none\t",
+        "tolerate-stress\t\tclaude-refused\t",
+        "note-keeping\t\tdownward-none\t",
+      ].join("\n") + "\n",
+    );
+    assertEquals(skip.code, 0, skip.stderr);
+    assertEquals(
+      skip.files["build/3j_downward_links.tsv"],
+      [
+        "id\tstandards\treason\tsubject",
+        "calculate-dosages\t\tunasked\t",
+        "keep-records\t\tunasked\t",
+        "lift-heavy-loads\t\tdownward-none\t",
+        "tolerate-stress\t\tunasked\t",
+        "note-keeping\t\tdownward-none\t",
+      ].join("\n") + "\n",
+    );
+    assert(
+      skip.stdout.includes(
+        "3 of 5 skills have no fresh answer and link to nothing (unasked)",
+      ),
+      skip.stdout,
+    );
+  }),
+);
 
 Deno.test("pickAnswer: one to three listed picks, or none alone; anything else is rejected", () => {
   const c = { "1": `esco:${ESCO_A}`, "2": "onet:9.9" };
@@ -4309,35 +4147,17 @@ Deno.test(
   }),
 );
 
-// Stage list over a temp data dir whose OpenSALT folder holds only `items`.
-// Stage list over a temp data dir whose `name` folder holds only `files`.
-const listWithData = async (
-  name: string,
-  files: Record<string, Uint8Array>,
-) => {
-  const dir = listDir(name);
-  for (const [f, bytes] of Object.entries(files)) {
-    Deno.writeFileSync(`${dir}/data/${name}/${f}`, bytes);
-  }
-  const out = await run(["list"], dir, LIST_BOUND_MS);
-  Deno.removeSync(dir, { recursive: true });
-  return {
-    code: out.code,
-    stderr: new TextDecoder().decode(out.stderr),
-  };
-};
-
 Deno.test(
   "list: a null Learning Commons line or a comma in a tag stops the stage with the file and line",
   early(async () => {
     const [nul, comma] = await Promise.all([
-      listWithData("learningcommons", {
-        "graph.jsonl.gz": await gzip(
+      listRun({
+        "data/learningcommons/graph.jsonl.gz": await gzip(
           '{"k":"attributions","statements":["x"]}\nnull\n',
         ),
       }),
-      listWithData("learningcommons", {
-        "graph.jsonl.gz": await lcExtract([
+      listRun({
+        "data/learningcommons/graph.jsonl.gz": await lcExtract([
           lcItem("n1", "Add fractions with like denominators", "3.NF.A,1"),
         ]),
       }),
@@ -4510,22 +4330,6 @@ const onetBreaks = (() => {
 Deno.test("O*NET: Tasks to DWAs, UNSPSC titles, and the Read Me agree with one release", () => {
   assertEquals(onetBreaks.slice(0, 5), [], `${onetBreaks.length} breaks`);
 });
-const list = await listP;
-if (!list.success) {
-  throw new Error(
-    `pipeline.ts list exited ${list.code} after ${
-      ((performance.now() - t0) / 1000).toFixed(1)
-    } s (bound ${LIST_BOUND_MS / 1000} s):\n${
-      new TextDecoder().decode(list.stderr).slice(-2000)
-    }`,
-  );
-}
-const [header, ...rows] = Deno.readTextFileSync(`${LIST}/build/1_skills.tsv`)
-  .split(
-    "\n",
-  )
-  .filter((l) => l.length).map((l) => l.split("\t"));
-
 Deno.test("expertScores: precision counts annotated edges only, recall follows the closure", () => {
   const graph = new Map([
     ["a", []],
@@ -4584,27 +4388,6 @@ Deno.test(
 Deno.test(
   "status: an expert label resolves by embedding, and stdout stays one JSON object",
   early(async () => {
-    const vec = new Float32Array(768);
-    vec[0] = 1;
-    const rec = new Uint8Array(32 + 768 * 4);
-    rec.set(
-      new Uint8Array(
-        await crypto.subtle.digest(
-          "SHA-256",
-          new TextEncoder().encode("counting objects"),
-        ),
-      ),
-    );
-    rec.set(new Uint8Array(vec.buffer), 32);
-    const rec2 = rec.slice();
-    rec2.set(
-      new Uint8Array(
-        await crypto.subtle.digest(
-          "SHA-256",
-          new TextEncoder().encode("addition objects"),
-        ),
-      ),
-    );
     const build = {
       ...goodBuild(),
       // Without the fallback, 1 positive resolves, under EXPERT_MIN_POSITIVES.
@@ -4616,7 +4399,10 @@ Deno.test(
         // token, so it drops though addition shares one.
         "calculus,addition_objects,3",
       ]),
-      "build/2_cache.bin": new Uint8Array([...rec, ...rec2]),
+      "build/2_cache.bin": await embedCache([
+        ["counting objects", 1],
+        ["addition objects", 1],
+      ]),
     };
     const { score, stderr, stdout } = await runIn("status", build);
     assert(stderr.includes("fallback matched 1/2 "), stderr);
@@ -4649,7 +4435,6 @@ Deno.test(
 );
 
 Deno.test("resumableClaude: a cached target sends nothing; an uncached one needs the key", async () => {
-  const { resumableClaude } = await import("./lib.ts");
   const dir = Deno.makeTempDirSync();
   const cache = `${dir}/c.tsv`;
   Deno.writeTextFileSync(cache, "a\tanswer\n");
@@ -4671,7 +4456,6 @@ Deno.test("resumableClaude: a cached target sends nothing; an uncached one needs
       "a\tanswer\nc\tA short answer.\n",
     );
     // A gzip cache keeps its rows across two appends.
-    const { appendRows, loadTsvCache } = await import("./lib.ts");
     appendRows(`${cache}.gz`, "a\tanswer\n");
     appendRows(`${cache}.gz`, "b\tother\n");
     assertEquals([...loadTsvCache(`${cache}.gz`)], [["a", "answer"], [
@@ -4768,6 +4552,8 @@ Deno.test(
       runIn("status", cyclic),
     ]);
     assertEquals(all.score("Under 100 skills have no class."), 0, all.stderr);
+    // One red condition is enough to exit 1.
+    assertEquals(all.code, 1, all.stderr);
     assertEquals(empty.code, 1, empty.stderr);
     assert(
       empty.stderr.includes(
@@ -4785,20 +4571,45 @@ Deno.test(
 );
 
 Deno.test(
-  "seed-edges: Learning Commons pairs resolve by node id, and foundation pairs by skill id through the aliases; a foundation with no row stops the stage",
+  "seed-edges: Learning Commons pairs resolve by node id through the aliases, and foundation pairs by skill id through them; a self-loop and a node with no skill go to quarantine; a foundation with no row stops the stage",
   early(async () => {
     const foundation = (title: string) => ({
       id: title.toLowerCase(),
       title,
       description: `About ${title}.`,
     });
+    // buildsTowards runs prereq to dependent. n2 -> n1 resolves through an
+    // alias, and n6 -> n2 folds into one skill through it. n7 and n8 hold no
+    // skill. m1 to m6 name one pair: they keep the resolved share over the
+    // floor of the stage. The alignment is no pair.
+    const same = ["m1", "m2", "m3", "m4", "m5", "m6"];
+    const builds = [
+      ["n2", "n1"],
+      ["n3", "n5"],
+      ["n6", "n2"],
+      ["n7", "n1"],
+      ["n3", "n8"],
+      ...same.map((m) => [m, "n5"]),
+    ];
     const build = {
       "build/3b_tagged_deduped.tsv": TAGGED_HEAD + "\n" +
         taggedRows(["limit", "derivative", "integral", "series"]),
       "build/3b_aliases.tsv": "dropped_id\tcanonical_id\nslope\tderivative\n",
       "build/1m_lc_ids.tsv":
-        "node_id\tskill_id\nn1\tlimit\nn2\tderivative\nn3\tintegral\nn5\tseries\n",
-      "data/learningcommons/graph.jsonl.gz": await lcExtract(lcFixture()),
+        "node_id\tskill_id\nn1\tlimit\nn2\tslope\nn3\tintegral\nn5\tseries\nn6\tderivative\n" +
+        same.map((m) => `${m}\tlimit\n`).join(""),
+      "data/learningcommons/graph.jsonl.gz": await lcExtract([
+        ...["n1", "n2", "n3", "n5", "n6", "n7", "n8", ...same].map((id) =>
+          lcItem(id, `Standard ${id}`)
+        ),
+        ...builds.map(([from, to]) => ({
+          k: "edge",
+          rel: "buildsTowards",
+          from,
+          to,
+        })),
+        { k: "edge", rel: "hasStandardAlignment", from: "n1", to: "n3" },
+      ]),
       "data/_foundations.json": JSON.stringify({
         foundations: ["Slope", "Integral"].map(foundation),
         seed_edges: [
@@ -4821,7 +4632,6 @@ Deno.test(
       }),
     ]);
     assertEquals(ok.code, 0, ok.stderr);
-    // buildsTowards n2 -> n1 and n3 -> n5; hasStandardAlignment is no pair.
     assertEquals(
       ok.files["build/1e_seed_edges.tsv"].split("\n").slice(1, -1).map((l) =>
         l.split("\t").slice(0, 3).join(" ")
@@ -4831,11 +4641,18 @@ Deno.test(
         "derivative limit learningcommons",
         "derivative series foundation",
         "integral series learningcommons",
+        "limit series learningcommons",
       ],
     );
     assertEquals(
       ok.files["build/1e_unresolved.tsv"],
-      "src\tdst\tsource\traw\treason\nderivative\tderivative\tfoundation\tslope->derivative\tself-loop\n",
+      [
+        "src\tdst\tsource\traw\treason",
+        "derivative\tderivative\tfoundation\tslope->derivative\tself-loop",
+        "n6\tn2\tlearningcommons\tn6->n2\tself-loop",
+        "n7\tn1\tlearningcommons\tn7->n1\tno-skill",
+        "n3\tn8\tlearningcommons\tn3->n8\tno-skill",
+      ].join("\n") + "\n",
     );
     assertEquals(gone.code, 1, gone.stderr);
     assert(
@@ -4849,114 +4666,136 @@ Deno.test(
 
 // The audit viewer runs for real under deno serve on a three-skill fixture.
 const AUDIT = new URL("./audit.ts", import.meta.url).pathname;
-const auditP = early(async () => {
-  const dir = Deno.makeTempDirSync({ prefix: "audit-" });
-  addEventListener("unload", () => Deno.removeSync(dir, { recursive: true }));
-  Deno.mkdirSync(`${dir}/build`);
-  Deno.mkdirSync(`${dir}/data`);
-  const row = (id: string, band: number, prereqs: string) =>
-    `${id}\t${id}\t${id}\tAbout ${id}.\t${band}\t${prereqs}\t\t\t\t\tesco\t\t\n`;
-  Deno.writeTextFileSync(
-    `${dir}/skills.tsv`,
-    "id\ttitle\tdisplay_title\tdescription\tdifficulty\tprereqs\toccupations\ttopics\tgrade_start\tgrade_end\tsources\tparent\trefs\n" +
-      row("alpha", 1, "") + row("beta", 2, "alpha") + row("gamma", 3, "beta"),
-  );
-  Deno.writeTextFileSync(
-    `${dir}/build/6_edges.tsv`,
-    "skill_id\tprereq_id\tsource\nbeta\talpha\tpick\ngamma\tbeta\tsnap\n",
-  );
-  Deno.writeTextFileSync(
-    `${dir}/data/_gold_edges.tsv`,
-    "prereq\tskill\tlabel\twhy\nbeta\tgamma\t1\tGamma builds on beta.\nbeta\talpha\t0\tReversed.\n",
-  );
-  const proc = new Deno.Command(Deno.execPath(), {
-    args: [
-      "serve",
-      "--cached-only",
-      "--config",
-      CONFIG,
-      "--port=0",
-      "--allow-read",
-      "--allow-write=data/_gold_edges.tsv",
-      AUDIT,
-    ],
-    cwd: dir,
-    signal: AbortSignal.timeout(20_000),
-    stdout: "null",
-    stderr: "piped",
-  }).spawn();
-  // deno serve names its port on stderr once the server listens.
-  let log = "";
-  const reader = proc.stderr.pipeThrough(new TextDecoderStream()).getReader();
-  for (let n = 0; !/:(\d+)\//.test(log); n++) {
-    const { value, done } = await reader.read();
-    if (done || n > 100) throw new Error(`audit: no listen line: ${log}`);
-    log += value;
-  }
-  // Unread stderr would fill its pipe and stall the server.
-  reader.cancel();
-  return { dir, proc, base: `http://localhost:${log.match(/:(\d+)\//)![1]}` };
-});
-
-Deno.test("audit: pages render, a verdict appends to the gold file, a second one for the pair is refused", async () => {
-  const { dir, proc, base } = await auditP();
-  try {
-    const get = async (path: string) => {
-      const r = await fetch(base + path, { redirect: "manual" });
-      return {
-        status: r.status,
-        body: await r.text(),
-        to: r.headers.get("location"),
+Deno.test(
+  "audit: pages render, a verdict appends to the gold file, a second one for the pair is refused",
+  early(async () => {
+    const dir = Deno.makeTempDirSync({ prefix: "audit-" });
+    Deno.mkdirSync(`${dir}/build`);
+    Deno.mkdirSync(`${dir}/data`);
+    const row = (id: string, band: number, prereqs: string) =>
+      `${id}\t${id}\t${id}\tAbout ${id}.\t${band}\t${prereqs}\t\t\t\t\tesco\t\t\n`;
+    Deno.writeTextFileSync(
+      `${dir}/skills.tsv`,
+      "id\ttitle\tdisplay_title\tdescription\tdifficulty\tprereqs\toccupations\ttopics\tgrade_start\tgrade_end\tsources\tparent\trefs\n" +
+        row("alpha", 1, "") + row("beta", 2, "alpha") + row("gamma", 3, "beta"),
+    );
+    Deno.writeTextFileSync(
+      `${dir}/build/6_edges.tsv`,
+      "skill_id\tprereq_id\tsource\nbeta\talpha\tpick\ngamma\tbeta\tsnap\n",
+    );
+    Deno.writeTextFileSync(
+      `${dir}/data/_gold_edges.tsv`,
+      "prereq\tskill\tlabel\twhy\nbeta\tgamma\t1\tGamma builds on beta.\nbeta\talpha\t0\tReversed.\n",
+    );
+    const proc = new Deno.Command(Deno.execPath(), {
+      args: [
+        "serve",
+        "--cached-only",
+        "--config",
+        CONFIG,
+        "--port=0",
+        "--allow-read",
+        "--allow-write=data/_gold_edges.tsv",
+        AUDIT,
+      ],
+      cwd: dir,
+      signal: AbortSignal.timeout(20_000),
+      stdout: "null",
+      stderr: "piped",
+    }).spawn();
+    try {
+      // deno serve names its port on stderr once the server listens.
+      let log = "";
+      const reader = proc.stderr.pipeThrough(new TextDecoderStream())
+        .getReader();
+      for (let n = 0; !/:(\d+)\//.test(log); n++) {
+        const { value, done } = await reader.read();
+        if (done || n > 100) throw new Error(`audit: no listen line: ${log}`);
+        log += value;
+      }
+      // Unread stderr would fill its pipe and stall the server.
+      reader.cancel();
+      const base = `http://localhost:${log.match(/:(\d+)\//)![1]}`;
+      const get = async (path: string) => {
+        const r = await fetch(base + path, { redirect: "manual" });
+        return {
+          status: r.status,
+          body: await r.text(),
+          to: r.headers.get("location"),
+        };
       };
-    };
-    const home = await get("/");
-    assert(home.body.includes("3 skills, 2 edges, 1 roots."), home.body);
-    const beta = await get("/skill/beta");
-    assertEquals(beta.status, 200);
-    // The gold row shows on its edge; the unjudged edge gets a form.
-    assert(beta.body.includes("prereq Gamma builds on beta."), beta.body);
-    assert(beta.body.includes('name="prereq" value="alpha"'), beta.body);
-    assert(beta.body.includes("depth 1"), beta.body);
-    // The neighbourhood draws alpha above beta and gamma below it.
-    assertEquals(beta.body.match(/<rect /g)?.length, 3, beta.body);
-    assert(home.body.includes("<h2>Edges between sources</h2>"), home.body);
-    const tree = await get("/tree");
-    assert(tree.body.includes("3 roots."), tree.body);
-    const sample = await get("/sample?source=snap");
-    assertEquals(sample.status, 302);
-    assert((await get(sample.to!)).body.includes("/skill/gamma"));
-    assertEquals((await get("/skill/nope")).status, 404);
-    // A reversed negative agrees with the edge; it leaves the form.
-    assert(
-      beta.body.includes('class="yes">reversed: not prereq Reversed.'),
-      beta.body,
-    );
-    const post = (why: string, origin = base) =>
-      fetch(base + "/verdict", {
-        method: "POST",
-        redirect: "manual",
-        headers: { origin },
-        body: new URLSearchParams({
-          prereq: "alpha",
-          skill: "beta",
-          label: "0",
-          why,
-          back: "/skill/beta",
-        }),
-      }).then(async (r) => ({ status: r.status, body: await r.text() }));
-    assertEquals((await post("Elsewhere.", "http://evil.example")).status, 403);
-    assertEquals((await post("Not needed.")).status, 303);
-    const again = await post("Twice.");
-    assertEquals(again.status, 409, again.body);
-    assertEquals(
-      Deno.readTextFileSync(`${dir}/data/_gold_edges.tsv`).split("\n").slice(
-        -2,
-      ),
-      ["alpha\tbeta\t0\tNot needed.", ""],
-    );
-    assert((await get("/skill/beta")).body.includes("not prereq Not needed."));
-  } finally {
-    proc.kill();
-    await proc.status;
-  }
-});
+      const home = await get("/");
+      assert(home.body.includes("3 skills, 2 edges, 1 roots."), home.body);
+      const beta = await get("/skill/beta");
+      assertEquals(beta.status, 200);
+      // The gold row shows on its edge; the unjudged edge gets a form.
+      assert(beta.body.includes("prereq Gamma builds on beta."), beta.body);
+      assert(beta.body.includes('name="prereq" value="alpha"'), beta.body);
+      assert(beta.body.includes("depth 1"), beta.body);
+      // The neighbourhood draws alpha above beta and gamma below it.
+      assertEquals(beta.body.match(/<rect /g)?.length, 3, beta.body);
+      assert(home.body.includes("<h2>Edges between sources</h2>"), home.body);
+      const tree = await get("/tree");
+      assert(tree.body.includes("3 roots."), tree.body);
+      const sample = await get("/sample?source=snap");
+      assertEquals(sample.status, 302);
+      assert((await get(sample.to!)).body.includes("/skill/gamma"));
+      assertEquals((await get("/skill/nope")).status, 404);
+      // A reversed negative agrees with the edge; it leaves the form.
+      assert(
+        beta.body.includes('class="yes">reversed: not prereq Reversed.'),
+        beta.body,
+      );
+      const post = (why: string, origin = base) =>
+        fetch(base + "/verdict", {
+          method: "POST",
+          redirect: "manual",
+          headers: { origin },
+          body: new URLSearchParams({
+            prereq: "alpha",
+            skill: "beta",
+            label: "0",
+            why,
+            back: "/skill/beta",
+          }),
+        }).then(async (r) => ({ status: r.status, body: await r.text() }));
+      assertEquals(
+        (await post("Elsewhere.", "http://evil.example")).status,
+        403,
+      );
+      assertEquals((await post("Not needed.")).status, 303);
+      const again = await post("Twice.");
+      assertEquals(again.status, 409, again.body);
+      assertEquals(
+        Deno.readTextFileSync(`${dir}/data/_gold_edges.tsv`).split("\n").slice(
+          -2,
+        ),
+        ["alpha\tbeta\t0\tNot needed.", ""],
+      );
+      assert(
+        (await get("/skill/beta")).body.includes("not prereq Not needed."),
+      );
+    } finally {
+      proc.kill();
+      await proc.status;
+      Deno.removeSync(dir, { recursive: true });
+    }
+  }),
+);
+
+// Last, so that every fixture run above starts while stage list runs.
+const list = await listP;
+if (!list.success) {
+  throw new Error(
+    `pipeline.ts list exited ${list.code} after ${
+      ((performance.now() - t0) / 1000).toFixed(1)
+    } s (bound ${LIST_BOUND_MS / 1000} s):\n${
+      new TextDecoder().decode(list.stderr).slice(-2000)
+    }`,
+  );
+}
+const [header, ...rows] = Deno.readTextFileSync(`${LIST}/build/1_skills.tsv`)
+  .split(
+    "\n",
+  )
+  .filter((l) => l.length).map((l) => l.split("\t"));
