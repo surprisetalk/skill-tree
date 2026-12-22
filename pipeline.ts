@@ -19,6 +19,7 @@ import {
   col,
   CROSSWALK,
   DEDUPE_REJECTED,
+  depths,
   DOWNWARD_LINKS,
   DOWNWARD_MAP,
   EMBED_DIM,
@@ -45,7 +46,6 @@ import {
   readCsv,
   readDownwardLinks,
   readJson,
-  readJunyi,
   readLearningCommons,
   readSeeds,
   readTable,
@@ -102,44 +102,59 @@ function grade(value: number, pass: number, fail: number): number {
   return Math.max(0, score);
 }
 
-type StatusSkill = {
-  id: string;
-  title: string;
-  band: number;
-  prereqs: string[];
-  occupations: string[];
-  topics: string[];
-  grade_start: number | null;
-  grade_end: number | null;
-  parent: string;
-  refs: string[];
-};
+// PSLC DataShop dataset 1198 (Chang et al., EDM 2015): crowd workers rated
+// pairs of Junyi Academy exercises (a Khan Academy fork) from 1 to 9. The
+// licence bars commercial use, so git does not track it: eval only.
+const JUNYI = "data/junyi";
 
-function readSkillsTsv(): StatusSkill[] {
-  return readTable(SKILLS_OUT).map((r) => ({
-    id: r.id,
-    title: r.title,
-    band: r.difficulty,
-    prereqs: r.prereqs,
-    occupations: r.occupations,
-    topics: r.topics,
-    grade_start: r.grade_start,
-    grade_end: r.grade_end,
-    parent: r.parent,
-    refs: r.refs,
-  }));
+// REVIEW: Exercise_B is the prereq of Exercise_A, and a mean above 5, the
+// scale's midpoint, is a positive. Where Junyi's exercise table links the
+// pair, "B is a prereq of A" averages 6.12 and "A of B" 5.17 (all pairs 4.59),
+// so the crowd half-rates relatedness too. Alternative: drop the 4–6 band as
+// unlabeled. It is cleaner, but it drops about half the pairs.
+function readJunyi(): ExpertPair[] {
+  // "addition_2" is the second "addition" exercise, "division_2.9" a level.
+  const name = (e: string) =>
+    e.replace(/_\d+(\.\d+)?$/, "").replaceAll("_", " ");
+  const pairs: ExpertPair[] = [];
+  for (const part of ["training", "testing"]) {
+    const path = `${JUNYI}/relationship_annotation_${part}.csv`;
+    let rows: string[][];
+    try {
+      rows = readCsv(path);
+    } catch (e) {
+      if (!(e instanceof Deno.errors.NotFound)) throw e;
+      throw new Deno.errors.NotFound(
+        `${path}: missing. Log in to pslcdatashop.web.cmu.edu, open dataset 1198, tab Files, and save both relationship_annotation CSVs into ${JUNYI}/.`,
+      );
+    }
+    const [iA, iB, iS] = ["Exercise_A", "Exercise_B", "Prerequisite_avg"].map(
+      (c) => col(rows, c, path),
+    );
+    rows.slice(1).forEach((r, k) => {
+      const score = Number(r[iS]);
+      if (!r[iA] || !r[iB] || !(score >= 1 && score <= 9)) {
+        throw new Error(
+          `${path}:${
+            k + 2
+          }: expected two exercise names and a mean score from 1 to 9, received ${
+            JSON.stringify([r[iA], r[iB], r[iS]])
+          }. Re-download dataset 1198.`,
+        );
+      }
+      pairs.push({ pre: name(r[iB]), dep: name(r[iA]), positive: score > 5 });
+    });
+  }
+  return pairs;
 }
 
-// The named columns of each data row of a TSV file.
-function readTsvCols(path: string, names: string[]): string[][] {
-  const rows = readTsv(path);
-  const idx = names.map((c) => col(rows, c, path));
-  return rows.slice(1).map((r) => idx.map((i) => r[i]));
-}
-
-// The named columns of each data row of a CSV file.
-function readCsvCols(path: string, names: string[]): string[][] {
-  const rows = readCsv(path);
+// The named columns of each data row of a file; `read` is readTsv or readCsv.
+function readCols(
+  read: (path: string) => string[][],
+  path: string,
+  names: string[],
+): string[][] {
+  const rows = read(path);
   const idx = names.map((c) => col(rows, c, path));
   return rows.slice(1).map((r) => idx.map((i) => r[i]));
 }
@@ -187,19 +202,19 @@ const ESCO_GROUPS = "data/esco/skillGroups_en.csv";
 // crosswalk condition must grade.
 const CROSSWALK_FLOOR = 0.5;
 
-// REVIEW: Floors from the first full Claude build: 258 positives, precision
-// 6/12, recall 10/258 (0.039). Each floor tightens a placeholder and never
-// loosens one. Recall keeps its 0.05 placeholder and fails, and the TODO at
-// candidateShare tracks the fix. Alternative: set recall to 0.03 so status passes. Then the floor
-// grades this build, not the goal. The positive count stays at 3, the
-// fixture's count. Alternative: 200, which catches a resolver regression on
-// the real build. It needs a fixture build with 200 positive pairs.
+// REVIEW: Each floor tightens a placeholder and never loosens one. The
+// positive count stays at 3, the fixture's count. Alternative: 200, which
+// catches a resolver regression on the real build. It needs a fixture build
+// with 200 positive pairs.
 const EXPERT_PRECISION_FLOOR = 0.25;
 const EXPERT_RECALL_FLOOR = 0.05;
 const EXPERT_MIN_POSITIVES = 3;
 
-const listTable = () => readTable(SKILL_LIST);
-const readTagged = () => readTable(TAGGED_DEDUPED);
+// One result for every condition that calls f; a throw caches nothing.
+const memo = <T>(f: () => T) => {
+  let v: T | undefined;
+  return () => (v ??= f());
+};
 
 // NOTE: Stage status grades the build at the end of each build (chain.sh) and
 // stores its report here. `deno task status` (printStatus) prints the report
@@ -343,28 +358,6 @@ function printStatus() {
   if (Object.values(report).some((r) => !(r["0"] >= 1))) Deno.exit(1);
 }
 
-// TODO: Stage status states each computation once.
-//   1. Add `depths(skills, path)` to lib.ts: topoOrder, the cycle throw of
-//      `depth` below, and the longest-path loop. Call it here, in
-//      stageFinalize (prereq.ts), and in audit.ts, in place of three copies.
-//   2. Add `const memo = <T>(f: () => T) => { let v: T | undefined; return
-//      () => (v ??= f()); }` and write each `xCached ??=` memo with it.
-//      Memoize `loadAliasesCollapsed` the same way for its 6 call sites.
-//   3. Delete `StatusSkill` and `readSkillsTsv`: read
-//      `readTable(SKILLS_OUT)`, and rename `.band` to `.difficulty`, also
-//      in the commented condition at the end.
-//   4. Merge `resolveLabels`, the resolve loop of the downward hand-gold
-//      condition, and that of the PREREQ_SAMPLE block into one
-//      `resolveOn(labels, idx, rows)`; memoize the index of the tagged rows.
-//   5. Replace `experts`, `expertOf`, and `expertSources` with one memoized
-//      Junyi read and three literal conditions of the same names. `readJunyi`
-//      moves here from lib.ts and drops `unnamed`, which is always 0.
-//   6. Each coverage condition takes one source, not a `sources` array of one.
-//   7. Merge `readTsvCols` and `readCsvCols` into
-//      `readCols(read, path, names)`.
-//   8. In the REVIEW above the expert floors, delete the LectureBank figures
-//      (258, 6, 12, 10) and the pointer to a TODO at candidateShare.
-//   9. Check: `sh chain.sh status` stores the same grades.
 async function stageStatus() {
   // Before the first read, so that a stage that writes during the grading
   // makes the report stale.
@@ -398,153 +391,110 @@ async function stageStatus() {
   // The spine as stage dedupe leaves it. The spine evals read it, not
   // skills.tsv: stage finalize carries `parent` and the spine topics
   // unchanged (TAGGED_DEDUPED, lib.ts), and needs the paid stage prereq.
-  let spineCached:
-    | { id: string; parent: string; topics: string[]; refs: string[] }[]
-    | undefined;
-  const spine = () =>
-    spineCached ??= (() => {
-      current(TAGGED_DEDUPED.path, [
-        SKILL_LIST.path,
-        LIST_REJECTED.path,
-        ONET_LINKS.path,
-      ]);
-      return tagged().map((r) => ({
-        id: r.id,
-        parent: r.parent,
-        topics: r.spine_topics,
-        refs: r.refs,
-      }));
-    })();
-  const spineById = () => new Map(spine().map((s) => [s.id, s]));
-  let lcCached: ReturnType<typeof readLearningCommons> | undefined;
-  const lcGraph = () => lcCached ??= readLearningCommons();
-  let cached: StatusSkill[] | undefined;
-  const skills = () =>
-    cached ??= (() => {
-      current(SKILLS_OUT.path, [
-        SKILL_LIST.path,
-        ONET_LINKS.path,
-        TAGGED_DEDUPED.path,
-      ]);
-      return readSkillsTsv();
-    })();
-  const byId = () => new Map(skills().map((s) => [s.id, s]));
+  const spine = memo(() => {
+    current(TAGGED_DEDUPED.path, [
+      SKILL_LIST.path,
+      LIST_REJECTED.path,
+      ONET_LINKS.path,
+    ]);
+    return tagged().map((r) => ({
+      id: r.id,
+      parent: r.parent,
+      topics: r.spine_topics,
+      refs: r.refs,
+    }));
+  });
+  const spineById = memo(() => new Map(spine().map((s) => [s.id, s])));
+  const lcGraph = memo(() => readLearningCommons());
+  const skills = memo(() => {
+    current(SKILLS_OUT.path, [
+      SKILL_LIST.path,
+      ONET_LINKS.path,
+      TAGGED_DEDUPED.path,
+    ]);
+    return readTable(SKILLS_OUT);
+  });
+  const byId = memo(() => new Map(skills().map((s) => [s.id, s])));
   const edgeCount = () => skills().reduce((n, s) => n + s.prereqs.length, 0);
   const usedAsPrereq = () => new Set(skills().flatMap((s) => s.prereqs));
-  let seedsCached: ReturnType<typeof readSeeds> | undefined;
-  const seeds = () => seedsCached ??= readSeeds();
-  let orderCached: string[] | undefined;
-  const order = () => orderCached ??= topoOrder(skills());
+  const seeds = memo(() => readSeeds());
+  const order = memo(() => topoOrder(skills()));
   // Each skill's depth: the longest prereq path from a root (stage finalize
   // sets the band from it).
-  let depthCached: Map<string, number> | undefined;
-  const depth = () =>
-    depthCached ??= (() => {
-      const m = byId(), d = new Map<string, number>();
-      if (order().length !== m.size) {
-        const placed = new Set(order());
-        const left = [...m.keys()].filter((id) => !placed.has(id));
-        throw new Error(
-          `${SKILLS_OUT.path}: expected topoOrder to place each of the ${m.size} skills, received ${order().length}: ${left.length} sit on or after a prereq cycle, first ${
-            left.slice(0, 5).join(", ")
-          }. Source: the depth helper of stage status. Fix: stage finalize must write a DAG: ${
-            rerun(SKILLS_OUT.path)
-          }`,
-        );
-      }
-      for (const id of order()) {
-        d.set(
-          id,
-          Math.max(-1, ...m.get(id)!.prereqs.map((p) => d.get(p) ?? -1)) + 1,
-        );
-      }
-      return d;
-    })();
-  let listCached: ReturnType<typeof listTable> | undefined;
-  const listRows = () => listCached ??= listTable();
-  let aboveFn: ((id: string) => Set<string>) | undefined;
-  const above = () =>
-    aboveFn ??= ancestorsOf(new Map(skills().map((s) => [s.id, s.prereqs])));
+  const depth = memo(() => depths(skills(), SKILLS_OUT.path));
+  const aliases = memo(loadAliasesCollapsed);
+  const listRows = memo(() => readTable(SKILL_LIST));
+  const above = memo(() =>
+    ancestorsOf(new Map(skills().map((s) => [s.id, s.prereqs])))
+  );
   // The topics stage postproc filtered by, not the ones finalize adds.
-  let areaEdgeFn: ((dep: string, pre: string) => boolean) | undefined;
-  let taggedCached: ReturnType<typeof readTagged> | undefined;
-  const tagged = () => taggedCached ??= readTagged();
-  const areaEdge = () =>
-    areaEdgeFn ??= subjectAreaEdge(
+  const tagged = memo(() => readTable(TAGGED_DEDUPED));
+  const areaEdge = memo(() =>
+    subjectAreaEdge(
       tagged().map((r) => ({
         id: r.id,
         topics: r.topics.split(",").filter(Boolean),
       })),
-    );
+    )
+  );
   // Stage downward's links, when they are newer than the rows they name and
   // the seeds of their seed tier.
-  let downwardCached: ReturnType<typeof readDownward> | undefined;
-  const readDownward = () => {
+  const downward = memo(() => {
     current(DOWNWARD_LINKS.path, [TAGGED_DEDUPED.path, SEEDS.path]);
     return readTable(DOWNWARD_LINKS);
-  };
-  const downward = () => downwardCached ??= readDownward();
+  });
   // Skills of class "area" or "other": stage finalize turns them into topics.
-  let topicIdsCached: Set<string> | undefined;
-  const topicIds = () => topicIdsCached ??= topicClassIds(tagged());
+  const topicIds = memo(() => topicClassIds(tagged()));
   // The refs that stage list and stage dedupe rejected with a reason. Stage
   // finalize moves the refs of each row it drops to its own rejections
   // (FINAL_REJECTED), so a ref on a spine row lands either way.
-  let rejectedCached: string[] | undefined;
-  const rejected = () =>
-    rejectedCached ??= [
-      ...readTable(LIST_REJECTED).map((r) => r.ref),
-      ...readTable(DEDUPE_REJECTED).map((r) => r.ref),
-    ];
+  const rejected = memo(() => [
+    ...readTable(LIST_REJECTED).map((r) => r.ref),
+    ...readTable(DEDUPE_REJECTED).map((r) => r.ref),
+  ]);
   // The refs on the rows and rejections of stage list, and their count by
   // source.
-  let listedCached:
-    | { refs: Set<string>; bySource: Map<string, number> }
-    | undefined;
-  const listed = () =>
-    listedCached ??= (() => {
-      const refs = new Set<string>();
-      for (const r of listRows()) for (const x of r.refs) refs.add(x);
-      for (const r of readTable(LIST_REJECTED)) refs.add(r.ref);
-      const bySource = new Map<string, number>();
-      for (const r of refs) {
-        const src = r.slice(0, r.indexOf(":"));
-        bySource.set(src, (bySource.get(src) ?? 0) + 1);
-      }
-      return { refs, bySource };
-    })();
+  const listed = memo(() => {
+    const refs = new Set<string>();
+    for (const r of listRows()) for (const x of r.refs) refs.add(x);
+    for (const r of readTable(LIST_REJECTED)) refs.add(r.ref);
+    const bySource = new Map<string, number>();
+    for (const r of refs) {
+      const src = r.slice(0, r.indexOf(":"));
+      bySource.set(src, (bySource.get(src) ?? 0) + 1);
+    }
+    return { refs, bySource };
+  });
   // The refs that stage list read, by source.
-  let readRefsCached: Record<string, number> | undefined;
-  const readRefs = () =>
-    readRefsCached ??= (() => {
-      const path = `${BUILD}/1_stats.json`;
-      const v = (readJson(need(path)) as Record<string, unknown>).read_refs;
-      if (
-        typeof v !== "object" || v === null ||
-        Object.values(v).some((n) => !Number.isInteger(n) || n < 0)
-      ) {
-        throw new Error(
-          `${path}: expected "read_refs" as an object of counts by source, received ${
-            JSON.stringify(v)
-          }. ${rerun(SKILL_LIST.path)}`,
-        );
-      }
-      return v as Record<string, number>;
-    })();
-  let landedCached: Set<string> | undefined;
-  const landed = () =>
-    landedCached ??= new Set([
+  const readRefs = memo(() => {
+    const path = `${BUILD}/1_stats.json`;
+    const v = (readJson(need(path)) as Record<string, unknown>).read_refs;
+    if (
+      typeof v !== "object" || v === null ||
+      Object.values(v).some((n) => !Number.isInteger(n) || n < 0)
+    ) {
+      throw new Error(
+        `${path}: expected "read_refs" as an object of counts by source, received ${
+          JSON.stringify(v)
+        }. ${rerun(SKILL_LIST.path)}`,
+      );
+    }
+    return v as Record<string, number>;
+  });
+  const landed = memo(() =>
+    new Set([
       ...spine().flatMap((s) => s.refs),
       ...rejected(),
-    ]);
+    ])
+  );
   // The row of each ESCO concept.
-  let escoRowCached: Map<string, string> | undefined;
-  const escoRow = () =>
-    escoRowCached ??= new Map(
+  const escoRow = memo(() =>
+    new Map(
       spine().flatMap((s) =>
         s.refs.filter((r) => r.startsWith("esco:")).map((r) => [r, s.id])
       ),
-    );
+    )
+  );
   const stat = (key: string, file: string): number => {
     const path = `${BUILD}/${file}`;
     const v = (readJson(need(path)) as Record<string, unknown>)[key];
@@ -560,77 +510,67 @@ async function stageStatus() {
 
   // The skill id of each name in an outside pair list, as stage seed-edges
   // resolves a label: exact, then by embedding. A name with no match is absent.
-  let indexCached: ReturnType<typeof skillIndex> | undefined;
-  const index = () =>
-    indexCached ??= (() => {
-      // skills.tsv has no tags; stage finalize keeps only ids of tagged.
-      const tagsOf = new Map(tagged().map((r) => [r.id, r.tags]));
-      return skillIndex(
-        skills().map((s) => {
-          const tags = tagsOf.get(s.id);
-          if (tags === undefined) {
-            throw new Error(
-              `${SKILLS_OUT.path}: expected each id among the rows of ${TAGGED_DEDUPED.path}, received "${s.id}". ${
-                rerun(SKILLS_OUT.path)
-              }`,
-            );
-          }
-          return { ...s, tags };
-        }),
-        loadAliasesCollapsed(),
-      );
-    })();
-  const resolveLabels = async (pairs: { pre: string; dep: string }[]) => {
-    const labels = [...new Set(pairs.flatMap((p) => [p.pre, p.dep]))];
-    const idx = index();
+  const index = memo(() => {
+    // skills.tsv has no tags; stage finalize keeps only ids of tagged.
+    const tagsOf = new Map(tagged().map((r) => [r.id, r.tags]));
+    return skillIndex(
+      skills().map((s) => {
+        const tags = tagsOf.get(s.id);
+        if (tags === undefined) {
+          throw new Error(
+            `${SKILLS_OUT.path}: expected each id among the rows of ${TAGGED_DEDUPED.path}, received "${s.id}". ${
+              rerun(SKILLS_OUT.path)
+            }`,
+          );
+        }
+        return { ...s, tags };
+      }),
+      aliases(),
+    );
+  });
+  const taggedIndex = memo(() => skillIndex(tagged(), aliases()));
+  const resolveOn = async (
+    pairs: { pre: string; dep: string }[],
+    idx: ReturnType<typeof skillIndex>,
+    rows: { id: string; title: string }[],
+  ) => {
     const ids = new Map<string, string>();
-    for (const l of labels) {
+    const misses: string[] = [];
+    for (const l of new Set(pairs.flatMap((p) => [p.pre, p.dep]))) {
       const id = resolveConcept(l, idx);
       if (id) ids.set(l, id);
+      else misses.push(l);
     }
-    const misses = labels.filter((l) => !ids.has(l));
     if (misses.length) {
-      const fb = await embeddingFallback(misses, skills(), "status");
+      const fb = await embeddingFallback(misses, rows, "status");
       for (const [l, id] of fb.matched) ids.set(l, id);
     }
     return ids;
   };
 
-  // Expert pairs, as skill ids. A pair whose topic matches no skill drops out.
-  const experts = new Map<string, Promise<ReturnType<typeof expertScores>>>();
-  const expertOf = (
-    source: string,
-    read: () => { pairs: ExpertPair[]; unnamed: number },
-  ) => {
-    const cached = experts.get(source);
-    if (cached) return cached;
-    const p = (async () => {
-      const { pairs, unnamed } = read();
-      const ids = await resolveLabels(pairs);
-      const matched = pairs.flatMap((p) => {
-        const pre = ids.get(p.pre), dep = ids.get(p.dep);
-        return pre && dep ? [{ pre, dep, positive: p.positive }] : [];
-      });
-      const r = expertScores(
-        new Map(skills().map((s) => [s.id, s.prereqs])),
-        matched,
+  // The Junyi pairs, as skill ids. A pair whose topic matches no skill drops
+  // out.
+  const junyi = memo(async () => {
+    const pairs = readJunyi();
+    const ids = await resolveOn(pairs, index(), skills());
+    const matched = pairs.flatMap((p) => {
+      const pre = ids.get(p.pre), dep = ids.get(p.dep);
+      return pre && dep ? [{ pre, dep, positive: p.positive }] : [];
+    });
+    const r = expertScores(
+      new Map(skills().map((s) => [s.id, s.prereqs])),
+      matched,
+    );
+    console.error(
+      `${JUNYI} pairs: ${matched.length}/${pairs.length} annotated pairs resolve; ${r.positives} positive, ${r.predicted} predicted edges, ${r.hits} hits, ${r.recovered} recovered`,
+    );
+    if (!r.positives || !r.predicted) {
+      throw new Error(
+        `${JUNYI}: expected at least 1 positive pair and 1 predicted edge among resolved topics, received ${r.positives} positive and ${r.predicted} predicted. Too few topics resolve to skills.tsv: rerun the full build, or check the topic names.`,
       );
-      console.error(
-        `${source} pairs: ${matched.length}/${pairs.length} annotated pairs resolve, ${unnamed} more name no topic; ${r.positives} positive, ${r.predicted} predicted edges, ${r.hits} hits, ${r.recovered} recovered`,
-      );
-      if (!r.positives || !r.predicted) {
-        throw new Error(
-          `${source}: expected at least 1 positive pair and 1 predicted edge among resolved topics, received ${r.positives} positive and ${r.predicted} predicted. Too few topics resolve to skills.tsv: rerun the full build, or check the topic names.`,
-        );
-      }
-      return r;
-    })();
-    experts.set(source, p);
-    return p;
-  };
-  const expertSources = [
-    ["Junyi crowd", () => expertOf("data/junyi", readJunyi)],
-  ] as const;
+    }
+    return r;
+  });
 
   // Whether skills.tsv puts `pre` among the transitive prereqs of `dep`.
   const reaches = (pre: string, dep: string) => above()(dep).has(pre);
@@ -654,68 +594,61 @@ async function stageStatus() {
       return { pre: r[iPre], dep: r[iDep], positive: r[iLabel] === "1" };
     });
   };
-  let goldCached:
-    | Promise<{ pos: number; posHits: number; neg: number; negHits: number }>
-    | undefined;
-  const gold = () =>
-    goldCached ??= (async () => {
-      const pairs = goldPairs();
-      const ids = await resolveLabels(pairs);
-      const unresolved = [...new Set(pairs.flatMap((p) => [p.pre, p.dep]))]
-        .filter((l) => !ids.has(l));
-      let pos = 0, posHits = 0, neg = 0, negHits = 0;
-      for (const p of pairs) {
-        const pre = ids.get(p.pre), dep = ids.get(p.dep);
-        // NOTE: A positive whose name matches no skill counts as a miss: the
-        // graph lacks the skill. A negative with no match leaves the count: a
-        // missing skill makes no false edge.
-        if (p.positive) {
-          pos++;
-          if (pre && dep && pre !== dep && reaches(pre, dep)) posHits++;
-        } else if (pre && dep && pre !== dep) {
-          neg++;
-          if (reaches(pre, dep)) negHits++;
-        }
+  const gold = memo(async () => {
+    const pairs = goldPairs();
+    const ids = await resolveOn(pairs, index(), skills());
+    const unresolved = [...new Set(pairs.flatMap((p) => [p.pre, p.dep]))]
+      .filter((l) => !ids.has(l));
+    let pos = 0, posHits = 0, neg = 0, negHits = 0;
+    for (const p of pairs) {
+      const pre = ids.get(p.pre), dep = ids.get(p.dep);
+      // NOTE: A positive whose name matches no skill counts as a miss: the
+      // graph lacks the skill. A negative with no match leaves the count: a
+      // missing skill makes no false edge.
+      if (p.positive) {
+        pos++;
+        if (pre && dep && pre !== dep && reaches(pre, dep)) posHits++;
+      } else if (pre && dep && pre !== dep) {
+        neg++;
+        if (reaches(pre, dep)) negHits++;
       }
-      console.error(
-        `${GOLD}: ${pairs.length} pairs, ${unresolved.length} names match no skill${
-          unresolved.length ? ` (${unresolved.slice(0, 5).join(", ")})` : ""
-        }; ${posHits}/${pos} positives and ${negHits}/${neg} resolved negatives are prereq paths`,
-      );
-      return { pos, posHits, neg, negHits };
-    })();
+    }
+    console.error(
+      `${GOLD}: ${pairs.length} pairs, ${unresolved.length} names match no skill${
+        unresolved.length ? ` (${unresolved.slice(0, 5).join(", ")})` : ""
+      }; ${posHits}/${pos} positives and ${negHits}/${neg} resolved negatives are prereq paths`,
+    );
+    return { pos, posHits, neg, negHits };
+  });
 
   // Held-out seed pairs (heldOut, lib.ts), with dedupe aliases applied. A pair
   // with an end of class area or other leaves the count, as in the seed
   // survival condition: stage finalize turns that end into a topic.
-  let heldCached: { pre: string; dep: string }[] | undefined;
-  const held = () =>
-    heldCached ??= (() => {
-      const alias = loadAliasesCollapsed();
-      const rows = readTable(SEEDS).filter((r) => r.holdout);
-      const out = rows.map((r) => ({
-        pre: alias.get(r.src_id) ?? r.src_id,
-        dep: alias.get(r.dst_id) ?? r.dst_id,
-      })).filter((p) =>
-        p.pre !== p.dep && !topicIds().has(p.pre) && !topicIds().has(p.dep)
+  const held = memo(() => {
+    const alias = aliases();
+    const rows = readTable(SEEDS).filter((r) => r.holdout);
+    const out = rows.map((r) => ({
+      pre: alias.get(r.src_id) ?? r.src_id,
+      dep: alias.get(r.dst_id) ?? r.dst_id,
+    })).filter((p) =>
+      p.pre !== p.dep && !topicIds().has(p.pre) && !topicIds().has(p.dep)
+    );
+    if (!out.length) {
+      throw new Error(
+        `${SEEDS.path}: expected held-out pairs (holdout 1) between two skills that are not of class area or other, received ${rows.length} held-out rows and none counted. Check heldOut (lib.ts), then rerun: deno run -A pipeline.ts seed-edges, and every later stage.`,
       );
-      if (!out.length) {
-        throw new Error(
-          `${SEEDS.path}: expected held-out pairs (holdout 1) between two skills that are not of class area or other, received ${rows.length} held-out rows and none counted. Check heldOut (lib.ts), then rerun: deno run -A pipeline.ts seed-edges, and every later stage.`,
-        );
-      }
-      return out;
-    })();
+    }
+    return out;
+  });
 
-  let crosswalkCached: Map<string, string[]> | undefined;
-  const crosswalk = () => crosswalkCached ??= readCrosswalk();
+  const crosswalk = memo(() => readCrosswalk());
 
   // Every 45th skill with an occupation at band 11 or above, so that
   // `above()` stays inside the 30 s limit.
-  let occCached: StatusSkill[] | undefined;
-  const occ = () =>
-    occCached ??= skills().filter((s) => s.occupations.length && s.band >= 11)
-      .filter((_, i) => i % 45 === 0);
+  const occ = memo(() =>
+    skills().filter((s) => s.occupations.length && s.difficulty >= 11)
+      .filter((_, i) => i % 45 === 0)
+  );
 
   const conditions: [string, () => number | Promise<number>][] = [
     ["The prereq graph is a DAG, and every prereq names another skill.", () => {
@@ -773,7 +706,9 @@ async function stageStatus() {
     ["Under 10% of seed edges put the prereq in a higher band.", () => {
       const m = byId();
       const both = seeds().filter((e) => m.has(e.pre) && m.has(e.dep));
-      const bad = both.filter((e) => m.get(e.pre)!.band > m.get(e.dep)!.band);
+      const bad = both.filter((e) =>
+        m.get(e.pre)!.difficulty > m.get(e.dep)!.difficulty
+      );
       return grade(bad.length / both.length, 0.10, 1);
     }],
     // A transitively reduced DAG drops a seed edge that a path implies: the
@@ -900,7 +835,7 @@ async function stageStatus() {
             }: expected a skill id in skills.tsv, received "${id}". A rename moved it, or its source is parked: put its new id in the file.`,
           );
         }
-        return s.band;
+        return s.difficulty;
       };
       // Band = grade + 2: K is band 2, grade 12 band 14.
       const gradeBand = (g: string) => (g === "K" ? 0 : Number(g)) + 2;
@@ -938,46 +873,56 @@ async function stageStatus() {
       "Addition is a transitive prereq of multiplication.",
       () => above()("multiplication").has("addition") ? 1 : 0,
     ],
-    // TODO: The spot-check condition grades skills that skills.tsv holds.
-    // Five of its seven ids left with the parked sources: the js, bio, and
-    // calc checks fail on every build, and two false-prereq checks pass
-    // because their dependent names no skill.
-    //   1. Point each check at a live id of the same intent: a programming
-    //      row, a cell-division row, a derivatives row, and three false
-    //      pairs whose dependent exists (`cut -f1 skills.tsv`).
-    //   2. A check whose id names no skill fails: `!!dep && !has(...)`.
-    //   3. Update the ids of the status fixtures in pipeline_test.ts.
+    // A check whose id names no skill fails: a rename or a parked source moved
+    // it, so point the check at a live id of the same intent.
     [
       "Spot checks pass: known tags present, known false prereqs absent.",
       () => {
         const m = byId();
-        const has = (id: string, p: string) => m.get(id)?.prereqs.includes(p);
-        const js = m.get(
-          "create-a-simple-computer-application-program-using-javascript-and-html",
+        const tagged = (id: string, occupation: string, topic: string) => {
+          const s = m.get(id);
+          return !!s && (s.occupations.some((o) => o.includes(occupation)) ||
+            s.topics.some((t) => t.includes(topic)));
+        };
+        // A harder skill that shares a word or a subject with the easy one.
+        const free = (id: string, harder: string) => {
+          const s = m.get(id);
+          return !!s && !s.prereqs.includes(harder);
+        };
+        const add = m.get("addition");
+        const calc = m.get(
+          "find-the-derivatives-of-sums-products-quotients-and-composite-functions",
         );
-        const bio = m.get("cell-division");
-        const add = m.get("addition"), calc = m.get("calculate-derivatives");
-        const checks = [
-          !!js &&
-          (js.occupations.some((o) => o.includes("software-developer")) ||
-            js.topics.some((t) => t.includes("programming"))),
-          !!bio && (bio.occupations.some((o) => o.includes("biologist")) ||
-            bio.topics.some((t) => t.includes("biology"))),
-          !!add && !!calc && add.band <= calc.band,
-          !has(
-            "describe-consequences-of-following-rules",
-            "antisocial-personality-disorder",
+        const checks = {
+          "javascript tags": tagged(
+            "javascript",
+            "software-developer",
+            "programming",
           ),
-          !has(
-            "distinguish-lumber-categories",
-            "pack-fragile-items-for-transportation",
+          "immunology tags": tagged(
+            "molecular-and-cellular-immunology",
+            "biologist",
+            "biology",
           ),
-          !has(
-            "weigh-products-or-estimate-weight",
-            "use-measures-of-dispersion",
+          "addition below derivatives": !!add && !!calc &&
+            add.difficulty <= calc.difficulty,
+          "counting without accounting": free("counting", "accounting"),
+          "addition without weighing": free(
+            "addition",
+            "weigh-products-or-estimate-their-weight-visually-or-by-feel",
           ),
-        ];
-        return grade(checks.filter((c) => !c).length / checks.length, 0, 1);
+          "multiplication without standard deviation": free(
+            "multiplication",
+            "calculating-standard-deviation-for-data-sets",
+          ),
+        };
+        const failed = Object.entries(checks).filter(([, ok]) => !ok);
+        if (failed.length) {
+          console.error(
+            `spot checks: ${failed.map(([name]) => name).join(", ")} fail`,
+          );
+        }
+        return grade(failed.length / Object.keys(checks).length, 0, 1);
       },
     ],
     // The list test sees fixture rows; this sees every row.
@@ -999,29 +944,18 @@ async function stageStatus() {
         return grade(bad / rows.length, 0, 1);
       },
     ],
-    ...expertSources.flatMap(([who, expert]) =>
-      [
-        [
-          `Enough ${who.toLowerCase()} prereq pairs resolve to skills to grade them.`,
-          async () =>
-            grade((await expert()).positives, EXPERT_MIN_POSITIVES, 0),
-        ],
-        [
-          `${who} prereq edges have precision above the floor.`,
-          async () => {
-            const r = await expert();
-            return grade(r.hits / r.predicted, EXPERT_PRECISION_FLOOR, 0);
-          },
-        ],
-        [
-          `${who} prereq pairs have recall above the floor.`,
-          async () => {
-            const r = await expert();
-            return grade(r.recovered / r.positives, EXPERT_RECALL_FLOOR, 0);
-          },
-        ],
-      ] as [string, () => Promise<number>][]
-    ),
+    [
+      "Enough junyi crowd prereq pairs resolve to skills to grade them.",
+      async () => grade((await junyi()).positives, EXPERT_MIN_POSITIVES, 0),
+    ],
+    ["Junyi crowd prereq edges have precision above the floor.", async () => {
+      const r = await junyi();
+      return grade(r.hits / r.predicted, EXPERT_PRECISION_FLOOR, 0);
+    }],
+    ["Junyi crowd prereq pairs have recall above the floor.", async () => {
+      const r = await junyi();
+      return grade(r.recovered / r.positives, EXPERT_RECALL_FLOOR, 0);
+    }],
     // NOTE: An ESCO skill or knowledge row passes when it holds, or reaches
     // through prereq edges, a Learning Commons row: the school layer
     // that a learner starts from. Pass at 95%, as for the K–12 reach below.
@@ -1031,7 +965,7 @@ async function stageStatus() {
       "At least 95% of ESCO skill and knowledge rows reach a Learning Commons row through prereq edges.",
       () => {
         const concepts = new Set(
-          readCsvCols(ESCO_SKILLS, ["conceptUri"]).map(([u], k) =>
+          readCols(readCsv, ESCO_SKILLS, ["conceptUri"]).map(([u], k) =>
             escoRef(u, `${ESCO_SKILLS}:${k + 2}`)
           ),
         );
@@ -1139,45 +1073,45 @@ async function stageStatus() {
     ...([
       [
         "ESCO skills",
-        ["esco"],
+        "esco",
         () =>
-          readCsvCols(ESCO_SKILLS, ["conceptUri"]).map(
+          readCols(readCsv, ESCO_SKILLS, ["conceptUri"]).map(
             ([u], k) => escoRef(u, `${ESCO_SKILLS}:${k + 2}`),
           ),
       ],
       [
         "ESCO skill groups",
-        ["esco"],
+        "esco",
         () =>
-          readCsvCols(ESCO_GROUPS, ["conceptUri"]).map(
+          readCols(readCsv, ESCO_GROUPS, ["conceptUri"]).map(
             ([u], k) => escoRef(u, `${ESCO_GROUPS}:${k + 2}`),
           ),
       ],
-      ["O*NET tasks, tools, and technologies", ["onet"], () => [
-        ...readTsvCols(ONET_TASKS, ["Task ID"]).map(([t]) => `onet:${t}`),
-        ...readTsvCols(ONET_TOOLS, ["Commodity Code"]).map(([c]) =>
+      ["O*NET tasks, tools, and technologies", "onet", () => [
+        ...readCols(readTsv, ONET_TASKS, ["Task ID"]).map(([t]) => `onet:${t}`),
+        ...readCols(readTsv, ONET_TOOLS, ["Commodity Code"]).map(([c]) =>
           `onet:tool/${c}`
         ),
-        ...readTsvCols(ONET_TECH, ["Example"]).flatMap(([e]) =>
+        ...readCols(readTsv, ONET_TECH, ["Example"]).flatMap(([e]) =>
           e.trim() ? [onetTechRef(e.trim().toLowerCase())] : []
         ),
       ]],
-      ["O*NET elements and DWAs", ["onet"], () => [
+      ["O*NET elements and DWAs", "onet", () => [
         ...new Set(
           ONET_RATED.flatMap((f) =>
-            readTsvCols(f, ["Element ID"]).map(([e]) => `onet:${e}`)
+            readCols(readTsv, f, ["Element ID"]).map(([e]) => `onet:${e}`)
           ),
         ),
-        ...readTsvCols(ONET_DWAS, ["DWA ID"]).map(([d]) => `onet:${d}`),
+        ...readCols(readTsv, ONET_DWAS, ["DWA ID"]).map(([d]) => `onet:${d}`),
       ]],
       [
         "Learning Commons standards",
-        ["learningcommons"],
+        "learningcommons",
         () =>
           [...listed().refs].filter((r) => r.startsWith("learningcommons:")),
       ],
-    ] as [string, string[], () => string[]][]).map((
-      [what, sources, universe],
+    ] as [string, string, () => string[]][]).map((
+      [what, src, universe],
     ): [string, () => number] => [
       `Every one of the ${what} lands on a row or on a rejection with a reason.`,
       () => {
@@ -1190,26 +1124,21 @@ async function stageStatus() {
             }`,
           );
         }
-        let read = 0, kept = 0;
-        for (const src of sources) {
-          const r = readRefs()[src];
-          if (r === undefined) {
-            throw new Error(
-              `${BUILD}/1_stats.json: expected read_refs.${src}, the count of ${src} refs that stage list read, received none. ${
-                rerun(SKILL_LIST.path)
-              }`,
-            );
-          }
-          const k = listed().bySource.get(src) ?? 0;
-          if (k > r) {
-            throw new Error(
-              `${SKILL_LIST.path}: expected at most the ${r} ${src} refs that stage list read (read_refs, 1_stats.json) on its rows and rejections, received ${k}. The files come from two runs: ${
-                rerun(SKILL_LIST.path)
-              }`,
-            );
-          }
-          read += r;
-          kept += k;
+        const read = readRefs()[src];
+        if (read === undefined) {
+          throw new Error(
+            `${BUILD}/1_stats.json: expected read_refs.${src}, the count of ${src} refs that stage list read, received none. ${
+              rerun(SKILL_LIST.path)
+            }`,
+          );
+        }
+        const kept = listed().bySource.get(src) ?? 0;
+        if (kept > read) {
+          throw new Error(
+            `${SKILL_LIST.path}: expected at most the ${read} ${src} refs that stage list read (read_refs, 1_stats.json) on its rows and rejections, received ${kept}. The files come from two runs: ${
+              rerun(SKILL_LIST.path)
+            }`,
+          );
         }
         if (kept < read) {
           console.error(
@@ -1291,7 +1220,7 @@ async function stageStatus() {
         const im = new Map<string, number>();
         for (const f of ONET_RATED) {
           for (
-            const [code, el, scale, v] of readTsvCols(f, [
+            const [code, el, scale, v] of readCols(readTsv, f, [
               "O*NET-SOC Code",
               "Element ID",
               "Scale ID",
@@ -1308,7 +1237,7 @@ async function stageStatus() {
           );
         const essential = new Map<string, string[]>();
         for (
-          const [occ, rel, skill] of readCsvCols(ESCO_OCC_SKILLS, [
+          const [occ, rel, skill] of readCols(readCsv, ESCO_OCC_SKILLS, [
             "occupationUri",
             "relationType",
             "skillUri",
@@ -1361,7 +1290,7 @@ async function stageStatus() {
         const rowOf = new Map(
           spine().flatMap((s) => s.refs.map((r) => [r, s] as const)),
         );
-        const dwas = readTsvCols(ONET_DWAS, ["DWA ID"]).map(([d]) =>
+        const dwas = readCols(readTsv, ONET_DWAS, ["DWA ID"]).map(([d]) =>
           `onet:${d}`
         );
         const mapped = dwas.filter((d) => {
@@ -1466,7 +1395,7 @@ async function stageStatus() {
     [
       "At least 95% of Learning Commons standard alignments land on one row, or on a parent and its child.",
       () => {
-        const alias = loadAliasesCollapsed();
+        const alias = aliases();
         const node = new Map(
           readTable(LC_IDS).map((r) => [
             r.node_id,
@@ -1502,7 +1431,7 @@ async function stageStatus() {
         ) => [r.id, Math.min(...tagGrades(r.tags))]),
       );
       const members = new Map<string, number[]>();
-      for (const [d, c] of loadAliasesCollapsed()) {
+      for (const [d, c] of aliases()) {
         const g = members.get(c) ?? [start.get(c)!];
         g.push(start.get(d)!);
         members.set(c, g);
@@ -1642,20 +1571,9 @@ async function stageStatus() {
           return false;
         };
         const pairs = goldPairs().filter((p) => p.positive);
-        const idx = skillIndex(rows, loadAliasesCollapsed());
-        const ids = new Map<string, string>();
-        const misses: string[] = [];
-        for (const l of new Set(pairs.flatMap((p) => [p.pre, p.dep]))) {
-          const id = resolveConcept(l, idx);
-          if (id) ids.set(l, id);
-          else misses.push(l);
-        }
-        if (misses.length) {
-          const fb = await embeddingFallback(misses, rows, "status");
-          for (const [l, id] of fb.matched) ids.set(l, id);
-        }
+        const ids = await resolveOn(pairs, taggedIndex(), rows);
         const seedAbove = ancestorsOf(
-          readSeeds().reduce((g, s) => {
+          seeds().reduce((g, s) => {
             (g.get(s.dep) ?? g.set(s.dep, []).get(s.dep)!).push(s.pre);
             return g;
           }, new Map<string, string[]>()),
@@ -1730,7 +1648,9 @@ async function stageStatus() {
         const m = byId();
         const shares = occ().map((s) => [...above()(s.id)])
           .filter((c) => c.length)
-          .map((c) => c.filter((p) => m.get(p)!.band <= 2).length / c.length)
+          .map((c) =>
+            c.filter((p) => m.get(p)!.difficulty <= 2).length / c.length
+          )
           .sort((a, b) => a - b);
         if (!shares.length) {
           throw new Deno.errors.NotFound(
@@ -1754,7 +1674,7 @@ async function stageStatus() {
     //      as counting → cash handling.
     // ["Under 1% of prereq edges span 9 or more bands.", () => {
     //   const m = byId();
-    //   const long = skills().flatMap((s) => s.prereqs.filter((p) => s.band - m.get(p)!.band >= 9));
+    //   const long = skills().flatMap((s) => s.prereqs.filter((p) => s.difficulty - m.get(p)!.difficulty >= 9));
     //   return grade(long.length / edgeCount(), 0.01, 1);
     // }],
     // NOTE: The status check grades no free disk space. Alternative: grade it here. It turns red in every project on the host when one disk fills.
@@ -1798,27 +1718,12 @@ async function stageStatus() {
       }
     };
     add("heldout", held().flatMap((p) => [p.pre, p.dep]));
-    const rows = tagged();
-    const idx = skillIndex(rows, loadAliasesCollapsed());
-    const labels = [
-      ["gold", goldPairs()],
-      ["junyi", readJunyi().pairs],
-    ] as const;
-    const ids = new Map<string, string>();
-    const misses: string[] = [];
-    for (
-      const l of new Set(
-        labels.flatMap(([, ps]) => ps.flatMap((p) => [p.pre, p.dep])),
-      )
-    ) {
-      const id = resolveConcept(l, idx);
-      if (id) ids.set(l, id);
-      else misses.push(l);
-    }
-    if (misses.length) {
-      const fb = await embeddingFallback(misses, rows, "status");
-      for (const [l, id] of fb.matched) ids.set(l, id);
-    }
+    const labels = [["gold", goldPairs()], ["junyi", readJunyi()]] as const;
+    const ids = await resolveOn(
+      labels.flatMap(([, ps]) => ps),
+      taggedIndex(),
+      tagged(),
+    );
     for (const [source, ps] of labels) {
       add(
         source,

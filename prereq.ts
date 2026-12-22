@@ -2,6 +2,7 @@ import {
   ALIASES,
   appendRows,
   BUILD,
+  depths,
   DIFFICULTY,
   dot,
   DOWNWARD_LINKS,
@@ -49,7 +50,6 @@ import {
   TESTABLE,
   TESTABLE_CLASSES,
   topicClassIds,
-  topoOrder,
   writeStats,
   writeTable,
   writeTables,
@@ -1572,23 +1572,10 @@ export function stageFinalize() {
   // map fitted to the official-grade medians. It puts grades back in as an
   // input, and it compresses the middle bands. Official grades and job zones
   // stay evidence that stage status checks depth against.
-  const order = topoOrder(
+  const depth = depths(
     nodes.map((s) => ({ id: s.id, prereqs: prereqs.get(s.id) ?? [] })),
+    edgesPath,
   );
-  if (order.length !== nodes.length) {
-    throw new Error(
-      `${edgesPath}: expected a DAG over ${nodes.length} skills, received a cycle through ${
-        nodes.length - order.length
-      } of them. ${rerun(edgesPath)}`,
-    );
-  }
-  const depth = new Map<string, number>();
-  for (const id of order) {
-    depth.set(
-      id,
-      Math.max(-1, ...(prereqs.get(id) ?? []).map((p) => depth.get(p)!)) + 1,
-    );
-  }
   const seedKeys = new Set(readSeeds().map((e) => `${e.dep}\t${e.pre}`));
 
   const STOP = new Set([...STOPWORDS, "these", "those"]);

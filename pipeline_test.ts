@@ -450,13 +450,13 @@ const junyiFixture = (
 };
 const goodBuild = (): Fixture => {
   const skills: [string, number, string, string, string][] = [
-    ["counting", 1, "", "", "cell-division"],
+    ["counting", 1, "", "", "molecular-and-cellular-immunology"],
     ["addition", 3, "counting", "", ""],
     ["multiplication", 4, "addition", "", ""],
     ["calculus", 15, "multiplication", "", ""],
-    ["cell-division", 8, "counting", "", "biology"],
+    ["molecular-and-cellular-immunology", 8, "counting", "", "biology"],
     [
-      "create-a-simple-computer-application-program-using-javascript-and-html",
+      "javascript",
       11,
       "counting",
       "software-developers",
@@ -464,7 +464,7 @@ const goodBuild = (): Fixture => {
     ],
     // accounting-records: an area skill's id as a topic, not a junk tag.
     [
-      "calculate-derivatives",
+      "find-the-derivatives-of-sums-products-quotients-and-composite-functions",
       15,
       "calculus",
       "",
@@ -477,12 +477,12 @@ const goodBuild = (): Fixture => {
   const out: Record<string, [string, string, string]> = {
     counting: ["", "0", "0"],
     addition: ["", "1", "1"],
-    "cell-division": ["biological-technicians", "", ""],
+    "molecular-and-cellular-immunology": ["biological-technicians", "", ""],
     calculus: ["mathematician", "", ""],
   };
   // The ESCO spine: group G on calculus, skill A on counting, skill B on
   // addition. B has two broader concepts, A and G, and A's chain holds G.
-  // Skill D on calculate-derivatives has parent G, and its other broader
+  // Skill D on find-the-derivatives-of-sums-products-quotients-and-composite-functions has parent G, and its other broader
   // concept B is no ancestor, so B's row is a topic of it.
   // The spine topics: the other broader concepts and the O*NET element topics.
   const spine: Record<string, [string, string, string]> = {
@@ -492,14 +492,18 @@ const goodBuild = (): Fixture => {
     counting: [
       "calculus",
       `esco:${ESCO_A},learningcommons:n6`,
-      "cell-division",
+      "molecular-and-cellular-immunology",
     ],
     addition: ["counting", `esco:${ESCO_B},learningcommons:n1`, ""],
     // A DWA that stage onet put under B (child).
     multiplication: ["addition", "onet:4.A.1.a.1.I01.D01", ""],
     // The O*NET element Mathematics, a topic of counting (A).
-    "cell-division": ["", "onet:2.A.1.e", ""],
-    "calculate-derivatives": ["calculus", `esco:${ESCO_D}`, "addition"],
+    "molecular-and-cellular-immunology": ["", "onet:2.A.1.e", ""],
+    "find-the-derivatives-of-sums-products-quotients-and-composite-functions": [
+      "calculus",
+      `esco:${ESCO_D}`,
+      "addition",
+    ],
   };
   // skills.tsv goes last, so that it is newer than the build tables: stage
   // status grades a skills.tsv older than 3b_tagged_deduped.tsv as stale.
@@ -606,7 +610,12 @@ const goodBuild = (): Fixture => {
     // 3b_tagged_deduped.tsv: stage status grades older links as stale.
     "build/3j_downward_links.tsv": [
       "id\tstandards\treason\tsubject",
-      ...["calculus", "counting", "addition", "calculate-derivatives"].map((
+      ...[
+        "calculus",
+        "counting",
+        "addition",
+        "find-the-derivatives-of-sums-products-quotients-and-composite-functions",
+      ].map((
         id,
       ) => `${id}\tmultiplication\t\tin`),
     ].join("\n") + "\n",
@@ -633,19 +642,19 @@ const goodBuild = (): Fixture => {
     // Stage downward asked every ESCO skill.
     "build/3j_stats.json": JSON.stringify({ esco_skills: 4, unasked: 0 }),
     "build/5_prereqs.tsv.gz":
-      "addition\tcounting\nmultiplication\taddition\ncell-division\tnone\n",
+      "addition\tcounting\nmultiplication\taddition\nmolecular-and-cellular-immunology\tnone\n",
     "build/5d_testable.tsv.gz": skills.map(([id]) => `${id}\ttask\n`).join("") +
       "accounting-records\tarea\n",
     // Fixture bands: addition 3 (K-1 is bands 2-3), calculus 15 (11-13 is
-    // 13-15), calculate-derivatives 15 above addition 3 and counting 1. Of
+    // 13-15), find-the-derivatives-of-sums-products-quotients-and-composite-functions 15 above addition 3 and counting 1. Of
     // the closure of calculus, only counting sits in bands 1 and 2.
     "data/_sanity.tsv":
-      "id\tsubject\tgrade_from\tgrade_to\tabove\tmax_gap\twhy\naddition\tmath\tK\t1\t\t\tx\ncalculus\tmath\t11\t13\t\t\tx\ncalculate-derivatives\tmath\t\t\taddition,counting\t14\tx\n",
+      "id\tsubject\tgrade_from\tgrade_to\tabove\tmax_gap\twhy\naddition\tmath\tK\t1\t\t\tx\ncalculus\tmath\t11\t13\t\t\tx\nfind-the-derivatives-of-sums-products-quotients-and-composite-functions\tmath\t\t\taddition,counting\t14\tx\n",
     ...junyiFixture(),
     // A path, a direct edge; a reversed pair, an unrelated pair. The last
     // runs from a school standard to an ESCO skill: a downward link.
     "data/_gold_edges.tsv":
-      "prereq\tskill\tlabel\twhy\naddition\tcalculus\t1\tx\ncounting\taddition\t1\tx\ncalculus\tcounting\t0\tx\ncell division\tmultiplication\t0\tx\nmultiplication\tcalculate derivatives\t1\tx\n",
+      "prereq\tskill\tlabel\twhy\naddition\tcalculus\t1\tx\ncounting\taddition\t1\tx\ncalculus\tcounting\t0\tx\nmolecular and cellular immunology\tmultiplication\t0\tx\nmultiplication\tfind-the-derivatives-of-sums-products-quotients-and-composite-functions\t1\tx\n",
     "data/esco/onet_crosswalk.tsv.gz":
       "O*NET Id\tESCO or ISCO URI\tType of Match\n15-2021.00\thttp://data.europa.eu/esco/occupation/m\texactMatch\n",
     // Two state standards that align, held by one skill.
@@ -770,7 +779,7 @@ Deno.test(
     assertEquals(code, 0, stderr);
     assertEquals(
       files["build/8_prereq_sample.tsv"],
-      "id\tsources\ncounting\theldout,gold,junyi\ncalculus\theldout,gold,junyi\naddition\tgold,junyi\ncell-division\tgold\nmultiplication\tgold,junyi\ncalculate-derivatives\tgold\n",
+      "id\tsources\ncounting\theldout,gold,junyi\ncalculus\theldout,gold,junyi\naddition\tgold,junyi\nmolecular-and-cellular-immunology\tgold\nmultiplication\tgold,junyi\nfind-the-derivatives-of-sums-products-quotients-and-composite-functions\tgold\n",
     );
   }),
 );
@@ -779,28 +788,28 @@ Deno.test(
   "status: ESCO spine evals score below 1 on a build that breaks each",
   early(async () => {
     const build = goodBuild();
-    // Gold: multiplication > cell-division has no path, and addition >
+    // Gold: multiplication > molecular-and-cellular-immunology has no path, and addition >
     // calculus, a path, is labelled no prereq. Cell-division is a grade 2
-    // standard, and cell division > counting (ESCO A) has no path and no
+    // standard, and molecular and cellular immunology > counting (ESCO A) has no path and no
     // downward link.
     build["data/_gold_edges.tsv"] +=
-      "multiplication\tcell-division\t1\tx\naddition\tcalculus\t0\tx\ncell division\tcounting\t1\tx\n";
+      "multiplication\tmolecular-and-cellular-immunology\t1\tx\naddition\tcalculus\t0\tx\nmolecular and cellular immunology\tcounting\t1\tx\n";
     // Downward: counting has no link, and addition's pick sits in no bridged
-    // subject; calculus picks outside its subject. D links cell-division,
+    // subject; calculus picks outside its subject. D links molecular-and-cellular-immunology,
     // whose seed chain holds multiplication.
     build["build/3j_downward_links.tsv"] = [
       "id\tstandards\treason\tsubject",
       "calculus\tmultiplication\t\tout",
       "counting\t\tdownward-none\t",
       "addition\tmultiplication\t\t",
-      "calculate-derivatives\tcell-division\t\tin",
+      "find-the-derivatives-of-sums-products-quotients-and-composite-functions\tmolecular-and-cellular-immunology\t\tin",
     ].join("\n") + "\n";
     build["build/1e_seed_edges.tsv"] +=
-      "multiplication\tcell-division\tlearningcommons\t0\n";
-    // Held out: calculus > counting runs backwards, and cell-division >
+      "multiplication\tmolecular-and-cellular-immunology\tlearningcommons\t0\n";
+    // Held out: calculus > counting runs backwards, and molecular-and-cellular-immunology >
     // addition has no path either way.
     build["build/1e_seed_edges.tsv"] +=
-      "calculus\tcounting\tlearningcommons\t1\ncell-division\taddition\tlearningcommons\t1\n";
+      "calculus\tcounting\tlearningcommons\t1\nmolecular-and-cellular-immunology\taddition\tlearningcommons\t1\n";
     // Grade order: multiplication (grade 0) needs addition (grade 1).
     build["skills.tsv"] = (build["skills.tsv"] as string).replace(
       "\t4\taddition\t\t\t\t\t",
@@ -844,8 +853,8 @@ Deno.test(
     build["build/3c_onet_map.tsv.gz"] += "onet:4.A.1.a.1.I01.D02\trefused\n";
     build["build/3b_tagged_deduped.tsv"] =
       (build["build/3b_tagged_deduped.tsv"] as string).replace(
-        "cell-division\tcell-division\t\tfoundation\t\t",
-        "cell-division\tcell-division\t\tfoundation\tgrade:2\t",
+        "molecular-and-cellular-immunology\tmolecular-and-cellular-immunology\t\tfoundation\t\t",
+        "molecular-and-cellular-immunology\tmolecular-and-cellular-immunology\t\tfoundation\tgrade:2\t",
       );
     // In skills.tsv, counting (A) holds no Learning Commons standard and has
     // no prereq;
@@ -978,12 +987,15 @@ Deno.test(
       )
         // An O*NET element row of class area stays in skills.tsv by design.
         .replace(
-          "cell-division\tcell-division\t\tfoundation\t\t",
-          "cell-division\tcell-division\t\tfoundation\tonet:skill\t",
+          "molecular-and-cellular-immunology\tmolecular-and-cellular-immunology\t\tfoundation\t\t",
+          "molecular-and-cellular-immunology\tmolecular-and-cellular-immunology\t\tfoundation\tonet:skill\t",
         );
     build["build/5d_testable.tsv.gz"] =
       (build["build/5d_testable.tsv.gz"] as string)
-        .replace("cell-division\ttask", "cell-division\tarea");
+        .replace(
+          "molecular-and-cellular-immunology\ttask",
+          "molecular-and-cellular-immunology\tarea",
+        );
     // A group H and a tool land nowhere.
     build["data/esco/skillGroups_en.csv"] += `SkillGroup,${ESCO}${ESCO_H},h\n`;
     build["data/onet/Tools Used.txt"] +=
@@ -1316,9 +1328,10 @@ Deno.test(
   "status: a sanity skill outside its expected band, or not above its named skills, scores below 1",
   early(async () => {
     const build = goodBuild();
-    // cell-division sits in band 8, not K–1; addition (2) sits below
+    // molecular-and-cellular-immunology sits in band 8, not K–1; addition (2) sits below
     // calculus (15), not above it.
-    build["data/_sanity.tsv"] += "cell-division\tscience\tK\t1\t\t\tx\n" +
+    build["data/_sanity.tsv"] +=
+      "molecular-and-cellular-immunology\tscience\tK\t1\t\t\tx\n" +
       "addition\tmath\t\t\tcalculus\t20\tx\n";
     const { code, score } = await runIn("status", build);
     assertEquals(code, 1);
@@ -4764,7 +4777,7 @@ Deno.test(
     );
     assertEquals(cycle.code, 1, cycle.stderr);
     assert(
-      cycle.stderr.includes("expected topoOrder to place each of the") &&
+      cycle.stderr.includes("expected a DAG") &&
         cycle.stderr.includes("counting"),
       cycle.stderr,
     );

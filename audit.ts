@@ -6,6 +6,7 @@
 // a reader, and a status condition of its own to matter.
 import { escape } from "@std/html";
 import {
+  depths,
   EDGES,
   readTable,
   readTsv,
@@ -52,25 +53,7 @@ const edges = skills.flatMap((s) =>
 const sources = Map.groupBy(edges, (e) => e.source);
 
 // Depth: the longest prereq path from a root. Bands come from it.
-const depth = new Map<string, number>();
-const depthOf = (id: string, stack: string[] = []): number => {
-  const got = depth.get(id);
-  if (got !== undefined) return got;
-  if (stack.includes(id)) {
-    throw new Error(
-      `skills.tsv: expected a DAG, received the cycle ${
-        [...stack.slice(stack.indexOf(id)), id].join(" -> ")
-      }. Rerun deno run -A pipeline.ts finalize.`,
-    );
-  }
-  const ps = byId.get(id)!.prereqs;
-  const d = ps.length
-    ? 1 + Math.max(...ps.map((p) => depthOf(p, [...stack, id])))
-    : 0;
-  depth.set(id, d);
-  return d;
-};
-for (const s of skills) depthOf(s.id);
+const depth = depths(skills, SKILLS_OUT.path);
 
 // Each row's source, for colour: a merged row takes the first in this order.
 const KINDS = ["esco", "onet", "learningcommons", "foundation"] as const;
