@@ -549,12 +549,9 @@ Evidence for each note: `research.md`.
      old stages that lost.
 - TODO: A median job skill needs at most 60 prereqs. `deno task status` prints
   the median. Most of a path is school rows below one or two core concepts.
-  1. Every cached pick answers an old candidate pool: `PREREQ_VERSION` 3 changed
-     the rules. Run stage `prereq` twice (the first run asks only the sample),
-     then `sh chain.sh snap`. It costs about $2.
-  2. Trace which links bring reading standards ("Interpret figurative language")
+  1. Trace which links bring reading standards ("Interpret figurative language")
      into a trade skill's path, and ask Claude again about those pairs only.
-  3. NOTE: Do not drop the named prereqs between standards. It halves the path,
+  2. NOTE: Do not drop the named prereqs between standards. It halves the path,
      but fewer held-out pairs become paths.
 - TODO: An ESCO skill carries the O\*NET element topics (Mathematics,
   Monitoring) of the occupations that use it. Stage `onet` finds them through

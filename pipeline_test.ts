@@ -551,7 +551,7 @@ const goodBuild = (): Fixture => {
     "build/6_stats.json": JSON.stringify({ names: 100, unsnapped: 0 }),
     "build/7_stats.json": JSON.stringify({ skills: 7, unclassified: 0 }),
     "build/5_prereqs.tsv.gz":
-      "addition\tcounting\nmultiplication\taddition\nmolecular-and-cellular-immunology\tnone\n",
+      "addition\tcounting\nmultiplication\taddition\nmolecular-and-cellular-immunology\tnone\naccounting-records\tnone\n",
     "build/5_prereq_pools.tsv.gz": [
       "addition",
       "multiplication",

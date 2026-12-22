@@ -1098,10 +1098,12 @@ async function stageStatus() {
         return grade(fresh.filter((ok) => !ok).length / jobs.length, 0.01, 1);
       }],
       // Stage prereq keeps a pool hash only for a row that answers its current
-      // candidates, so a pick row with no hash is stale.
+      // candidates, so a pick row with no hash is stale. A skill of class area
+      // keeps its row and asks nothing (NOTE above topicClass, prereq.ts), so it
+      // stays out.
       ["Under 1% of cached picks answer an old candidate pool.", () => {
         const fresh = new Set(readTable(PREREQ_POOLS).map((r) => r.skill));
-        const rows = readTable(PREREQS);
+        const rows = readTable(PREREQS).filter((r) => !topicIds().has(r.skill));
         const stale = rows.filter((r) => !fresh.has(r.skill)).length;
         console.error(
           `picks: ${stale} of ${rows.length} rows answer an old candidate pool. Run stages prereq (paid; twice when the first run asks only the sample) and snap.`,

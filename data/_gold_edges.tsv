@@ -796,3 +796,35 @@ audit-techniques	undertake-clinical-audit	1	Claude: needed first.	pick
 electricity	interpret-circuit-diagrams	1	Claude: needed first.	pick
 when-objects-touch-or-collide-they-push-on-one-another-and-can-change-motion	energy-can-be-transferred-in-various-ways-and-between-objects	1	Claude: needed first.	pick
 understand-the-emotional-dimension-of-a-performance	select-music-for-training	0	Claude: unrelated, or too generic to need.	pick
+recognize-common-types-of-texts	use-underlining-quotation-marks-or-italics-to-indicate-titles-of-works	0	Claude: unrelated, or too generic to need.	pick
+follow-reporting-procedures	manage-manufacturing-documentation	0	Claude: unrelated, or too generic to need.	pick
+explain-how-people-can-work-together-to-make-decisions-in-the-classroom	describe-democratic-principles	1	Claude: needed first.	pick
+plan-marketing-strategy	create-brand-guidelines	1	Claude: needed first.	pick
+science-investigations-use-a-variety-of-methods-tools-and-techniques	select-appropriate-tools-to-collect-record-analyze-and-evaluate-data	1	Claude: needed first.	pick
+use-rigging-equipment	provide-rigging-plans	1	Claude: needed first.	pick
+manage-contracts	handle-lease-agreement-administration	1	Claude: needed first.	pick
+draw-design-sketches	use-storyboards	1	Claude: needed first.	pick
+operate-plastic-machinery	operate-record-press	1	Claude: needed first.	pick
+check-official-documents	check-subjects	1	Claude: needed first.	pick
+follow-agreed-upon-rules-for-discussions	actively-engage-in-group-reading-activities-with-purpose-and-understanding	1	Claude: needed first.	pick
+measure-physical-or-chemical-properties-of-materials-or-objects	nanomaterials	1	Claude: needed first.	pick
+write-storylines	create-a-shooting-script	1	Claude: needed first.	pick
+perform-environmental-investigations	conserve-natural-resources	0	Claude: unrelated, or too generic to need.	pick
+read-job-ticket-instructions	follow-switching-instructions-in-rail-operations	0	Claude: unrelated, or too generic to need.	pick
+identify-the-benefits-and-costs-of-making-various-personal-decisions	explain-why-people-save	1	Claude: needed first.	pick
+prepare-medication-from-prescription	prepare-doses-of-medication-according-to-patient-needs	1	Claude: needed first.	pick
+monitor-manufacturing-quality-standards	oversee-quality-control	1	Claude: needed first.	pick
+read-technical-information-needed-to-perform-maintenance-or-repairs	estimate-maintenance-service-requirements-or-costs	1	Claude: needed first.	pick
+sell-vehicles	think-proactively-to-secure-sales	0	Claude: unrelated, or too generic to need.	pick
+operate-pumping-systems	use-ballasts	1	Claude: needed first.	pick
+apply-airport-standards-and-regulations	comply-with-specifications-of-aerodrome-manual	1	Claude: needed first.	pick
+documentation-types	translate-different-types-of-texts	1	Claude: needed first.	pick
+interpret-diagnostic-procedures-for-vascular-surgery	diagnose-diseases-of-the-vascular-system	1	Claude: needed first.	pick
+identify-frequently-occurring-root-words-and-their-inflectional-forms	form-and-use-regular-and-irregular-plural-nouns	1	Claude: needed first.	pick
+software-metrics	test-software-performance	1	Claude: needed first.	pick
+understand-spoken-slovenian	interact-verbally-in-slovenian	1	Claude: needed first.	pick
+understand-spoken-marathi	interact-verbally-in-marathi	1	Claude: needed first.	pick
+plan-transport-operations	plan-rig-moves	1	Claude: needed first.	pick
+writing-informative-explanatory-texts-4	organizing-informational-writing-with-clear-focus	1	Claude: needed first.	pick
+keep-track-of-expenses	monitor-programming-finances	1	Claude: needed first.	pick
+perform-market-research	conduct-shelf-studies	1	Claude: needed first.	pick
