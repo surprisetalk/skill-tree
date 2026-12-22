@@ -279,43 +279,17 @@ function parseEscoSkillOccupations(): Map<string, string[]> {
   return out;
 }
 
-// TODO: Stages tag, onet, and dedupe hold no step whose result nothing
-// reads. Each step keeps `3b_tagged_deduped.tsv` byte-identical.
-//   1. stageTag: filter the TOPIC_BADCAT2 refs out before the embedding;
-//      `poisoned` leaves oversamplePass.
-//   2. stageTag: push each row at the end of the first loop. `pickedOccs`,
-//      `pickedTopics`, the second loop, and its self-topic throw go.
-//   3. stageTag: delete `tagOccs`. No stage writes an `occupation:*` tag;
-//      Skills England did.
-//   4. stageOnet: delete the diagnostic that recomputes the candidates of
-//      every task with `items.indexOf`; `ask` returns `answers` only.
-//   5. Judge plumbing: `rowAnswers` and `judge` take the table schema.
-//      `JudgeCache`, `numbered`, `judgeSchema`, and `oneAnswer` become one
-//      `ONET_REPLY` literal with the same enum order.
-//   6. stageDedupe: BF_STOP becomes `w.length >= 4 && w !== "with" && w !==
-//      "from"`. `judgedRaw.path` and the `lcshTree.size` guard go. The two
-//      merge logs say "blocked by a union guard", not "antonym clash".
-//   7. Rewrite the NOTEs that argue from CSP, health and PE standards, and
-//      CTE rows.
 export async function stageTag() {
   const skills = readTable(SKILL_LIST);
   const skillVecs = normalizedEmbeddingsForSkills(skills.map((s) => s.id));
 
-  const topicRefs = Deno.readTextFileSync(need(TOPIC_REFS)).split("\n")
+  const allRefs = Deno.readTextFileSync(need(TOPIC_REFS)).split("\n")
     .filter((l) => l.length);
-  // Retroactively filter topic refs by geographic/temporal patterns. Their embeddings are
-  // already in the cache, so we keep them in-place but mark them as "poisoned" so they
-  // are never matched.
-  const topicPoisoned = new Uint8Array(topicRefs.length);
-  let topicDropped = 0;
-  for (let i = 0; i < topicRefs.length; i++) {
-    if (TOPIC_BADCAT2.test(topicRefs[i])) {
-      topicPoisoned[i] = 1;
-      topicDropped++;
-    }
-  }
+  const topicRefs = allRefs.filter((t) => !TOPIC_BADCAT2.test(t));
   console.log(
-    `[tag] poisoned ${topicDropped}/${topicRefs.length} topic refs (geographic/temporal)`,
+    `[tag] dropped ${
+      allRefs.length - topicRefs.length
+    }/${allRefs.length} topic refs (geographic/temporal)`,
   );
   const topicVecs = await embedBatch(
     topicRefs,
@@ -421,17 +395,15 @@ export async function stageTag() {
     refs: string[],
     keep: number,
     th: number,
-    poisoned?: Uint8Array,
   ) => {
     const out: { idx: number; score: number }[][] = new Array(skills.length);
     const refHits = new Int32Array(refs.length);
     const refToks = refs.map(tokenize);
     // REVIEW: An inverted index from token to refs finds the refs that share a
     // token with a skill, so the loop no longer tests every ref. Alternative:
-    // the all-pairs Set lookups. They cost about 392k × 9k lookups at CSP scale.
+    // the all-pairs Set lookups. They cost skills × refs lookups.
     const tokToRefs = new Map<string, number[]>();
     for (let r = 0; r < refs.length; r++) {
-      if (poisoned && poisoned[r]) continue;
       for (const t of refToks[r]) {
         const rs = tokToRefs.get(t);
         if (rs) rs.push(r);
@@ -506,7 +478,6 @@ export async function stageTag() {
     topicRefs,
     TOPIC_K * OVERSAMPLE,
     TOPIC_TH,
-    topicPoisoned,
   );
   const topicMask = pruneMask(topicPass.refHits, "topic");
 
@@ -518,31 +489,17 @@ export async function stageTag() {
   // A hex suffix marks an overflow-hashed ESCO title.
   const HEX_SUFFIX_RE = /-[a-f0-9]{6}$/;
 
-  type Picked = { slug: string; score: number };
-  // Direct slugs not yet picked go first at score 1.0, then the cap applies.
-  const withDirect = (
-    picked: Picked[],
-    direct: string[],
-    cap: number,
-  ): Picked[] => {
-    const existing = new Set(picked.map((p) => p.slug));
-    return [
-      ...direct.filter((sl) => !existing.has(sl)).map((slug) => ({
-        slug,
-        score: 1.0,
-      })),
-      ...picked,
-    ].slice(0, cap);
-  };
-  const pickedOccs: Picked[][] = new Array(skills.length);
-  const pickedTopics: Picked[][] = new Array(skills.length);
+  // Direct slugs not yet picked go first, then the cap applies.
+  const withDirect = (picked: string[], direct: string[], cap: number) =>
+    [...direct.filter((d) => !picked.includes(d)), ...picked].slice(0, cap);
 
+  const rows: string[][] = [];
   for (let i = 0; i < skills.length; i++) {
     const s = skills[i];
-    // NOTE: Occupations come only from the source (ESCO, O*NET, Skills
-    // England). Alternative: an embedding match. It was right on 34 of 50
+    // NOTE: Occupations come only from the source (ESCO, O*NET).
+    // Alternative: an embedding match. It was right on 34 of 50
     // sampled band 11+ assignments.
-    let occs: Picked[] = [];
+    let occs: string[] = [];
 
     // TODO: A topic holds skills on one subject, in a size a learner can
     // finish. Badges (readme TODO) need this first. Before the source
@@ -559,7 +516,7 @@ export async function stageTag() {
     //      TOPIC_TH. Rerun oversamplePass offline, and print the same figures.
     //   4. Keep the variant that raises the 10–100 share most without adding
     //      more than 5% of skills with no topic.
-    let topics: Picked[] = topicPass.out[i]
+    let near = topicPass.out[i]
       .filter((r) => topicMask[r.idx])
       .map((r) => ({ slug: slugify(topicRefs[r.idx]), score: r.score }))
       .filter((p) => !!p.slug && p.slug !== s.id);
@@ -569,21 +526,19 @@ export async function stageTag() {
       const titleToks = new Set(
         slugify(s.title).split("-").filter((w) => w.length >= 4),
       );
-      topics = topics.filter((p) => {
+      near = near.filter((p) => {
         for (const tok of p.slug.split("-")) {
           if (tok.length >= 4 && titleToks.has(tok)) return true;
         }
         return false;
       });
     }
-    {
-      const seen = new Map<string, number>();
-      for (const p of topics) {
-        seen.set(p.slug, Math.max(seen.get(p.slug) ?? 0, p.score));
-      }
-      topics = [...seen.entries()].map(([slug, score]) => ({ slug, score }))
-        .sort((a, b) => b.score - a.score).slice(0, TOPIC_K);
+    const best = new Map<string, number>();
+    for (const p of near) {
+      best.set(p.slug, Math.max(best.get(p.slug) ?? 0, p.score));
     }
+    let topics = [...best].sort((a, b) => b[1] - a[1]).slice(0, TOPIC_K)
+      .map(([slug]) => slug);
 
     if (s.sources.includes("esco")) {
       const dOcc = directEsco.get(s.id);
@@ -605,16 +560,6 @@ export async function stageTag() {
         );
       }
     }
-    // Skills England names a statement's occupations in occupation:* tags.
-    const tagOccs = s.tags.split(",").filter((t) => t.startsWith("occupation:"))
-      .map((t) => t.slice("occupation:".length));
-    if (tagOccs.length) {
-      occs = withDirect(
-        occs,
-        tagOccs.slice(0, DIRECT_OCC_CAP),
-        DIRECT_OCC_CAP,
-      );
-    }
     if (s.sources.includes("onet")) {
       const dOcc = directOnet.get(s.id);
       if (dOcc?.length) {
@@ -626,30 +571,14 @@ export async function stageTag() {
         );
       }
     }
-    pickedOccs[i] = occs;
-    pickedTopics[i] = topics;
-  }
-
-  const rows: string[][] = [];
-  for (let i = 0; i < skills.length; i++) {
-    const s = skills[i];
-    const occSlugs = pickedOccs[i].map((p) => p.slug);
-    const topicSlugs = pickedTopics[i].map((p) => p.slug);
-    if (topicSlugs.includes(s.id)) {
-      throw new Error(
-        `tag: expected no topic of ${s.id} to be its own id, received ${
-          topicSlugs.join(",")
-        }. A topic source in stageTag (graph.ts) skips the self filter; add it there.`,
-      );
-    }
     rows.push([
       s.id,
       s.title,
       s.description,
       s.sources,
       s.tags,
-      occSlugs.join(","),
-      topicSlugs.join(","),
+      occs.join(","),
+      topics.join(","),
       s.refs.join(","),
     ]);
   }
@@ -707,34 +636,33 @@ const ONET_PROMPT =
 - none: no candidate is the same as the item or broader than it.
 Answer "same N" or "child N", where N is the candidate's number, or "none".`;
 
-// "same N" and "child N" for candidate N.
-const numbered = (labels: string[], from: number, to: number) =>
-  labels.flatMap((l) =>
-    Array.from({ length: to - from + 1 }, (_, i) => `${l} ${from + i}`)
-  );
-
 // ---------- Claude judge (stage onet) ----------
 
 // NOTE: One field holds the label and the candidate, so a reply cannot pair
 // "none" with a candidate or "child" with none. Alternative: two fields. Claude
 // paired them wrongly in 24 of 14,999 O*NET replies, and 13 again on a rerun.
-const judgeSchema = (options: string[]) => ({
-  type: "object",
-  properties: {
-    answer: { type: "string", enum: ["none", ...options] },
+const ONET_REPLY = {
+  schema: {
+    type: "object",
+    properties: {
+      answer: {
+        type: "string",
+        enum: [
+          "none",
+          ...["same", "child"].flatMap((l) =>
+            Array.from({ length: ONET_K }, (_, i) => `${l} ${i + 1}`)
+          ),
+        ],
+      },
+    },
+    required: ["answer"],
+    additionalProperties: false,
   },
-  required: ["answer"],
-  additionalProperties: false,
-});
-
-// The reply of stage onet: one option, or "none".
-const oneAnswer = (options: string[]) => ({
-  schema: judgeSchema(options),
   parse: (raw: string, j: { options: Record<string, string> }) =>
     judgeAnswer(raw, j.options),
   refused: () => REFUSED,
   numPredict: 30,
-});
+};
 
 // The cache value of a reply: "none", or the value of its option in `options`
 // ("same 2" → "same esco:…"). "" rejects any other reply, and resumableClaude
@@ -759,15 +687,8 @@ export function judgeAnswer(
     : "";
 }
 
-// A judge's paid cache: its path, and its rows with typed answers.
-type JudgeCache<A> = {
-  path: string;
-  read: () => { ref: string; answer: A }[];
-};
-const judgeCache = <A>(
-  t: { path: string },
-  read: () => { ref: string; answer: A }[],
-): JudgeCache<A> => ({ path: t.path, read });
+// A judge's paid cache.
+type JudgeMap<A> = Schema<{ ref: Cell<string>; answer: Cell<A> }>;
 type JudgeItem = { id: string; refs: string[] };
 type JudgeJob = {
   it: JudgeItem;
@@ -780,7 +701,7 @@ type JudgeJob = {
 // gone, or whose answer no longer fits (`keep` false). Throws on a row it
 // cannot read: a prune never deletes a paid answer by guess.
 function judgePrune<A>(
-  t: Schema<{ ref: Cell<string>; answer: Cell<A> }>,
+  t: JudgeMap<A>,
   stage: string,
   keep: (ref: string, answer: A) => boolean,
   why: string,
@@ -807,14 +728,14 @@ function judgePrune<A>(
 // then get two answers, and stage dedupe merges two ESCO concepts or rewrites
 // the parent of an ESCO row.
 function rowAnswers<A>(
-  map: JudgeCache<A>,
+  map: JudgeMap<A>,
   items: JudgeItem[],
   stage: string,
 ): Map<string, A> {
   // The cache value of each ref, as written: two refs agree when it does.
   const raw = loadTsvCache(map.path);
   if (!raw.size) return new Map();
-  const cached = new Map(map.read().map((r) => [r.ref, r.answer]));
+  const cached = new Map(readTable(map).map((r) => [r.ref, r.answer]));
   const out = new Map<string, A>();
   for (const it of items) {
     const got = it.refs.flatMap((r) => {
@@ -843,7 +764,7 @@ function rowAnswers<A>(
 async function judge<A, J extends JudgeJob>(
   stage: string,
   label: string,
-  map: JudgeCache<A>,
+  map: JudgeMap<A>,
   key: string,
   items: JudgeItem[],
   jobs: J[],
@@ -1152,20 +1073,19 @@ export async function stageOnet() {
         jobs.filter((j) => j.spine).length
       } search the whole spine`,
     );
-    const answers = await judge(
+    return await judge(
       "onet",
       `onet:${kinds.join("+")}`,
-      judgeCache(ONET_MAP, () => readTable(ONET_MAP)),
+      ONET_MAP,
       "onet:",
       items,
       jobs,
-      oneAnswer(numbered(["same", "child"], 1, ONET_K)),
+      ONET_REPLY,
       `O*NET ${kinds.join(", ")}`,
     );
-    return { jobs, answers };
   };
 
-  const { answers: a1 } = await ask(["dwa", "tool", "tech"], () => []);
+  const a1 = await ask(["dwa", "tool", "tech"], () => []);
   const viaDwas = (i: number) =>
     items[i].refs.flatMap((ref) =>
       (dwasOfTask.get(ref.slice(5)) ?? []).flatMap((d) => {
@@ -1174,16 +1094,7 @@ export async function stageOnet() {
         return x === undefined ? [] : [x, ...narrower.get(x) ?? []];
       })
     );
-  const { jobs: tasks, answers: a } = await ask(["task"], viaDwas);
-  const unaided =
-    tasks.filter((j) =>
-      candidates(items.indexOf(j.it), codesOf(j.it), []).spine
-    ).length;
-  console.log(
-    `[onet] tasks: ${unaided} would search the whole spine without their DWAs, ${
-      tasks.filter((j) => j.spine).length
-    } do`,
-  );
+  const a = await ask(["task"], viaDwas);
 
   // Links, and the occupations behind each ESCO concept that items map onto.
   const links: string[][] = [];
@@ -1371,8 +1282,7 @@ const DOWNWARD_SEED_K = 2;
 const DOWNWARD_SUBJECT_K = 6;
 // Stage downward decodes the subject of each school standard from its
 // Learning Commons framework or component attribution. A standard holds each
-// subject that one of its refs decodes. The parked standards sources (readme)
-// held the CTE, health, and other subjects.
+// subject that one of its refs decodes.
 const ACADEMIC = ["math", "ela", "science", "social-studies"] as const;
 type Subject = (typeof ACADEMIC)[number];
 const LC_SUBJECT: Record<string, Subject> = {
@@ -1391,14 +1301,9 @@ const LC_COMPONENT_RE = /(Achievement Network)|(ELA Learning Components)/;
 // NOTE: An O*NET Knowledge or Skills element bridges to an academic subject
 // (ACADEMIC) when the subject holds at least BRIDGE_MIN of the element's
 // nearest BRIDGE_SHARE of the standards with a subject, and
-// BRIDGE_LIFT times its share of all of them. Persuasion's nearest standards
-// sit in health (refusal skills) and Coordination's in physical education, so
-// neither bridges. On the 9 Dec data the share is 554 of 249,165 standards.
-// Alternative: bridge to any subject. Then Speaking bridged to health and
-// Coordination to PE, and 46% of the rows with a bridge picked outside it.
-// Alternative: BRIDGE_LIFT 3, as for per-source labels. The ten subjects are
-// coarser, and math (10.5% of standards) then needs 32% of the nearest: Time
-// Management, Systems Analysis, and Engineering and Technology lose theirs.
+// BRIDGE_LIFT times its share of all of them. Alternative: bridge to each
+// subject among the nearest. One stray standard would then make a bridge. Alternative: BRIDGE_LIFT 3. A
+// subject that holds a third of the standards could then never bridge.
 const BRIDGE_SHARE = 1 / 450;
 const BRIDGE_MIN = 0.05;
 const BRIDGE_LIFT = 2;
@@ -1478,9 +1383,9 @@ export async function stageDownward() {
   const subjectsAll = school.map(subjectsOf);
   // NOTE: The pool holds each standard with a subject. A standard with no
   // known subject (a Learning Commons framework outside LC_SUBJECT) stays out:
-  // no source calls it academic. Version 1 of the prompt also offered CTE
-  // standards of the parked sources; they restate an occupational skill and
-  // filled 63% of its paid picks.
+  // no source calls it academic. Alternative: offer it too. A
+  // career standard restates an occupational skill, and in a paid run such
+  // standards filled 63% of the picks.
   const order = [...school.keys()].filter((j) => subjectsAll[j].length);
   const std = order.map((j) => school[j]);
   const subjects = order.map((j) => subjectsAll[j]);
@@ -1707,10 +1612,9 @@ export async function stageDownward() {
   // sources (readme) took most of the pool, so most cached picks name a gone
   // standard. Alternative: throw, as stage onet does. Then no
   // free build reaches stage finalize until a paid run of this stage.
-  const cache = judgeCache(DOWNWARD_MAP, () => readTable(DOWNWARD_MAP));
   const skip = Deno.env.get("SKIP_LLM") === "1";
   const fresh = skip
-    ? rowAnswers(cache, jobs.map((j) => j.it), "downward")
+    ? rowAnswers(DOWNWARD_MAP, jobs.map((j) => j.it), "downward")
     : undefined;
   const escoKey = (j: (typeof jobs)[number]) =>
     j.it.refs.find((x) => x.startsWith("esco:"))!;
@@ -1725,7 +1629,7 @@ export async function stageDownward() {
   const a = await judge<PickAnswer, (typeof jobs)[number]>(
     "downward",
     "downward",
-    cache,
+    DOWNWARD_MAP,
     "esco:",
     askable.map((j) => j.it),
     askable,
@@ -1804,9 +1708,7 @@ export function stageDedupe() {
   }
   // The same and child links of the O*NET judge.
   const judgedRaw = [...links].flatMap(([ref, { link, target }]) =>
-    link === "same" || link === "child"
-      ? [{ ref, link, target, path: ONET_LINKS.path }]
-      : []
+    link === "same" || link === "child" ? [{ ref, link, target }] : []
   );
   // A row drops when each of its refs is a rare O*NET tool or technology, or
   // names a prompt that Claude refused (JUDGE_REFUSAL_ASKS). Its refs land in
@@ -2064,7 +1966,7 @@ export function stageDedupe() {
     }
   }
   console.log(
-    `[dedupe] token-sort merges: ${sigMerges} (blocked ${sigBlocked} antonym-clash)`,
+    `[dedupe] token-sort merges: ${sigMerges} (${sigBlocked} blocked by a union guard)`,
   );
 
   // Topic-bucket merge with jaccard + cosine
@@ -2125,7 +2027,7 @@ export function stageDedupe() {
     }
   }
   console.log(
-    `[dedupe] cosine+jaccard merges: ${merged} (blocked ${cosBlocked} antonym, skipped ${skippedHuge} oversize buckets)`,
+    `[dedupe] cosine+jaccard merges: ${merged} (${cosBlocked} blocked by a union guard, skipped ${skippedHuge} oversize buckets)`,
   );
 
   // NOTE: A Learning Commons alignment (hasStandardAlignment) merges its two
@@ -2293,16 +2195,18 @@ export function stageDedupe() {
       if (x) escoOf.set(find(i), x);
     });
     let same = 0;
-    for (const { ref, link, target, path } of judged) {
+    for (const { ref, link, target } of judged) {
       if (link !== "same") continue;
       const o = rowOfRef.get(ref), e = rowOfRef.get(target);
       if (o === undefined || e === undefined) {
         throw new Error(
-          `${path}: expected rows in ${TAGGED_RAW.path} for ${ref} and its target ${target}, received ${
+          `${ONET_LINKS.path}: expected rows in ${TAGGED_RAW.path} for ${ref} and its target ${target}, received ${
             o === undefined ? "none" : "one"
           } for the ref and ${
             e === undefined ? "none" : "one"
-          } for the target. The files come from different runs: ${rerun(path)}`,
+          } for the target. The files come from different runs: ${
+            rerun(ONET_LINKS.path)
+          }`,
         );
       }
       const ro = find(o), re = find(e);
@@ -2312,10 +2216,10 @@ export function stageDedupe() {
       const held = escoOf.get(ro);
       if (held !== undefined) {
         throw new Error(
-          `${path}: expected one ESCO concept per merged group, received ${ref} same ${target} on row ${
+          `${ONET_LINKS.path}: expected one ESCO concept per merged group, received ${ref} same ${target} on row ${
             rows[o].id
           }, whose group already holds ${held}. Each judge gives each ref of a row one answer: ${
-            rerun(path)
+            rerun(ONET_LINKS.path)
           }`,
         );
       }
@@ -2386,26 +2290,9 @@ export function stageDedupe() {
   }
 
   // Backfill topics for canonicals with none
-  const BF_STOP = new Set([
-    "a",
-    "an",
-    "the",
-    "of",
-    "to",
-    "for",
-    "in",
-    "on",
-    "and",
-    "or",
-    "with",
-    "at",
-    "by",
-    "from",
-    "as",
-  ]);
   const titleToks = (s: string): string[] =>
     s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/)
-      .filter((w) => w.length >= 4 && !BF_STOP.has(w));
+      .filter((w) => w.length >= 4 && w !== "with" && w !== "from");
   const tokToCanons = new Map<string, number[]>();
   for (let k = 0; k < canons.length; k++) {
     for (const tok of titleToks(rows[canons[k].idx].title)) {
@@ -2472,20 +2359,18 @@ export function stageDedupe() {
   for (const [slug, anc] of readTree(`${BUILD}/1k_dbpedia_tree.tsv`)) {
     if (!lcshTree.has(slug)) lcshTree.set(slug, anc);
   }
-  if (lcshTree.size > 0) {
-    for (const c of canons) {
-      if (c.topics.length > 0) continue;
-      const r = rows[c.idx];
-      for (const cand of [r.id, slugify(r.title)]) {
-        const anc = lcshTree.get(cand);
-        if (anc && anc.length) {
-          // Filter before the slice, so junk cannot be the only topic.
-          const clean = anc.filter((a) => !isJunkTopic(a));
-          if (!clean.length) continue;
-          c.topics = clean.slice(0, 3);
-          bfLcsh++;
-          break;
-        }
+  for (const c of canons) {
+    if (c.topics.length > 0) continue;
+    const r = rows[c.idx];
+    for (const cand of [r.id, slugify(r.title)]) {
+      const anc = lcshTree.get(cand);
+      if (anc && anc.length) {
+        // Filter before the slice, so junk cannot be the only topic.
+        const clean = anc.filter((a) => !isJunkTopic(a));
+        if (!clean.length) continue;
+        c.topics = clean.slice(0, 3);
+        bfLcsh++;
+        break;
       }
     }
   }
@@ -2499,26 +2384,26 @@ export function stageDedupe() {
   const rowOfRef = new Map(
     kept.flatMap((r) => r.refs.map((x) => [x, r.id] as const)),
   );
-  const rowOf = (ref: string, why: string, path: string) => {
+  const rowOf = (ref: string, why: string) => {
     const id = rowOfRef.get(ref);
     if (id === undefined) {
       throw new Error(
-        `${path}: expected a row for ${ref}, ${why}, received none. Stage dedupe drops a row only when each of its refs is a rare O*NET tool or technology (onet-rare) or names a prompt that Claude refused (claude-refused); the files come from different runs: ${
-          rerun(path)
+        `${ONET_LINKS.path}: expected a row for ${ref}, ${why}, received none. Stage dedupe drops a row only when each of its refs is a rare O*NET tool or technology (onet-rare) or names a prompt that Claude refused (claude-refused); the files come from different runs: ${
+          rerun(ONET_LINKS.path)
         }`,
       );
     }
     return id;
   };
-  for (const { ref, link, target, path } of judged) {
+  for (const { ref, link, target } of judged) {
     if (link !== "child") continue;
-    const id = rowOf(ref, `an item with a "child" link`, path);
-    const p = rowOf(target, `the ESCO parent of ${ref}`, path);
+    const id = rowOf(ref, `an item with a "child" link`);
+    const p = rowOf(target, `the ESCO parent of ${ref}`);
     const old = parentOf.get(id);
     if (old !== undefined && old !== p) {
       throw new Error(
-        `${path}: expected one parent for row ${id}, received ${old}, then ${p} from ${ref} child ${target}. Each judge gives each ref of a row one answer: ${
-          rerun(path)
+        `${ONET_LINKS.path}: expected one parent for row ${id}, received ${old}, then ${p} from ${ref} child ${target}. Each judge gives each ref of a row one answer: ${
+          rerun(ONET_LINKS.path)
         }`,
       );
     }
@@ -2533,8 +2418,7 @@ export function stageDedupe() {
   // the one most nodes name, a tie to the smaller id; a parent that would
   // close a cycle is skipped. Alternative: a parent from every code prefix
   // ("1.OA.A.1" under the cluster "1.OA.A"). It hangs most standards under
-  // a cluster row, a hierarchy the alignments do not ask for. CSP keeps only
-  // its leaf standards as rows, so no CSP row has a parent row.
+  // a cluster row, a hierarchy the alignments do not ask for.
   {
     const PREFIX = "learningcommons:";
     const byCode = new Map<string, string[]>();
@@ -2586,13 +2470,10 @@ export function stageDedupe() {
     const id = rowOf(
       x,
       "an ESCO concept with O*NET element topics",
-      ONET_LINKS.path,
     );
     extraOf.set(id, [
       ...extraOf.get(id) ?? [],
-      ...els.map((e) =>
-        rowOf(e, `an O*NET element topic of ${x}`, ONET_LINKS.path)
-      ),
+      ...els.map((e) => rowOf(e, `an O*NET element topic of ${x}`)),
     ]);
   }
 
@@ -2621,11 +2502,11 @@ export function stageDedupe() {
         }
       }
     }
-    for (const { ref, link, target, path } of judged) {
+    for (const { ref, link, target } of judged) {
       const at = rowOfRef.get(ref), to = rowOfRef.get(target);
       if (link === "same" ? at !== to : parentOf.get(at!) !== to) {
         bad.push(
-          `${path}: ${ref} ${link} ${target}, but the ref sits on ${at} with parent ${
+          `${ONET_LINKS.path}: ${ref} ${link} ${target}, but the ref sits on ${at} with parent ${
             parentOf.get(at!)
           }, and the target on ${to}`,
         );
