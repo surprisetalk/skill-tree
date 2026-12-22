@@ -115,7 +115,6 @@ export const STAGE_OF: Record<string, string> = {
   [`${BUILD}/1l_topic_refs.tsv`]: "trees",
   [`${BUILD}/2_ids.tsv`]: "embed",
   [`${BUILD}/2_embeddings.bin`]: "embed",
-  [`${BUILD}/2_pathological.tsv`]: "embed",
   [`${BUILD}/3_tagged.tsv`]: "tag",
   [`${BUILD}/3b_tagged_deduped.tsv`]: "dedupe",
   [`${BUILD}/3b_aliases.tsv`]: "dedupe",
@@ -1511,13 +1510,6 @@ export const IDS = table({
   path: `${BUILD}/2_ids.tsv`,
   key: "id",
   headerless: true,
-  columns: { id: SLUG },
-});
-export const PATHOLOGICAL = table({
-  path: `${BUILD}/2_pathological.tsv`,
-  key: "id",
-  headerless: true,
-  empty: true,
   columns: { id: SLUG },
 });
 export const PREREQS = table({

@@ -27,8 +27,7 @@ import {
 //   1. Inline each `xxxP = early(...)` constant that feeds one test into that
 //      test: `Deno.test(name, early(async () => {...}))`. A test that awaits
 //      two runs starts both with Promise.all.
-//   2. `finalBuild` holds `2_ids.tsv`, `2_embeddings.bin`, and
-//      `2_pathological.tsv` once. Seven fixtures stop rebuilding
+//   2. `finalBuild` holds `2_ids.tsv` and `2_embeddings.bin` once. Seven fixtures stop rebuilding
 //      `goodBuild()` for them.
 //   3. `fakeClaude` becomes `runClaude(stage, fixture, outFiles, reply?)`:
 //      it starts the server, runs the stage, and shuts down in `finally`.
@@ -1649,7 +1648,6 @@ const staleP = early(() =>
       0,
       3 * 768 * 4,
     ),
-    "build/2_pathological.tsv": "",
     "build/5_prereqs.tsv.gz": "addition\tcounting\nmultiplication\tghost\n",
     "build/5b_expand.tsv.gz": "ghost\tCounting\naddition\tCounting\n",
     "build/5c_snap.tsv.gz": "number-sense\tghost\ncounting\tcounting\n",
@@ -1705,7 +1703,6 @@ const staleCases = [
         0,
         3 * 768 * 4,
       ),
-      "build/2_pathological.tsv": "",
       "build/3b_aliases.tsv": "dropped_id\tcanonical_id\noldadd\taddition\n",
       "build/5_prereqs.tsv.gz": cache as string,
       "build/5_prereq_pools.tsv.gz": `addition\t${await poolHash(
@@ -1740,7 +1737,6 @@ const areaP = early(async () =>
       0,
       4 * 768 * 4,
     ),
-    "build/2_pathological.tsv": "",
     "build/5b_expand.tsv.gz": "addition\tnone\nmultiplication\tnone\n",
     "build/5d_testable.tsv.gz":
       "counting\tarea\naddition\ttask\nmultiplication\ttask\nsubtraction\tother\n",
@@ -1915,7 +1911,6 @@ const noPoolsP = early(() =>
       0,
       3 * 768 * 4,
     ),
-    "build/2_pathological.tsv": "",
     "build/5_prereqs.tsv.gz": "addition\tcounting\n",
   }, ["build/5_prereqs.tsv.gz"])
 );
@@ -2569,16 +2564,6 @@ Deno.test(
           "build/5_prereqs.tsv.gz": "addition\tCounting\n",
         }),
         `build/5_prereqs.tsv.gz:1: expected picks as "none" or slugs joined by commas, received "Counting". Run: deno run -A pipeline.ts prereq`,
-      ],
-      [
-        "prereq",
-        "2_pathological",
-        withFiles(finalBuild(), {
-          "build/2_ids.tsv": goodBuild()["build/2_ids.tsv"],
-          "build/2_embeddings.bin": goodBuild()["build/2_embeddings.bin"],
-          "build/2_pathological.tsv": "counting\nDep\n",
-        }),
-        `build/2_pathological.tsv:2: expected id as ${SLUG_AS}, received "Dep". Run: deno run -A pipeline.ts embed`,
       ],
       [
         "status",
@@ -3822,14 +3807,10 @@ Deno.test(
 
 // Stage embed pads a short text with its tags, and a short text with no tags
 // pads with its own title.
-// The cache holds both padded texts, so the run needs no Ollama.
-const embedPadP = early(async () => {
-  const texts = [
-    "Bihari. Skill: Bihari. Bihari.",
-    "Count. learningcommons:component grade:K",
-  ];
-  const cache = new Uint8Array(texts.length * (32 + 768 * 4));
-  for (const [k, t] of texts.entries()) {
+// The cache holds each padded text, so the run needs no Ollama.
+const embedCache = async (vecs: [text: string, axis1: number][]) => {
+  const cache = new Uint8Array(vecs.length * (32 + 768 * 4));
+  for (const [k, [t, x]] of vecs.entries()) {
     const at = k * (32 + 768 * 4);
     cache.set(
       new Uint8Array(
@@ -3837,23 +3818,53 @@ const embedPadP = early(async () => {
       ),
       at,
     );
-    cache.set(new Uint8Array(new Float32Array([0, k + 1]).buffer), at + 32);
+    cache.set(new Uint8Array(new Float32Array([0, x]).buffer), at + 32);
   }
-  return runIn("embed", {
+  return cache;
+};
+const embedPadP = early(async () =>
+  runIn("embed", {
     "build/1_skills.tsv": [
       "id\ttitle\tdescription\tsources\ttags\trefs",
       "bihari\tBihari\t\tfoundation\t\t",
       "count\tCount\t\tlearningcommons\tlearningcommons:component,grade:K\tlearningcommons:n1",
     ].join("\n") + "\n",
-    "build/2_cache.bin": cache,
-  }, ["build/2_ids.tsv"]);
-});
+    "build/2_cache.bin": await embedCache([
+      ["Bihari. Skill: Bihari. Bihari.", 1],
+      ["Count. learningcommons:component grade:K", 2],
+    ]),
+  }, ["build/2_ids.tsv"])
+);
 Deno.test("embed: a short text pads with its tags, and a short text with no tags pads with itself", async () => {
   const { code, stderr, files } = await embedPadP();
   assertEquals(code, 0, stderr);
   assert(stderr.includes("[embed] embedding 2 (0 new)"), stderr);
   assertEquals(files["build/2_ids.tsv"], "bihari\ncount\n");
 });
+Deno.test(
+  "embed: 6 skills with one vector stop the stage and keep the old vectors",
+  early(async () => {
+    const names = ["Bihari", "Oriya", "Tamil", "Telugu", "Konkani", "Sindhi"];
+    const { code, stderr, files } = await runIn("embed", {
+      "build/1_skills.tsv": [
+        "id\ttitle\tdescription\tsources\ttags\trefs",
+        ...names.map((n) => `${n.toLowerCase()}\t${n}\t\tfoundation\t\t`),
+      ].join("\n") + "\n",
+      "build/2_cache.bin": await embedCache(
+        names.map((n) => [`${n}. Skill: ${n}. ${n}.`, 1]),
+      ),
+      "build/2_ids.tsv": "old\n",
+    }, ["build/2_ids.tsv"]);
+    assertEquals(code, 1, stderr);
+    assert(
+      stderr.includes(
+        "expected at most 5 skills per vector, received 1 groups of more, the first of 6: bihari, oriya, tamil, telugu, konkani, sindhi.",
+      ),
+      stderr,
+    );
+    assertEquals(files["build/2_ids.tsv"], "old\n");
+  }),
+);
 
 // Stage downward: four ESCO skills, a group, the O*NET elements Mathematics
 // and Chemistry, an O*NET technology under one skill, and Learning Commons

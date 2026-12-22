@@ -24,7 +24,6 @@ import {
   normalize,
   normalizedEmbeddingsForSkills,
   onetElement,
-  PATHOLOGICAL,
   poolHash,
   PREREQ_CACHE,
   PREREQ_POOLS,
@@ -223,7 +222,6 @@ export function candidateShare(
       arr.push(i);
     }
   }
-  const pathological = new Set(readTable(PATHOLOGICAL).map((r) => r.id));
   // NOTE: A skill of class "area" or "other" is neither a candidate nor a
   // dependent: stage finalize drops each edge through it, so a pick of it, or
   // a prompt for its prereqs, buys no edge. A skill with no class stays in, as
@@ -269,7 +267,6 @@ export function candidateShare(
   const occsOf = skills.map((s) => s.occupations.split(",").filter(Boolean));
   const idToksOf = skills.map((s) => longToks(s.id));
   const topicToksOf = topicsOf.map((ts) => ts.map(longToks));
-  const isPathological = skills.map((s) => pathological.has(s.id));
   const isFoundation = skills.map((s) => FOUNDATION_IDS.has(s.id));
   const isTopic = skills.map((s) => topicClass.has(s.id));
   // Each topic's members by raw difficulty, easiest first, for the ancestors.
@@ -316,7 +313,7 @@ export function candidateShare(
 
   const candOk = (i: number, j: number): boolean => {
     if (i === j) return false;
-    if (isPathological[j] || isTopic[j]) return false;
+    if (isTopic[j]) return false;
     if (isSced[j]) return false; // R1
     if (isStudyMeta[j] && !isStudyMeta[i]) return false; // R4
     const lj = slugLangs[j];

@@ -31,7 +31,6 @@ import {
   ONET_MAP,
   onetItem,
   onetTechRef,
-  PATHOLOGICAL,
   type PickAnswer,
   PICKS,
   readCrosswalk,
@@ -70,26 +69,9 @@ import { escoBroader, escoParents, prune } from "./prereq.ts";
 
 // ---------- stage embed ----------
 
-function embedSignature(v: Float32Array): string {
-  let s = "";
-  for (let k = 0; k < 16; k++) s += v[k].toFixed(3) + ",";
-  return s;
-}
-
 const tagHint = (tags: string, n: number) =>
   tags.split(",").filter(Boolean).join(" ").slice(0, n);
 
-// TODO: Stage embed throws on colliding vectors, and `2_pathological.tsv`
-// leaves the build. On the current build the retry re-embeds 0 skills, and
-// the pathological set is empty.
-//   1. NOTE: Throw. Alternative: keep the retry and the table. They cost
-//      about 60 lines for a case that no live source hits.
-//   2. Keep one signature pass over `vecs`. When a group holds more than 5
-//      ids, throw: the group count, the ids of the first group, and the fix
-//      (lengthen the padding of short inputs).
-//   3. Delete the retry block, the rescan, PATHOLOGICAL (lib.ts), and its
-//      readers: `isPathological` in candidateShare (prereq.ts), the read in
-//      stage status, and the test fixtures.
 export async function stageEmbed() {
   const skills = readTable(SKILL_LIST).map((
     { id, title, description, tags },
@@ -111,61 +93,25 @@ export async function stageEmbed() {
   const t0 = performance.now();
   const vecs = await embedBatch(skills.map((s) => s.content), "embed");
 
-  // Duplicate-vector detection: nomic-embed-text collapses short inputs to near-identical vectors.
-  // Group by 16-float signature, re-embed groups with >5 members using padded content.
-  const bucket = new Map<string, number[]>();
-  for (let i = 0; i < vecs.length; i++) {
-    const sig = embedSignature(vecs[i]);
-    const arr = bucket.get(sig);
-    if (arr) arr.push(i);
-    else bucket.set(sig, [i]);
+  // nomic-embed-text collapses short inputs to near-identical vectors.
+  // NOTE: Throw. Alternative: embed each colliding skill again with longer
+  // padding, and list what still collides in a table. It costs about 60 lines
+  // for a case that no live source hits.
+  const bucket = new Map<string, string[]>();
+  skills.forEach((s, i) => {
+    const sig = [...vecs[i].subarray(0, 16)].map((x) => x.toFixed(3)).join();
+    (bucket.get(sig) ?? bucket.set(sig, []).get(sig)!).push(s.id);
+  });
+  const collided = [...bucket.values()].filter((ids) => ids.length > 5);
+  if (collided.length) {
+    throw new Error(
+      `embed: expected at most 5 skills per vector, received ${collided.length} groups of more, the first of ${
+        collided[0].length
+      }: ${
+        collided[0].slice(0, 10).join(", ")
+      }. Source: ${SKILL_LIST.path}. Fix: lengthen the padding of short texts in stageEmbed (graph.ts), then rerun: deno run -A pipeline.ts embed`,
+    );
   }
-  const dupGroupsInitial = [...bucket.values()].filter((idxs) =>
-    idxs.length > 5
-  );
-  console.log(
-    `[embed] ${dupGroupsInitial.length} duplicate-vector groups before retry`,
-  );
-
-  let retried = 0;
-  if (dupGroupsInitial.length > 0) {
-    const retryIdxs: number[] = [];
-    const retryContents: string[] = [];
-    for (const idxs of dupGroupsInitial) {
-      for (const i of idxs) {
-        retryIdxs.push(i);
-        const { title, description, tags } = skills[i];
-        const d = description ? ` ${description}` : "";
-        retryContents.push(
-          `Skill: ${title}.${d} Context: ${
-            tagHint(tags, 400) || title
-          }. Topic: ${title}.`,
-        );
-      }
-    }
-    const retriedVecs = await embedBatch(retryContents, "embed-retry");
-    for (let k = 0; k < retryIdxs.length; k++) {
-      vecs[retryIdxs[k]] = retriedVecs[k];
-    }
-    retried = retryIdxs.length;
-  }
-
-  // Post-retry scan — anything still in a large duplicate group is pathological.
-  bucket.clear();
-  for (let i = 0; i < vecs.length; i++) {
-    const sig = embedSignature(vecs[i]);
-    const arr = bucket.get(sig);
-    if (arr) arr.push(i);
-    else bucket.set(sig, [i]);
-  }
-  const dupGroupsFinal = [...bucket.values()].filter((idxs) => idxs.length > 5);
-  const pathological: string[] = [];
-  for (const idxs of dupGroupsFinal) {
-    for (const i of idxs) pathological.push(skills[i].id);
-  }
-  console.log(
-    `[embed] ${dupGroupsFinal.length} duplicate-vector groups after retry; ${pathological.length} pathological skills`,
-  );
 
   const bin = new Float32Array(skills.length * EMBED_DIM);
   let nans = 0;
@@ -180,12 +126,11 @@ export async function stageEmbed() {
     );
   }
   writeTables([
-    [PATHOLOGICAL, pathological.map((id) => [id])],
     [`${BUILD}/2_embeddings.bin`, new Uint8Array(bin.buffer)],
     [IDS, skills.map((s) => [s.id])],
   ]);
   console.log(
-    `[embed] ${skills.length} vectors, ${retried} re-embedded, in ${
+    `[embed] ${skills.length} vectors in ${
       ((performance.now() - t0) / 1000).toFixed(0)
     }s`,
   );

@@ -631,8 +631,8 @@ Caches for per-stage resumption. Key files:
   each end (`src_reason`, `dst_reason`).
 - `1j_lcsh_tree.tsv`, `1k_dbpedia_tree.tsv` — SKOS broader-chain caches:
   `slug → ancestor_slugs`. `1l_topic_refs.tsv` — topic labels, one per line.
-- `2_embeddings.bin` (float32 × 768 × N), `2_ids.tsv`, `2_pathological.tsv` (ids
-  whose vectors collide), `2_cache.bin` (SHA256 → vector).
+- `2_embeddings.bin` (float32 × 768 × N), `2_ids.tsv`, `2_cache.bin` (SHA256 →
+  vector).
 - `3_tagged.tsv`, then `3b_tagged_deduped.tsv` and `3b_aliases.tsv`.
 - `3c_onet_map.tsv.gz` — Claude's O\*NET answers, `ref<TAB>same <esco ref>`,
   `ref<TAB>child <esco ref>`, `ref<TAB>none`, or `ref<TAB>refused`; git tracks
