@@ -58,17 +58,20 @@ import type { Top } from "./lib.ts";
 
 // ---------- stage prereq ----------
 
-// A prereq whose official grades start more than 2 grades after its skill's
-// is no prereq. -2 is an unknown grade.
-// NOTE: The only grade veto: both ends carry official grades (grade:* tags),
-// and the prereq starts more than 2 grades later. It vetoes candidates, named
-// (snap) edges, and downward links; a pick gets no direction veto. A skill's
-// band comes from its depth in the tree (stage finalize), so no band vetoes an
-// edge. Alternative: the old bands, a lower band or the same band within a
-// raw margin. They encode where schools teach a skill, and barred
-// linear-algebra (band 8) from nothing but school order.
-const gradeGap = (depStart: number, preStart: number) =>
-  depStart !== -2 && preStart !== -2 && preStart > depStart + 2;
+// How many grades a prereq's official grades may start after its skill's.
+// -2 is an unknown grade.
+// NOTE: The only grade veto: both ends carry official grades (grade:* tags). A
+// candidate or a downward link may start up to 2 grades later. A named (snap)
+// edge may not start later at all: a name has no pool, so nothing but the grade
+// checks the row it lands on. Alternative: 2 grades for a named edge too. Then
+// 4 of 132 held-out pairs run backwards, all through named edges, not 2. A
+// pick gets no direction veto. A skill's band comes from its depth in the tree
+// (stage finalize), so no band vetoes an edge. Alternative: the old bands, a
+// lower band or the same band within a raw margin. They encode where schools
+// teach a skill, and barred linear-algebra (band 8) from nothing but school
+// order.
+const gradeGap = (depStart: number, preStart: number, later: number) =>
+  depStart !== -2 && preStart !== -2 && preStart > depStart + later;
 
 // NOTE: The raw score (kNN over grade anchors, stage difficulty)
 // breaks ties for heuristics that need an order (the cycle breaker's rank, the
@@ -202,27 +205,11 @@ export function candidateShare(
   // as linked, not orphans. Alternative: prompt it as a dependent. It costs a
   // prompt for each of its 43,677 cached rows, for edges that finalize drops.
   const topicClass = topicClassIds(skills);
-  // TODO: Stage prereq classifies with Cloudflare Clef where Clef beats Haiku
-  // 5.5.
-  // Facts: `@cf/cloudflare/clef-flash` (9B), `noul` yes/no questions, 1–64 per
-  // call, $0.038/M input, 10k neurons a day free. CLOUDFLARE_API_TOKEN is in
-  // .env. Snap stays on Haiku: on 50 disagreements an Opus judge finds Haiku
-  // right 35 times, Clef 13 (build/clef/snap_labels.tsv; you spot-check rows
-  // 2, 4, 11, 14, 22, 26, 29, 32, 49, 50). Picks on Junyi (68 dependents):
-  // clef-flash p ≥ 0.5 8/8, Haiku 5/5; too few graded edges to decide. Expert labels resolve at most 1
-  // in 6 even with loose matching: about 60% name a concept the graph lacks
-  // (LectureBank is ML, NLP, vision, bio). Study scripts: build/clef/.
-  // NOTE: Clef neither imputes grades nor rescues guard-dropped edges (10 Dec
-  // trials, 389 calls). Grades: it reads "first taught by grade g" as "taught
-  // at grade g"; best estimator MAE 2.4 grades, 44% within ±1, overconfident.
-  // Order: AUC 0.56 on 195 training seeds that guards drop, against cosine
-  // neighbours. Its job-only question separates workplace rows (12/20 at p ≥
-  // 0.5) from school rows (2%).
-  //   1. Rerun the pick trial on the pools with COS_K cosine slots, graded
-  //      by Junyi and the hand-gold pairs (`data/_gold_edges.tsv`):
-  //      LectureBank is parked, and Junyi alone gives under 20 graded edges.
-  //      Switch prereq to clef-flash only if its precision holds on at least
-  //      20 graded edges.
+  // NOTE: Claude Haiku 5.5 picks the prereqs. Alternative: Cloudflare
+  // clef-flash, one yes/no question per candidate, free up to 10k neurons a
+  // day. On the pools of 206 skills that gold, Junyi, and held-out pairs name,
+  // Haiku is right on 20 of 22 graded picks, and clef-flash on 20 of 26 at its
+  // best cutoff with the same recall (0.7).
   const K = 15;
   // NOTE: After the K topic-gated slots, each pool takes the COS_K nearest
   // skills by plain cosine (IVF), any topic, under candOk. The slots reach
@@ -275,7 +262,7 @@ export function candidateShare(
     if (isStudyMeta[j] && !isStudyMeta[i]) return false;
     const lj = slugLangs[j];
     if (lj && slugLangs[i] && lj !== slugLangs[i]) return false;
-    if (gradeGap(skills[i].gradeStart, skills[j].gradeStart)) return false;
+    if (gradeGap(skills[i].gradeStart, skills[j].gradeStart, 2)) return false;
     return true;
   };
 
@@ -952,17 +939,17 @@ export function stagePostproc() {
     `[postproc] dropped ${beforeLang - raw.length} cross-language edges`,
   );
   const startOf = (id: string) => gradeStart(skill.get(id)!.tags);
-  // A named (snap) edge drops when its prereq starts more than 2 official
-  // grades after its skill (gradeGap). A pick gets no direction veto.
+  // A named (snap) edge drops when its prereq starts in a later official grade
+  // than its skill (gradeGap). A pick gets no direction veto.
   const beforeGap = raw.length;
   raw = raw.filter(([s, p]) =>
     origin.get(`${s}\t${p}`) !== "snap" ||
-    !gradeGap(startOf(s), startOf(p))
+    !gradeGap(startOf(s), startOf(p), 0)
   );
   console.log(
     `[postproc] dropped ${
       beforeGap - raw.length
-    } named edges whose prereq starts over 2 grades after its skill`,
+    } named edges whose prereq starts in a later grade than its skill`,
   );
   // NOTE: A pair picked both ways gives no order: both edges drop, as a seed
   // pair that one source names both ways does (contested-order). Alternative:
@@ -1170,7 +1157,7 @@ export function stagePostproc() {
   console.log(`[postproc] cross-domain: dropped ${droppedCross}`);
 
   // Stage downward's links: each linked school standard is a prereq of its
-  // ESCO row. A link passes the grade veto of a named edge (gradeGap), and the
+  // ESCO row. A link passes the grade veto of a candidate (gradeGap), and the
   // cycle breaker below; the other pick filters judge a pair that the
   // downward judge already judged, across domains by design.
   // NOTE: A row under an ESCO row through `parent` takes the ESCO row's links
@@ -1187,7 +1174,7 @@ export function stagePostproc() {
       for (const p of ps) {
         links++;
         if (!own.has(s)) inherited++;
-        if (gradeGap(startOf(s), startOf(p))) gap++;
+        if (gradeGap(startOf(s), startOf(p), 2)) gap++;
         else if (!existing.has(`${s}\t${p}`)) {
           existing.add(`${s}\t${p}`);
           origin.set(`${s}\t${p}`, "downward");

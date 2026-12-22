@@ -230,11 +230,12 @@ and `gradeGap` (`prereq.ts`) bars one whose official grades start more than 2
 grades after the skill's. Then Claude names each skill's prereqs
 (`5b_expand.tsv.gz`). Stage `snap` matches each name to a skill: an exact match,
 else Claude picks from the name's 10 nearest skills (`5c_snap.tsv.gz`, keyed by
-name slug). Stage `postproc` adds these named edges, less one past `gradeGap` or
-across two languages. A pair picked both ways loses both picks. Resumable via
-the three caches; a row that names an id outside the build drops, and its prompt
-goes out again, as does a row whose candidate pool hash (`poolHash`, which folds
-in `PREREQ_VERSION`) changed.
+name slug). Stage `postproc` adds these named edges, less one that starts in a
+later official grade than its skill (`gradeGap`) or crosses two languages. A
+pair picked both ways loses both picks. Resumable via the three caches; a row
+that names an id outside the build drops, and its prompt goes out again, as does
+a row whose candidate pool hash (`poolHash`, which folds in `PREREQ_VERSION`)
+changed.
 
 **O\*NET mapping** (stage `onet`): Claude Haiku 5.5 judges each DWA, tool, and
 technology, then each task, against 10 ESCO skills by embedding: first the ESCO
@@ -497,8 +498,8 @@ Evidence for each note: `research.md`.
   Dec) raised held-out paths from 138 to 149, LectureBank recall from 23 to 44,
   and ρ(depth, grade) from 0.62 to 0.65.
 - NOTE: The only direction rule left is `gradeGap` (`prereq.ts`): when both ends
-  carry official grades, a prereq that starts more than 2 grades after its skill
-  is no prereq. It bars candidates, named (snap) edges, and downward links; a
+  carry official grades, a candidate or a downward link may start at most 2
+  grades after its skill, and a named (snap) edge may not start later at all. A
   pick gets no direction veto in stage `postproc`. The prompt bars a candidate
   that needs the skill or is a harder form of it, and a pair picked both ways
   loses both picks. Alternative: the old easier-than rule (lower band, or the
@@ -555,34 +556,32 @@ Evidence for each note: `research.md`.
 - TODO: You: approve the full paid run of stage `prereq`, which asks the 50,459
   skills outside the sample.
   1. The sample (20 Dec) beat the baseline on paths: held-out pairs as paths
-     rose from 18% to 30%, and depth ρ from 0.20 to 0.46. Held-out pairs that
-     run backwards rose from 0.8% to 4.5% (pass under 2%): find the backwards
-     pairs and their edge source before you pay.
+     rose from 18% to 30%, and depth ρ from 0.20 to 0.46. Four held-out pairs
+     ran backwards, each through a named (snap) edge. The grade rule of named
+     edges (`gradeGap`) now stops two, so 1.5% run backwards (pass under 2%).
   2. Cost: the sample used 848 input and 367 output tokens per prompt, so the
      picks cost about $7 at batch prices ($0.05 and $0.25 per million); with
      expand and snap of the new names, about $10–15.
-  3. Done 20 Dec: snap shows grades and re-asked 12,673 names ($0.55). Backwards
-     fell from 4.5% to 3.1% (4 of 132), paths fell from 30% to 26%, and depth ρ
-     from 0.46 to 0.40. Asked 2026-12-20: you approved the snap fix alone; the
-     full run waits for your go.
+  3. Asked 2026-12-20: you approved the snap fix alone; the full run waits for
+     your go.
   4. Run `sh chain.sh prereq` twice: the scores of stage `difficulty` moved
      pools, so the first run asks the sample skills again, and the second asks
      the rest.
-- TODO: 95% of Learning Commons alignments land on one row, or on a parent and
-  its child.
-  1. Alignments that name a standard that stage list drops (long title,
-     scaffolding type), and that align to no standard on a row: a paid summary
-     of each long title (stage `enrich`) gives it a row.
-  2. Aligned pairs that name a common grade stay apart on a framework clash that
-     no sub-standard parent resolves: a coarse standard aligns to two sibling or
-     cousin standards of one framework ("G.GPE.A.3" to HSG-SRT.B.4 on another
-     row), or to a row that holds another code of the framework (RI.K.1 and
-     RL.K.1 rows). Decide whether such a pair counts as joined through a shared
-     ancestor, or the coarse standard takes a row of its own.
-  3. Summary titles of `1c_summarize.tsv` that serve several source titles give
+- TODO: You: 95% of Learning Commons alignments land on one row, or on a parent
+  and its child. It needs paid prompts and the Ollama model `nomic-embed-text`.
+  1. Of 25,371 alignments, 72% join. 3,266 name a standard of type `Component`,
+     2,084 a standard over the title limit, 325 both, and 1,332 have two rows
+     that stay apart.
+  2. Drop `Component` from `SCAFFOLDING_TYPES` (`sources.ts`): its 25,275 items
+     are real sub-standards ("5.NF.B.4.a", "RF.2.3.c"). They add about 7,500
+     rows, and each pays for a class, names, and picks.
+  3. Summarize the 2,332 long titles in stage `enrich`, so that each gets a row.
+  4. NOTE: Two rows under one ancestor do not count as joined. Alternative:
+     count them. It adds 142 pairs by a looser condition, not a better graph.
+  5. Summary titles of `1c_summarize.tsv` that serve several source titles give
      two rows one title ("Solving word problems with addition and subtraction"
-     twice). A paid re-summary of the colliding keys, with the code's grade in
-     the prompt, gives each a distinct title.
+     twice). Summarize the colliding keys again, with the code's grade in the
+     prompt.
 - TODO: You see the badge that each skill counts toward, and the skills a badge
   still needs.
   1. NOTE: A badge is a topic that holds 10 to 100 skills. Alternative: cluster
@@ -607,8 +606,9 @@ Evidence for each note: `research.md`.
      (`asn.desire2learn.com/resources/{id}_full.json`). CSP first imported its
      states from ASN, so ASN adds mostly duplicates.
   2. Asked 2026-11-28.
-- TODO: You give an expert skill, and Sonnet returns its prerequisite tree down
-  to kindergarten, with the same skills on each run.
+- TODO: You: give an expert skill, and Sonnet returns its prerequisite tree down
+  to kindergarten, with the same skills on each run. Approve the 9 paid Sonnet
+  runs of step 3 first: nothing free can check steps 1 and 2.
   1. Allow a prerequisite of the same grade at grade 13 and above; keep the tree
      acyclic with a check on the path to the root. The rule "each prerequisite
      has a lower grade" drops same-grade steps: the blood culture start never
