@@ -1334,7 +1334,7 @@ export const POINTER_TITLE = new RegExp(
     "^see\\s.*\\d\\.\\d",
     "^examples?(\\s+include)?:",
     "^not applicable\\b",
-    "^intentionally blank$",
+    "\\bintentionally\\s+blank\\W*$",
     "^refer to other standards\\b",
     "^this (progression|standard) (transitions to|is not)\\b",
     "\\bstandard is met in\\b",
@@ -1551,6 +1551,33 @@ export const topicClassIds = (rows: { id: string; tags: string }[]): Set<
     ),
   ]);
 export const ESCO_GROUP = "esco:group";
+
+// A word and its possible singulars: "laboratories" → "laboratory", "boxes" →
+// "box", "viruses" → "virus" (and "viruse", which matches nothing).
+export const wordForms = (w: string): string[] => {
+  if (w.length < 4 || !w.endsWith("s") || /(ss|us|is)$/.test(w)) return [w];
+  const forms = [w, w.slice(0, -1)];
+  if (/(s|x|z|ch|sh)es$/.test(w)) forms.push(w.slice(0, -2));
+  if (w.endsWith("ies")) forms.push(w.slice(0, -3) + "y");
+  return forms;
+};
+export const words = (s: string): string[] =>
+  s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+export const wordSet = (s: string) => new Set(words(s).flatMap(wordForms));
+// NOTE: A topic needs each word of its head (the part before "--") in the
+// skill, in the singular or plural, short words included ("War--Economic
+// aspects"). Stage tag asks it of each embedding match, stage dedupe of each
+// topic ref that a neighbour votes for, and stage finalize of each ancestor
+// that a topic brings ("Bessel functions" above "Functions"). Alternative: one
+// rare shared word, or two common ones. It gives more skills a topic of 10 to
+// 100 skills, but on the wrong subject: "Differential equations--Numerical
+// solutions" took "Estimating multistep subtraction solutions". Alternative:
+// cap a topic at 100 skills. It keeps the wrong ones and drops right ones.
+const HEAD_STOP = new Set("a an and for in of on or the to".split(" "));
+export const headForms = (topic: string): string[][] =>
+  words(topic.split("--")[0]).filter((w) => !HEAD_STOP.has(w)).map(wordForms);
+export const holdsHead = (head: string[][], skill: Set<string>) =>
+  head.every((forms) => forms.some((w) => skill.has(w)));
 
 // NOTE: A badge is a topic that holds 10 to 100 skills. Alternative: cluster
 // the embeddings into badges. It adds a noun and a clustering step, and a

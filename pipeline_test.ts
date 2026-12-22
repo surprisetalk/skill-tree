@@ -2318,6 +2318,35 @@ Deno.test(
   }),
 );
 
+// Both ancestors share "multiplication" with the skill, through its topic
+// arithmetic. Only one has every word in the skill.
+Deno.test(
+  "finalize: an ancestor of a topic needs every word in the skill",
+  early(async () => {
+    // A topic of under 4 skills drops, so four drills share each ancestor.
+    const b = finalBuild();
+    for (const n of [1, 2, 3, 4]) {
+      b["build/3b_tagged_deduped.tsv"] +=
+        `drill-${n}\tdrill-${n}\tA multiplication drill.\tfoundation\tgrade:1\t\tarithmetic\t\t\t\n`;
+      b["build/4_difficulty.tsv"] += `drill-${n}\t1\n`;
+      b["build/5d_testable.tsv.gz"] += `drill-${n}\ttask\n`;
+    }
+    const { code, stderr, files } = await runIn("finalize", {
+      ...b,
+      "build/1j_lcsh_tree.tsv":
+        "arithmetic\tmultiplication-tables,multiplications\n",
+      "build/1k_dbpedia_tree.tsv": "",
+    });
+    assertEquals(code, 0, stderr);
+    const row = files["skills.tsv"].split("\n").find((l) =>
+      l.startsWith("drill-1\t")
+    )!;
+    const topics = row.split("\t")[7].split(",");
+    assert(topics.includes("multiplications"), row);
+    assert(!topics.includes("multiplication-tables"), row);
+  }),
+);
+
 // With every seed through an area skill, the condition has nothing to grade
 // and says so.
 Deno.test(
@@ -2771,12 +2800,14 @@ Deno.test(
       ["k7", "Not applicable to RL. Explain how an author uses reasons"],
       ["k8", "Show 5 as a sum of parts. *For example, 2 + 3. * "],
       ["k9", "Find the value of 2 *x"],
+      ["k10", "Study the unit that begins in grade 8, then compare it"],
       ["p1", "See CCSS W.4.1, W.4.2"],
       ["p2", "Examples: Greek, Roman, and Aztec"],
       ["p3", "This progression ends in 5th grade"],
       ["p4", "(Text Complexity, 2-12) Introduced in Grade Two"],
       ["p5", "Mastered in preschool"],
       ["p6", "Not applicable to literature"],
+      ["p7", "Taxes Intentionally Blank"],
     ];
     const { code, stderr, files } = await listRun({
       "data/learningcommons/graph.jsonl.gz": await lcExtractOf(["F0"], [
@@ -2801,6 +2832,7 @@ Deno.test(
     );
     assertEquals([...title.keys()].sort(), [
       "k1",
+      "k10",
       "k2",
       "k5",
       "k6",
@@ -2820,7 +2852,7 @@ Deno.test(
     assertEquals(dropped, [
       "learningcommons:k3\tlong-title",
       "learningcommons:k4\tscaffolding-type",
-      ...["p1", "p2", "p3", "p4", "p5", "p6"].map((p) =>
+      ...["p1", "p2", "p3", "p4", "p5", "p6", "p7"].map((p) =>
         `learningcommons:${p}\tscaffolding-pattern`
       ),
     ]);
@@ -3759,12 +3791,14 @@ Deno.test(
       "Subtraction",
       "War--Economic aspects",
       "Laboratories",
+      "Viruses",
     ];
     const ids = [
       "estimate",
       "solve",
       "trends",
       "bench",
+      "pcr",
       ...Array.from({ length: 150 }, (_, i) => `filler-${i}`),
     ];
     const title: Record<string, string> = {
@@ -3772,6 +3806,7 @@ Deno.test(
       solve: "Solve a differential equation",
       trends: "Forecast economic aspects",
       bench: "Clean a chemistry laboratory",
+      pcr: "Test for a virus",
     };
     const ratings = "O*NET-SOC Code\tElement ID\tScale ID\tData Value\n";
     const { code, stderr, files } = await runIn("tag", {
@@ -3795,7 +3830,7 @@ Deno.test(
     }, ["build/3_tagged.tsv"]);
     assertEquals(code, 0, stderr);
     assertEquals(
-      files["build/3_tagged.tsv"].split("\n").slice(1, 5).map((l) =>
+      files["build/3_tagged.tsv"].split("\n").slice(1, 6).map((l) =>
         l.split("\t")[6]
       ),
       [
@@ -3803,6 +3838,7 @@ Deno.test(
         "differential-equations-numerical-solutions",
         "",
         "laboratories",
+        "viruses",
       ],
     );
   }),

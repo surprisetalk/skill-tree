@@ -12,6 +12,8 @@ import {
   EXPAND,
   FINAL_REJECTED,
   gradeLabel,
+  headForms,
+  holdsHead,
   inWorkers,
   isJunkTopic,
   type Ivf,
@@ -49,6 +51,7 @@ import {
   TESTABLE,
   TESTABLE_CLASSES,
   topicClassIds,
+  wordSet,
   writeStats,
   writeTable,
   writeTables,
@@ -1636,13 +1639,19 @@ export function stageFinalize() {
       longTokens(t).size > 0
     );
     // LCSH/DBpedia ancestor enrichment
+    const own = wordSet(`${s.title} ${s.description}`);
     const lcshTopics: string[] = [];
     for (const cand of [s.id, slugify(s.title), ...filtered]) {
       const anc = lcshTree.get(cand);
       if (!anc) continue;
       for (const a of anc) {
         if (lcshTopics.includes(a) || a === s.id || isJunkTopic(a)) continue;
-        if (![...longTokens(a)].some((tok) => skillTokens.has(tok))) continue;
+        // An ancestor of the skill's own name is a true broader term: one
+        // shared word is enough.
+        const fits = filtered.includes(cand)
+          ? holdsHead(headForms(a), own)
+          : [...longTokens(a)].some((tok) => skillTokens.has(tok));
+        if (!fits) continue;
         lcshTopics.push(a);
         if (lcshTopics.length >= 3) break;
       }

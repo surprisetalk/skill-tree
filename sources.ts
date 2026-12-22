@@ -286,7 +286,7 @@ function cleanStandard(
   // A note around a skill: "Recall facts. (Begins in grade 4)", "Not
   // applicable to RL. Explain how ...".
   title = title.replace(/^not applicable to [^.\s]+\.\s+(?=\S)/i, "").replace(
-    /(\S)\s*\(begins in [^)]*\)\.?$/i,
+    /(\S)\s*\((?:begins|mastered|introduced) in [^)]*\)\.?$/i,
     "$1",
   );
   title = stripStudentPrefix(title);

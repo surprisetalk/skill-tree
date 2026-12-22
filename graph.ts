@@ -15,6 +15,8 @@ import {
   ESCO_GROUP,
   escoRef,
   gradeLabel,
+  headForms,
+  holdsHead,
   IDS,
   isJunkTopic,
   ivfIndex,
@@ -62,6 +64,9 @@ import {
   tokenSig,
   type Top,
   TOPIC_REFS,
+  wordForms,
+  words,
+  wordSet,
   writeStats,
   writeTable,
   writeTables,
@@ -279,47 +284,6 @@ function parseEscoSkillOccupations(): Map<string, string[]> {
   for (const [k, v] of m) out.set(k, [...v]);
   return out;
 }
-
-// A word with its singular: "laboratories" → "laboratory", "boxes" → "box".
-const wordForms = (w: string): string[] => {
-  const one = w.length < 4 || /(ss|us|is)$/.test(w)
-    ? w
-    : w.endsWith("ies") && w.length > 4
-    ? w.slice(0, -3) + "y"
-    : /(x|ch|sh|ss)es$/.test(w)
-    ? w.slice(0, -2)
-    : w.endsWith("s")
-    ? w.slice(0, -1)
-    : w;
-  return one === w ? [w] : [w, one];
-};
-const words = (s: string): string[] =>
-  s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-const wordSet = (s: string) => new Set(words(s).flatMap(wordForms));
-// NOTE: A topic needs each word of its head (the part before "--") in the
-// skill, in the singular or plural, short words included ("War--Economic
-// aspects"). Stage tag asks it of each embedding match, and stage dedupe of
-// each topic that a neighbour votes for. Alternative: one rare shared word, or
-// two common ones. It gives more skills a topic of 10 to 100 skills, but on
-// the wrong subject: "Differential equations--Numerical solutions" took
-// "Estimating multistep subtraction solutions". Alternative: cap a topic at
-// 100 skills. It keeps the wrong ones and drops right ones.
-const HEAD_STOP = new Set([
-  "a",
-  "an",
-  "and",
-  "for",
-  "in",
-  "of",
-  "on",
-  "or",
-  "the",
-  "to",
-]);
-const headForms = (topic: string): string[][] =>
-  words(topic.split("--")[0]).filter((w) => !HEAD_STOP.has(w)).map(wordForms);
-const holdsHead = (head: string[][], skill: Set<string>) =>
-  head.every((forms) => forms.some((w) => skill.has(w)));
 
 export async function stageTag() {
   const skills = readTable(SKILL_LIST);
@@ -2454,8 +2418,8 @@ export function stageDedupe() {
       tokToCanons.set(tok, arr);
     }
   }
-  // The heads of each topic ref, by slug. An ESCO topic has none: any
-  // neighbour's vote carries it.
+  // The topic refs of each slug. A topic that is no ref, as most ESCO topics
+  // are, needs no head: any neighbour's vote carries it.
   const headsOf = Map.groupBy(
     Deno.readTextFileSync(need(TOPIC_REFS)).split("\n").filter(Boolean),
     slugify,
