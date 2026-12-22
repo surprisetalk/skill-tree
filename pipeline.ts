@@ -669,10 +669,15 @@ async function stageStatus() {
     // included, and every O*NET element as a hierarchy row (spineRow,
     // prereq.ts), and this reads the same predicate. Alternative: count every
     // row. It fails each build on the spine by design.
+    // NOTE: A row that another row names as `parent` does not count either:
+    // stage finalize keeps it for its child ("Work with circles"). Alternative:
+    // count it. The condition then stays red by design and hides a new failure.
+    // TODO: You: review the weaker area check before it is pushed: a parent row that Claude classed wrongly no longer shows.
     [
       "No skills.tsv row outside the ESCO spine is a skill of class area or other.",
       () => {
         const rows = new Map(tagged().map((r) => [r.id, r]));
+        const parents = new Set(tagged().map((r) => r.parent));
         const rest = skills().filter((s) => {
           const r = rows.get(s.id);
           if (!r) {
@@ -682,7 +687,7 @@ async function stageStatus() {
               }`,
             );
           }
-          return !spineRow(r);
+          return !spineRow(r) && !parents.has(s.id);
         });
         return grade(
           rest.filter((s) => topicIds().has(s.id)).length / rest.length,
