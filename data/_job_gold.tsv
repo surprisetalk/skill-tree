@@ -1,7 +1,7 @@
 id	kind	concept	pattern
 program-a-cnc-controller	needs	geometry/coordinates	coordinate|geometr
 program-a-cnc-controller	needs	read drawings	\bdraw|sketch|blueprint|scale
-program-a-cnc-controller	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+program-a-cnc-controller	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 program-a-cnc-controller	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 program-a-cnc-controller	unrelated	sentence frames	sentence frame|sentence starter
 program-a-cnc-controller	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
@@ -10,27 +10,27 @@ develop-financial-statistics-reports	needs	percent and ratio	percent|ratio|propo
 develop-financial-statistics-reports	needs	summarize data	\bmean\b|median|summar.*data|data.*(set|summar|graph|display)|statistic
 develop-financial-statistics-reports	needs	accounting basics	account|financ
 develop-financial-statistics-reports	needs	write reports	\bwrit|report
-develop-financial-statistics-reports	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+develop-financial-statistics-reports	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 develop-financial-statistics-reports	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 develop-financial-statistics-reports	unrelated	sentence frames	sentence frame|sentence starter
 develop-financial-statistics-reports	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 develop-financial-statistics-reports	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 sizes-of-paper	needs	measure length	\bmeasur|\bunits?\b
-sizes-of-paper	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+sizes-of-paper	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 sizes-of-paper	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 sizes-of-paper	unrelated	sentence frames	sentence frame|sentence starter
 sizes-of-paper	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 sizes-of-paper	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 sizes-of-paper	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 metal-coating-technologies	needs	chemistry of metals	chemi|solution|mixture|reaction|metal|corros
-metal-coating-technologies	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+metal-coating-technologies	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 metal-coating-technologies	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 metal-coating-technologies	unrelated	sentence frames	sentence frame|sentence starter
 metal-coating-technologies	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 metal-coating-technologies	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 metal-coating-technologies	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 examine-engineering-principles	needs	physics or engineering	force|physic|engineer|energy
-examine-engineering-principles	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+examine-engineering-principles	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 examine-engineering-principles	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 examine-engineering-principles	unrelated	sentence frames	sentence frame|sentence starter
 examine-engineering-principles	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
@@ -38,7 +38,7 @@ examine-engineering-principles	unrelated	advanced algebra	polynomial|trigonometr
 examine-engineering-principles	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 maintain-client-debt-records	needs	add and subtract money	subtract|\badd|money|calculat
 maintain-client-debt-records	needs	record keeping	record|spreadsheet|document
-maintain-client-debt-records	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+maintain-client-debt-records	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 maintain-client-debt-records	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 maintain-client-debt-records	unrelated	sentence frames	sentence frame|sentence starter
 maintain-client-debt-records	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
@@ -46,7 +46,7 @@ maintain-client-debt-records	unrelated	advanced algebra	polynomial|trigonometr|l
 maintain-client-debt-records	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 approve-engineering-design	needs	read technical drawings	\bdraw|sketch|blueprint|scale
 approve-engineering-design	needs	engineering	engineer
-approve-engineering-design	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+approve-engineering-design	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 approve-engineering-design	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 approve-engineering-design	unrelated	sentence frames	sentence frame|sentence starter
 approve-engineering-design	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
@@ -54,21 +54,21 @@ approve-engineering-design	unrelated	advanced algebra	polynomial|trigonometr|log
 approve-engineering-design	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 plan-resource-allocation	needs	arithmetic	multipl|\bratio|proportion|percent|decimal|\badd|calculat
 plan-resource-allocation	needs	budget	budget|cost|resource
-plan-resource-allocation	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+plan-resource-allocation	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 plan-resource-allocation	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 plan-resource-allocation	unrelated	sentence frames	sentence frame|sentence starter
 plan-resource-allocation	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 plan-resource-allocation	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 plan-resource-allocation	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
-recognise-patients-reaction-to-therapy	needs	body or health knowledge	biolog|anatom|organism|body|cell|physiolog|health|medic
-recognise-patients-reaction-to-therapy	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+recognise-patients-reaction-to-therapy	needs	body or health knowledge	biolog|anatom|organism|\bbody\b|\bcells?\b|physiolog|health|medic
+recognise-patients-reaction-to-therapy	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 recognise-patients-reaction-to-therapy	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 recognise-patients-reaction-to-therapy	unrelated	sentence frames	sentence frame|sentence starter
 recognise-patients-reaction-to-therapy	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 recognise-patients-reaction-to-therapy	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 recognise-patients-reaction-to-therapy	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
-supervise-data-entry	needs	data entry	data|typing|keyboard|record
-supervise-data-entry	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+supervise-data-entry	needs	data entry	\bdata\b|typing|keyboard|record
+supervise-data-entry	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 supervise-data-entry	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 supervise-data-entry	unrelated	sentence frames	sentence frame|sentence starter
 supervise-data-entry	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
@@ -76,38 +76,38 @@ supervise-data-entry	unrelated	advanced algebra	polynomial|trigonometr|logarithm
 supervise-data-entry	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 test-microelectromechanical-systems	needs	electricity	electric|circuit|voltage
 test-microelectromechanical-systems	needs	measurement	\bmeasur|\bunits?\b
-test-microelectromechanical-systems	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+test-microelectromechanical-systems	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 test-microelectromechanical-systems	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 test-microelectromechanical-systems	unrelated	sentence frames	sentence frame|sentence starter
 test-microelectromechanical-systems	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 test-microelectromechanical-systems	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 create-landscape-designs	needs	scale drawing	\bdraw|sketch|blueprint|scale
 create-landscape-designs	needs	plants	plant|garden|soil|ecosystem
-create-landscape-designs	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+create-landscape-designs	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 create-landscape-designs	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 create-landscape-designs	unrelated	sentence frames	sentence frame|sentence starter
 create-landscape-designs	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 create-landscape-designs	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 monitor-children-s-physical-development	needs	measure weight and length	\bmeasur|\bunits?\b
-monitor-children-s-physical-development	needs	growth or body	biolog|anatom|organism|body|cell|physiolog|growth|health
-monitor-children-s-physical-development	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+monitor-children-s-physical-development	needs	growth or body	biolog|anatom|organism|\bbody\b|\bcells?\b|physiolog|growth|health
+monitor-children-s-physical-development	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 monitor-children-s-physical-development	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 monitor-children-s-physical-development	unrelated	sentence frames	sentence frame|sentence starter
 monitor-children-s-physical-development	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 monitor-children-s-physical-development	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 monitor-children-s-physical-development	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 internet-of-things	needs	networks	network|protocol
-internet-of-things	needs	programming or sensors	programming|algorithm|\bcode\b|coding|variables and|control structure|sensor|software
-internet-of-things	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+internet-of-things	needs	programming or sensors	programming|\balgorithms\b|\bcode\b|\bcoding\b|variables and|control structure|sensor|software
+internet-of-things	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 internet-of-things	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 internet-of-things	unrelated	sentence frames	sentence frame|sentence starter
 internet-of-things	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 internet-of-things	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 internet-of-things	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
-develop-code-exploits	needs	programming	programming|algorithm|\bcode\b|coding|variables and|control structure
+develop-code-exploits	needs	programming	programming|\balgorithms\b|\bcode\b|\bcoding\b|variables and|control structure
 develop-code-exploits	needs	security	secur|vulnerab|attack
 develop-code-exploits	needs	networks or systems	network|protocol|operating system
-develop-code-exploits	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+develop-code-exploits	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 develop-code-exploits	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 develop-code-exploits	unrelated	sentence frames	sentence frame|sentence starter
 develop-code-exploits	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
@@ -115,37 +115,37 @@ develop-code-exploits	unrelated	advanced algebra	polynomial|trigonometr|logarith
 develop-code-exploits	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 use-sheet-metal-shears	needs	safety	safe|hazard|protective
 use-sheet-metal-shears	needs	measure	\bmeasur|\bunits?\b
-use-sheet-metal-shears	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+use-sheet-metal-shears	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 use-sheet-metal-shears	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 use-sheet-metal-shears	unrelated	sentence frames	sentence frame|sentence starter
 use-sheet-metal-shears	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 use-sheet-metal-shears	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 use-sheet-metal-shears	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
-design-medical-devices	needs	biology	biolog|anatom|organism|body|cell|physiolog|medic
+design-medical-devices	needs	biology	biolog|anatom|organism|\bbody\b|\bcells?\b|physiolog|medic
 design-medical-devices	needs	physics or electronics	electric|circuit|voltage|physic|mechanic|engineer
 design-medical-devices	needs	design process	design
-design-medical-devices	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+design-medical-devices	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 design-medical-devices	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 design-medical-devices	unrelated	sentence frames	sentence frame|sentence starter
 design-medical-devices	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 design-medical-devices	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 read-electricity-meter	needs	read whole numbers/decimals	place value|decimal|number|\bcount
 read-electricity-meter	needs	electric energy	electric|circuit|voltage|energy
-read-electricity-meter	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+read-electricity-meter	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 read-electricity-meter	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 read-electricity-meter	unrelated	sentence frames	sentence frame|sentence starter
 read-electricity-meter	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 read-electricity-meter	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 report-on-grants	needs	write reports	\bwrit|report
 report-on-grants	needs	finance	financ|budget|fund|grant
-report-on-grants	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+report-on-grants	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 report-on-grants	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 report-on-grants	unrelated	sentence frames	sentence frame|sentence starter
 report-on-grants	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 report-on-grants	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 report-on-grants	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
-unity-digital-game-creation-systems	needs	programming	programming|algorithm|\bcode\b|coding|variables and|control structure
-unity-digital-game-creation-systems	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+unity-digital-game-creation-systems	needs	programming	programming|\balgorithms\b|\bcode\b|\bcoding\b|variables and|control structure
+unity-digital-game-creation-systems	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 unity-digital-game-creation-systems	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 unity-digital-game-creation-systems	unrelated	sentence frames	sentence frame|sentence starter
 unity-digital-game-creation-systems	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
@@ -153,13 +153,13 @@ unity-digital-game-creation-systems	unrelated	advanced algebra	polynomial|trigon
 unity-digital-game-creation-systems	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 monitor-drilling-fluid	needs	chemistry	chemi|solution|mixture|reaction
 monitor-drilling-fluid	needs	measure	\bmeasur|\bunits?\b
-monitor-drilling-fluid	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+monitor-drilling-fluid	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 monitor-drilling-fluid	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 monitor-drilling-fluid	unrelated	sentence frames	sentence frame|sentence starter
 monitor-drilling-fluid	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 perform-aromatisation-of-wines	needs	wine making	wine|ferment|beverage
 perform-aromatisation-of-wines	needs	ratios or measure	multipl|\bratio|proportion|percent|decimal|\bmeasur|\bunits?\b
-perform-aromatisation-of-wines	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+perform-aromatisation-of-wines	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 perform-aromatisation-of-wines	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 perform-aromatisation-of-wines	unrelated	sentence frames	sentence frame|sentence starter
 perform-aromatisation-of-wines	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
@@ -167,7 +167,7 @@ perform-aromatisation-of-wines	unrelated	advanced algebra	polynomial|trigonometr
 perform-aromatisation-of-wines	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 allocate-bills	needs	arithmetic	multipl|\bratio|proportion|percent|decimal|\badd|subtract|calculat
 allocate-bills	needs	accounting	account|invoice|bill|financ
-allocate-bills	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+allocate-bills	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 allocate-bills	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 allocate-bills	unrelated	sentence frames	sentence frame|sentence starter
 allocate-bills	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
@@ -175,29 +175,29 @@ allocate-bills	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadr
 allocate-bills	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 electric-heating-systems	needs	electricity	electric|circuit|voltage
 electric-heating-systems	needs	heat	heat|therm|energy
-electric-heating-systems	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+electric-heating-systems	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 electric-heating-systems	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 electric-heating-systems	unrelated	sentence frames	sentence frame|sentence starter
 electric-heating-systems	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 electric-heating-systems	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 implement-a-virtual-private-network	needs	networks	network|protocol
 implement-a-virtual-private-network	needs	encryption or security	encrypt|secur|cryptograph
-implement-a-virtual-private-network	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+implement-a-virtual-private-network	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 implement-a-virtual-private-network	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 implement-a-virtual-private-network	unrelated	sentence frames	sentence frame|sentence starter
 implement-a-virtual-private-network	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 implement-a-virtual-private-network	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 implement-a-virtual-private-network	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 programme-work-according-to-incoming-orders	needs	scheduling or time	schedul|\btime\b|plan
-programme-work-according-to-incoming-orders	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+programme-work-according-to-incoming-orders	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 programme-work-according-to-incoming-orders	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 programme-work-according-to-incoming-orders	unrelated	sentence frames	sentence frame|sentence starter
 programme-work-according-to-incoming-orders	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 programme-work-according-to-incoming-orders	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 programme-work-according-to-incoming-orders	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 prepare-resin-bath	needs	measure or volume	\bmeasur|\bunits?\b|volume
-prepare-resin-bath	needs	safety	safe|hazard|protective|chemi
-prepare-resin-bath	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+prepare-resin-bath	needs	safety	safe|hazard|protective
+prepare-resin-bath	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 prepare-resin-bath	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 prepare-resin-bath	unrelated	sentence frames	sentence frame|sentence starter
 prepare-resin-bath	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
@@ -205,95 +205,95 @@ prepare-resin-bath	unrelated	advanced algebra	polynomial|trigonometr|logarithm|q
 prepare-resin-bath	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 sell-clothing-items-to-customers	needs	communication	communicat|convers|listen|speak
 sell-clothing-items-to-customers	needs	money or percent	money|percent|price|payment
-sell-clothing-items-to-customers	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+sell-clothing-items-to-customers	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 sell-clothing-items-to-customers	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 sell-clothing-items-to-customers	unrelated	sentence frames	sentence frame|sentence starter
 sell-clothing-items-to-customers	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 sell-clothing-items-to-customers	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 sell-clothing-items-to-customers	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 refer-service-users-to-community-resources	needs	communication	communicat|listen|speak|interview
-refer-service-users-to-community-resources	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+refer-service-users-to-community-resources	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 refer-service-users-to-community-resources	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 refer-service-users-to-community-resources	unrelated	sentence frames	sentence frame|sentence starter
 refer-service-users-to-community-resources	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 refer-service-users-to-community-resources	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 refer-service-users-to-community-resources	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 data-quality-assessment	needs	data concepts	\bdata\b|statistic|spreadsheet
-data-quality-assessment	needs	percent or statistic	percent|statistic|mean|ratio
-data-quality-assessment	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+data-quality-assessment	needs	percent or statistic	percent|statistic|\bmean\b|ratio
+data-quality-assessment	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 data-quality-assessment	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 data-quality-assessment	unrelated	sentence frames	sentence frame|sentence starter
 data-quality-assessment	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 data-quality-assessment	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 apply-bluing-techniques	needs	chemistry of metals	chemi|solution|mixture|reaction|metal|corros|oxid
 apply-bluing-techniques	needs	safety	safe|hazard|protective
-apply-bluing-techniques	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+apply-bluing-techniques	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 apply-bluing-techniques	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 apply-bluing-techniques	unrelated	sentence frames	sentence frame|sentence starter
 apply-bluing-techniques	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 apply-bluing-techniques	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 apply-bluing-techniques	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
-javascript	needs	programming	programming|algorithm|\bloops?\b|conditional|control structure|variables
-javascript	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+javascript	needs	programming	programming|\balgorithms\b|\bloops?\b|conditional statement|control structure|variables
+javascript	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 javascript	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 javascript	unrelated	sentence frames	sentence frame|sentence starter
 javascript	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 javascript	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 javascript	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 apache-tomcat	needs	java or web	\bjava\b|http|web|server
-apache-tomcat	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+apache-tomcat	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 apache-tomcat	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 apache-tomcat	unrelated	sentence frames	sentence frame|sentence starter
 apache-tomcat	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 apache-tomcat	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 apache-tomcat	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
-perl	needs	programming	programming|algorithm|\bloops?\b|conditional|control structure|variables
-perl	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+perl	needs	programming	programming|\balgorithms\b|\bloops?\b|conditional statement|control structure|variables
+perl	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 perl	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 perl	unrelated	sentence frames	sentence frame|sentence starter
 perl	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 perl	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 perl	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 microsoft-active-directory	needs	networks or systems	network|protocol|operating system|server|windows
-microsoft-active-directory	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+microsoft-active-directory	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 microsoft-active-directory	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 microsoft-active-directory	unrelated	sentence frames	sentence frame|sentence starter
 microsoft-active-directory	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 microsoft-active-directory	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 microsoft-active-directory	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
-apache-kafka	needs	programming	programming|algorithm|\bcode\b|coding|variables and|control structure|java|software
-apache-kafka	needs	distributed systems or data	distributed|messag|stream|database|data
-apache-kafka	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+apache-kafka	needs	programming	programming|\balgorithms\b|\bcode\b|\bcoding\b|variables and|control structure|java|software
+apache-kafka	needs	distributed systems or data	distributed|messag|stream|database|\bdata\b
+apache-kafka	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 apache-kafka	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 apache-kafka	unrelated	sentence frames	sentence frame|sentence starter
 apache-kafka	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 apache-kafka	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 apache-kafka	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 shell-script	needs	operating system	unix|linux|operating system|command
-shell-script	needs	programming	programming|algorithm|\bcode\b|coding|variables and|control structure
-shell-script	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+shell-script	needs	programming	programming|\balgorithms\b|\bcode\b|\bcoding\b|variables and|control structure
+shell-script	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 shell-script	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 shell-script	unrelated	sentence frames	sentence frame|sentence starter
 shell-script	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 shell-script	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 shell-script	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
 microsoft-powerpoint	needs	use a computer	computer|digital|software|presentation
-microsoft-powerpoint	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+microsoft-powerpoint	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 microsoft-powerpoint	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 microsoft-powerpoint	unrelated	sentence frames	sentence frame|sentence starter
 microsoft-powerpoint	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 microsoft-powerpoint	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 microsoft-powerpoint	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
-spring-framework	needs	java or programming	\bjava\b|programming|algorithm|object-oriented
-spring-framework	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+spring-framework	needs	java or programming	\bjava\b|programming|\balgorithms\b|object-oriented
+spring-framework	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 spring-framework	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 spring-framework	unrelated	sentence frames	sentence frame|sentence starter
 spring-framework	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel
 spring-framework	unrelated	advanced algebra	polynomial|trigonometr|logarithm|quadratic|asymptot
 spring-framework	unrelated	astronomy or weather	planet|solar system|moon|climate|weather
-apache-airflow	needs	programming	python|programming|algorithm|code
-apache-airflow	needs	data pipelines	data
-apache-airflow	unrelated	US history	colon|civil war|constitution|jim crow|native american|slavery|revolution|westward
+apache-airflow	needs	programming	python|programming|\balgorithms\b|\bcode\b
+apache-airflow	needs	data pipelines	\bdata\b
+apache-airflow	unrelated	US history	colon|civil war|constitution of the|constitutional|jim crow|native american|slavery|revolution|westward
 apache-airflow	unrelated	literary analysis	poem|poetry|theme of a|character.*story|figurative|sonnet
 apache-airflow	unrelated	sentence frames	sentence frame|sentence starter
 apache-airflow	unrelated	letter sounds	phonem|syllab|sight word|rhym|consonant|vowel

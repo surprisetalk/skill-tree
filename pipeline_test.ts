@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { conceptHash, conceptPrompt } from "./prereq.ts";
 import { assert, assertEquals, assertGreater } from "@std/assert";
 import { parse as parseCsv } from "@std/csv";
 import { judgeAnswer } from "./graph.ts";
@@ -175,6 +177,12 @@ Deno.test("list: each source ref sits on one row or one rejection; each ESCO con
   );
 });
 
+Deno.test("list: a hot technology is a row, and any other technology is none", () => {
+  const titles = new Set(rows.map((c) => c[1]));
+  assert(titles.has("Microsoft Excel"), "no hot technology");
+  assert(!titles.has("100 Plus Hatch Pattern Library"), "a technology not hot");
+});
+
 Deno.test("list: a summary names a DWA whose slug overflows", () => {
   // O*NET DWA "Read work orders or other instructions to determine product
   // specifications or materials requirements." (slug over 80 characters).
@@ -347,8 +355,17 @@ const oneAxis = (n: number) => {
   return new Uint8Array(emb.buffer);
 };
 // Claude found that these job skills need no core concept.
+// "none" for each skill, under the hash of its prompt in goodBuild, whose rows
+// carry their id as the title.
 const noConcepts = (ids: string[]) =>
-  ids.map((id) => `${id}\t00000000 none\n`).join("");
+  ids.map((id) => {
+    const prompt = conceptPrompt([{ concept: "Calculus" }], {
+      title: id,
+      description: "",
+    });
+    const hash = createHash("sha256").update(prompt).digest("hex").slice(0, 8);
+    return `${id}\t${hash} none\n`;
+  }).join("");
 const goodBuild = (): Fixture => {
   const skills: [string, number, string, string, string][] = [
     ["counting", 1, "", "", "molecular-and-cellular-immunology"],
@@ -535,6 +552,12 @@ const goodBuild = (): Fixture => {
     "build/7_stats.json": JSON.stringify({ skills: 7, unclassified: 0 }),
     "build/5_prereqs.tsv.gz":
       "addition\tcounting\nmultiplication\taddition\nmolecular-and-cellular-immunology\tnone\n",
+    "build/5_prereq_pools.tsv.gz": [
+      "addition",
+      "multiplication",
+      "molecular-and-cellular-immunology",
+    ]
+      .map((id) => `${id}\t000000000000\n`).join(""),
     "build/5d_testable.tsv.gz": skills.map(([id]) => `${id}\ttask\n`).join("") +
       "accounting-records\tarea\n",
     // Fixture bands: addition 3 (K-1 is bands 2-3), calculus 15 (11-13 is
@@ -858,11 +881,11 @@ Deno.test(
       ",learningcommons:n6\n",
       "\n",
     );
-    // Multiplication has no concept answer. The path of javascript holds counting, not geometry:
+    // The concept answer of multiplication is stale. The path of javascript holds counting, not geometry:
     // 2 of 3 needs hit, and 1 of 10 unrelated topics.
     build["build/5e_concepts.tsv.gz"] =
       (build["build/5e_concepts.tsv.gz"] as string)
-        .replace("multiplication\t00000000 none\n", "");
+        .replace(/^multiplication\t[0-9a-f]{8}/m, "multiplication\t00000000");
     build["data/_job_gold.tsv"] +=
       "javascript\tneeds\tgeometry\tgeometr\naccounting\tneeds\taddition\tadd\naccounting\tunrelated\tmultiplying\tmultipl\n" +
       Array.from(
@@ -1630,12 +1653,16 @@ Deno.test(
 // The cached rows match the pools, so no prompt goes out and the run needs no
 // key.
 Deno.test(
-  "prereq: no area or other skill is a candidate or a dependent; a harder skill enters through a cosine slot",
+  "prereq: no area or other skill is a candidate or a dependent; a job skill and a standard, or standards of two subjects, are no candidates of each other; a harder skill enters through a cosine slot",
   early(async () => {
     const areaIds = ["counting", "addition", "multiplication", "subtraction"];
+    const ids = [...areaIds, "weld", "similes"];
+    const none = await poolHash([]);
     const pools = `addition\t${await poolHash([
       "multiplication",
-    ])}\nmultiplication\t${await poolHash(["addition"])}\n`;
+    ])}\nmultiplication\t${await poolHash([
+      "addition",
+    ])}\nweld\t${none}\nsimiles\t${none}\n`;
     const { code, stderr, files } = await runIn("prereq", {
       ...schoolBuild(),
       "data/_concepts.tsv":
@@ -1644,17 +1671,26 @@ Deno.test(
         TAGGED_HEAD,
         ...areaIds.map((id) =>
           id === "multiplication"
-            ? `${id}\t${id}\tThe arithmetic skill ${id}.\tlearningcommons,foundation\tgrade:1\t\t\tlearningcommons:${id}\t\t`
-            : `${id}\t${id}\tThe arithmetic skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics\tlearningcommons:${id}\t\t`
+            ? `${id}\t${id}\tThe arithmetic skill ${id}.\tlearningcommons,foundation\tgrade:1,learningcommons:math\t\t\tlearningcommons:${id}\t\t`
+            : `${id}\t${id}\tThe arithmetic skill ${id}.\tfoundation\tgrade:1,learningcommons:math\t\tarithmetic,mathematics\tlearningcommons:${id}\t\t`
         ),
+        "weld\tweld\tWeld.\tonet\t\t\tarithmetic\tonet:4.A.1.a.1.I01.D01\t\t",
+        "similes\tsimiles\tSimiles.\tlearningcommons\tgrade:1,learningcommons:ela\t\tarithmetic\tlearningcommons:s\t\t",
       ].join("\n") + "\n",
       "build/4_difficulty.tsv":
-        "id\tdifficulty_raw\ncounting\t1\naddition\t2\nmultiplication\t3\nsubtraction\t1\n",
-      "build/2_ids.tsv": areaIds.join("\n") + "\n",
-      "build/2_embeddings.bin": oneAxis(areaIds.length),
-      "build/5b_expand.tsv.gz": "addition\tnone\nmultiplication\tnone\n",
+        "id\tdifficulty_raw\ncounting\t1\naddition\t2\nmultiplication\t3\nsubtraction\t1\nweld\t2\nsimiles\t2\n",
+      "build/2_ids.tsv": ids.join("\n") + "\n",
+      "build/2_embeddings.bin": oneAxis(ids.length),
+      "build/5b_expand.tsv.gz":
+        "addition\tnone\nmultiplication\tnone\nweld\tnone\nsimiles\tnone\n",
       "build/5d_testable.tsv.gz":
-        "counting\tarea\naddition\ttask\nmultiplication\ttask\nsubtraction\tother\n",
+        "counting\tarea\naddition\ttask\nmultiplication\ttask\nsubtraction\tother\nweld\ttask\nsimiles\ttask\n",
+      "build/5e_concepts.tsv.gz": `weld\t${await conceptHash(
+        conceptPrompt([{ concept: "Adding" }], {
+          title: "weld",
+          description: "Weld.",
+        }),
+      )} none\n`,
       "build/5_prereqs.tsv.gz":
         "addition\tmultiplication\nmultiplication\taddition\n",
       "build/5_prereq_pools.tsv.gz": pools,
@@ -1728,19 +1764,19 @@ Deno.test(
   early(async () => {
     // A repeated key keeps one row; a cache with no fresh row goes away. A row
     // that names a merged id is stale, as is a row whose skill's candidate pool
-    // changed. Addition's pool is [counting, multiplication], though multiplication
-    // starts 2 grades later; counting's has no
+    // changed. Addition's pool is [counting]: multiplication
+    // starts 2 grades later. Counting's has no
     // stored hash, so its row is stale.
-    const ADDITION_POOL = ["counting", "multiplication"];
+    const ADDITION_POOL = ["counting"];
     const cases: [cache: string, pool: string[], rest: string][] = [
       ["addition\tcounting\naddition\tcounting\n", ADDITION_POOL, ""],
       ["addition\tghost\n", ADDITION_POOL, ""],
       ["addition\tcounting\ncounting\taddition\n", ADDITION_POOL, ""],
       ["addition\tcounting\noldadd\tcounting\n", ADDITION_POOL, ""],
       // Addition is the sample. Its pool changed, so its row drops and only it
-      // asks, and multiplication keeps its stale row and pool hash.
+      // asks. Multiplication keeps its stale row and loses its pool hash.
       ["addition\tcounting\nmultiplication\tcounting\n", [
-        "counting",
+        "multiplication",
       ], "multiplication\tffffffffffff\n"],
       // With the sample fresh, the stale rest asks.
       [
@@ -1812,7 +1848,7 @@ Deno.test(
       sampled.files["build/5_prereq_pools.tsv.gz"],
       `addition\t${await poolHash(
         ADDITION_POOL,
-      )}\nmultiplication\tffffffffffff\n`,
+      )}\n`,
     );
     assertEquals(rest.files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
     for (
@@ -2008,7 +2044,7 @@ Deno.test(
     for (
       const line of [
         "[postproc] dropped 2 picks of pairs picked both ways",
-        "[postproc] cycle-breaker: 1 edges (0 seed)",
+        "[postproc] cycle-breaker: 1 edges (0 seed, 0 concept)",
       ]
     ) assert(out.stdout.includes(line), out.stdout);
   }),
@@ -4221,6 +4257,10 @@ Deno.test(
       ].join("\t") + "\n"
     ).join("") + body.join("\n");
     build["build/3b_tagged_deduped.tsv"] += taggedRows(chain);
+    // 100 of them need counting as a core concept, which counts for no hub.
+    build["build/6_edges.tsv"] += chain.slice(1000).map((id) =>
+      `${id}\tcounting\tconcept\n`
+    ).join("");
     // $45 this month, and an older batch outside the 30 days.
     const day = (ago: number) =>
       new Date(Date.now() - ago * 86400_000).toISOString().slice(0, 10);
@@ -4259,8 +4299,8 @@ Deno.test(
       stderr,
     );
     near(
-      "No skill outside the core concepts is a direct prereq of over 200 skills.",
-      1 - 923 / 1800,
+      "No skill is a direct prereq of over 200 skills, core-concept links aside.",
+      1 - 823 / 1800,
     );
     near(
       "The median job skill needs at most 60 prereqs, direct and indirect.",

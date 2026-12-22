@@ -22,6 +22,7 @@ import {
   CROSSWALK,
   DEDUPE_REJECTED,
   depths,
+  EDGES,
   EMBED_DIM,
   embeddingFallback,
   escoRef,
@@ -40,7 +41,9 @@ import {
   ONET_LINKS,
   ONET_MAP,
   onetTechRef,
+  PREREQ_POOLS,
   PREREQ_SAMPLE,
+  PREREQS,
   readCrosswalk,
   readCsv,
   readJson,
@@ -71,6 +74,8 @@ import {
   writeTable,
 } from "./lib.ts";
 import {
+  conceptHash,
+  conceptPrompt,
   langTokenOf,
   spineRow,
   stageFinalize,
@@ -1078,17 +1083,34 @@ async function stageStatus() {
       ],
     ]],
     ["No model question is left open.", [
-      ["Under 1% of job skills have no core-concept answer.", () => {
-        const asked = new Set(readTable(CONCEPT_PICKS).map((r) => r.skill));
+      // An answer to another prompt (a changed list, title, or description)
+      // is no answer.
+      ["Under 1% of job skills have no core-concept answer.", async () => {
+        const asked = new Map(
+          readTable(CONCEPT_PICKS).map((r) => [r.skill, r.picks.hash]),
+        );
+        const concepts = readTable(CONCEPTS);
         const jobs = tagged().filter((r) =>
           !topicIds().has(r.id) &&
           isJobSkill(r)
         );
-        return grade(
-          jobs.filter((r) => !asked.has(r.id)).length / jobs.length,
-          0.01,
-          1,
+        const fresh = await Promise.all(
+          jobs.map(async (r) =>
+            asked.get(r.id) === await conceptHash(conceptPrompt(concepts, r))
+          ),
         );
+        return grade(fresh.filter((ok) => !ok).length / jobs.length, 0.01, 1);
+      }],
+      // Stage prereq keeps a pool hash only for a row that answers its current
+      // candidates, so a pick row with no hash is stale.
+      ["Under 1% of cached picks answer an old candidate pool.", () => {
+        const fresh = new Set(readTable(PREREQ_POOLS).map((r) => r.skill));
+        const rows = readTable(PREREQS);
+        const stale = rows.filter((r) => !fresh.has(r.skill)).length;
+        console.error(
+          `picks: ${stale} of ${rows.length} rows answer an old candidate pool. Run stages prereq (paid; twice when the first run asks only the sample) and snap.`,
+        );
+        return grade(stale / rows.length, 0.01, 1);
       }],
       // A SKIP_LLM build links an unsnapped name to nothing, and keeps an
       // unclassified skill (NOTEs in stagePostproc and stageFinalize,
@@ -1480,17 +1502,20 @@ async function stageStatus() {
     // ("Collect, analyze, and present information") under a thousand skills
     // tells none of them apart. Alternative: a lower cap in postproc. It cuts
     // true edges of reading and arithmetic with the filler. A core concept
-    // (CONCEPTS) is a hub by design, so it stays out.
+    // (CONCEPTS) is a hub by design, so its links of source concept stay out.
     [
-      "No skill outside the core concepts is a direct prereq of over 200 skills.",
+      "No skill is a direct prereq of over 200 skills, core-concept links aside.",
       () => {
-        const core = new Set(readTable(CONCEPTS).map((c) => c.ref));
+        const concept = new Set(
+          readTable(EDGES).filter((e) => e.source === "concept").map((e) =>
+            `${e.skill_id}\t${e.prereq_id}`
+          ),
+        );
         const n = new Map<string, number>();
         for (const s of skills()) {
-          for (const p of s.prereqs) n.set(p, (n.get(p) ?? 0) + 1);
-        }
-        for (const s of skills()) {
-          if (s.refs.some((r) => core.has(r))) n.delete(s.id);
+          for (const p of s.prereqs) {
+            if (!concept.has(`${s.id}\t${p}`)) n.set(p, (n.get(p) ?? 0) + 1);
+          }
         }
         const [top, most] = [...n].reduce(
           (a, b) => b[1] > a[1] ? b : a,

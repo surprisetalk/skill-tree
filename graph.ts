@@ -1484,9 +1484,7 @@ export function stageDedupe() {
   // bucket that the pass above skips. Two titles that name two numbers ("Count
   // to 20", "Count to 100") stay apart, and so does a group that already holds
   // a standard of the other's framework: one framework does not restate
-  // itself. A component row holds no Learning Commons node and takes no part:
-  // two components of one standard ("Print uppercase L", "Print lowercase l")
-  // look like twins. Alternative: cosine 0.90. It also merges related rows
+  // itself. Alternative: cosine 0.90. It also merges related rows
   // ("Maps show where things are located", "Geographic representation").
   {
     const TWIN_COSINE = 0.92;

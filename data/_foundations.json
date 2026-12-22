@@ -36,7 +36,7 @@
     {"prereq": "area", "dependent": "pythagorean-theorem"},
     {"prereq": "exponents", "dependent": "pythagorean-theorem"},
     {"prereq": "atoms", "dependent": "cells"},
-    {"prereq": "addition", "dependent_pattern": "^(fluently-)?(add-and-subtract|adding-and-subtracting)-(within|multi)|^adding-(two|four)-"},
+    {"prereq": "addition", "dependent_pattern": "^(fluently-)?(add-and-subtract|adding-and-subtracting)-(within|multi)|^adding-(within|two|four)-"},
     {"prereq": "subtraction", "dependent_pattern": "^(fluently-)?(add-and-subtract|adding-and-subtracting|subtracting)-(within|multi|multiples|fractions|like|mixed|rational)(-|$)"},
     {"prereq": "multiplication", "dependent_pattern": "^(fluently-)?multiply-multi-|^multiplying-(and-dividing-within|whole-numbers-using|fractions|a-fraction|rational)"},
     {"prereq": "division", "dependent_pattern": "^(fluently-)?divide-multi-|^dividing-(unit-fractions|whole-numbers|integers)"},

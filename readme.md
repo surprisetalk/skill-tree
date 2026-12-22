@@ -224,16 +224,16 @@ via the `1b`–`1d` caches. Stage `list` applies them on its next run.
 similarity (within-topic + ancestor + cross-topic pools; an IVF index serves the
 big pools), then the LLM picks true prerequisites. A candidate may sit at any
 difficulty; the prompt bars one that needs the skill or is a harder form of it,
-and `gradeGap` (`prereq.ts`) bars one whose official grades start more than 2
-grades after the skill's. Then Claude names each skill's prereqs
-(`5b_expand.tsv.gz`). Stage `snap` matches each name to a skill: an exact match,
-else Claude picks from the name's 10 nearest skills (`5c_snap.tsv.gz`, keyed by
-name slug). Stage `postproc` adds these named edges, less one that starts in a
-later official grade than its skill (`gradeGap`) or crosses two languages. A
-pair picked both ways loses both picks. Resumable via the three caches; a row
-that names an id outside the build drops, and its prompt goes out again, as does
-a row whose candidate pool hash (`poolHash`, which folds in `PREREQ_VERSION`)
-changed.
+and the pool leaves out one that starts in a later official grade (`gradeGap`,
+`prereq.ts`) or differs in kind or school subject (`sameKind`). Then Claude
+names each skill's prereqs (`5b_expand.tsv.gz`). Stage `snap` matches each name
+to a skill: an exact match, else Claude picks from the name's 10 nearest skills
+(`5c_snap.tsv.gz`, keyed by name slug). Stage `postproc` adds these named edges,
+and drops each named edge or cached pick that breaks `gradeGap` or `sameKind`,
+or crosses two languages. A pair picked both ways loses both picks. Resumable
+via the three caches; a row that names an id outside the build drops, and its
+prompt goes out again, as does a row whose candidate pool hash (`poolHash`,
+which folds in `PREREQ_VERSION`) changed.
 
 **Core concepts** (stage `prereq`, `askConcepts`): Claude reads the whole list
 of `data/_concepts.tsv` and names up to 3 concepts that a job skill always needs
@@ -486,18 +486,18 @@ Evidence for each note: `research.md`.
   Dec) raised held-out paths from 138 to 149, LectureBank recall from 23 to 44,
   and ρ(depth, grade) from 0.62 to 0.65.
 - NOTE: The only direction rule left is `gradeGap` (`prereq.ts`): when both ends
-  carry official grades, a candidate may start at most 2 grades after its skill,
-  and stage `postproc` drops each pick or named prereq that starts later at all.
-  The prompt bars a candidate that needs the skill or is a harder form of it,
-  and a pair picked both ways loses both picks. Alternative: the old easier-than
-  rule (lower band, or the same band within `RAW_DELTA`), the chain lift, and
-  `LIFT_CAP`. They tied content edges to school placement.
+  carry official grades, a candidate or a named prereq starts no later than its
+  skill. The prompt bars a candidate that needs the skill or is a harder form of
+  it, and a pair picked both ways loses both picks. Alternative: the old
+  easier-than rule (lower band, or the same band within `RAW_DELTA`), the chain
+  lift, and `LIFT_CAP`. They tied content edges to school placement.
 - NOTE: The school layer holds one national set per subject, not every state's
   standards. Alternative: all states. They restate one skill 50 times.
 - NOTE: Each edge joins two skills of one kind, job or school, and two standards
-  of one subject; only a core concept or an expert seed crosses (stage
-  `postproc`). Alternative: keep every pick. One link from mathematics to
-  reading brings most of the reading standards into each path above it.
+  of one subject; only a core concept or an expert seed crosses (`sameKind`). A
+  foundation row has no subject, so a science standard can need `percentages`.
+  Alternative: keep every pick. One link from mathematics to reading brings most
+  of the reading standards into each path above it.
 - NOTE: A job skill reaches school through core concepts (`data/_concepts.tsv`):
   a hand-written list, each concept on the row that teaches it, shown whole to
   Claude. Alternative: Claude picks 1 to 3 standards from those nearest the
@@ -549,13 +549,22 @@ Evidence for each note: `research.md`.
      old stages that lost.
 - TODO: A median job skill needs at most 60 prereqs. `deno task status` prints
   the median. Most of a path is school rows below one or two core concepts.
-  1. Run stage `prereq` again: the job skills still hold picks from pools that
-     named learning components, so some slots are empty. It costs about $2 for
-     the picks and names; stage `prereq` prints the count of stale pools.
+  1. Every cached pick answers an old candidate pool: `PREREQ_VERSION` 3 changed
+     the rules. Run stage `prereq` twice (the first run asks only the sample),
+     then `sh chain.sh snap`. It costs about $2.
   2. Trace which links bring reading standards ("Interpret figurative language")
      into a trade skill's path, and ask Claude again about those pairs only.
   3. NOTE: Do not drop the named prereqs between standards. It halves the path,
      but fewer held-out pairs become paths.
+- TODO: An ESCO skill carries the O\*NET element topics (Mathematics,
+  Monitoring) of the occupations that use it. Stage `onet` finds them through
+  the occupations of the O\*NET items on the skill's row. The job tasks and
+  tools held most of those links and no longer load, so the crosswalk check is
+  red.
+  1. Load the task statements in stage `onet` as voters only: a task adds its
+     occupations to its ESCO skill and gets no row.
+  2. Their paid answers are in `c82c55e5:build/3c_onet_map.tsv.gz`, so it costs
+     nothing. NOTE: Do not lower `CROSSWALK_FLOOR` instead: it hides the loss.
 - TODO: Claude's core-concept links are right 4 times in 5. In a judged sample
   67 of 100 were: office and planning skills take arithmetic they do not need
   ("Arrange equipment repairs" took coins and bills).

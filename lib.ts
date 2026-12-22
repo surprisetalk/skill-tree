@@ -1461,8 +1461,8 @@ export const DIFFICULTY = table({
   columns: { id: SLUG, difficulty_raw: finite },
 });
 // `source` names the step that wrote the edge: the seed's source
-// (learningcommons, foundation), `pick` (5_prereqs.tsv.gz), or `snap` (a named
-// prereq through 5c_snap.tsv.gz). A seed outranks the other origins of its
+// (learningcommons, foundation), `pick` (5_prereqs.tsv.gz), `snap` (a named
+// prereq through 5c_snap.tsv.gz), or `concept` (5e_concepts.tsv.gz). A seed outranks the other origins of its
 // edge. Stage finalize ignores the column.
 export const EDGES = table({
   path: `${BUILD}/6_edges.tsv`,
@@ -1550,7 +1550,9 @@ export const readSpend = () => {
 // Part of each pool hash: a new prompt version of stage prereq makes every
 // cached pick stale. Version 2 (10 Dec): candidates of any difficulty, and the
 // prompt bars a candidate that needs the skill.
-const PREREQ_VERSION = 2;
+// Version 3 (22 Dec): a candidate shares its skill's kind and subject
+// (sameKind) and starts in no later grade.
+const PREREQ_VERSION = 3;
 export const poolHash = async (ids: string[]) =>
   (await sha256Hex([`v${PREREQ_VERSION}`, ...ids].join(","))).slice(0, 12);
 // Stage prereq's expand step: Claude names the prereqs of a skill, "; "

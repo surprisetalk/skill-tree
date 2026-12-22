@@ -63,20 +63,36 @@ import type { Top } from "./lib.ts";
 
 // ---------- stage prereq ----------
 
-// How many grades a prereq's official grades may start after its skill's.
-// -2 is an unknown grade.
-// NOTE: The only grade veto: both ends carry official grades (grade:* tags). A
-// candidate may start up to 2 grades later. A named (snap)
-// edge may not start later at all: Claude names it without a list of skills to
-// pick from, so a wrong match is more likely. Alternative: 2 grades for a named edge too. Then
-// 4 of 132 held-out pairs run backwards, all through named edges, not 2. A
-// pick gets no direction veto. A skill's band comes from its depth in the tree
-// (stage finalize), so no band vetoes an edge. Alternative: the old bands, a
-// lower band or the same band within a raw margin. They encode where schools
-// teach a skill, and barred linear-algebra (band 8) from nothing but school
-// order.
-const gradeGap = (depStart: number, preStart: number, later: number) =>
-  depStart !== -2 && preStart !== -2 && preStart > depStart + later;
+// Whether the official grades (grade:* tags) of a prereq start after its
+// skill's. -2 is an unknown grade.
+// NOTE: The only grade veto, for a candidate and for a named prereq alike. A
+// seed keeps its order. Alternative: let a candidate start up to 2 grades
+// later. 746 picks then ran to a later grade ("Recognizing numbers as tens"
+// before "Place value"). A skill's band comes from its depth in the tree (stage
+// finalize), so no band vetoes an edge. Alternative: the old bands. They encode
+// where schools teach a skill, and barred linear-algebra (band 8) from nothing
+// but school order.
+const gradeGap = (depStart: number, preStart: number) =>
+  depStart !== -2 && preStart !== -2 && preStart > depStart;
+
+// Whether an edge may join two rows: both are job skills or both school skills
+// (isJobSkill), and two standards share a subject. Core concepts and expert
+// seeds are exempt.
+// NOTE: A standard needs standards of its own subject only. Alternative: let
+// the picks cross subjects. Some are true ("Drawing scaled graphs of data"
+// under a science standard), but one link from mathematics to reading brings
+// most of the reading standards into every path above it.
+const kindOf = (r: { refs: string[]; tags: string }) => ({
+  job: isJobSkill(r),
+  subjects: LC_SUBJECTS.flatMap(([, t]) =>
+    r.tags.split(",").includes(t) ? [t] : []
+  ),
+});
+type Kind = ReturnType<typeof kindOf>;
+const sameKind = (a: Kind, b: Kind) =>
+  a.job === b.job &&
+  (!a.subjects.length || !b.subjects.length ||
+    a.subjects.some((x) => b.subjects.includes(x)));
 
 // NOTE: The raw score (kNN over grade anchors, stage difficulty)
 // breaks ties for heuristics that need an order (the cycle breaker's rank, the
@@ -234,7 +250,7 @@ export function candidateShare(
   const topicToksOf = topicsOf.map((ts) => ts.map(longToks));
   const isFoundation = skills.map((s) => FOUNDATION_IDS.has(s.id));
   const isTopic = skills.map((s) => topicClass.has(s.id));
-  const isJob = skills.map(isJobSkill);
+  const kinds = skills.map(kindOf);
   // Each topic's members by raw difficulty, easiest first, for the ancestors.
   const byRaw = new Map(
     [...topicIdx].map((
@@ -264,11 +280,11 @@ export function candidateShare(
 
   const candOk = (i: number, j: number): boolean => {
     if (i === j) return false;
-    if (isTopic[j] || isJob[i] !== isJob[j]) return false;
+    if (isTopic[j] || !sameKind(kinds[i], kinds[j])) return false;
     if (isStudyMeta[j] && !isStudyMeta[i]) return false;
     const lj = slugLangs[j];
     if (lj && slugLangs[i] && lj !== slugLangs[i]) return false;
-    if (gradeGap(skills[i].gradeStart, skills[j].gradeStart, 2)) return false;
+    if (gradeGap(skills[i].gradeStart, skills[j].gradeStart)) return false;
     return true;
   };
 
@@ -522,6 +538,17 @@ function parsePrereqResponse(text: string, n: number): number[] | null {
 const CONCEPT_CAP = 3;
 const CONCEPT_PROMPT =
   `Which core concepts must the learner know before starting? For each one, first write the step of this work that uses it, in at most 10 words, then the concept, copied exactly from the list, then whether everyone who does this skill needs it: "always", or "sometimes" when only some jobs or some workers do. Include a concept only when that step cannot be done without it. Leave out a concept that only shares a theme with the skill, that is useful in most jobs, or that another concept you give already builds on. Give at most ${CONCEPT_CAP}, the most needed first. An empty list is a normal answer: many manual, social, and organizational skills need none.`;
+export const conceptPrompt = (
+  concepts: { concept: string }[],
+  s: { title: string; description: string },
+) =>
+  `Core concepts:\n${
+    concepts.map((c) => `- ${c.concept}`).join("\n")
+  }\n\nA learner wants to learn this job skill.\nSkill: ${s.title}\nDescription: ${
+    s.description.slice(0, 300)
+  }\n\n${CONCEPT_PROMPT}`;
+export const conceptHash = async (prompt: string) =>
+  (await sha256Hex(prompt)).slice(0, 8);
 async function askConcepts(
   skills: ReturnType<typeof readTable<typeof TAGGED_DEDUPED.columns>>,
 ) {
@@ -536,19 +563,15 @@ async function askConcepts(
     );
   }
   const refOf = new Map(concepts.map((c) => [c.concept, c.ref]));
-  const list = concepts.map((c) => `- ${c.concept}`).join("\n");
   const topic = topicClassIds(skills);
   const jobs = await Promise.all(
     skills.filter((s) => !topic.has(s.id) && isJobSkill(s)).map(async (s) => {
-      const prompt =
-        `Core concepts:\n${list}\n\nA learner wants to learn this job skill.\nSkill: ${s.title}\nDescription: ${
-          s.description.slice(0, 300)
-        }\n\n${CONCEPT_PROMPT}`;
+      const prompt = conceptPrompt(concepts, s);
       return {
         id: s.id,
         prompt,
         own: new Set(s.refs),
-        hash: (await sha256Hex(prompt)).slice(0, 8),
+        hash: await conceptHash(prompt),
       };
     }),
   );
@@ -708,7 +731,7 @@ export async function stagePrereq() {
   const poolOf = new Map(pools.map(([s, h]) => [s, h]));
   // NOTE: A run whose sample skills have a changed pool asks only the sample
   // (PREREQ_SAMPLE): the skills that the graded pairs name, each with its full
-  // pool. It keeps the other rows, stale or not, and their old pool hashes, so
+  // pool. It keeps the other rows, and drops the pool hash of each stale one, so
   // stage status then grades the new sample picks among the old ones. The
   // next run finds the sample fresh and asks the rest. Alternative: a flag or
   // a stage for the sample. It is a second way to run one stage.
@@ -735,10 +758,7 @@ export async function stagePrereq() {
   writeTable(
     PREREQ_POOLS,
     sampleRun
-      ? pools.flatMap(([s, h]) => {
-        const old = asked.get(s);
-        return sample.has(s) ? [[s, h]] : old ? [[s, old]] : [];
-      })
+      ? pools.filter(([s, h]) => sample.has(s) || asked.get(s) === h)
       : pools,
   );
   if (sampleRun) {
@@ -1030,25 +1050,10 @@ export function stagePostproc() {
     origin.set(k, "snap");
     raw.push(k.split("\t") as [string, string]);
   }
-  // One kind per edge (isJobSkill), and one subject per edge of the school kind.
-  // NOTE: A standard needs standards of its own subject only. Alternative: let
-  // the picks cross subjects. Some are true ("Drawing scaled graphs of data"
-  // under a science standard), but one link from mathematics to reading brings
-  // most of the reading standards into every path above it.
   {
-    const kind = new Map(tagged.map((r) => [r.id, {
-      job: isJobSkill(r),
-      subjects: LC_SUBJECTS.flatMap(([, t]) =>
-        r.tags.split(",").includes(t) ? [t] : []
-      ),
-    }]));
+    const kind = new Map(tagged.map((r) => [r.id, kindOf(r)]));
     const before = raw.length;
-    raw = raw.filter(([s, p]) => {
-      const a = kind.get(s)!, b = kind.get(p)!;
-      return a.job === b.job &&
-        (!a.subjects.length || !b.subjects.length ||
-          a.subjects.some((x) => b.subjects.includes(x)));
-    });
+    raw = raw.filter(([s, p]) => sameKind(kind.get(s)!, kind.get(p)!));
     console.log(
       `[postproc] dropped ${
         before - raw.length
@@ -1072,7 +1077,7 @@ export function stagePostproc() {
   // An edge drops when its prereq starts in a later official grade than its
   // skill (gradeGap). A seed joins below and keeps its order.
   const beforeGap = raw.length;
-  raw = raw.filter(([s, p]) => !gradeGap(startOf(s), startOf(p), 0));
+  raw = raw.filter(([s, p]) => !gradeGap(startOf(s), startOf(p)));
   console.log(
     `[postproc] dropped ${
       beforeGap - raw.length
@@ -1361,7 +1366,7 @@ export function stagePostproc() {
   }
 
   // Cycle breaker (Tarjan + rank-based back-edge drop)
-  let cyclesBroken = 0, cyclesSeedDropped = 0;
+  let cyclesBroken = 0, cyclesSeedDropped = 0, cyclesConceptDropped = 0;
   for (let round = 0;; round++) {
     const adj = new Map<string, string[]>();
     for (const [s, p] of final) {
@@ -1428,6 +1433,9 @@ export function stagePostproc() {
         if ((rankFor.get(e.p)!) >= (rankFor.get(e.s)!)) {
           toDrop.add(`${e.s}\t${e.p}`);
           if (e.seed) cyclesSeedDropped++;
+          if (origin.get(`${e.s}\t${e.p}`) === "concept") {
+            cyclesConceptDropped++;
+          }
         }
       }
     }
@@ -1443,7 +1451,7 @@ export function stagePostproc() {
     cyclesBroken += before - final.length;
   }
   console.log(
-    `[postproc] cycle-breaker: ${cyclesBroken} edges (${cyclesSeedDropped} seed)`,
+    `[postproc] cycle-breaker: ${cyclesBroken} edges (${cyclesSeedDropped} seed, ${cyclesConceptDropped} concept)`,
   );
 
   // Transitive reduction: drop s -> p when another prereq of s reaches p.
