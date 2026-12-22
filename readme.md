@@ -575,15 +575,22 @@ Evidence for each note: `research.md`.
   4. The alignment rows are in, with classes, names and snaps, so the pools are
      ready. The next `sh chain.sh prereq` with a key can ask every skill, so do
      not start it before the go.
-- TODO: 95% of Learning Commons alignments land on one row, or on a parent and
-  its child.
-  1. The paid run is done, and 85% join. Most of the rest have two rows that
-     stay apart. List them, and group them by the rule that keeps them apart.
-  2. NOTE: Two rows under one ancestor do not count as joined. Alternative:
+- TODO: You: choose what the Learning Commons alignment condition grades: 85% of
+  the pairs join, and its bar of 95% is out of reach.
+  1. Of the pairs that stay apart, 93% would put two standards of one framework
+     on one row (`lcClashes`): a state splits a standard that another state
+     keeps whole ("Counting objects with one-more pattern", "Cardinality of
+     counted objects"). If every other pair joined, 86.5% would.
+  2. Recommended: grade only the pairs whose rows do not clash. It narrows the
+     check. Alternative: a bar of 85% over all pairs. It hides a lost merge
+     behind the clashes.
+  3. NOTE: Two rows under one ancestor do not count as joined. Alternative:
      count them. It adds 142 pairs by a looser condition, not a better graph.
-  3. About 700 titles of `1_skills.tsv` sit on two or more rows ("Finding
-     compound event probabilities" for 7.SP.8 and 7.SP.8.c). Ask those summaries
-     again with the other row's statement in the prompt.
+- TODO: Two rows of `1_skills.tsv` never share a summary title. About 700 titles
+  sit on two or more rows.
+  1. Ask those summaries again with the other row's statement in the prompt. It
+     costs cents, but each new title is a new id: the row loses its cached names
+     and picks. Do it just before the full `prereq` run above.
 - TODO: You: `skills.tsv` credits each source of its prereq edges and topics,
   and holds no edge that a licence bars.
   1. Asked 2026-11-29. You chose to mark `skills.tsv` non-commercial share-alike
