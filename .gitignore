@@ -14,12 +14,12 @@ build/*
 !build/1d_onet_desc.tsv
 !build/3b_aliases.tsv
 !build/3c_onet_map.tsv.gz
-!build/3i_downward_map.tsv.gz
 !build/5_prereqs.tsv.gz
 !build/5_prereq_pools.tsv.gz
 !build/5b_expand.tsv.gz
 !build/5c_snap.tsv.gz
 !build/5d_testable.tsv.gz
+!build/5e_concepts.tsv.gz
 !build/spend.tsv
 skills.tsv
 skills.tsv.gz

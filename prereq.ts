@@ -1,10 +1,11 @@
 import {
   appendRows,
   BUILD,
+  CONCEPT_PICKS,
+  CONCEPTS,
   depths,
   DIFFICULTY,
   dot,
-  DOWNWARD_LINKS,
   EDGES,
   EMBED_DIM,
   embedBatch,
@@ -15,10 +16,12 @@ import {
   headForms,
   holdsHead,
   inWorkers,
+  isJobSkill,
   isJunkTopic,
   type Ivf,
   ivfIndex,
   ivfTop,
+  LC_SUBJECTS,
   loadAliasesCollapsed,
   loadTsvCache,
   normalize,
@@ -30,7 +33,6 @@ import {
   PREREQS,
   prune,
   pushTop,
-  readDownwardLinks,
   readSeeds,
   readTable,
   readTree,
@@ -38,6 +40,7 @@ import {
   resolveConcept,
   resumableClaude,
   SEEDS,
+  sha256Hex,
   sigTokens,
   skillIndex,
   SKILLS_OUT,
@@ -63,7 +66,7 @@ import type { Top } from "./lib.ts";
 // How many grades a prereq's official grades may start after its skill's.
 // -2 is an unknown grade.
 // NOTE: The only grade veto: both ends carry official grades (grade:* tags). A
-// candidate or a downward link may start up to 2 grades later. A named (snap)
+// candidate may start up to 2 grades later. A named (snap)
 // edge may not start later at all: Claude names it without a list of skills to
 // pick from, so a wrong match is more likely. Alternative: 2 grades for a named edge too. Then
 // 4 of 132 held-out pairs run backwards, all through named edges, not 2. A
@@ -231,6 +234,7 @@ export function candidateShare(
   const topicToksOf = topicsOf.map((ts) => ts.map(longToks));
   const isFoundation = skills.map((s) => FOUNDATION_IDS.has(s.id));
   const isTopic = skills.map((s) => topicClass.has(s.id));
+  const isJob = skills.map(isJobSkill);
   // Each topic's members by raw difficulty, easiest first, for the ancestors.
   const byRaw = new Map(
     [...topicIdx].map((
@@ -260,7 +264,7 @@ export function candidateShare(
 
   const candOk = (i: number, j: number): boolean => {
     if (i === j) return false;
-    if (isTopic[j]) return false;
+    if (isTopic[j] || isJob[i] !== isJob[j]) return false;
     if (isStudyMeta[j] && !isStudyMeta[i]) return false;
     const lj = slugLangs[j];
     if (lj && slugLangs[i] && lj !== slugLangs[i]) return false;
@@ -508,6 +512,97 @@ function parsePrereqResponse(text: string, n: number): number[] | null {
   return ks.map((k) => k - 1).slice(0, PREREQ_PICK_CAP);
 }
 
+// Asks Claude which core concepts (CONCEPTS) each job skill needs.
+// NOTE: Claude names the step of the work before the concept, answers with the
+// concept's name, and marks it "always" or "sometimes"; only "always" makes a
+// link. Alternative: numbers from the list. Claude lost its place in a list of
+// 190 and gave "What plants need to grow" to "Heat metals". Alternative: keep
+// "sometimes" too. It fills all three slots with skills that only some of the
+// workers need.
+const CONCEPT_CAP = 3;
+const CONCEPT_PROMPT =
+  `Which core concepts must the learner know before starting? For each one, first write the step of this work that uses it, in at most 10 words, then the concept, copied exactly from the list, then whether everyone who does this skill needs it: "always", or "sometimes" when only some jobs or some workers do. Include a concept only when that step cannot be done without it. Leave out a concept that only shares a theme with the skill, that is useful in most jobs, or that another concept you give already builds on. Give at most ${CONCEPT_CAP}, the most needed first. An empty list is a normal answer: many manual, social, and organizational skills need none.`;
+async function askConcepts(
+  skills: ReturnType<typeof readTable<typeof TAGGED_DEDUPED.columns>>,
+) {
+  const concepts = readTable(CONCEPTS);
+  const held = new Set(skills.flatMap((s) => s.refs));
+  const gone = concepts.filter((c) => !held.has(c.ref));
+  if (gone.length) {
+    throw new Error(
+      `${CONCEPTS.path}: expected each ref on a row of ${TAGGED_DEDUPED.path}, received ${gone.length} on none, first ${
+        gone.slice(0, 3).map((c) => `"${c.concept}" ${c.ref}`).join(", ")
+      }. Give the concept the ref of a row that teaches it.`,
+    );
+  }
+  const refOf = new Map(concepts.map((c) => [c.concept, c.ref]));
+  const list = concepts.map((c) => `- ${c.concept}`).join("\n");
+  const topic = topicClassIds(skills);
+  const jobs = await Promise.all(
+    skills.filter((s) => !topic.has(s.id) && isJobSkill(s)).map(async (s) => {
+      const prompt =
+        `Core concepts:\n${list}\n\nA learner wants to learn this job skill.\nSkill: ${s.title}\nDescription: ${
+          s.description.slice(0, 300)
+        }\n\n${CONCEPT_PROMPT}`;
+      return {
+        id: s.id,
+        prompt,
+        own: new Set(s.refs),
+        hash: (await sha256Hex(prompt)).slice(0, 8),
+      };
+    }),
+  );
+  const hashOf = new Map(jobs.map((j) => [j.id, j.hash]));
+  prune(
+    CONCEPT_PICKS,
+    (id, v) => v.slice(0, 8) === hashOf.get(id),
+    "a changed prompt",
+  );
+  await resumableClaude(
+    "prereq:concepts",
+    CONCEPT_PICKS.path,
+    jobs,
+    (j) => j.prompt,
+    {
+      numPredict: 250,
+      schema: {
+        type: "object",
+        properties: {
+          needs: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                step: { type: "string" },
+                concept: { type: "string" },
+                needed: { type: "string", enum: ["always", "sometimes"] },
+              },
+              required: ["step", "concept", "needed"],
+              additionalProperties: false,
+            },
+          },
+        },
+        required: ["needs"],
+        additionalProperties: false,
+      },
+      // A name outside the list is no concept; a reply with only such names
+      // fails, so the prompt goes out again.
+      parse: (raw, j) => {
+        const { needs } = JSON.parse(raw) as {
+          needs: { concept: string; needed: string }[];
+        };
+        const always = needs.filter((n) => n.needed === "always");
+        const refs = [
+          ...new Set(always.flatMap((n) => refOf.get(n.concept.trim()) ?? [])),
+        ];
+        if (always.length && !refs.length) return "";
+        const other = refs.filter((r) => !j.own.has(r)).slice(0, CONCEPT_CAP);
+        return `${j.hash} ${other.join(",") || "none"}`;
+      },
+    },
+  );
+}
+
 export async function stagePrereq() {
   const skills = readTable(TAGGED_DEDUPED);
   // A cache row is stale when it names an id outside this build (a rename or
@@ -521,6 +616,14 @@ export async function stagePrereq() {
   );
   prune(EXPAND, (s) => dOf.has(s), "a gone id");
   prune(TESTABLE, (s) => dOf.has(s), "a gone id");
+  // The prompt lists concept names, not refs, so a concept that moves to
+  // another row changes no prompt hash: a row with its old ref asks again.
+  const core = new Set(["none", ...readTable(CONCEPTS).map((c) => c.ref)]);
+  prune(
+    CONCEPT_PICKS,
+    (s, v) => dOf.has(s) && v.slice(9).split(",").every((ref) => core.has(ref)),
+    "a gone id, or a ref that data/_concepts.tsv no longer lists",
+  );
   // SKIP_LLM=1 reuses the caches, less stale rows: a regression build needs no
   // generator.
   if (Deno.env.get("SKIP_LLM") === "1") {
@@ -553,6 +656,7 @@ export async function stagePrereq() {
       },
     },
   );
+  await askConcepts(skills);
   const vecs = normalizedEmbeddingsForSkills(skills.map((s) => s.id));
   const tIvf = performance.now();
   const ivf = ivfIndex(vecs, skills.length);
@@ -900,9 +1004,8 @@ export function stagePostproc() {
   });
   // A rejected snap reply stays unanswered, as a rejected prereq reply does.
   // More than that means stage prereq did not finish.
-  // NOTE: Under SKIP_LLM=1 an unsnapped name links to nothing, as an unasked
-  // downward skill does, and 6_stats.json stores the count: the status
-  // condition "Under 5% of named prereqs are unsnapped." goes red. The prune
+  // NOTE: Under SKIP_LLM=1 an unsnapped name links to nothing, and
+  // 6_stats.json stores the count: the status condition "Under 5% of named prereqs are unsnapped." goes red. The prune
   // drops each snap row whose match left the build, and only a paid snap asks
   // again. Alternative: the hard stop of a paid run. It blocks every free
   // rebuild after an id rename (a slug that no longer collides loses its
@@ -927,6 +1030,31 @@ export function stagePostproc() {
     origin.set(k, "snap");
     raw.push(k.split("\t") as [string, string]);
   }
+  // One kind per edge (isJobSkill), and one subject per edge of the school kind.
+  // NOTE: A standard needs standards of its own subject only. Alternative: let
+  // the picks cross subjects. Some are true ("Drawing scaled graphs of data"
+  // under a science standard), but one link from mathematics to reading brings
+  // most of the reading standards into every path above it.
+  {
+    const kind = new Map(tagged.map((r) => [r.id, {
+      job: isJobSkill(r),
+      subjects: LC_SUBJECTS.flatMap(([, t]) =>
+        r.tags.split(",").includes(t) ? [t] : []
+      ),
+    }]));
+    const before = raw.length;
+    raw = raw.filter(([s, p]) => {
+      const a = kind.get(s)!, b = kind.get(p)!;
+      return a.job === b.job &&
+        (!a.subjects.length || !b.subjects.length ||
+          a.subjects.some((x) => b.subjects.includes(x)));
+    });
+    console.log(
+      `[postproc] dropped ${
+        before - raw.length
+      } edges between a job and a school skill, or between two school subjects`,
+    );
+  }
   console.log(
     `[postproc] raw edges: ${raw.length} (${named.size} named, ${unsnapped} of ${names} names unsnapped)`,
   );
@@ -941,21 +1069,14 @@ export function stagePostproc() {
     `[postproc] dropped ${beforeLang - raw.length} cross-language edges`,
   );
   const startOf = (id: string) => gradeStart(skill.get(id)!.tags);
-  // A named (snap) edge drops when its prereq starts in a later official grade
-  // than its skill (gradeGap). A pick gets no direction veto.
-  // NOTE: A pick and a seed keep an edge whose prereq starts in a later grade,
-  // so the status condition on grade_start stays red. Alternative: veto them
-  // too. It turns that condition green, but fewer held-out pairs become paths,
-  // and more of them run backwards.
+  // An edge drops when its prereq starts in a later official grade than its
+  // skill (gradeGap). A seed joins below and keeps its order.
   const beforeGap = raw.length;
-  raw = raw.filter(([s, p]) =>
-    origin.get(`${s}\t${p}`) !== "snap" ||
-    !gradeGap(startOf(s), startOf(p), 0)
-  );
+  raw = raw.filter(([s, p]) => !gradeGap(startOf(s), startOf(p), 0));
   console.log(
     `[postproc] dropped ${
       beforeGap - raw.length
-    } named edges whose prereq starts in a later grade than its skill`,
+    } edges whose prereq starts in a later grade than its skill`,
   );
   // NOTE: A pair picked both ways gives no order: both edges drop, as a seed
   // pair that one source names both ways does (contested-order). Alternative:
@@ -1162,38 +1283,6 @@ export function stagePostproc() {
   }
   console.log(`[postproc] cross-domain: dropped ${droppedCross}`);
 
-  // Stage downward's links: each linked school standard is a prereq of its
-  // ESCO row. A link passes the grade veto of a candidate (gradeGap), and the
-  // cycle breaker below; the other pick filters judge a pair that the
-  // downward judge already judged, across domains by design.
-  // NOTE: A row under an ESCO row through `parent` takes the ESCO row's links
-  // as its own edges (readDownwardLinks). `parent` is no prereq edge, so
-  // otherwise an O*NET row under a linked skill reaches no
-  // standard. Alternative: edges on the ESCO row only. It adds fewer edges,
-  // but each row under it loses the path to school that the hand-gold
-  // condition of stage downward already counts.
-  {
-    const own = new Set(readTable(DOWNWARD_LINKS).map((r) => r.id));
-    const existing = new Set(final.map(([s, p]) => `${s}\t${p}`));
-    let links = 0, inherited = 0, gap = 0, added = 0;
-    for (const [s, ps] of readDownwardLinks(tagged)) {
-      for (const p of ps) {
-        links++;
-        if (!own.has(s)) inherited++;
-        if (gradeGap(startOf(s), startOf(p), 2)) gap++;
-        else if (!existing.has(`${s}\t${p}`)) {
-          existing.add(`${s}\t${p}`);
-          origin.set(`${s}\t${p}`, "downward");
-          final.push([s, p]);
-          added++;
-        }
-      }
-    }
-    console.log(
-      `[postproc] downward: ${links} links (${inherited} through parent); dropped ${gap} past the grade gap; added ${added}`,
-    );
-  }
-
   const seeds = readSeeds();
   const seedEdgeKeys = new Set(seeds.map((e) => `${e.dep}\t${e.pre}`));
   const isSeed = (s: string, p: string): boolean =>
@@ -1240,8 +1329,39 @@ export function stagePostproc() {
     );
   }
 
+  // Each job skill's core concepts (askConcepts).
+  // NOTE: They join after the hub caps and the subject-area filter: a core
+  // concept is a hub by design, and thousands of skills measure a length.
+  // Alternative: cap them as picks. Each concept then keeps the few skills
+  // nearest it in difficulty.
+  {
+    const rowOf = new Map(tagged.flatMap((r) => r.refs.map((x) => [x, r.id])));
+    const topic = topicClassIds(tagged);
+    const existing = new Set(final.map(([s, p]) => `${s}\t${p}`));
+    let added = 0;
+    for (const { skill: s, picks } of readTable(CONCEPT_PICKS)) {
+      if (!skill.has(s) || topic.has(s)) continue;
+      for (const ref of picks.refs) {
+        const p = rowOf.get(ref);
+        if (!p) {
+          throw new Error(
+            `${CONCEPT_PICKS.path}: expected ${ref} (skill ${s}) on a row of ${TAGGED_DEDUPED.path}, received none. ${
+              rerun(CONCEPT_PICKS.path)
+            }`,
+          );
+        }
+        if (p === s || existing.has(`${s}\t${p}`)) continue;
+        existing.add(`${s}\t${p}`);
+        origin.set(`${s}\t${p}`, "concept");
+        final.push([s, p]);
+        added++;
+      }
+    }
+    console.log(`[postproc] core concepts: added ${added} edges`);
+  }
+
   // Cycle breaker (Tarjan + rank-based back-edge drop)
-  let cyclesBroken = 0, cyclesSeedDropped = 0, cyclesDownward = 0;
+  let cyclesBroken = 0, cyclesSeedDropped = 0;
   for (let round = 0;; round++) {
     const adj = new Map<string, string[]>();
     for (const [s, p] of final) {
@@ -1308,7 +1428,6 @@ export function stagePostproc() {
         if ((rankFor.get(e.p)!) >= (rankFor.get(e.s)!)) {
           toDrop.add(`${e.s}\t${e.p}`);
           if (e.seed) cyclesSeedDropped++;
-          if (origin.get(`${e.s}\t${e.p}`) === "downward") cyclesDownward++;
         }
       }
     }
@@ -1324,7 +1443,7 @@ export function stagePostproc() {
     cyclesBroken += before - final.length;
   }
   console.log(
-    `[postproc] cycle-breaker: ${cyclesBroken} edges (${cyclesSeedDropped} seed, ${cyclesDownward} downward)`,
+    `[postproc] cycle-breaker: ${cyclesBroken} edges (${cyclesSeedDropped} seed)`,
   );
 
   // Transitive reduction: drop s -> p when another prereq of s reaches p.
@@ -1396,11 +1515,8 @@ export function stagePostproc() {
     }
     final = final.filter(([s, p]) => !redundant.has(`${s}\t${p}`));
     const seedsImplied = [...redundant].filter((k) => seedEdgeKeys.has(k));
-    const downImplied = [...redundant].filter((k) =>
-      origin.get(k) === "downward"
-    );
     console.log(
-      `[postproc] transitive reduction: dropped ${redundant.size} edges (${seedsImplied.length} seed, ${downImplied.length} downward, each implied by a path) in ${steps} visits`,
+      `[postproc] transitive reduction: dropped ${redundant.size} edges (${seedsImplied.length} seed, each implied by a path) in ${steps} visits`,
     );
   }
 

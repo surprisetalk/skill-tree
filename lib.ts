@@ -76,14 +76,12 @@ export const STAGE_OF: Record<string, string> = {
   [`${BUILD}/3b_rejected.tsv`]: "dedupe",
   [`${BUILD}/3c_onet_map.tsv.gz`]: "onet",
   [`${BUILD}/3d_onet_links.tsv`]: "onet",
-  [`${BUILD}/3i_downward_map.tsv.gz`]: "downward",
-  [`${BUILD}/3j_downward_links.tsv`]: "downward",
-  [`${BUILD}/3j_stats.json`]: "downward",
   [`${BUILD}/4_difficulty.tsv`]: "difficulty",
   [`${BUILD}/5_prereqs.tsv.gz`]: "prereq",
   [`${BUILD}/5_prereq_pools.tsv.gz`]: "prereq",
   [`${BUILD}/5b_expand.tsv.gz`]: "prereq",
   [`${BUILD}/5d_testable.tsv.gz`]: "prereq",
+  [`${BUILD}/5e_concepts.tsv.gz`]: "prereq",
   [`${BUILD}/5c_snap.tsv.gz`]: "snap",
   [`${BUILD}/6_edges.tsv`]: "postproc",
   [`${BUILD}/6_stats.json`]: "postproc",
@@ -93,7 +91,9 @@ export const STAGE_OF: Record<string, string> = {
   "skills.tsv": "finalize",
 };
 
+// The fix for a bad or missing file: its stage, or git for a hand-written one.
 export function rerun(path: string): string {
+  if (path.startsWith("data/_")) return `Restore it: jj restore ${path}`;
   const stage = STAGE_OF[path];
   if (!stage) throw new Error(`no stage writes ${path}. Add it to STAGE_OF.`);
   return `Run: deno run -A pipeline.ts ${stage}`;
@@ -302,8 +302,7 @@ export const sigTokens = (s: string) =>
   );
 
 // A title's words, lowercase and sorted, less stopwords and short words: the
-// key of stage dedupe's signature merge, and of stage downward's one
-// candidate per statement.
+// key of stage dedupe's signature merge.
 export const tokenSig = (title: string): string =>
   title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/)
     .filter((w) => w.length >= 2 && !SIG_STOP.has(w))
@@ -1163,7 +1162,7 @@ export function stronglyConnected<T>(adj: Map<T, T[]>): T[][] {
 // ---------- build tables ----------
 
 // A cell checker: parse returns undefined to reject. `as` finishes "expected <column> as ...".
-export type Cell<T> = { as: string; parse: (s: string) => T | undefined };
+type Cell<T> = { as: string; parse: (s: string) => T | undefined };
 
 const SLUG: Cell<string> = {
   as:
@@ -1213,7 +1212,7 @@ const picks: Cell<string[]> = {
 };
 
 export type Columns = Record<string, Cell<unknown>>;
-export type Schema<C extends Columns> = {
+type Schema<C extends Columns> = {
   path: string;
   columns: C;
   key?: keyof C & string;
@@ -1398,7 +1397,7 @@ export function listDefects(
 // NOTE: A source item that a stage drops lands here with a reason, so the
 // coverage conditions of stage status count it as landed. Each stage that
 // drops items writes its own table: stage list (parse filters), stage dedupe
-// (rare O*NET tools, refused judge prompts), and stage finalize (class area or
+// (refused judge prompts), and stage finalize (class area or
 // other). A dedupe merge drops no item: the surviving row takes
 // the refs of each row it absorbs. Alternative: one
 // table that each stage appends to. A rerun of a stage must then strip its own
@@ -1442,9 +1441,9 @@ export const TAGGED_DEDUPED = table({
 });
 // Learning Commons node id to the skill id that holds it after stage list.
 // NOTE: Stage list writes build/1m_lc_ids.tsv (node id to skill id), so that
-// buildsTowards and hasStandardAlignment edges resolve exactly. Alternative:
-// an lc:<id> tag per node. It needs no file, but the tag cap of 20 loses most
-// nodes of a statement that fifty states repeat.
+// buildsTowards edges resolve exactly. Alternative: an lc:<id> tag per node. It
+// needs no file, but the tag cap of 20 can lose a node of a statement that a
+// framework repeats per grade.
 export const LC_IDS = table({
   path: `${BUILD}/1m_lc_ids.tsv`,
   key: "node_id",
@@ -1462,9 +1461,9 @@ export const DIFFICULTY = table({
   columns: { id: SLUG, difficulty_raw: finite },
 });
 // `source` names the step that wrote the edge: the seed's source
-// (learningcommons, foundation), `pick` (5_prereqs.tsv.gz), `snap` (a named prereq through
-// 5c_snap.tsv.gz), or `downward` (3j_downward_links.tsv). A seed outranks the other origins of its edge. Stage finalize
-// ignores the column.
+// (learningcommons, foundation), `pick` (5_prereqs.tsv.gz), or `snap` (a named
+// prereq through 5c_snap.tsv.gz). A seed outranks the other origins of its
+// edge. Stage finalize ignores the column.
 export const EDGES = table({
   path: `${BUILD}/6_edges.tsv`,
   empty: true,
@@ -1588,24 +1587,77 @@ export const TESTABLE = table({
     },
   },
 });
+// The core concepts that stage prereq offers to every job skill, each on the
+// row that teaches it. `code` is the standard's code, for the reader.
+// NOTE: One hand-written list, shown whole. Alternative: the standards whose
+// embedding is nearest the skill. That retrieval matched words, not needs
+// ("Grind meat" took "All animals need food"), and 43% of its links were right
+// in a judged sample, against 67% from this list.
+export const CONCEPTS = table({
+  path: "data/_concepts.tsv",
+  key: "concept",
+  columns: { concept: filled, ref: REF, code: text },
+});
+// Stage prereq's concept step, one row per job skill: the hash of its prompt,
+// then the refs of the concepts it needs, most needed first, or "none".
+export const CONCEPT_PICKS = table({
+  path: `${BUILD}/5e_concepts.tsv.gz`,
+  key: "skill",
+  headerless: true,
+  empty: true,
+  columns: {
+    skill: SLUG,
+    picks: {
+      as: 'an 8-digit hex hash, a space, and "none" or comma-joined refs',
+      parse: (v: string) => {
+        const m = v.match(/^([0-9a-f]{8}) (\S+)$/);
+        if (!m) return undefined;
+        const refs = m[2] === "none" ? [] : m[2].split(",");
+        return refs.every((r) => REF.parse(r) !== undefined)
+          ? { hash: m[1], refs }
+          : undefined;
+      },
+    },
+  },
+});
 // The skills that stage finalize turns into topics: Claude's class area or
 // other, and each ESCO skill group (tag esco:group).
 // NOTE: An ESCO skill group is class area by construction, with no prompt: a
 // group bundles many skills ("languages"). Alternative: let Claude classify
 // it. That pays 640 prompts for a known answer, and a group that Claude calls
 // knowledge becomes a prereq candidate.
-export const topicClassIds = (rows: { id: string; tags: string }[]): Set<
-  string
-> =>
-  new Set([
+// NOTE: A row that holds a core concept (CONCEPTS) is a skill whatever its
+// class. Alternative: keep Claude's class. It calls computer programming,
+// electricity, and accounting areas, so nothing could need them.
+export const topicClassIds = (
+  rows: { id: string; tags: string; refs: string[] }[],
+): Set<string> => {
+  const refs = new Set(readTable(CONCEPTS).map((c) => c.ref));
+  const concept = new Set(
+    rows.filter((r) => r.refs.some((x) => refs.has(x))).map((r) => r.id),
+  );
+  return new Set([
     ...readTable(TESTABLE).flatMap((r) =>
       r.class === "area" || r.class === "other" ? [r.skill] : []
     ),
     ...rows.flatMap((r) =>
       r.tags.split(",").includes(ESCO_GROUP) ? [r.id] : []
     ),
-  ]);
+  ].filter((id) => !concept.has(id)));
+};
 export const ESCO_GROUP = "esco:group";
+
+// A job skill holds an ESCO or O*NET ref and no school standard. Every other
+// row is a school skill: a standard or a foundation.
+// NOTE: A pick or a named prereq joins two skills of one kind; only a core
+// concept (CONCEPTS) or an expert seed links a job skill to school. Stage
+// prereq offers no other candidate, and stage postproc drops the named ones.
+// Alternative: let a model link any two rows. "Monitor technology trends" then
+// needs a grade-6 history standard, and one such link brings a whole school
+// subject into every path above it.
+export const isJobSkill = (r: { refs: string[] }): boolean =>
+  !r.refs.some((x) => x.startsWith("learningcommons:")) &&
+  r.refs.some((x) => x.startsWith("esco:") || x.startsWith("onet:"));
 
 // A word and its possible singulars: "laboratories" → "laboratory", "boxes" →
 // "box", "viruses" → "virus" (and "viruse", which matches nothing).
@@ -1674,7 +1726,7 @@ export const spineApart = (a: SpineKind, b: SpineKind): boolean =>
 // An O*NET skill, knowledge, or ability element: a hierarchy row.
 export const onetElement = (tags: string): boolean =>
   /(^|,)onet:(skill|knowledge|ability)(,|$)/.test(tags);
-// An O*NET item: an element, a DWA, a task, a tool, or a technology. It merges
+// An O*NET item: an element, a DWA, or a technology. It merges
 // with no other row in stage list or stage dedupe; stage onet maps it onto the
 // spine, and stage dedupe applies each "same" link.
 export const onetItem = (refs: string[]): boolean =>
@@ -1687,11 +1739,10 @@ export const onetTechRef = (lowercaseName: string) =>
 // A Claude judge's answer for one item (stage onet): the same
 // skill as a target row, a child of one, or none; or REFUSED, when Claude
 // refused the prompt (JUDGE_REFUSAL_ASKS).
-type JudgeAnswer =
+export type JudgeAnswer =
   | { label: "same" | "child"; target: string }
   | { label: "none" | typeof REFUSED };
-// Claude's answer for each O*NET DWA, task, tool, and technology ref (stage
-// onet): the same skill as an ESCO concept, a child of one, or none.
+// Claude's answer for each O*NET DWA and technology ref (stage onet): the same skill as an ESCO concept, a child of one, or none.
 export const ONET_MAP = table({
   path: `${BUILD}/3c_onet_map.tsv.gz`,
   key: "ref",
@@ -1713,21 +1764,19 @@ export const ONET_MAP = table({
 });
 
 // What stage onet decided for later stages. `same`, `child`: target is the
-// ESCO ref. `none`: the item keeps its own row. `rare`: a tool or technology
-// with no match that under ONET_RARE_MIN occupations list; stage dedupe drops
-// its row (DEDUPE_REJECTED). `refused`: Claude refused the prompt; stage
+// ESCO ref. `none`: the item keeps its own row. `refused`: Claude refused the prompt; stage
 // dedupe drops its row (DEDUPE_REJECTED). `topic`: ref is an ESCO concept,
 // and target an O*NET element that becomes a topic of its row.
-export type OnetLink = "same" | "child" | "none" | "rare" | typeof REFUSED;
+export type OnetLink = "same" | "child" | "none" | typeof REFUSED;
 export const ONET_LINKS = table({
   path: `${BUILD}/3d_onet_links.tsv`,
   empty: true,
   columns: {
     ref: REF,
     link: {
-      as: `same, child, none, rare, ${REFUSED}, or topic`,
+      as: `same, child, none, ${REFUSED}, or topic`,
       parse: (v: string) =>
-        ["same", "child", "none", "rare", REFUSED, "topic"].includes(v)
+        ["same", "child", "none", REFUSED, "topic"].includes(v)
           ? v as OnetLink | "topic"
           : undefined,
     },
@@ -1791,146 +1840,6 @@ export function readCrosswalk(): Map<string, string[]> {
   return m;
 }
 
-// NOTE: Each answer of DOWNWARD_MAP carries the hash of DOWNWARD_VERSION and
-// of the skill text that its prompt shows: the title, the description, and the
-// titles of the O*NET elements. Stage dedupe titles a row by its shortest member, so a merge can
-// retitle an ESCO row while its ref stays. The candidates stay out of the
-// hash: stage downward drops an answer whose pick left the graded pool.
-// Alternative: hash the whole prompt. Then any change among the 267,048
-// school standards moves some candidate lists, and their paid prompts ask
-// again.
-// NOTE: Raise DOWNWARD_VERSION when the prompt or the candidate rules of stage
-// downward change, so each paid answer asks again. Version 2: an academic pool
-// without CTE standards, an academic bridge, a tier 1 queried with the O*NET
-// element, and a prompt that asks for foundations. Version 3: a first tier of
-// seeded standards. Version 4: the seeds and twin merges after their fixes.
-// Alternative: hash the prompt text. Then a fix of one word re-asks all
-// 13,939 rows, and a change of the candidate rules, outside the text, re-asks
-// none.
-const DOWNWARD_VERSION = 4;
-// The first HASH_HEX hex digits of the SHA-256 of the skill text as JSON.
-const HASH_HEX = 8;
-export const downwardHash = async (
-  s: { title: string; description: string; elements: string[] },
-): Promise<string> =>
-  (await sha256Hex(
-    JSON.stringify([DOWNWARD_VERSION, s.title, s.description, s.elements]),
-  )).slice(0, HASH_HEX);
-// The picking judge's answer (stage downward): the hash of the
-// skill text its prompt showed, then the target refs of 1 to PICKS candidates, best
-// first; "none"; or REFUSED.
-export const PICKS = 3;
-export type PickAnswer =
-  & { hash: string }
-  & (
-    | { label: "tag"; targets: string[] }
-    | { label: "none" | typeof REFUSED }
-  );
-// A school standard row: a grade:* tag from K to 12, and no ESCO concept.
-// Stage downward links occupational skills to such rows.
-export const schoolRow = (s: { tags: string; refs: string[] }): boolean =>
-  !s.refs.some((r) => r.startsWith("esco:")) &&
-  tagGrades(s.tags).some((g) => g >= 1 && g <= 13);
-// Claude's answer for each ESCO skill and knowledge row (stage downward),
-// keyed by its ESCO ref: the school standards a learner needs before the
-// skill. A target is the first ref of a school row (schoolRow).
-export const DOWNWARD_MAP = table({
-  path: `${BUILD}/3i_downward_map.tsv.gz`,
-  key: "ref",
-  headerless: true,
-  columns: {
-    ref: {
-      as: "an esco: ref",
-      parse: (s) => s.startsWith("esco:") ? REF.parse(s) : undefined,
-    },
-    answer: {
-      as:
-        `the skill text's ${HASH_HEX}-digit hex hash (downwardHash), a space, and "none", "${REFUSED}", or "tag" and 1 to ${PICKS} distinct refs of school standards, each after a space`,
-      parse: (v): PickAnswer | undefined => {
-        const [hash, label, ...targets] = v.split(" ");
-        if (!new RegExp(`^[0-9a-f]{${HASH_HEX}}$`).test(hash)) return undefined;
-        if ((label === "none" || label === REFUSED) && !targets.length) {
-          return { hash, label };
-        }
-        return label === "tag" && targets.length >= 1 &&
-            targets.length <= PICKS &&
-            new Set(targets).size === targets.length &&
-            targets.every((t) =>
-              REF.parse(t) !== undefined && !t.startsWith("esco:")
-            )
-          ? { hash, label, targets }
-          : undefined;
-      },
-    },
-  },
-});
-const DOWNWARD_REASONS = ["downward-none", "claude-refused", "unasked"];
-// What stage downward decided, one row per ESCO skill and knowledge row: the
-// ids of its prerequisite standards, best first, or the reason it has none.
-// `subject` says whether a pick sits in an academic subject that the row's
-// O*NET elements bridge to: "in", "out", or empty when the row has no pick or
-// no academic bridge. Stage status grades it.
-export const DOWNWARD_LINKS = table({
-  path: `${BUILD}/3j_downward_links.tsv`,
-  key: "id",
-  columns: {
-    id: SLUG,
-    standards: slugList,
-    reason: {
-      as: `empty, or one of ${DOWNWARD_REASONS.join(", ")}`,
-      parse: (s: string) =>
-        s === "" || DOWNWARD_REASONS.includes(s) ? s : undefined,
-    },
-    subject: {
-      as: "in, out, or empty",
-      parse: (s: string) => ["in", "out", ""].includes(s) ? s : undefined,
-    },
-  },
-});
-// The prerequisite standards of each row of `rows` that has any: its own
-// links, else those of its nearest ancestor through `parent` that has a row
-// in DOWNWARD_LINKS. So an O*NET row under an ESCO skill takes
-// the skill's links. Throws on a links row that does not fit, or on an id
-// outside `rows`.
-export function readDownwardLinks(
-  rows: { id: string; parent: string }[],
-): Map<string, string[]> {
-  const parentOf = new Map(rows.map((r) => [r.id, r.parent]));
-  const own = new Map<string, string[]>();
-  readTable(DOWNWARD_LINKS).forEach(({ id, standards, reason, subject }, k) => {
-    const ok = standards.length
-      ? reason === "" && standards.every((s) => parentOf.has(s))
-      : reason !== "" && subject === "";
-    if (!ok || !parentOf.has(id)) {
-      throw new Error(
-        `${DOWNWARD_LINKS.path}:${
-          k + 2
-        }: expected a row id with standards and no reason, or with a reason, no standards, and no subject, each id a row of ${TAGGED_DEDUPED.path}, received ${
-          JSON.stringify([id, standards.join(","), reason, subject])
-        }. ${rerun(DOWNWARD_LINKS.path)}`,
-      );
-    }
-    own.set(id, standards);
-  });
-  const out = new Map<string, string[]>();
-  for (const { id } of rows) {
-    let at = id;
-    for (let n = 0; !own.has(at); n++) {
-      at = parentOf.get(at) ?? "";
-      if (!at) break;
-      if (n > 100) {
-        throw new Error(
-          `${TAGGED_DEDUPED.path}: expected a parent chain under 100 rows from ${id}, received a longer one. A cycle: ${
-            rerun(TAGGED_DEDUPED.path)
-          }`,
-        );
-      }
-    }
-    const got = own.get(at);
-    if (got?.length) out.set(id, got);
-  }
-  return out;
-}
 export const SKILLS_OUT = table({
   path: "skills.tsv",
   key: "id",
@@ -2098,15 +2007,8 @@ export function readTree(path: string): Map<string, string[]> {
 // ---------- Learning Commons ----------
 
 type LearningCommons = {
-  // One attribution statement per framework (a state and a subject).
+  // One attribution statement per framework (a publisher and a subject).
   frameworks: string[];
-  components: {
-    id: string;
-    text: string;
-    grades: string[];
-    // The index of its attribution in `frameworks`.
-    framework: number;
-  }[];
   items: {
     id: string;
     text: string;
@@ -2116,21 +2018,26 @@ type LearningCommons = {
     // The index of its framework in `frameworks`.
     framework: number;
   }[];
-  edges: {
-    rel: "buildsTowards" | "hasStandardAlignment";
-    from: string;
-    to: string;
-  }[];
+  // buildsTowards: `from` comes before `to`.
+  edges: { from: string; to: string }[];
 };
 
 export const LC_EXTRACT = "data/learningcommons/graph.jsonl.gz";
+
+// The subject tag of a framework's standards, by its attribution statement: an
+// item names no subject.
+export const LC_SUBJECTS: [RegExp, string][] = [
+  [/Mathematics standards/, "learningcommons:math"],
+  [/English Language Arts standards/, "learningcommons:ela"],
+  [/Science standards/, "learningcommons:science"],
+  [/Social Studies standards/, "learningcommons:social-studies"],
+];
 
 // The extract is the output of data/download.ts, one JSON object per line.
 export function readLearningCommons(): LearningCommons {
   const fix = `Re-download it: rm ${LC_EXTRACT}; deno run -A data/download.ts`;
   const lc: LearningCommons = {
     frameworks: [],
-    components: [],
     items: [],
     edges: [],
   };
@@ -2207,7 +2114,7 @@ export function readLearningCommons(): LearningCommons {
       }
       lc.frameworks = v;
       sawAttributions = true;
-    } else if (k === "component" || k === "item") {
+    } else if (k === "item") {
       const id = str("id");
       if (ids.has(id)) {
         throw new Error(
@@ -2226,34 +2133,25 @@ export function readLearningCommons(): LearningCommons {
           }. ${fix}`,
         );
       }
-      if (k === "component") {
-        lc.components.push({
-          id,
-          text: str("text"),
-          grades: grades(),
-          framework: f,
-        });
-      } else {
-        lc.items.push({
-          id,
-          text: str("text"),
-          code: str("code", false),
-          type: str("type", false),
-          grades: grades(),
-          framework: f,
-        });
-      }
+      lc.items.push({
+        id,
+        text: str("text"),
+        code: str("code", false),
+        type: str("type", false),
+        grades: grades(),
+        framework: f,
+      });
     } else if (k === "edge") {
       const rel = str("rel");
-      if (rel !== "buildsTowards" && rel !== "hasStandardAlignment") {
+      if (rel !== "buildsTowards") {
         throw new Error(
-          `${where}: expected rel as buildsTowards or hasStandardAlignment, received "${rel}". ${fix}`,
+          `${where}: expected rel as buildsTowards, received "${rel}". ${fix}`,
         );
       }
-      lc.edges.push({ rel, from: str("from"), to: str("to") });
+      lc.edges.push({ from: str("from"), to: str("to") });
     } else {
       throw new Error(
-        `${where}: expected k as attributions, component, item, or edge, received ${
+        `${where}: expected k as attributions, item, or edge, received ${
           JSON.stringify(k)
         }. ${fix}`,
       );
@@ -2267,7 +2165,7 @@ export function readLearningCommons(): LearningCommons {
   for (const e of lc.edges) {
     if (!ids.has(e.from) || !ids.has(e.to)) {
       throw new Error(
-        `${LC_EXTRACT}: expected both ends of ${e.rel} ${e.from} -> ${e.to} among the items, received a missing one. ${fix}`,
+        `${LC_EXTRACT}: expected both ends of buildsTowards ${e.from} -> ${e.to} among the items, received a missing one. ${fix}`,
       );
     }
   }
@@ -2279,12 +2177,11 @@ export function readLearningCommons(): LearningCommons {
     ).filter((g) => !Number.isNaN(g));
     return gs.length ? Math.min(...gs) : undefined;
   };
-  const builds = lc.edges.filter((e) => e.rel === "buildsTowards");
-  const keys = new Set(builds.map((e) => `${e.from}\t${e.to}`));
+  const keys = new Set(lc.edges.map((e) => `${e.from}\t${e.to}`));
   const seen = new Set<string>();
   const next = new Map<string, string[]>();
   const bad: string[] = [];
-  builds.forEach((e) => {
+  lc.edges.forEach((e) => {
     const a = item.get(e.from), b = item.get(e.to);
     const la = low(e.from), lb = low(e.to);
     const key = `${e.from}\t${e.to}`;

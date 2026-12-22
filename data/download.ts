@@ -39,8 +39,19 @@ const LC_URL =
   `https://cdn.learningcommons.org/knowledge-graph/${LC_VERSION}/exports`;
 const LC_EXTRACT = DATA + "learningcommons/graph.jsonl.gz";
 const LC_TIMEOUT_MS = 20 * 60_000;
-// The export gives each relationship's ends as node identifiers.
-const LC_EDGES = new Set(["buildsTowards", "hasStandardAlignment"]);
+// NOTE: Keep the national standards (Common Core, NGSS, C3) and Florida's
+// grade 9-12 mathematics, whose calculus, statistics, and discrete mathematics
+// no national set holds. Alternative: every state's
+// standards. Fifty states restate one skill in their own words, and those
+// copies were 15,000 of 26,000 school rows and most of each long path.
+// NOTE: Leave out the learning components. Alternative: keep all 10,731. A
+// component is a fragment of a standard ("Identify comma after month name"),
+// not a skill, and they made the median job path five times longer.
+// The match is on the attribution statement, because an item names no framework.
+const LC_KEEP =
+  /(?:Common Core (?:Mathematics|English Language Arts)|NGSS Science|C3 Social Studies) standards/;
+const LC_KEEP_FLORIDA = /Florida Mathematics standards/;
+const FLORIDA_912 = /^MA\.912\./;
 
 type Json = Record<string, unknown>;
 
@@ -108,8 +119,6 @@ async function learningCommons() {
   }
   const frameworkCurrent = new Map<string, boolean>();
   const items = new Map<string, Json>();
-  const itemGrades = new Map<string, string[]>();
-  const components = new Map<string, Json>();
   for await (const o of jsonLines(`${LC_URL}/nodes.jsonl`)) {
     const id = lcStr(o, "identifier", "nodes.jsonl");
     const where = `nodes.jsonl ${id}`;
@@ -138,8 +147,6 @@ async function learningCommons() {
       }
       frameworkCurrent.set(id, cur === "true");
     } else if (label === "StandardsFrameworkItem") {
-      const grades = lcGrades(props, where);
-      itemGrades.set(id, grades);
       // The export marks its own scaffolding (domains, clusters) as groupings.
       if (props.normalizedStatementType === "Standard Grouping") {
         items.set(id, { grouping: true });
@@ -151,25 +158,17 @@ async function learningCommons() {
         text: props.description ?? "",
         code: props.statementCode ?? "",
         type: props.statementType ?? "",
-        grades,
-        attribution: lcStr(props, "attributionStatement", where),
-      });
-    } else if (label === "LearningComponent") {
-      components.set(id, {
-        k: "component",
-        id,
-        text: lcStr(props, "description", where),
+        grades: lcGrades(props, where),
         attribution: lcStr(props, "attributionStatement", where),
       });
     }
   }
   console.log(
-    `  nodes: ${frameworkCurrent.size} frameworks, ${items.size} items, ${components.size} components`,
+    `  nodes: ${frameworkCurrent.size} frameworks, ${items.size} items`,
   );
 
   const parent = new Map<string, string>();
-  const supported = new Map<string, Set<string>>();
-  const edges: [string, string, string][] = [];
+  const edges: [string, string][] = [];
   for await (const o of jsonLines(`${LC_URL}/relationships.jsonl`)) {
     const rel = lcStr(o, "label", "relationships.jsonl");
     const from = lcStr(o, "source_identifier", `relationships.jsonl ${rel}`);
@@ -186,23 +185,18 @@ async function learningCommons() {
         );
       }
       if (first.startsWith("Standards")) parent.set(to, from);
-    } else if (rel === "supports") {
-      const grades = itemGrades.get(to);
-      if (!grades) {
-        throw new Error(
-          `relationships.jsonl supports ${from}: expected a standards item as target ${to}, received none. The export schema changed: check LC_VERSION.`,
-        );
-      }
-      const set = supported.get(from) ?? new Set();
-      grades.forEach((g) => set.add(g));
-      supported.set(from, set);
-    } else if (LC_EDGES.has(rel)) edges.push([rel, from, to]);
+    } else if (rel === "buildsTowards") edges.push([from, to]);
   }
 
   // An item is current when the framework at the top of its hasChild chain is.
   const kept = new Set<string>();
   for (const [id, item] of items) {
     if (item.grouping || !item.text) continue;
+    const by = item.attribution as string;
+    if (
+      !LC_KEEP.test(by) &&
+      !(LC_KEEP_FLORIDA.test(by) && FLORIDA_912.test(item.code as string))
+    ) continue;
     let top = id, hops = 0;
     while (parent.has(top)) {
       top = parent.get(top)!;
@@ -235,17 +229,10 @@ async function learningCommons() {
       attribution: attributionOf(item.attribution as string),
     }));
   }
-  for (const [id, c] of components) {
-    lines.push(JSON.stringify({
-      ...c,
-      grades: [...supported.get(id) ?? []],
-      attribution: attributionOf(c.attribution as string),
-    }));
-  }
   let nEdges = 0;
-  for (const [rel, from, to] of edges) {
+  for (const [from, to] of edges) {
     if (!kept.has(from) || !kept.has(to)) continue;
-    lines.push(JSON.stringify({ k: "edge", rel, from, to }));
+    lines.push(JSON.stringify({ k: "edge", rel: "buildsTowards", from, to }));
     nEdges++;
   }
   // The statements sit first, so a reader sees what the rows cite.
@@ -255,7 +242,7 @@ async function learningCommons() {
   await mkdir(DATA + "learningcommons");
   const gzBytes = await writeGzip(LC_EXTRACT, lines.join("\n") + "\n");
   console.log(
-    `  extract: ${kept.size} items, ${components.size} components, ${nEdges} edges, ${
+    `  extract: ${kept.size} items, ${nEdges} edges, ${
       (gzBytes / 1e6).toFixed(1)
     } MB gzipped`,
   );
@@ -328,7 +315,7 @@ async function escoOnet() {
 const steps: { label: string; fn: () => Promise<void> }[] = [
   {
     label:
-      "learning commons knowledge graph (US state standards, learning components; 986 MB streamed)",
+      "learning commons knowledge graph (US national standards; 986 MB streamed)",
     fn: learningCommons,
   },
   { label: "esco–o*net occupation crosswalk (3 MB)", fn: escoOnet },

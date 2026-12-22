@@ -20,7 +20,7 @@ const GOLD = "data/_gold_edges.tsv";
 // 100 verdicts pass; a rebuild drops some judged edges.
 const SAMPLE = 120;
 // MODEL_SOURCES, pipeline.ts.
-const GRADED = ["downward", "snap", "pick"];
+const GRADED = ["snap", "pick", "concept"];
 const SEARCH_MAX = 200;
 
 const skills = readTable(SKILLS_OUT);

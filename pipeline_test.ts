@@ -1,12 +1,11 @@
 import { assert, assertEquals, assertGreater } from "@std/assert";
 import { parse as parseCsv } from "@std/csv";
-import { judgeAnswer, pickAnswer } from "./graph.ts";
+import { judgeAnswer } from "./graph.ts";
 import { unseenHeld } from "./sources.ts";
 import {
   appendRows,
   cleanDef,
   col,
-  downwardHash,
   heldOut,
   listDefects,
   loadTsvCache,
@@ -78,55 +77,7 @@ const early = <T>(f: () => Promise<T>) => {
 };
 const LIST_BOUND_MS = 30_000;
 // Each list run here works in a temp dir, so it cannot overwrite the real
-// build/. `own` names a data folder that the caller fills; such a run sees
-// the SMALL copies below.
-const HEAD_ROWS = 200;
-const HEAD_BYTES = 100_000;
-// NOTE: An error-case run reads small copies of Learning Commons, ESCO, and
-// O*NET, made once per test process in a shared temp folder. It asserts on one
-// source only. Alternative: link the full files. They cost about 5.5 s of CPU
-// per run (72k standards through deno-dom, and the big ESCO and O*NET tables).
-// O*NET stays whole: its 22,535 rows carry the 20,000-row floor of stage list.
-const SMALL = ["learningcommons", "esco"];
-const SMALL_ROWS = 300;
-const small = (() => {
-  let dir = "";
-  return (): string => {
-    if (dir) return dir;
-    dir = Deno.makeTempDirSync({ prefix: "small-" });
-    addEventListener("unload", () => Deno.removeSync(dir, { recursive: true }));
-    for (const d of SMALL) Deno.mkdirSync(`${dir}/${d}`);
-    // ESCO: the header plus HEAD_ROWS records of each big file.
-    for (const f of Deno.readDirSync("data/esco")) {
-      const from = `${Deno.cwd()}/data/esco/${f.name}`;
-      const to = `${dir}/esco/${f.name}`;
-      if (Deno.statSync(from).size < HEAD_BYTES) Deno.symlinkSync(from, to);
-      else {
-        // A quoted field can span lines: a record ends at an even quote count.
-        const kept: string[] = [];
-        let records = 0, quotes = 0;
-        for (const line of Deno.readTextFileSync(from).split("\n")) {
-          kept.push(line);
-          quotes += line.split('"').length - 1;
-          if (quotes % 2 === 0 && ++records > HEAD_ROWS) break;
-        }
-        Deno.writeTextFileSync(to, kept.join("\n") + "\n");
-      }
-    }
-    // Items come first in the export and edges last, so no edge dangles.
-    const r = new Deno.Command("sh", {
-      args: [
-        "-c",
-        `gzip -dc data/learningcommons/graph.jsonl.gz | head -n ${
-          SMALL_ROWS + 1
-        } | gzip -c > ${dir}/learningcommons/graph.jsonl.gz`,
-      ],
-      stderr: "piped",
-    }).outputSync();
-    assertEquals(r.code, 0, new TextDecoder().decode(r.stderr));
-    return dir;
-  };
-})();
+// build/. `own` names a data folder that the caller fills.
 const listDir = (own = ""): string => {
   const dir = Deno.makeTempDirSync({ prefix: "list-" });
   Deno.mkdirSync(`${dir}/build`);
@@ -134,11 +85,7 @@ const listDir = (own = ""): string => {
   if (own) Deno.mkdirSync(`${dir}/data/${own}`, { recursive: true });
   for (const d of Deno.readDirSync("data")) {
     if (d.name === own) continue;
-    if (own && SMALL.includes(d.name)) {
-      Deno.symlinkSync(`${small()}/${d.name}`, `${dir}/data/${d.name}`);
-    } else {
-      Deno.symlinkSync(`${Deno.cwd()}/data/${d.name}`, `${dir}/data/${d.name}`);
-    }
+    Deno.symlinkSync(`${Deno.cwd()}/data/${d.name}`, `${dir}/data/${d.name}`);
   }
   // The enrich caches that stage list applies: copies, since a stage writes
   // build files in place.
@@ -164,7 +111,7 @@ Deno.test("list: every row has 6 fields, a slug id, a title, and sources; ids ar
     "tags",
     "refs",
   ]);
-  assertGreater(rows.length, 20000, "too few rows");
+  assertGreater(rows.length, 15000, "too few rows");
   for (const [i, c] of rows.entries()) {
     assertEquals(c.length, 6, `row ${i + 2} has ${c.length} fields`);
     assert(
@@ -196,7 +143,7 @@ Deno.test("list: each source ref sits on one row or one rejection; each ESCO con
   ];
   assertEquals(all.length, new Set(all).size, "a ref sits in two places");
   const reasons = new Set(rejected.map(([, why]) => why));
-  for (const why of ["long-title", "scaffolding-type"]) {
+  for (const why of ["scaffolding-pattern", "scaffolding-type"]) {
     assert(reasons.has(why), `no rejection for ${why}`);
   }
   // Every ESCO skill and skill group: one row each, or a rejection.
@@ -228,12 +175,12 @@ Deno.test("list: each source ref sits on one row or one rejection; each ESCO con
   );
 });
 
-Deno.test("list: a summary names a task whose slug overflows", () => {
-  // O*NET task "Design or implement plant warehousing strategies for
-  // production materials or finished products" (slug over 80 characters).
+Deno.test("list: a summary names a DWA whose slug overflows", () => {
+  // O*NET DWA "Read work orders or other instructions to determine product
+  // specifications or materials requirements." (slug over 80 characters).
   assert(
     rows.some((c) =>
-      c[1] === "Designing plant warehousing strategies for production materials"
+      c[1] === "Interpreting work orders for product specifications"
     ),
     "the summary did not apply",
   );
@@ -245,7 +192,7 @@ Deno.test("foundations: each dependent_pattern match on a list id starts and end
   const f = JSON.parse(Deno.readTextFileSync("data/_foundations.json")) as {
     seed_edges: { dependent_pattern?: string }[];
   };
-  assertGreater(rows.length, 20000, "too few rows");
+  assertGreater(rows.length, 15000, "too few rows");
   const bad = f.seed_edges.flatMap(({ dependent_pattern: p }) => {
     if (!p) return [];
     const re = new RegExp(p);
@@ -339,10 +286,6 @@ Deno.test("list: no bad title prefix, pointer to another standard, emphasis, sho
   for (const [kind, bad] of Object.entries(d)) {
     assertEquals(bad.slice(0, 5), [], `${bad.length} rows with ${kind}`);
   }
-  assert(
-    rows.some((c) => c[1] === "Encode words with or after w read /er/"),
-    "emphasis around single letters stayed",
-  );
 });
 
 // A negative that reverses a positive is allowed: it records the order.
@@ -403,6 +346,9 @@ const oneAxis = (n: number) => {
   for (let i = 0; i < n; i++) emb[i * 768] = i + 1;
   return new Uint8Array(emb.buffer);
 };
+// Claude found that these job skills need no core concept.
+const noConcepts = (ids: string[]) =>
+  ids.map((id) => `${id}\t00000000 none\n`).join("");
 const goodBuild = (): Fixture => {
   const skills: [string, number, string, string, string][] = [
     ["counting", 1, "", "", "molecular-and-cellular-immunology"],
@@ -505,27 +451,20 @@ const goodBuild = (): Fixture => {
     "build/1_skills.tsv":
       "id\ttitle\tdescription\tsources\ttags\trefs\naddition\tAddition\t\tlearningcommons\tgrade:1\tlearningcommons:n1\ncounting\tCounting\t\tlearningcommons\tgrade:K\tlearningcommons:n6\n",
     "build/1n_rejected.tsv":
-      "ref\treason\nlearningcommons:n9\tpure-verb\nonet:100\tsupplemental-task\n",
+      "ref\treason\nlearningcommons:n9\tscaffolding-type\nonet:4.A.1.a.1.I01.D03\tno-text\n",
     "build/7_rejected.tsv": "ref\treason\n",
-    // A tool and a technology that few occupations list drop as rare.
+    // Claude refused the prompt of a technology, which drops.
     "build/3d_onet_links.tsv":
-      `ref\tlink\ttarget\nonet:tool/11111111\trare\t\nonet:tech/microsoft%20excel\trare\t\nonet:4.A.1.a.1.I01.D01\tchild\tesco:${ESCO_B}\n`,
+      `ref\tlink\ttarget\nonet:tech/microsoft%20excel\trefused\t\nonet:4.A.1.a.1.I01.D01\tchild\tesco:${ESCO_B}\n`,
     "build/3b_rejected.tsv":
-      "ref\treason\nonet:tool/11111111\tonet-rare\nonet:tech/microsoft%20excel\tonet-rare\n",
+      "ref\treason\nonet:tech/microsoft%20excel\tclaude-refused\n",
     // The judge caches: Claude answered every prompt.
     "build/3c_onet_map.tsv.gz":
       `onet:4.A.1.a.1.I01.D01\tchild esco:${ESCO_B}\n`,
-    "build/3i_downward_map.tsv.gz": [ESCO_G, ESCO_A, ESCO_B, ESCO_D].map((u) =>
-      `esco:${u}\t0000abcd tag onet:4.A.1.a.1.I01.D01\n`
-    ).join(""),
     "data/esco/skillGroups_en.csv":
       `conceptType,conceptUri,preferredLabel\nSkillGroup,${ESCO}${ESCO_G},g\n`,
-    "data/onet/Task Statements.txt":
-      "O*NET-SOC Code\tTask ID\tTask\tTask Type\n15-2021.00\t100\tProve theorems.\tSupplemental\n",
-    "data/onet/Tools Used.txt":
-      "O*NET-SOC Code\tExample\tCommodity Code\tCommodity Title\n15-2021.00\tAbacus\t11111111\tAbaci\n",
     "data/onet/Technology Skills.txt":
-      "O*NET-SOC Code\tExample\tCommodity Code\tCommodity Title\n15-2021.00\tMicrosoft Excel\t43232110\tSpreadsheet software\n",
+      "O*NET-SOC Code\tExample\tCommodity Code\tCommodity Title\tHot Technology\n15-2021.00\tMicrosoft Excel\t43232110\tSpreadsheet software\tY\n15-2021.00\tAdSense Tracker\t43232309\tData base reporting software\tN\n",
     "data/esco/skills_en.csv": `conceptType,conceptUri,preferredLabel\n${
       [ESCO_A, ESCO_B].map((u) => `KnowledgeSkillCompetence,${ESCO}${u},x\n`)
         .join("")
@@ -557,16 +496,14 @@ const goodBuild = (): Fixture => {
     "build/3b_aliases.tsv": "dropped_id\tcanonical_id\n",
     "build/3b_tagged_deduped.tsv": [
       TAGGED_HEAD,
-      // Multiplication is also a grade 3 school standard (stage downward).
       ...skills.map(([id, , , occ, top]) => {
         const [parent, refs, spineTopics] = spine[id] ?? ["", "", ""];
-        const tags = id === "multiplication" ? "grade:3" : "";
         return [
           id,
           id,
           "",
           "foundation",
-          tags,
+          "",
           occ,
           top,
           refs,
@@ -575,19 +512,6 @@ const goodBuild = (): Fixture => {
         ]
           .join("\t");
       }),
-    ].join("\n") + "\n",
-    // Each ESCO row links to the standard multiplication, in its subject. It goes after
-    // 3b_tagged_deduped.tsv: stage status grades older links as stale.
-    "build/3j_downward_links.tsv": [
-      "id\tstandards\treason\tsubject",
-      ...[
-        "calculus",
-        "counting",
-        "addition",
-        "find-the-derivatives-of-sums-products-quotients-and-composite-functions",
-      ].map((
-        id,
-      ) => `${id}\tmultiplication\t\tin`),
     ].join("\n") + "\n",
     "build/4_difficulty.tsv": [
       "id\tdifficulty_raw",
@@ -609,8 +533,6 @@ const goodBuild = (): Fixture => {
     // classified every skill.
     "build/6_stats.json": JSON.stringify({ names: 100, unsnapped: 0 }),
     "build/7_stats.json": JSON.stringify({ skills: 7, unclassified: 0 }),
-    // Stage downward asked every ESCO skill.
-    "build/3j_stats.json": JSON.stringify({ esco_skills: 4, unasked: 0 }),
     "build/5_prereqs.tsv.gz":
       "addition\tcounting\nmultiplication\taddition\nmolecular-and-cellular-immunology\tnone\n",
     "build/5d_testable.tsv.gz": skills.map(([id]) => `${id}\ttask\n`).join("") +
@@ -620,16 +542,17 @@ const goodBuild = (): Fixture => {
     // the closure of calculus, only counting sits in bands 1 and 2.
     "data/_sanity.tsv":
       "id\tsubject\tgrade_from\tgrade_to\tabove\tmax_gap\twhy\naddition\tmath\tK\t1\t\t\tx\ncalculus\tmath\t11\t13\t\t\tx\nfind-the-derivatives-of-sums-products-quotients-and-composite-functions\tmath\t\t\taddition,counting\t14\tx\n",
-    // A path, a direct edge; a reversed pair, an unrelated pair. The last
-    // runs from a school standard to an ESCO skill: a downward link.
+    // A path, a direct edge; a reversed pair, an unrelated pair.
     "data/_gold_edges.tsv":
       "prereq\tskill\tlabel\twhy\tsample\naddition\tcalculus\t1\tx\t\ncounting\taddition\t1\tx\t\ncalculus\tcounting\t0\tx\t\nmolecular and cellular immunology\tmultiplication\t0\tx\t\nmultiplication\tfind-the-derivatives-of-sums-products-quotients-and-composite-functions\t1\tx\t\n",
     "data/_famous.tsv": "name\naddition\ncalculus\n",
+    "data/_concepts.tsv": `concept\tref\tcode\nCalculus\tesco:${ESCO_G}\t\n`,
+    "build/5e_concepts.tsv.gz": noConcepts(skills.map(([id]) => id)),
+    "data/_job_gold.tsv":
+      "id\tkind\tconcept\tpattern\njavascript\tneeds\tcounting\tcount\njavascript\tunrelated\tcalculus\tcalcul\n",
     "data/esco/onet_crosswalk.tsv.gz":
       "O*NET Id\tESCO or ISCO URI\tType of Match\n15-2021.00\thttp://data.europa.eu/esco/occupation/m\texactMatch\n",
-    // Two state standards that align, held by one skill.
-    "build/1m_lc_ids.tsv": "node_id\tskill_id\nn1\taddition\nn2\taddition\n",
-    "data/learningcommons/graph.jsonl.gz": lcAligned([["n1", "n2"]]),
+    "data/learningcommons/graph.jsonl.gz": lcNodes(),
     // The rows of stage list as stage tag leaves them, with their grades.
     "build/3_tagged.tsv": [
       "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
@@ -643,16 +566,21 @@ const goodBuild = (): Fixture => {
   };
 };
 // The good build with 100 right verdicts on random edges of each model source,
-// and 100 pairs judged wrong that are no path. 20 base skills sit under 15 leaf
-// skills: 300 edges.
+// and 100 pairs judged wrong that are no path. 20 base skills sit under 20 leaf
+// skills: 400 edges.
 const judged = (right = 100): Fixture => {
   const build = goodBuild();
   const bases = Array.from({ length: 20 }, (_, i) => `base-${i}`);
-  const leaves = Array.from({ length: 15 }, (_, i) => `leaf-${i}`);
-  const sourceOf = (k: number) => ["downward", "snap", "pick"][k % 3];
+  const leaves = Array.from({ length: 20 }, (_, i) => `leaf-${i}`);
+  // A gold row can name `downward`, a source that no stage writes now.
+  const sampleOf = (k: number) =>
+    ["downward", "snap", "pick", "concept"][k % 4];
+  const sourceOf = (k: number) =>
+    ["learningcommons", "snap", "pick", "concept"][k % 4];
   const row = (id: string, band: number, pre: string) =>
     `${id}\t${id}\t${id}\t\t${band}\t${pre}\t\tnumeracy\t\t\tfoundation\t\t\n`;
   build["build/3b_tagged_deduped.tsv"] += taggedRows([...bases, ...leaves]);
+  build["build/5e_concepts.tsv.gz"] += noConcepts([...bases, ...leaves]);
   build["build/6_edges.tsv"] += leaves.flatMap((l, j) =>
     bases.map((b, i) => `${l}\t${b}\t${sourceOf(j * 20 + i)}\n`)
   ).join("");
@@ -660,8 +588,8 @@ const judged = (right = 100): Fixture => {
     leaves.flatMap((l, j) =>
       bases.map((b, i) => {
         const k = j * 20 + i;
-        return `${b}\t${l}\t${Math.floor(k / 3) < right ? 1 : 0}\tx\t${
-          sourceOf(k)
+        return `${b}\t${l}\t${Math.floor(k / 4) < right ? 1 : 0}\tx\t${
+          sampleOf(k)
         }\n`;
       })
     ).join("") +
@@ -693,27 +621,18 @@ const escoBroaderCsv = (pairs: [string, string, string][]) =>
 const onetRated = (im: number | null) =>
   "O*NET-SOC Code\tElement ID\tElement Name\tScale ID\tData Value\n" +
   (im === null ? "" : `15-2021.00\t2.A.1.e\tMathematics\tIM\t${im}\n`);
-// Five nodes of one framework, n1 to n5, with the codes that `codes` gives.
-const lcAligned = (
-  aligned: [string, string][],
-  codes: Record<string, string> = {},
-) =>
+// Nodes n1 to n3 of one framework, with the codes that `codes` gives.
+const lcNodes = (codes: Record<string, string> = {}) =>
   [
-    { k: "attributions", statements: ["Learning Commons, CC BY 4.0"] },
-    ...["n1", "n2", "n3", "n4", "n5"].map((id) => ({
+    { k: "attributions", statements: ["Common Core Mathematics standards"] },
+    ...["n1", "n2", "n3"].map((id) => ({
       k: "item",
       id,
       text: id,
       code: codes[id] ?? "",
-      type: "",
+      type: "Standard",
       grades: ["1"],
       attribution: 0,
-    })),
-    ...aligned.map(([from, to]) => ({
-      k: "edge",
-      rel: "hasStandardAlignment",
-      from,
-      to,
     })),
   ].map((o) => JSON.stringify(o)).join("\n") + "\n";
 
@@ -885,21 +804,10 @@ Deno.test(
   early(async () => {
     const build = goodBuild();
     // Gold: multiplication > molecular-and-cellular-immunology has no path, and addition >
-    // calculus, a path, is labelled no prereq. Cell-division is a grade 2
-    // standard, and molecular and cellular immunology > counting (ESCO A) has no path and no
-    // downward link.
+    // calculus, a path, is labelled no prereq. Molecular and cellular immunology
+    // > counting (ESCO A) has no path.
     build["data/_gold_edges.tsv"] +=
       "multiplication\tmolecular-and-cellular-immunology\t1\tx\t\naddition\tcalculus\t0\tx\t\nmolecular and cellular immunology\tcounting\t1\tx\t\n";
-    // Downward: counting has no link, and addition's pick sits in no bridged
-    // subject; calculus picks outside its subject. D links molecular-and-cellular-immunology,
-    // whose seed chain holds multiplication.
-    build["build/3j_downward_links.tsv"] = [
-      "id\tstandards\treason\tsubject",
-      "calculus\tmultiplication\t\tout",
-      "counting\t\tdownward-none\t",
-      "addition\tmultiplication\t\t",
-      "find-the-derivatives-of-sums-products-quotients-and-composite-functions\tmolecular-and-cellular-immunology\t\tin",
-    ].join("\n") + "\n";
     build["build/1e_seed_edges.tsv"] +=
       "multiplication\tmolecular-and-cellular-immunology\tlearningcommons\t0\n";
     // Held out: calculus > counting runs backwards, and molecular-and-cellular-immunology >
@@ -911,15 +819,11 @@ Deno.test(
       "\t4\taddition\t\tnumeracy\t\t\t",
       "\t4\taddition\t\tnumeracy\t0\t0\t",
     );
-    // n3 holds no skill, so n1 ~ n3 lands on no row. n4 sits on counting and
-    // n5 on its parent, calculus: a parent and its child.
-    build["data/learningcommons/graph.jsonl.gz"] = lcAligned([
-      ["n1", "n2"],
-      ["n1", "n3"],
-      ["n4", "n5"],
-    ], { n2: "1.OA.1", n3: "1.OA.2" });
-    build["build/1m_lc_ids.tsv"] += "n4\tcounting\nn5\tcalculus\n";
-    // calculus (grade 11) absorbed count-to-ten (grade K): 11 grades apart.
+    build["data/learningcommons/graph.jsonl.gz"] = lcNodes({
+      n2: "1.OA.1",
+      n3: "1.OA.2",
+    });
+    // calculus (grade 11) absorbed count-to-ten (grade K).
     build["build/3b_aliases.tsv"] += "count-to-ten\tcalculus\n";
     build["build/3_tagged.tsv"] +=
       "count-to-ten\tx\t\tfoundation\tgrade:K\t\t\t\n";
@@ -947,11 +851,6 @@ Deno.test(
         );
     // Claude refused 1 of the 2 O*NET prompts.
     build["build/3c_onet_map.tsv.gz"] += "onet:4.A.1.a.1.I01.D02\trefused\n";
-    build["build/3b_tagged_deduped.tsv"] =
-      (build["build/3b_tagged_deduped.tsv"] as string).replace(
-        "molecular-and-cellular-immunology\tmolecular-and-cellular-immunology\t\tfoundation\t\t",
-        "molecular-and-cellular-immunology\tmolecular-and-cellular-immunology\t\tfoundation\tgrade:2\t",
-      );
     // In skills.tsv, counting (A) holds no Learning Commons standard and has
     // no prereq;
     // addition (B) holds a Learning Commons standard.
@@ -959,16 +858,22 @@ Deno.test(
       ",learningcommons:n6\n",
       "\n",
     );
+    // Multiplication has no concept answer. The path of javascript holds counting, not geometry:
+    // 2 of 3 needs hit, and 1 of 10 unrelated topics.
+    build["build/5e_concepts.tsv.gz"] =
+      (build["build/5e_concepts.tsv.gz"] as string)
+        .replace("multiplication\t00000000 none\n", "");
+    build["data/_job_gold.tsv"] +=
+      "javascript\tneeds\tgeometry\tgeometr\naccounting\tneeds\taddition\tadd\naccounting\tunrelated\tmultiplying\tmultipl\n" +
+      Array.from(
+        { length: 8 },
+        (_, i) => `accounting\tunrelated\ttopic ${i}\tplanet\n`,
+      ).join("");
     // 10 of 100 named prereqs unsnapped; 200 of 1,000 skills with no class.
     build["build/6_stats.json"] = JSON.stringify({ names: 100, unsnapped: 10 });
     build["build/7_stats.json"] = JSON.stringify({
       skills: 1000,
       unclassified: 200,
-    });
-    // 1 of 4 ESCO skills unasked by stage downward.
-    build["build/3j_stats.json"] = JSON.stringify({
-      esco_skills: 4,
-      unasked: 1,
     });
     // molecular-and-cellular-immunology sits in band 8, not K–1; addition (3)
     // sits below calculus (15), not above it.
@@ -993,24 +898,28 @@ Deno.test(
       ],
       ["Under 1% of seed pairs sit inside a cycle.", (0.5 - 1) / (0.01 - 1)],
       ["Under 0.1% of source titles drop for an empty key or slug.", 0],
-      ["No ESCO skill is left unasked by stage downward.", 3 / 4],
       [
         "At least 95% of ESCO skill and knowledge rows reach a Learning Commons row through prereq edges.",
         1 / 2 / 0.95,
       ],
       ["Under 5% of named prereqs are unsnapped.", (0.1 - 1) / (0.05 - 1)],
       ["Under 100 skills have no class.", (200 - 1000) / (100 - 1000)],
+      // Addition, multiplication, and the derivatives row are job skills.
+      [
+        "Under 1% of job skills have no core-concept answer.",
+        (1 / 3 - 1) / (0.01 - 1),
+      ],
+      [
+        "At least 90% of the needs in data/_job_gold.tsv are in the job skill's path.",
+        (2 / 3 - 0.5) / (0.9 - 0.5),
+      ],
+      [
+        "Under 5% of the unrelated topics in data/_job_gold.tsv are in the job skill's path.",
+        (1 / 10 - 0.25) / (0.05 - 0.25),
+      ],
       [
         "At least 90% of hand-gold prereq pairs (data/_gold_edges.tsv) are prereq paths in skills.tsv.",
         3 / 5 / 0.9,
-      ],
-      [
-        "At least 80% of ESCO skills link to a school standard they build on.",
-        3 / 4 / 0.8,
-      ],
-      [
-        "At least 80% of linked ESCO skills with an academic bridge pick a standard in its subjects.",
-        1 / 2 / 0.8,
       ],
       [
         "Under 10% of the pairs judged wrong are prereq paths in skills.tsv (100 pairs).",
@@ -1031,15 +940,11 @@ Deno.test(
       // Graded depths 0, 1, 2 (counting, addition, multiplication) at grades
       // K, 1, K: ρ 0.
       ["Depth rises with official grade: Spearman ρ above 0.5.", 0],
-      [
-        "At least 95% of the Learning Commons alignments that can join land on one row, or on a parent and its child.",
-        2 / 3 / 0.95,
-      ],
       // 10 rows: multiplication's parent is a ghost.
       ["`parent` forms a forest.", 1 - 1 / 10],
-      // 13 distinct refs: learningcommons:n6 sits on two rows.
-      ["Each source ref sits on one row.", 1 - 1 / 13],
-      ["No merged row joins rows that start more than 2 grades apart.", 0],
+      // 12 distinct refs: learningcommons:n6 sits on two rows.
+      ["Each source ref sits on one row.", 1 - 1 / 12],
+      ["No merged row joins rows that start at two grades.", 0],
       [
         "No row holds two Learning Commons standards of one framework with two codes and two statements.",
         0,
@@ -1108,10 +1013,10 @@ Deno.test(
           "molecular-and-cellular-immunology\ttask",
           "molecular-and-cellular-immunology\tarea",
         );
-    // A group H and a tool land nowhere.
+    // A group H and a hot technology land nowhere.
     build["data/esco/skillGroups_en.csv"] += `SkillGroup,${ESCO}${ESCO_H},h\n`;
-    build["data/onet/Tools Used.txt"] +=
-      "15-2021.00\tSlide rule\t22222222\tSlide rules\n";
+    build["data/onet/Technology Skills.txt"] +=
+      "15-2021.00\tPython\t43232405\tObject oriented development software\tY\n";
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1, stderr);
     const expected: [string, number][] = [
@@ -1137,8 +1042,8 @@ Deno.test(
         1 / 2,
       ],
       [
-        "Every one of the O*NET tasks, tools, and technologies lands on a row or on a rejection with a reason.",
-        3 / 4,
+        "Every one of the O*NET hot technologies lands on a row or on a rejection with a reason.",
+        1 / 2,
       ],
     ];
     for (const [name, want] of expected) {
@@ -1427,6 +1332,7 @@ Deno.test(
   early(async () => {
     const build = goodBuild();
     delete build["build/7_stats.json"];
+    delete build["data/_concepts.tsv"];
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1);
     assertEquals(
@@ -1435,6 +1341,13 @@ Deno.test(
     );
     assert(
       stderr.includes("Run: deno run -A pipeline.ts finalize"),
+      stderr,
+    );
+    // A hand-written file has no stage: git restores it.
+    assert(
+      stderr.includes(
+        "data/_concepts.tsv: missing. Restore it: jj restore data/_concepts.tsv",
+      ),
       stderr,
     );
   }),
@@ -1540,10 +1453,23 @@ const finalBuild = (): Fixture => {
     "build/5d_testable.tsv.gz": ids.map((id) => `${id}\ttask\n`).join(""),
     "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
     "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
-    "build/3j_downward_links.tsv":
-      "id\tstandards\treason\tsubject\ncounting\t\tdownward-none\t\n",
     "build/8_prereq_sample.tsv": "id\tsources\naddition\tgold\n",
+    // A concept on no row of this build: only stage prereq needs its row.
+    "data/_concepts.tsv":
+      "concept\tref\tcode\nCounting\tlearningcommons:core\t\n",
+    "build/5e_concepts.tsv.gz": "",
   };
+};
+// The small build with three school rows, so that the concept step of stage
+// prereq asks nothing.
+const schoolBuild = (): Fixture => {
+  const b = finalBuild();
+  b["build/3b_tagged_deduped.tsv"] =
+    (b["build/3b_tagged_deduped.tsv"] as string)
+      .replace(/^(\w+)(\t.+)\t\t\t$/gm, "$1$2\tlearningcommons:$1\t\t");
+  b["data/_concepts.tsv"] =
+    "concept\tref\tcode\nCounting\tlearningcommons:counting\t\n";
+  return b;
 };
 
 // ESCO skills A (counting), B (addition, class area), and D
@@ -1711,13 +1637,15 @@ Deno.test(
       "multiplication",
     ])}\nmultiplication\t${await poolHash(["addition"])}\n`;
     const { code, stderr, files } = await runIn("prereq", {
-      ...finalBuild(),
+      ...schoolBuild(),
+      "data/_concepts.tsv":
+        "concept\tref\tcode\nAdding\tlearningcommons:addition\t\n",
       "build/3b_tagged_deduped.tsv": [
         TAGGED_HEAD,
         ...areaIds.map((id) =>
           id === "multiplication"
-            ? `${id}\t${id}\tThe arithmetic skill ${id}.\tlearningcommons,foundation\tgrade:1\t\t\t\t\t`
-            : `${id}\t${id}\tThe arithmetic skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics\t\t\t`
+            ? `${id}\t${id}\tThe arithmetic skill ${id}.\tlearningcommons,foundation\tgrade:1\t\t\tlearningcommons:${id}\t\t`
+            : `${id}\t${id}\tThe arithmetic skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics\tlearningcommons:${id}\t\t`
         ),
       ].join("\n") + "\n",
       "build/4_difficulty.tsv":
@@ -1784,7 +1712,7 @@ Deno.test(
   "prereq: cached picks with no pools file stop the stage",
   early(async () => {
     const { code, stderr, files } = await runIn("prereq", {
-      ...finalBuild(),
+      ...schoolBuild(),
       "build/5_prereqs.tsv.gz": "addition\tcounting\n",
     }, ["build/5_prereqs.tsv.gz"]);
     assert(
@@ -1825,7 +1753,7 @@ Deno.test(
       await Promise.all([
         // A cache row that names a gone id drops, and its prompt goes out again.
         runIn("prereq", {
-          ...finalBuild(),
+          ...schoolBuild(),
           "build/5_prereqs.tsv.gz":
             "addition\tcounting\nmultiplication\tghost\n",
           "build/5b_expand.tsv.gz": "ghost\tCounting\naddition\tCounting\n",
@@ -1847,9 +1775,9 @@ Deno.test(
         }, ["build/5c_snap.tsv.gz"]),
         ...cases.map(async ([cache, pool, rest]) =>
           runIn("prereq", {
-            ...finalBuild(),
+            ...schoolBuild(),
             "build/3b_tagged_deduped.tsv":
-              (finalBuild()["build/3b_tagged_deduped.tsv"] as string).replace(
+              (schoolBuild()["build/3b_tagged_deduped.tsv"] as string).replace(
                 /(\nmultiplication\t.*)grade:1/,
                 "$1grade:3",
               ),
@@ -1923,59 +1851,164 @@ Deno.test(
   }),
 );
 
+// Job skills: counting holds the concept Counting itself, multiplication needs
+// Area, and weld-frames needs four concepts and a fifth only sometimes.
+// Subtraction is an area, and the rows a1 to a5 are school rows.
+Deno.test(
+  "prereq: each job skill, and no school or area row, is asked for its core concepts; the first 3 it always needs stay, less its own; a changed prompt or a moved concept asks again; a concept on no row stops the stage",
+  early(async () => {
+    const school = ["a1", "a2", "a3", "a4", "a5"];
+    const jobs = ["counting", "multiplication", "weld-frames", "subtraction"];
+    const ids = [...jobs, ...school];
+    const refs: Record<string, string> = {
+      counting: `esco:${ESCO_A}`,
+      multiplication: "onet:4.A.1.a.1.I01.D01",
+      "weld-frames": "onet:4.A.1.a.1.I01.D02",
+      subtraction: "onet:4.A.1.a.1.I01.D03",
+    };
+    for (const id of school) refs[id] = `learningcommons:${id}`;
+    const build = (area: string, weld: string): Fixture => ({
+      ...finalBuild(),
+      "build/2_ids.tsv": ids.join("\n") + "\n",
+      "build/2_embeddings.bin": oneAxis(ids.length),
+      "build/3b_tagged_deduped.tsv": TAGGED_HEAD + "\n" +
+        ids.map((id) =>
+          `${id}\t${id}\t${
+            id === "weld-frames" ? weld : ""
+          }\tfoundation\t\t\t\t${refs[id] ?? ""}\t\t\n`
+        ).join(""),
+      "build/4_difficulty.tsv": "id\tdifficulty_raw\n" +
+        ids.map((id) => `${id}\t1\n`).join(""),
+      "build/5d_testable.tsv.gz": ids.map((id) =>
+        `${id}\t${id === "subtraction" ? "area" : "task"}\n`
+      ).join(""),
+      "build/5b_expand.tsv.gz": ids.map((id) => `${id}\tnone\n`).join(""),
+      "build/8_prereq_sample.tsv": "id\tsources\na1\tgold\n",
+      "data/_concepts.tsv": [
+        "concept\tref\tcode",
+        `Counting\tesco:${ESCO_A}\t`,
+        "Fractions\tlearningcommons:a1\t",
+        "Angles\tlearningcommons:a2\t",
+        "Heat\tlearningcommons:a3\t",
+        `Area\tlearningcommons:${area}\t`,
+      ].join("\n") + "\n",
+    });
+    const needs: Record<string, [string, string][]> = {
+      counting: [["Counting", "always"]],
+      multiplication: [["Area", "always"]],
+      "weld-frames": [
+        ["Heat", "always"],
+        ["Counting", "sometimes"],
+        ["Welding", "always"],
+        ["Angles", "always"],
+        ["Fractions", "always"],
+        ["Area", "always"],
+      ],
+    };
+    const conceptRun = async (fixture: Fixture) => {
+      const asked: string[] = [];
+      const out = await runClaude(
+        "prereq",
+        fixture,
+        ["build/5e_concepts.tsv.gz"],
+        (_, prompt) => {
+          const id = prompt.match(/^Core concepts:[^]*\nSkill: (.+)$/m)?.[1];
+          if (id === undefined) {
+            return { stop_reason: "end_turn", text: "none" };
+          }
+          asked.push(id);
+          return {
+            stop_reason: "end_turn",
+            text: JSON.stringify({
+              needs: needs[id].map(([concept, needed]) => ({
+                step: "x",
+                concept,
+                needed,
+              })),
+            }),
+          };
+        },
+      );
+      assertEquals(out.code, 0, out.stderr);
+      const cache = out.files["build/5e_concepts.tsv.gz"];
+      return {
+        asked: asked.sort(),
+        cache,
+        picks: cache.split("\n").filter(Boolean).map((l) =>
+          l.replace(/\t[0-9a-f]{8} /, " ")
+        ).sort(),
+      };
+    };
+    const lc = (...xs: string[]) =>
+      xs.map((x) => `learningcommons:${x}`).join(",");
+    const [first, gone] = await Promise.all([
+      conceptRun(build("a4", "Weld a frame.")),
+      runIn("prereq", build("ghost", "Weld a frame."), []),
+    ]);
+    assertEquals(first.asked, ["counting", "multiplication", "weld-frames"]);
+    assertEquals(first.picks, [
+      "counting none",
+      `multiplication ${lc("a4")}`,
+      `weld-frames ${lc("a3", "a2", "a1")}`,
+    ]);
+    // Weld-frames has a new description, and Area moved to another row.
+    const again = await conceptRun({
+      ...build("a5", "Weld a steel frame."),
+      "build/5e_concepts.tsv.gz": first.cache,
+    });
+    assertEquals(again.asked, ["multiplication", "weld-frames"]);
+    assertEquals(again.picks, [
+      "counting none",
+      `multiplication ${lc("a5")}`,
+      `weld-frames ${lc("a3", "a2", "a1")}`,
+    ]);
+    assert(
+      gone.code !== 0 &&
+        gone.stderr.includes(
+          'data/_concepts.tsv: expected each ref on a row of build/3b_tagged_deduped.tsv, received 1 on none, first "Area" learningcommons:ghost.',
+        ),
+      gone.stderr,
+    );
+  }),
+);
+
 // An edge that another path implies is gone, and every closure is unchanged.
-// Stage downward links five ESCO rows to school standards. count-money's link
-// to multiplication becomes an edge, and so does the link that tally-coins
-// takes through `parent`. keep-tally links a standard harder in raw score:
-// an edge. measure-dose (grade 2) links fractions (grade 5), past the grade
-// gap; mix-dose (grade 3) links it 2 grades later, an edge. read-scales links a standard whose seed needs read-scales: a cycle.
 // sum-coins and sort-coins pick count-money above them in raw score: both
 // stay. keep-tally and read-scales pick each other: both picks drop.
+// read-scales picks multiplication, whose seed needs read-scales: a cycle, and
+// the pick goes.
 Deno.test(
-  "postproc: keeps direct prereqs only, with every closure unchanged; a downward link, own or through parent, is an edge under the grade and DAG guards; a pick of any raw score stays; a pair picked both ways drops",
+  "postproc: keeps direct prereqs only, with every closure unchanged; a seed wins a cycle; a pick of any raw score stays; a pair picked both ways drops",
   early(async () => {
     const b = finalBuild();
-    const extra: [string, string, string, number, number?][] = [
-      ["count-money", "", "", 4],
-      ["tally-coins", "", "count-money", 5],
-      ["keep-tally", "", "", 1],
-      ["measure-dose", "grade:2", "", 6],
-      ["fractions", "grade:5", "", 3],
-      ["mix-dose", "grade:3", "", 6],
-      ["read-scales", "", "", 4],
-      ["sum-coins", "", "", 4, 3.7],
-      ["sort-coins", "", "", 4, 3.4],
+    const extra: [string, number][] = [
+      ["count-money", 4],
+      ["keep-tally", 1],
+      ["read-scales", 4],
+      ["sum-coins", 3.7],
+      ["sort-coins", 3.4],
     ];
-    b["build/3b_tagged_deduped.tsv"] += extra.map(([id, tags, parent]) =>
-      `${id}\t${id}\tThe skill ${id}.\tesco\t${tags}\t\tarithmetic\t\t${parent}\t\n`
+    b["build/3b_tagged_deduped.tsv"] += extra.map(([id]) =>
+      `${id}\t${id}\tThe skill ${id}.\tesco\t\t\tarithmetic\t\t\t\n`
     ).join("");
-    b["build/4_difficulty.tsv"] += extra.map(([id, , , band, raw]) =>
-      `${id}\t${raw ?? band}\n`
-    ).join("");
-    b["build/3j_downward_links.tsv"] += [
-      "count-money\tmultiplication\t\tin",
-      "keep-tally\tmultiplication\t\tin",
-      "measure-dose\tfractions\t\t",
-      "mix-dose\tfractions\t\t",
-      "read-scales\tmultiplication\t\tout",
-    ].join("\n") + "\n";
+    b["build/4_difficulty.tsv"] += extra.map(([id, raw]) => `${id}\t${raw}\n`)
+      .join("");
     const out = await runIn("postproc", {
       ...b,
       "build/5_prereqs.tsv.gz":
-        "addition\tcounting\nmultiplication\taddition,counting\nsum-coins\tcount-money\nsort-coins\tcount-money\nkeep-tally\tread-scales\nread-scales\tkeep-tally\n",
+        "addition\tcounting\nmultiplication\taddition,counting\nsum-coins\tcount-money\nsort-coins\tcount-money\nkeep-tally\tread-scales\nread-scales\tkeep-tally,multiplication\n",
       "build/1e_seed_edges.tsv": seedHeader +
         "read-scales\tmultiplication\tlearningcommons\t0\n",
     }, ["build/6_edges.tsv"]);
     assertEquals(out.code, 0, out.stderr);
     assertEquals(
       out.files["build/6_edges.tsv"],
-      "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\ncount-money\tmultiplication\tdownward\nkeep-tally\tmultiplication\tdownward\nmix-dose\tfractions\tdownward\nmultiplication\taddition\tpick\nmultiplication\tread-scales\tlearningcommons\nsort-coins\tcount-money\tpick\nsum-coins\tcount-money\tpick\ntally-coins\tmultiplication\tdownward\n",
+      "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\nmultiplication\tread-scales\tlearningcommons\nsort-coins\tcount-money\tpick\nsum-coins\tcount-money\tpick\n",
     );
     for (
       const line of [
         "[postproc] dropped 2 picks of pairs picked both ways",
-        "[postproc] downward: 6 links (1 through parent); dropped 1 past the grade gap; added 5",
-        "[postproc] cycle-breaker: 1 edges (0 seed, 1 downward)",
+        "[postproc] cycle-breaker: 1 edges (0 seed)",
       ]
     ) assert(out.stdout.includes(line), out.stdout);
   }),
@@ -2052,7 +2085,7 @@ Deno.test(
 // prereq of French I is cross-language. Counting-drills has no pick, so it
 // stays a root.
 Deno.test(
-  "postproc: a named prereq of a later grade drops, a harder one stays; a cross-language one drops",
+  "postproc: a prereq of a later grade drops, a harder one stays; a cross-language one and one of another school subject drop",
   early(async () => {
     const b = finalBuild();
     b["build/3b_tagged_deduped.tsv"] += [
@@ -2061,15 +2094,18 @@ Deno.test(
       ["french-i", "grade:1"],
       ["counting-drills", "grade:1"],
       ["number-bonds", "grade:2"],
+      ["ratios", "grade:6,learningcommons:math"],
+      ["rates", "grade:6,learningcommons:math"],
+      ["similes", "grade:5,learningcommons:ela"],
     ].map(([id, g]) =>
       `${id}\t${id}\tThe skill ${id}.\tfoundation\t${g}\t\tarithmetic,mathematics\t\t\t\n`
     ).join("");
     b["build/4_difficulty.tsv"] +=
-      "calculus\t4\nlatin\t1\nfrench-i\t3\ncounting-drills\t5\nnumber-bonds\t2\n";
+      "calculus\t4\nlatin\t1\nfrench-i\t3\ncounting-drills\t5\nnumber-bonds\t2\nratios\t6\nrates\t7\nsimiles\t5\n";
     const out = await runIn("postproc", {
       ...b,
       "build/5_prereqs.tsv.gz":
-        "addition\tcounting\nmultiplication\taddition\n",
+        "addition\tcounting\nmultiplication\taddition,calculus\nrates\tratios,similes\n",
       "build/5b_expand.tsv.gz":
         "addition\tCalculus; Ghost Skill; Number Bonds\nfrench-i\tLatin\nmultiplication\tCounting Drills\n",
       "build/5c_snap.tsv.gz":
@@ -2079,7 +2115,7 @@ Deno.test(
     assertEquals(out.code, 0, out.stderr);
     assertEquals(
       out.files["build/6_edges.tsv"],
-      "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\nmultiplication\tcounting-drills\tsnap\n",
+      "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\nmultiplication\tcounting-drills\tsnap\nrates\tratios\tpick\n",
     );
   }),
 );
@@ -2139,36 +2175,66 @@ Deno.test(
 );
 
 // 33 skills share one topic and one prereq, past PER_TOPIC_CAP (30). "far" is
-// the last in line at the cap and has a second prereq.
+// the last in line at the cap and has a second prereq. All 33 need the core
+// concept measure too, which no cap cuts; measure itself and the area trade
+// take no concept link. The pick of counting, a school skill, for measure, a
+// job skill, drops. A cached ref on no row stops the stage.
 Deno.test(
-  "postproc: a hub cap never takes the last prereq of a skill",
+  "postproc: a hub cap never takes the last prereq of a skill, and no edge of a core concept; a row's own concept and an area skill add none; a pick between a job and a school skill drops; a concept ref on no row stops",
   early(async () => {
     const ids = Array.from({ length: 33 }, (_, i) => `s${i}`);
     const row = (id: string) =>
       `${id}\t${id}\tThe skill ${id}.\tfoundation\t\t\tarithmetic\t\t\t`;
-    const out = await runIn("postproc", {
+    const build: Fixture = {
       ...finalBuild(),
       "build/3b_tagged_deduped.tsv": [
         TAGGED_HEAD,
-        ...["counting", "addition", "far", ...ids].map(row),
+        ...["counting", "addition", "far", "trade", ...ids].map(row),
+        `measure\tmeasure\tMeasure.\tesco\t\t\tarithmetic\tesco:${ESCO_A}\t\t`,
       ].join("\n") + "\n",
+      "data/_concepts.tsv": `concept\tref\tcode\nMeasuring\tesco:${ESCO_A}\t\n`,
+      "build/5e_concepts.tsv.gz": ["measure", "trade", ...ids].map((id) =>
+        `${id}\t00000000 esco:${ESCO_A}\n`
+      ).join(""),
+      "build/5d_testable.tsv.gz": "trade\tarea\nmeasure\tarea\n",
       "build/4_difficulty.tsv": [
         "id\tdifficulty_raw",
         "counting\t1",
         "addition\t2",
         "far\t9",
+        "trade\t3",
+        "measure\t1",
         ...ids.map((id) => `${id}\t3`),
       ].join("\n") + "\n",
       "build/5_prereqs.tsv.gz": "far\tcounting,addition\n" +
+        "measure\tcounting\n" +
         ids.map((id) => `${id}\tcounting\n`).join(""),
       "build/1e_seed_edges.tsv": seedHeader,
-    }, ["build/6_edges.tsv"]);
+    };
+    const [out, gone] = await Promise.all([
+      runIn("postproc", build, ["build/6_edges.tsv"]),
+      runIn("postproc", {
+        ...build,
+        "build/5e_concepts.tsv.gz": `far\t00000000 esco:${ESCO_B}\n`,
+      }, []),
+    ]);
     assertEquals(out.code, 0, out.stderr);
     const edges = out.files["build/6_edges.tsv"].split("\n");
     assertEquals(edges.filter((e) => /^s\d+\tcounting\t/.test(e)).length, 33);
     assertEquals(edges.filter((e) => e.startsWith("far\t")), [
       "far\taddition\tpick",
     ]);
+    assertEquals(
+      edges.filter((e) => e.includes("measure") || e.includes("trade")),
+      ids.map((id) => `${id}\tmeasure\tconcept`).sort(),
+    );
+    assert(
+      gone.code !== 0 &&
+        gone.stderr.includes(
+          `build/5e_concepts.tsv.gz: expected esco:${ESCO_B} (skill far) on a row of build/3b_tagged_deduped.tsv, received none. Run: deno run -A pipeline.ts prereq`,
+        ),
+      gone.stderr,
+    );
   }),
 );
 
@@ -2258,6 +2324,7 @@ Deno.test(
 
 // addition and accounting-records are class area: they leave skills.tsv and
 // become topics of multiplication. counting does not become multiplication's
+// prereq. electricity is class area too, but holds a core concept: it stays a
 // prereq. accounting-records matches the junk-topic regex for tag slugs.
 Deno.test(
   "finalize: a skill of class area or other becomes a topic of each dependent, or stops",
@@ -2274,11 +2341,14 @@ Deno.test(
       ...ids.map((id) =>
         `${id}\t${id}\t\tfoundation\tgrade:1\t\tarithmetic\t\t\t`
       ),
+      "electricity\telectricity\t\tfoundation\t\t\t\tlearningcommons:core\t\t",
     ].join("\n") + "\n";
-    build["build/4_difficulty.tsv"] += "accounting-records\t1\n";
-    build["build/6_edges.tsv"] += "multiplication\taccounting-records\tpick\n";
+    build["build/4_difficulty.tsv"] +=
+      "accounting-records\t1\nelectricity\t1\n";
+    build["build/6_edges.tsv"] +=
+      "multiplication\taccounting-records\tpick\nmultiplication\telectricity\tconcept\n";
     build["build/5d_testable.tsv.gz"] =
-      "counting\ttask\naddition\tarea\nmultiplication\tknowledge\naccounting-records\tother\n";
+      "counting\ttask\naddition\tarea\nmultiplication\tknowledge\naccounting-records\tother\nelectricity\tarea\n";
     const { code, stderr, files } = await runIn("finalize", build);
     assertEquals(code, 0, stderr);
     assertEquals(
@@ -2287,7 +2357,8 @@ Deno.test(
       ).map((c) => `${c[0]} [${c[5]}] [${c[7]}]`),
       [
         "counting [] []",
-        "multiplication [] [addition,accounting-records]",
+        "multiplication [electricity] [addition,accounting-records]",
+        "electricity [] []",
       ],
     );
     // 101 skills with no class: more than the bound of 100.
@@ -2649,6 +2720,7 @@ Deno.test(
   "a bad input file or stage name stops the run and names the cause",
   early(async () => {
     const esco = Deno.readTextFileSync("data/esco/skills_en.csv");
+    const tech = Deno.readTextFileSync("data/onet/Technology Skills.txt");
     const [skillsHead, skillsRow] = Deno.readTextFileSync(
       "data/onet/Skills.txt",
     )
@@ -2668,8 +2740,18 @@ Deno.test(
       ],
       [
         "list",
-        { "data/onet/Task Statements.txt": "" },
-        "data/onet/Task Statements.txt: expected a header row",
+        { "data/onet/Technology Skills.txt": "" },
+        "data/onet/Technology Skills.txt: expected a header row",
+      ],
+      [
+        "list",
+        {
+          "data/onet/Technology Skills.txt": tech.replace(
+            /\t[YN]\t([YN])\r?\n/,
+            "\tyes\t$1\n",
+          ),
+        },
+        'data/onet/Technology Skills.txt:2: expected Hot Technology Y or N, received "yes"',
       ],
       // "Error: " pins the start of the message: a header error that readCsv
       // wraps as a CSV parse error holds the rest of this text too.
@@ -2735,7 +2817,7 @@ const lcExtractOf = (frameworks: string[], rows: object[]) =>
       .map((r) => JSON.stringify(r)).join("\n") + "\n",
   );
 const lcExtract = (rows: object[]) =>
-  lcExtractOf(["Learning Commons, CC BY 4.0"], rows);
+  lcExtractOf(["Common Core Mathematics standards"], rows);
 const lcItem = (id: string, text: string, code = "") => ({
   k: "item",
   id,
@@ -2749,10 +2831,6 @@ const lcItem = (id: string, text: string, code = "") => ({
 Deno.test("list: Learning Commons rows carry the source, grade tags, and a clean title", () => {
   const lc = rows.filter((c) => c[3].includes("learningcommons"));
   assertGreater(lc.length, 1000, "too few Learning Commons rows");
-  assert(
-    lc.some((c) => c[4].split(",").includes("learningcommons:component")),
-    "no learning component",
-  );
   assert(
     lc.some((c) => c[4].split(",").includes("learningcommons:standard")),
     "no standards item",
@@ -2800,19 +2878,32 @@ const listRun = async (files: Fixture, outFiles: string[] = []) => {
   };
 };
 
-// A Component is a sub-standard. Of two long statements only the aligned one
-// keeps a row, for stage enrich to summarize. A pointer drops, a skill that
+// A Component is a sub-standard. A pointer and a heading drop, a skill that
 // mentions a grade or carries a grade note stays.
 Deno.test(
-  "list: a Component and an aligned long statement keep a row; a statement that only points elsewhere drops",
+  "list: a Component and a national standard of any length keep a row; the C3 lead-in leaves the title; a heading or a statement that only points elsewhere drops",
   early(async () => {
-    const long = (what: string) =>
-      `Compare and sort ${what} by the number and the length of their sides and by the size of each angle`;
+    const long =
+      "Compare and sort shapes by the number and the length of their sides and by the size of each angle";
     const texts: [string, string, string?][] = [
       ["k1", "Multiply a fraction by a whole number", "Component"],
-      ["k2", long("shapes")],
-      ["k3", long("angles")],
-      ["k4", "Fractions", "Topic"],
+      ["k2", long],
+      ["h1", "Economics", "Discipline"],
+      ["h2", "Natural Selection", "Sub-Idea"],
+      ["h3", "Disciplinary Core Ideas", ""],
+      [
+        "c1",
+        "Individually and with others, students construct compelling questions and… Explain how a question represents key ideas in the field.",
+        "Indicator",
+      ],
+      [
+        "c2",
+        "Individually and with others, students… = Explain how all people play important roles in a community.",
+        "Indicator",
+      ],
+      ["k11", "Standard units are used to measure length."],
+      ["k12", "(+) Compose functions."],
+      ["k13", "Encode words with _or_ after _w_ read /er/"],
       ["k5", "Apply grammar conventions mastered in previous grades."],
       ["k6", "Recall facts to answer a question. (Begins in grade 4)"],
       ["k7", "Not applicable to RL. Explain how an author uses reasons"],
@@ -2828,7 +2919,9 @@ Deno.test(
       ["p7", "Taxes Intentionally Blank"],
     ];
     const { code, stderr, files } = await listRun({
-      "data/learningcommons/graph.jsonl.gz": await lcExtractOf(["F0"], [
+      "data/learningcommons/graph.jsonl.gz": await lcExtractOf([
+        "Common Core Mathematics standards",
+      ], [
         ...texts.map(([id, text, type = "Standard"]) => ({
           k: "item",
           id,
@@ -2838,7 +2931,6 @@ Deno.test(
           grades: ["4"],
           attribution: 0,
         })),
-        { k: "edge", rel: "hasStandardAlignment", from: "k1", to: "k2" },
       ]),
     }, ["build/1_skills.tsv", "build/1n_rejected.tsv"]);
     assertEquals(code, 0, stderr);
@@ -2849,14 +2941,29 @@ Deno.test(
         ) => [c[5].slice("learningcommons:".length), c[1]]),
     );
     assertEquals([...title.keys()].sort(), [
+      "c1",
+      "c2",
       "k1",
       "k10",
+      "k11",
+      "k12",
+      "k13",
       "k2",
       "k5",
       "k6",
       "k7",
       "k8",
       "k9",
+    ]);
+    assertEquals(title.get("k2"), long);
+    assertEquals(["c1", "c2"].map((k) => title.get(k)), [
+      "Explain how a question represents key ideas in the field",
+      "Explain how all people play important roles in a community",
+    ]);
+    assertEquals(["k11", "k12", "k13"].map((k) => title.get(k)), [
+      "Standard units are used to measure length",
+      "Compose functions",
+      "Encode words with or after w read /er/",
     ]);
     assertEquals(["k6", "k7", "k8", "k9"].map((k) => title.get(k)), [
       "Recall facts to answer a question",
@@ -2868,8 +2975,9 @@ Deno.test(
       l.startsWith("learningcommons:")
     ).sort();
     assertEquals(dropped, [
-      "learningcommons:k3\tlong-title",
-      "learningcommons:k4\tscaffolding-type",
+      ...["h1", "h2", "h3"].map((h) =>
+        `learningcommons:${h}\tscaffolding-type`
+      ),
       ...["p1", "p2", "p3", "p4", "p5", "p6", "p7"].map((p) =>
         `learningcommons:${p}\tscaffolding-pattern`
       ),
@@ -2905,9 +3013,9 @@ Deno.test(
     });
     const { code, stderr, files } = await listRun({
       "data/learningcommons/graph.jsonl.gz": await lcExtractOf([
-        "F0",
-        "F1",
-        "F2",
+        "F0 Mathematics standards",
+        "F1 Mathematics standards",
+        "F2 Mathematics standards",
       ], [
         item("s1", "Solve word problems within 20", 0, "3", "3.OA.A.1"),
         item("s2", "Solve word problems within 100", 0, "3", "3.OA.A.2"),
@@ -2958,18 +3066,11 @@ Deno.test(
 
 // Embeddings: one orthogonal axis per group, so a group of rows shares a vector.
 Deno.test(
-  "dedupe: an alignment edge merges; an O*NET child with its parent's title merges into it; two ESCO concepts, or an ESCO group and any row, never merge; a merged skill names every source and ref of its group; a refused item drops; each ESCO row and each O*NET child row takes its parent, and the other broader concepts and O*NET element topics become spine topics",
+  "dedupe: an O*NET child with its parent's title merges into it; two ESCO concepts, or an ESCO group and any row, never merge; a merged skill names every source and ref of its group; a refused item drops; each ESCO row and each O*NET child row takes its parent, and the other broader concepts and O*NET element topics become spine topics",
   early(async () => {
     const skills: [string, string, string, string, number][] = [
       // id, title, sources, tags, vector axis
-      ["lc-a", "Sketch a bar model of a story", "learningcommons", "", 3],
-      [
-        "lc-b",
-        "Draw tape diagrams for word problems",
-        "learningcommons",
-        "",
-        3,
-      ],
+      // Two rows with one vector and different words stay apart.
       ["lc-c", "Recite the months of the year", "learningcommons", "", 4],
       ["lc-d", "Name the days of a week", "learningcommons", "", 4],
       // One title from ESCO and O*NET: the merged skill names both sources
@@ -2983,14 +3084,13 @@ Deno.test(
       ["languages", "Languages", "esco", "esco:group", 12],
       ["languages-2", "Languages", "onet", "", 12],
       // An O*NET DWA with the title of its ESCO parent, linked "child": it
-      // merges into the parent, as a "same" item does. A rare tool drops.
+      // merges into the parent, as a "same" item does.
       ["review-art", "Review art", "esco", "", 13],
       ["review-art-2", "Review art", "onet", "onet:dwa", 13],
-      ["gizmos", "Gizmos", "onet", "onet:tool,onet:tech", 14],
       // The O*NET element Mathematics, a topic of A.
       ["mathematics", "Mathematics", "onet", "onet:knowledge", 15],
-      // Claude refused the prompt of a tool, which drops.
-      ["biological-toxins", "Biological toxins", "onet", "onet:tool", 18],
+      // Claude refused the prompt of a technology, which drops.
+      ["gizmos", "Gizmos", "onet", "onet:tech", 18],
     ];
     const refsOf: Record<string, string> = {
       "operate-forklifts": `esco:${ESCO_A}`,
@@ -3000,9 +3100,8 @@ Deno.test(
       languages: "esco:isced-f/02",
       "review-art": `esco:${ESCO_D}`,
       "review-art-2": "onet:4.A.1.a.1.I01.D01",
-      gizmos: "onet:tool/11111111",
       mathematics: "onet:2.C.4.a",
-      "biological-toxins": "onet:tool/33333333",
+      gizmos: "onet:tech/gizmos",
     };
     const emb = new Float32Array(skills.length * 768);
     skills.forEach(([, , , , axis], i) => emb[i * 768 + axis] = 1);
@@ -3021,7 +3120,7 @@ Deno.test(
         "Differential equations--Numerical solutions\n",
       // The forklift title of O*NET is the same skill as ESCO's A.
       "build/3d_onet_links.tsv":
-        `ref\tlink\ttarget\nonet:9.9\tsame\tesco:${ESCO_A}\nonet:4.A.1.a.1.I01.D01\tchild\tesco:${ESCO_D}\nonet:tool/11111111\trare\t\nonet:tool/33333333\trefused\t\nesco:${ESCO_A}\ttopic\tonet:2.C.4.a\n`,
+        `ref\tlink\ttarget\nonet:9.9\tsame\tesco:${ESCO_A}\nonet:4.A.1.a.1.I01.D01\tchild\tesco:${ESCO_D}\nonet:tech/gizmos\trefused\t\nesco:${ESCO_A}\ttopic\tonet:2.C.4.a\n`,
       // B (sql) has broader concepts A and G, so it takes G, the smaller URI,
       // and A becomes a spine topic. D (review-art) has broader G.
       "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([
@@ -3029,12 +3128,7 @@ Deno.test(
         [ESCO_B, ESCO_G, "KnowledgeSkillCompetence"],
         [ESCO_D, ESCO_G, "SkillGroup"],
       ]),
-      "build/1m_lc_ids.tsv": "node_id\tskill_id\nm-a\tlc-a\nm-b\tlc-b\n",
-      "data/learningcommons/graph.jsonl.gz": await lcExtract([
-        lcItem("m-a", "Sketch a bar model of a story"),
-        lcItem("m-b", "Draw tape diagrams for word problems"),
-        { k: "edge", rel: "hasStandardAlignment", from: "m-a", to: "m-b" },
-      ]),
+      "data/learningcommons/graph.jsonl.gz": await lcExtract([]),
     }, [
       "build/3b_aliases.tsv",
       "build/3b_tagged_deduped.tsv",
@@ -3043,15 +3137,12 @@ Deno.test(
     assertEquals(code, 0, stderr);
     assertEquals(
       files["build/3b_rejected.tsv"],
-      "ref\treason\nonet:tool/11111111\tonet-rare\nonet:tool/33333333\tclaude-refused\n",
+      "ref\treason\nonet:tech/gizmos\tclaude-refused\n",
     );
-    // The alignment pair merges; the unaligned pair with one vector stays
-    // apart.
     const pairs = files["build/3b_aliases.tsv"].split("\n").slice(1)
       .filter((l) => l).map((l) => l.split("\t").sort().join("+")).sort();
     assertEquals(pairs, [
       "forklifts-operate+operate-forklifts",
-      "lc-a+lc-b",
       "review-art+review-art-2",
     ]);
     const forklift = files["build/3b_tagged_deduped.tsv"].split("\n")
@@ -3074,8 +3165,7 @@ Deno.test(
       refsOfRow("review-art"),
       `esco:${ESCO_D},onet:4.A.1.a.1.I01.D01`,
     );
-    assert(!ids.includes("gizmos"), "a rare tool keeps its row");
-    assert(!ids.includes("biological-toxins"), "a refused skill keeps its row");
+    assert(!ids.includes("gizmos"), "a refused skill keeps its row");
     const spine = files["build/3b_tagged_deduped.tsv"].split("\n").slice(1)
       .map((l) => l.split("\t")).filter((r) => r[8] || r[9])
       .map((r) => `${r[0]} [${r[8]}] [${r[9]}]`);
@@ -3088,58 +3178,15 @@ Deno.test(
 );
 
 Deno.test(
-  "dedupe: an alignment merges at any cosine when its rows name a common grade and the group starts within 2 grades, unless the group would hold two standards of one framework",
+  "dedupe: a Learning Commons sub-standard takes the row of its parent code as parent, unless no row holds that code or it holds an ESCO concept",
   early(async () => {
     // id, title, sources, tags, refs, vector axis
     const rows: [string, string, string, string, string, number][] = [
-      // Aligned, cosine 0, one grade: merge.
-      ["a-k", "Multiply fractions", "learningcommons", "grade:3", "p1", 0],
-      ["a-ny", "Scale by a fraction", "learningcommons", "grade:3", "p2", 1],
-      // Aligned, they share grade 6 and start 2 apart: merge.
-      ["b-g4", "Ratio tables", "learningcommons", "grade:4,grade:6", "q1", 2],
-      ["b-g6", "Unit rates", "learningcommons", "grade:6", "q2", 3],
-      // Aligned, no common grade: apart.
-      ["c-g1", "Add within 20", "learningcommons", "grade:1", "r1", 4],
-      ["c-g2", "Add within 100", "learningcommons", "grade:2", "r2", 5],
-      // Aligned, they share grade 6 but start 3 apart: apart.
-      ["d-g3", "Area models", "learningcommons", "grade:3,grade:6", "s1", 6],
-      ["d-g6", "Surface nets", "learningcommons", "grade:6", "s2", 7],
-      // e-3 aligns to two codes of one framework: it takes the first only.
-      ["e-1", "Interpret products", "learningcommons", "grade:3", "t1", 8],
-      ["e-2", "Interpret quotients", "learningcommons", "grade:3", "t2", 9],
-      ["e-3", "Products and quotients", "learningcommons", "grade:3", "t3", 10],
-      // Unaligned rows with codes stay apart.
-      [
-        "f-lc",
-        "Fluent addition",
-        "learningcommons",
-        "grade:2,code:2.OA.B.2",
-        "u1",
-        11,
-      ],
-      [
-        "g-lc",
-        "Odd counts",
-        "learningcommons",
-        "grade:2,code:2.OA.C.3",
-        "u2",
-        12,
-      ],
-      [
-        "h-lc",
-        "Rectangular grids",
-        "learningcommons",
-        "grade:2,code:2.OA.C.4",
-        "u3",
-        14,
-      ],
-      // i-x aligns to 7.RP.A.2 and its sub-standard 7.RP.A.2.c: it merges
-      // with the first, and the second takes that row as parent, as does
-      // 2.CE.1c. 5.NF.1b has no row of its parent code, and k-e holds an ESCO
+      // 7.RP.A.2.c takes the row of 7.RP.A.2 as parent, and 2.CE.1c that of
+      // 2.CE.1. 5.NF.1b has no row of its parent code, and k-e holds an ESCO
       // concept: neither takes a parent.
       ["i-p", "Ratios", "learningcommons", "grade:7", "v1", 15],
       ["i-c", "Unit rate tables", "learningcommons", "grade:7", "v2", 16],
-      ["i-x", "Proportional reasoning", "learningcommons", "grade:7", "v3", 17],
       ["j-p", "Civic duties", "learningcommons", "grade:2", "w1", 18],
       ["j-c", "Voting in class", "learningcommons", "grade:2", "w2", 19],
       ["k-c", "Fraction sums", "learningcommons", "grade:5", "w3", 20],
@@ -3181,62 +3228,21 @@ Deno.test(
         "Differential equations--Numerical solutions\n",
       "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
       "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
-      "build/1m_lc_ids.tsv": [
-        "node_id\tskill_id",
-        ...rows.filter(([, , , , ref]) => ref).map(([id, , , , ref]) =>
-          `${ref}\t${id}`
-        ),
-      ].join("\n") + "\n",
       "data/learningcommons/graph.jsonl.gz": [
         {
           k: "attributions",
-          statements: ["F0", "F1", "Common Core Mathematics standards"],
+          statements: ["F0", "F1"],
         },
-        ...["p1", "p2", "q1", "q2", "r1", "r2", "s1", "s2", "t3"].map(
-          (id) => node(id, 0),
-        ),
-        node("t1", 1, "3.OA.A.1", "Interpret products of whole numbers."),
-        node("t2", 1, "3.OA.A.2", "Interpret whole-number quotients."),
-        node("u1", 2, "2.OA.B.2"),
-        node("u2", 0, "2.OA.C.3"),
-        node("u3", 2, "2.OA.C.4"),
         node("v1", 1, "7.RP.A.2"),
         node("v2", 1, "7.RP.A.2.c"),
-        node("v3", 0),
         node("w1", 1, "2.CE.1"),
         node("w2", 1, "2.CE.1c"),
         node("w3", 1, "5.NF.1b"),
         node("w4", 1, "4.G.1a"),
         node("w5", 1, "4.G.1"),
-        ...[
-          ["p1", "p2"],
-          ["q1", "q2"],
-          ["r1", "r2"],
-          ["s1", "s2"],
-          [
-            "t3",
-            "t1",
-          ],
-          ["t3", "t2"],
-          ["v3", "v1"],
-          ["v3", "v2"],
-        ].map(([from, to]) => ({
-          k: "edge",
-          rel: "hasStandardAlignment",
-          from,
-          to,
-        })),
       ].map((r) => JSON.stringify(r)).join("\n") + "\n",
-    }, ["build/3b_aliases.tsv", "build/3b_tagged_deduped.tsv"]);
+    }, ["build/3b_tagged_deduped.tsv"]);
     assertEquals(code, 0, stderr);
-    const pairs = files["build/3b_aliases.tsv"].split("\n").slice(1)
-      .filter((l) => l).map((l) => l.split("\t").sort().join("+")).sort();
-    assertEquals(pairs, [
-      "a-k+a-ny",
-      "b-g4+b-g6",
-      "e-1+e-3",
-      "i-p+i-x",
-    ]);
     const parent = Object.fromEntries(
       files["build/3b_tagged_deduped.tsv"].split("\n").slice(1)
         .filter((l) => l).map((l) => l.split("\t")).map((c) => [c[0], c[8]]),
@@ -3249,7 +3255,7 @@ Deno.test(
 );
 
 Deno.test(
-  "dedupe: two standards of two frameworks that start at one grade merge at cosine 0.92 with no topic, unless they share a framework, start at two grades, or name two numbers",
+  "dedupe: two standards of two frameworks that start at one grade merge at cosine 0.92 with no topic, unless they share a framework, start at two grades, or name two numbers; one framework's two codes with the same words stay apart",
   early(async () => {
     // id, title, tags, node framework, node code, axis, cosine to the axis
     // (the rest on axis + 1).
@@ -3287,6 +3293,9 @@ Deno.test(
       // One framework, no codes: apart.
       ["fw-a", "Greek geometry", "grade:10", 2, "", 4, 1],
       ["fw-b", "Greek algebra and number sense", "grade:10", 2, "", 4, 0.95],
+      // One framework, two codes, one set of words: apart.
+      ["cl-a", "Draw maps of a town", "grade:2", 2, "2.G.1", 16, 1],
+      ["cl-b", "Town maps: draw", "grade:2", 2, "2.G.2", 16, 1],
       // Two start grades: apart.
       ["gr-a", "Describe goods and services", "grade:1", 0, "1.E.1", 6, 1],
       [
@@ -3365,10 +3374,6 @@ Deno.test(
         "Differential equations--Numerical solutions\n",
       "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
       "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
-      "build/1m_lc_ids.tsv": [
-        "node_id\tskill_id",
-        ...rows.map(([id]) => `n-${id}\t${id}`),
-      ].join("\n") + "\n",
       "data/learningcommons/graph.jsonl.gz": [
         { k: "attributions", statements: ["F0", "F1", "F2"] },
         ...rows.map(([id, title, , framework, code]) => ({
@@ -3411,7 +3416,6 @@ const dedupeBuild = async (
     "build/1l_topic_refs.tsv": "",
     "build/3d_onet_links.tsv": `ref\tlink\ttarget\n${links}`,
     "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv(broader),
-    "build/1m_lc_ids.tsv": `node_id\tskill_id\nm\t${rows[0][0]}\n`,
     "data/learningcommons/graph.jsonl.gz": await lcExtract([]),
   };
 };
@@ -3425,7 +3429,7 @@ Deno.test(
         [
           ["keep-records", "", `esco:${ESCO_A}`],
           ["use-spreadsheets", "", `esco:${ESCO_B}`],
-          ["record-sales", "onet:task", "onet:100,onet:101"],
+          ["record-sales", "onet:dwa", "onet:100,onet:101"],
         ],
         `onet:100\tsame\tesco:${ESCO_A}\nonet:101\tsame\tesco:${ESCO_B}\n`,
         [],
@@ -3496,9 +3500,8 @@ Deno.test("judgeAnswer: a listed option or none; anything else is rejected", () 
 });
 
 // Stage onet on a bookkeeping clerk: ESCO skills A (keep records), B (use
-// spreadsheets), and D (record sales, narrower than A); a DWA, a task linked
-// to it, a technology, and a tool that one occupation lists. The cache is
-// hand-filled, and SKIP_LLM=1 asks nothing.
+// spreadsheets), and D (record sales, narrower than A); two DWAs and three
+// technologies. The cache is hand-filled, and SKIP_LLM=1 asks nothing.
 const onetBuild = (): Fixture => {
   const rows: [string, string, string, string][] = [
     ["keep-records", "Keep records", "esco:skill/competence", `esco:${ESCO_A}`],
@@ -3515,11 +3518,11 @@ const onetBuild = (): Fixture => {
       "onet:dwa",
       "onet:4.A.3.b.6.I01.D01",
     ],
-    // Two tasks of one text: stage list folds them into one row.
+    // Two DWAs of one text: stage list folds them into one row.
     [
       "record-daily-sales",
       "Record daily sales",
-      "onet:task,onet:core",
+      "onet:dwa",
       "onet:100,onet:101",
     ],
     [
@@ -3528,8 +3531,8 @@ const onetBuild = (): Fixture => {
       "onet:tech",
       "onet:tech/microsoft%20excel",
     ],
-    ["gizmos", "Gizmos", "onet:tool,onet:tech", "onet:tool/11111111"],
-    ["widgets", "Widgets", "onet:tool", "onet:tool/22222222"],
+    ["gizmos", "Gizmos", "onet:tech", "onet:tech/gizmos"],
+    ["widgets", "Widgets", "onet:tech", "onet:tech/widgets"],
   ];
   const emb = new Float32Array(rows.length * 768);
   rows.forEach((_, i) => emb[i * 768 + i] = 1);
@@ -3546,23 +3549,22 @@ const onetBuild = (): Fixture => {
     ].join("\n") + "\n",
     "build/2_ids.tsv": rows.map(([id]) => id).join("\n") + "\n",
     "build/2_embeddings.bin": new Uint8Array(emb.buffer),
-    // A gone ref's row drops from the cache; a refused row stays.
+    // The rows of a gone DWA, tool, and task drop from the cache; a refused
+    // row stays.
     "build/3c_onet_map.tsv.gz": [
       `onet:4.A.3.b.6.I01.D01\tchild esco:${ESCO_A}`,
       `onet:100\tsame esco:${ESCO_D}`,
       `onet:tech/microsoft%20excel\tchild esco:${ESCO_B}`,
-      "onet:tool/11111111\tnone",
-      "onet:tool/22222222\trefused",
+      "onet:tech/gizmos\tnone",
+      "onet:tech/widgets\trefused",
       "onet:999\tnone",
+      "onet:tool/11111111\trefused",
+      `onet:8823\tsame esco:${ESCO_D}`,
     ].join("\n") + "\n",
-    "data/onet/Task Statements.txt":
-      "O*NET-SOC Code\tTask ID\tTask\tTask Type\n43-3031.00\t100\tRecord daily sales.\tCore\n43-3031.00\t101\tRecord daily sales.\tCore\n",
     "data/onet/Tasks to DWAs.txt":
-      "O*NET-SOC Code\tTask ID\tDWA ID\n43-3031.00\t100\t4.A.3.b.6.I01.D01\n",
-    "data/onet/Tools Used.txt":
-      "O*NET-SOC Code\tExample\tCommodity Code\tCommodity Title\n43-3031.00\tGizmo\t11111111\tGizmos\n43-3031.00\tWidget\t22222222\tWidgets\n",
+      "O*NET-SOC Code\tTask ID\tDWA ID\n43-3031.00\t1\t4.A.3.b.6.I01.D01\n43-3031.00\t2\t100\n43-3031.00\t2\t101\n",
     "data/onet/Technology Skills.txt":
-      "O*NET-SOC Code\tExample\tCommodity Code\tCommodity Title\n43-3031.00\tMicrosoft Excel\t43232110\tSpreadsheet software\n",
+      "O*NET-SOC Code\tExample\tCommodity Code\tCommodity Title\n43-3031.00\tMicrosoft Excel\t43232110\tSpreadsheet software\n43-3031.00\tGizmos\t11111111\tGizmo software\n43-3031.00\tWidgets\t22222222\tWidget software\n",
     "data/onet/Occupation Data.txt":
       "O*NET-SOC Code\tTitle\tDescription\n43-3031.00\tBookkeeping Clerks\tx\n11-1011.00\tChief Executives\tx\n",
     // Mathematics rates 4 for clerks and 2 for executives: it lifts 1 above
@@ -3582,10 +3584,10 @@ const onetBuild = (): Fixture => {
   };
 };
 
-// The row of tasks 100 and 101 has a cached answer for 100 only: 101 takes
+// The row of DWAs 100 and 101 has a cached answer for 100 only: 101 takes
 // it, and no prompt goes out.
 Deno.test(
-  "onet: the cached answers become links, a rare tool, a refused tool, and element topics; a gone ref's answer drops, and a refused one stays; each ref of a row takes the row's one answer, with no prompt",
+  "onet: the cached answers become links, a refused technology, and element topics; the answer of a gone DWA, tool, or task drops, and a refused one stays; each ref of a row takes the row's one answer, with no prompt",
   early(async () => {
     const { code, stderr, stdout, files, bodies } = await runClaude(
       "onet",
@@ -3602,21 +3604,23 @@ Deno.test(
         `onet:100\tsame\tesco:${ESCO_D}`,
         `onet:101\tsame\tesco:${ESCO_D}`,
         `onet:tech/microsoft%20excel\tchild\tesco:${ESCO_B}`,
-        "onet:tool/11111111\trare\t",
-        "onet:tool/22222222\trefused\t",
+        "onet:tech/gizmos\tnone\t",
+        "onet:tech/widgets\trefused\t",
         `esco:${ESCO_A}\ttopic\tonet:2.C.4.a`,
         `esco:${ESCO_B}\ttopic\tonet:2.C.4.a`,
         `esco:${ESCO_D}\ttopic\tonet:2.C.4.a`,
       ].join("\n") + "\n",
     );
-    assert(!files["build/3c_onet_map.tsv.gz"].includes("onet:999"), stdout);
+    for (const gone of ["onet:999", "onet:tool/", "onet:8823"]) {
+      assert(!files["build/3c_onet_map.tsv.gz"].includes(gone), stdout);
+    }
     assert(
       files["build/3c_onet_map.tsv.gz"].includes(
-        "onet:tool/22222222\trefused\n",
+        "onet:tech/widgets\trefused\n",
       ),
       stdout,
     );
-    assert(stdout.includes("task: 1 prompts for 2 refs"), stdout);
+    assert(stdout.includes("[onet] 5 prompts for 6 refs"), stdout);
   }),
 );
 
@@ -3646,19 +3650,19 @@ Deno.test(
     const { code, stderr } = await runIn("onet", build, [], { SKIP_LLM: "1" });
     assertEquals(code, 1, stderr);
     assert(
-      stderr.includes("received none for 1 (1 task), first task onet:100"),
+      stderr.includes("received none for 1 (1 dwa), first dwa onet:100"),
       stderr,
     );
   }),
 );
 
-// The widgets tool has no cached answer, and Claude refuses its prompt on the
+// The widgets technology has no cached answer, and Claude refuses its prompt on the
 // first ask; `second` is the second ask.
 const onetRefusal = (second: "end_turn" | "refusal" | "max_tokens") => {
   const build = onetBuild();
   build["build/3c_onet_map.tsv.gz"] =
     (build["build/3c_onet_map.tsv.gz"] as string)
-      .replace("onet:tool/22222222\trefused\n", "");
+      .replace("onet:tech/widgets\trefused\n", "");
   return runClaude(
     "onet",
     build,
@@ -3681,9 +3685,9 @@ Deno.test(
     const { code, stderr, files, bodies } = await onetRefusal("end_turn");
     assertEquals(code, 0, stderr);
     assertEquals(bodies.length, 2, stderr);
-    assert(stderr.includes("refused onet:tool/22222222 (ask 1 of 2)"), stderr);
+    assert(stderr.includes("refused onet:tech/widgets (ask 1 of 2)"), stderr);
     assert(
-      files["build/3c_onet_map.tsv.gz"].includes("onet:tool/22222222\tnone\n"),
+      files["build/3c_onet_map.tsv.gz"].includes("onet:tech/widgets\tnone\n"),
       stderr,
     );
     // One row for each batch, with its own tokens.
@@ -3702,13 +3706,13 @@ Deno.test(
     assertEquals(bodies.length, 2, stderr);
     assert(
       files["build/3c_onet_map.tsv.gz"].includes(
-        "onet:tool/22222222\trefused\n",
+        "onet:tech/widgets\trefused\n",
       ),
       stderr,
     );
     assert(
       files["build/3d_onet_links.tsv"].includes(
-        "onet:tool/22222222\trefused\t",
+        "onet:tech/widgets\trefused\t",
       ),
       stderr,
     );
@@ -3721,12 +3725,12 @@ Deno.test(
     assertEquals(code, 1, stderr);
     assertEquals(bodies.length, 1, stderr);
     assert(
-      stderr.includes("rejected onet:tool/22222222 (max_tokens)") &&
-        stderr.includes("received none for 1 (1 tool)"),
+      stderr.includes("rejected onet:tech/widgets (max_tokens)") &&
+        stderr.includes("received none for 1 (1 tech)"),
       stderr,
     );
     assert(
-      !files["build/3c_onet_map.tsv.gz"].includes("onet:tool/22222222"),
+      !files["build/3c_onet_map.tsv.gz"].includes("onet:tech/widgets"),
       stderr,
     );
   }),
@@ -3740,12 +3744,12 @@ Deno.test(
     const build = onetBuild();
     build["build/3c_onet_map.tsv.gz"] =
       (build["build/3c_onet_map.tsv.gz"] as string)
-        .replace("onet:tool/11111111\tnone\n", "onet:tool/11111111\tsame\n");
+        .replace("onet:tech/gizmos\tnone\n", "onet:tech/gizmos\tsame\n");
     const { code, stderr } = await runIn("onet", build, [], { SKIP_LLM: "1" });
     assertEquals(code, 1, stderr);
     assert(
       stderr.includes(
-        "build/3c_onet_map.tsv.gz: expected the answer of onet:tool/11111111 as",
+        "build/3c_onet_map.tsv.gz: expected the answer of onet:tech/gizmos as",
       ) &&
         stderr.includes(
           'received "same". Delete that row, then rerun stage onet: it asks again for that ref.',
@@ -3764,11 +3768,11 @@ Deno.test(
       "build/1_skills.tsv": [
         "id\ttitle\tdescription\tsources\ttags\trefs",
         "bihari\tBihari\t\tfoundation\t\t",
-        "count\tCount\t\tlearningcommons\tlearningcommons:component,grade:K\tlearningcommons:n1",
+        "count\tCount\t\tlearningcommons\tlearningcommons:standard,grade:K\tlearningcommons:n1",
       ].join("\n") + "\n",
       "build/2_cache.bin": await embedCache([
         ["Bihari. Skill: Bihari. Bihari.", 1],
-        ["Count. learningcommons:component grade:K", 2],
+        ["Count. learningcommons:standard grade:K", 2],
       ]),
     }, ["build/2_ids.tsv"]);
     assertEquals(code, 0, stderr);
@@ -3900,7 +3904,6 @@ Deno.test(
       "build/1l_topic_refs.tsv":
         "Differential equations--Numerical solutions\n",
       "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
-      "build/1m_lc_ids.tsv": "node_id\tskill_id\nm-a\teuler\n",
       "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
       "data/learningcommons/graph.jsonl.gz": await lcExtract([
         lcItem("m-a", "Euler solutions"),
@@ -3915,410 +3918,6 @@ Deno.test(
     );
   }),
 );
-
-// Stage downward: four ESCO skills, a group, the O*NET elements Mathematics
-// and Chemistry, an O*NET technology under one skill, and Learning Commons
-// standards in four frameworks: math, ELA, science, and health. Health is no
-// known subject: Count objects and Recite a prayer leave the pool, and
-// Addition has no ref. The nearest standard with a subject to Mathematics is
-// Multiply fractions, so Mathematics bridges to math; Chemistry's is Balance
-// equations, so it bridges to science. Calculate dosages has Mathematics as a
-// topic, and Keep records inherits it through its parent. The cached answer
-// of Calculate dosages carries an old hash, the one of Keep records the hash
-// of prompt version 1, and the one of Tolerate stress names a gone standard,
-// so the three ask again; Claude refuses Tolerate stress twice. Play with
-// blocks is pre-K only and Note keeping has an ESCO concept: no candidates.
-// Vectors: [axis, weight] pairs; axis 0 is mathematics, axis 1 is medicine,
-// axis 20 is chemistry.
-const ESCO_N = "00000000-0000-0000-0000-000000000010";
-// tokenSig drops one-digit words, so the fillers differ by a word.
-const FILLERS = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"];
-type DownwardRow = [string, string, string, string, string, string, [
-  number,
-  number,
-][]];
-// The frameworks of the Learning Commons standards, by attribution index.
-const DOWNWARD_FRAMEWORKS = [
-  "Utah Mathematics standards provided by USBE.",
-  "Utah English Language Arts standards provided by USBE.",
-  "Utah Science standards provided by USBE.",
-  "Utah Health standards provided by USBE.",
-];
-// A Learning Commons standard: id, title, grade tags, node id, framework.
-const lcStd = (
-  id: string,
-  title: string,
-  grades: string,
-  node: string,
-  vector: [number, number][],
-  desc = "",
-): DownwardRow => [
-  id,
-  title,
-  desc,
-  `learningcommons:standard,${grades}`,
-  `learningcommons:${node}`,
-  "\t",
-  vector,
-];
-const downwardFramework: Record<string, number> = {};
-const downwardRows: DownwardRow[] = [
-  // id, title, description, tags, refs, parent and spine topics, vector
-  [
-    "calculate-dosages",
-    "Calculate dosages",
-    "Work out drug doses.",
-    "esco:skill/competence",
-    `esco:${ESCO_A}`,
-    "\tmathematics",
-    [[1, 1], [0, 0.3]],
-  ],
-  [
-    "keep-records",
-    "Keep records",
-    "",
-    "esco:skill/competence",
-    `esco:${ESCO_B}`,
-    "calculate-dosages\t",
-    [[3, 1], [1, 0.1]],
-  ],
-  [
-    "lift-heavy-loads",
-    "Lift heavy loads",
-    "",
-    "esco:skill/competence",
-    `esco:${ESCO_H}`,
-    "\t",
-    [[4, 1], [1, 0.1]],
-  ],
-  [
-    "tolerate-stress",
-    "Tolerate stress",
-    "",
-    "esco:skill/competence",
-    `esco:${ESCO_D}`,
-    "\t",
-    [[5, 1], [1, 0.1]],
-  ],
-  ["nursing", "Nursing", "", "esco:group", `esco:${ESCO_G}`, "\t", [[6, 1]]],
-  ["mathematics", "Mathematics", "", "onet:knowledge", "onet:2.C.4.a", "\t", [[
-    0,
-    1,
-  ]]],
-  ["chemistry", "Chemistry", "", "onet:knowledge", "onet:2.C.4.d", "\t", [[
-    20,
-    1,
-  ]]],
-  [
-    "dose-app",
-    "Dose app",
-    "",
-    "onet:tech",
-    "onet:tech/dose%20app",
-    "calculate-dosages\t",
-    [[0, 1]],
-  ],
-  lcStd("multiply-fractions", "Multiply fractions", "grade:5", "m1", [[0, 1]]),
-  lcStd(
-    "use-ratios",
-    "Use ratios",
-    "grade:6",
-    "n1",
-    [[0, 1], [1, 0.5]],
-    "Compare two quantities.",
-  ),
-  // A math standard that restates the skill: first by the skill's embedding,
-  // third by the sum of the skill's and the element's.
-  lcStd("compute-doses", "Compute medicine doses", "grade:7", "m3", [
-    [0, 0.2],
-    [1, 1],
-  ]),
-  lcStd("count-objects", "Count objects", "grade:K", "k1", [[0, 0.5], [1, 1]]),
-  lcStd("pay-with-coins", "Pay with coins", "grade:3", "c1", [[1, 1]]),
-  // Between the fourth and the fifth filler by Calculate dosages.
-  lcStd("write-an-essay", "Write an essay", "grade:9,grade:10", "e1", [[
-    0,
-    0.6,
-  ], [1, 0.6]]),
-  // The statement of Multiply fractions in another state's set, worded with
-  // a stopword: one candidate with it.
-  lcStd("multiply-the-fractions", "Multiply the fractions", "grade:5", "m2", [[
-    0,
-    1,
-  ], [2, 0.3]]),
-  // Six ELA fillers: the first four fill the 10 slots.
-  ...Array.from(
-    { length: 6 },
-    (_, n): DownwardRow =>
-      lcStd(
-        `filler-${n + 1}`,
-        `Filler ${FILLERS[n]}`,
-        "grade:7",
-        `f${n + 1}`,
-        [[1, 1], [10 + n, 0.1 * (n + 1)]],
-      ),
-  ),
-  lcStd("play-with-blocks", "Play with blocks", "grade:PK", "p1", [[0, 1], [
-    1,
-    0.5,
-  ]]),
-  [
-    "note-keeping",
-    "Note keeping",
-    "",
-    "esco:knowledge,grade:5",
-    `esco:${ESCO_N}`,
-    "\t",
-    [[8, 1], [1, 0.1]],
-  ],
-  lcStd("recite-a-prayer", "Recite a prayer", "grade:3", "r1", [[1, 1], [
-    5,
-    0.05,
-  ]]),
-  ["addition", "Addition", "", "foundation,grade:K", "", "\t", [[0, 1], [
-    1,
-    0.3,
-  ]]],
-  lcStd("balance-equations", "Balance equations", "grade:10", "q1", [[20, 1]]),
-  // A seed end far from every skill: the seed tier shows it first.
-  lcStd("add-within-100", "Add within 100", "grade:2", "a1", [[30, 1]]),
-];
-Object.assign(downwardFramework, {
-  m1: 0,
-  n1: 0,
-  m3: 0,
-  c1: 0,
-  m2: 0,
-  p1: 0,
-  q1: 2,
-  a1: 0,
-  k1: 3,
-  r1: 3,
-  e1: 1,
-  f1: 1,
-  f2: 1,
-  f3: 1,
-  f4: 1,
-  f5: 1,
-  f6: 1,
-});
-const downwardHashOf = (id: string, elements: string[]) => {
-  const r = downwardRows.find((x) => x[0] === id)!;
-  return downwardHash({ title: r[1], description: r[2], elements });
-};
-const downwardBuild = async (): Promise<Fixture> => {
-  const emb = new Float32Array(downwardRows.length * 768);
-  downwardRows.forEach(([, , , , , , v], i) => {
-    for (const [axis, w] of v) emb[i * 768 + axis] = w;
-  });
-  // The hash of prompt version 1: the skill text without DOWNWARD_VERSION.
-  const v1 = Array.from(
-    new Uint8Array(
-      await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(
-          JSON.stringify(["Keep records", "", ["Mathematics"]]),
-        ),
-      ),
-    ),
-    (b) => b.toString(16).padStart(2, "0"),
-  ).join("").slice(0, 8);
-  return {
-    "build/3b_tagged_deduped.tsv": [
-      TAGGED_HEAD,
-      ...downwardRows.map(([id, title, desc, tags, refs, spine]) =>
-        [id, title, desc, "foundation", tags, "", "", refs, spine].join("\t")
-      ),
-    ].join("\n") + "\n",
-    "build/2_ids.tsv": downwardRows.map(([id]) => id).join("\n") + "\n",
-    // Addition has no ref, so it is no candidate.
-    "build/1e_seed_edges.tsv": seedHeader +
-      "addition\tadd-within-100\tfoundation\t0\n",
-    "build/3b_aliases.tsv": "dropped_id\tcanonical_id\n",
-    "build/2_embeddings.bin": new Uint8Array(emb.buffer),
-    "data/learningcommons/graph.jsonl.gz": await lcExtractOf(
-      DOWNWARD_FRAMEWORKS,
-      downwardRows.filter((r) => r[4].startsWith("learningcommons:")).map(
-        (r) => {
-          const node = r[4].slice("learningcommons:".length);
-          return {
-            ...lcItem(node, r[1]),
-            attribution: downwardFramework[node],
-          };
-        },
-      ),
-    ),
-    "build/3i_downward_map.tsv.gz": [
-      `esco:${ESCO_A}\t00000000 tag learningcommons:m1`,
-      `esco:${ESCO_B}\t${v1} tag learningcommons:m1`,
-      `esco:${ESCO_H}\t${await downwardHashOf("lift-heavy-loads", [])} none`,
-      `esco:${ESCO_D}\t${await downwardHashOf(
-        "tolerate-stress",
-        [],
-      )} tag learningcommons:gone`,
-      `esco:${ESCO_N}\t${await downwardHashOf("note-keeping", [])} none`,
-    ].join("\n") + "\n",
-  };
-};
-Deno.test(
-  "downward: a standard with no known subject or no ref leaves the pool; an O*NET element bridges to an academic subject of its nearest standards; tier 1 shows the nearest seed end, tier 2 queries with the skill plus the element, tier 3 with the skill, one candidate per statement, in 10 full slots; a new prompt version, a changed skill, or a gone standard asks again, unless SKIP_LLM=1; links name the picked rows, and whether one sits in a bridged subject",
-  early(async () => {
-    const build = await downwardBuild();
-    const [{ code, stderr, stdout, bodies, files }, skip] = await Promise.all([
-      runClaude(
-        "downward",
-        build,
-        ["build/3i_downward_map.tsv.gz", "build/3j_downward_links.tsv"],
-        (_, prompt) =>
-          prompt.includes("Skill: Tolerate stress")
-            ? { stop_reason: "refusal", text: "" }
-            : {
-              stop_reason: "end_turn",
-              text: '{"tag1":"2","tag2":"1","tag3":"-"}',
-            },
-      ),
-      // Under SKIP_LLM=1 the three skills with no fresh answer link to nothing.
-      runIn("downward", build, ["build/3j_downward_links.tsv"], {
-        SKIP_LLM: "1",
-      }),
-    ]);
-    assertEquals(code, 0, stderr);
-    for (
-      const line of [
-        "[downward] pool: 14 of 17 school standards; out: 2 with no known subject, 1 with no ref",
-        "[downward] bridge: Mathematics → math (1 of 1)",
-        "[downward] bridge: Chemistry → science (1 of 1)",
-      ]
-    ) assert(stdout.includes(line), `${line}\n${stdout}`);
-    const reqs = bodies.flatMap((b) =>
-      (JSON.parse(b) as {
-        requests: {
-          params: {
-            model: string;
-            thinking: { type: string };
-            messages: { content: string }[];
-            output_config: {
-              format: {
-                schema: { properties: Record<string, { enum: string[] }> };
-              };
-            };
-          };
-        }[];
-      }).requests.map((r) => r.params)
-    );
-    assert(
-      reqs.every((r) =>
-        r.model === "claude-haiku-5-5" && r.thinking.type === "disabled"
-      ),
-      JSON.stringify(reqs[0]),
-    );
-    const prompt = (skill: string) =>
-      reqs.filter((r) => r.messages[0].content.includes(`Skill: ${skill}\n`))
-        .map(
-          (r) => r.messages[0].content.split("\n\nSkill: ")[1],
-        );
-    // Tier 1: the seed end Add within 100. Tier 2 by the sum of the skill and
-    // Mathematics: Use ratios, Multiply fractions (Multiply the fractions is its
-    // statement), then the sibling Compute medicine doses, which the skill alone
-    // ranks first.
-    assertEquals(prompt("Calculate dosages"), [
-      [
-        "Calculate dosages",
-        "Description: Work out drug doses.",
-        "O*NET areas: Mathematics",
-        "",
-        "Candidates:",
-        "1. Add within 100 (grade 2)",
-        "2. Use ratios (grade 6) — Compare two quantities.",
-        "3. Multiply fractions (grade 5)",
-        "4. Compute medicine doses (grade 7)",
-        "5. Pay with coins (grade 3)",
-        ...Array.from(
-          { length: 4 },
-          (_, n) => `${n + 6}. Filler ${FILLERS[n]} (grade 7)`,
-        ),
-        "10. Write an essay (grades 9–10)",
-      ].join("\n"),
-    ]);
-    // Asked again under the new prompt version.
-    assertEquals(prompt("Keep records").length, 1, stderr);
-    const props = reqs[0].output_config.format.schema.properties;
-    assertEquals(Object.keys(props), ["tag1", "tag2", "tag3"]);
-    assertEquals(props.tag1.enum.slice(0, 2), ["none", "1"]);
-    // Asked: Calculate dosages and Keep records once, and Tolerate stress on
-    // both rounds.
-    assertEquals(reqs.length, 4, stderr);
-    const map = files["build/3i_downward_map.tsv.gz"];
-    for (
-      const line of [
-        `esco:${ESCO_A}\t${await downwardHashOf("calculate-dosages", [
-          "Mathematics",
-        ])} tag learningcommons:n1 learningcommons:a1\n`,
-        `esco:${ESCO_B}\t${await downwardHashOf("keep-records", [
-          "Mathematics",
-        ])} tag learningcommons:m1 learningcommons:a1\n`,
-        `esco:${ESCO_D}\t${await downwardHashOf(
-          "tolerate-stress",
-          [],
-        )} refused\n`,
-        `esco:${ESCO_H}\t${await downwardHashOf(
-          "lift-heavy-loads",
-          [],
-        )} none\n`,
-      ]
-    ) assert(map.includes(line), `${line}\n${map}`);
-    assertEquals(
-      files["build/3j_downward_links.tsv"],
-      [
-        "id\tstandards\treason\tsubject",
-        "calculate-dosages\tuse-ratios,add-within-100\t\tin",
-        "keep-records\tmultiply-fractions,add-within-100\t\tin",
-        "lift-heavy-loads\t\tdownward-none\t",
-        "tolerate-stress\t\tclaude-refused\t",
-        "note-keeping\t\tdownward-none\t",
-      ].join("\n") + "\n",
-    );
-    assertEquals(skip.code, 0, skip.stderr);
-    assertEquals(
-      skip.files["build/3j_downward_links.tsv"],
-      [
-        "id\tstandards\treason\tsubject",
-        "calculate-dosages\t\tunasked\t",
-        "keep-records\t\tunasked\t",
-        "lift-heavy-loads\t\tdownward-none\t",
-        "tolerate-stress\t\tunasked\t",
-        "note-keeping\t\tdownward-none\t",
-      ].join("\n") + "\n",
-    );
-    assert(
-      skip.stdout.includes(
-        "3 of 5 skills have no fresh answer and link to nothing (unasked)",
-      ),
-      skip.stdout,
-    );
-  }),
-);
-
-Deno.test("pickAnswer: one to three listed picks, or none alone; anything else is rejected", () => {
-  const c = { "1": `esco:${ESCO_A}`, "2": "onet:9.9" };
-  const a = (o: unknown) => pickAnswer(JSON.stringify(o), c);
-  assertEquals(
-    a({ tag1: "2", tag2: "1", tag3: "-" }),
-    `tag onet:9.9 esco:${ESCO_A}`,
-  );
-  assertEquals(a({ tag1: "1", tag2: "-", tag3: "1" }), `tag esco:${ESCO_A}`);
-  assertEquals(a({ tag1: "none", tag2: "-", tag3: "-" }), "none");
-  for (
-    const bad of [
-      { tag1: "none", tag2: "1", tag3: "-" },
-      { tag1: "3", tag2: "-", tag3: "-" },
-      { tag1: "1", tag2: "-" },
-      { tag1: "1", tag2: "-", tag3: "-", tag4: "2" },
-      { tag1: 1, tag2: "-", tag3: "-" },
-    ]
-  ) assertEquals(a(bad), "", JSON.stringify(bad));
-  assertEquals(pickAnswer("not json", c), "");
-});
 
 Deno.test(
   "difficulty: only grades anchor; a workplace skill takes the raw score of the anchor it sits by; a skill with no anchor near it stops the stage",
@@ -4361,14 +3960,22 @@ Deno.test(
 );
 
 Deno.test(
-  "list: a null Learning Commons line or a comma in a tag stops the stage with the file and line",
+  "Learning Commons: a null line, an edge that is no buildsTowards, or a comma in a tag stops the stage with the file and line",
   early(async () => {
-    const [nul, comma] = await Promise.all([
+    const [nul, rel, comma] = await Promise.all([
       listRun({
         "data/learningcommons/graph.jsonl.gz": await gzip(
           '{"k":"attributions","statements":["x"]}\nnull\n',
         ),
       }),
+      dedupeBuild([["x", "", `esco:${ESCO_A}`]], "", []).then(async (b) =>
+        runIn("dedupe", {
+          ...b,
+          "data/learningcommons/graph.jsonl.gz": await lcExtract([
+            { k: "edge", rel: "relatesTo", from: "a", to: "b" },
+          ]),
+        }, [])
+      ),
       listRun({
         "data/learningcommons/graph.jsonl.gz": await lcExtract([
           lcItem("n1", "Add fractions with like denominators", "3.NF.A,1"),
@@ -4380,6 +3987,12 @@ Deno.test(
       nul.stderr.includes("graph.jsonl.gz:2: expected a JSON object") &&
         !nul.stderr.includes("Cannot read properties"),
       nul.stderr,
+    );
+    assert(
+      rel.stderr.includes(
+        'graph.jsonl.gz:2: expected rel as buildsTowards, received "relatesTo"',
+      ),
+      rel.stderr,
     );
     assert(comma.code !== 0, "comma tag: exit 0");
     assert(
@@ -4533,9 +4146,9 @@ const onetBreaks = (() => {
   const unspsc = new Map(
     T("UNSPSC Reference").slice(1).map((r) => [r[0], r[1]]),
   );
-  for (const f of ["Tools Used", "Technology Skills"]) {
-    for (const [, , code, title] of T(f).slice(1)) {
-      if (unspsc.get(code) !== title) bad.push(`${f} ${code} ${title}`);
+  for (const [, , code, title] of T("Technology Skills").slice(1)) {
+    if (unspsc.get(code) !== title) {
+      bad.push(`Technology Skills ${code} ${title}`);
     }
   }
   return bad;
@@ -4626,26 +4239,11 @@ Deno.test(
       last: { build: "x", truth: { [held]: 1, [PRECISION("pick")]: 0.9 } },
       previous: null,
     });
-    // n3 and n4 hold two codes of one framework on the rows of n1 and n5: the
-    // pair cannot join, and leaves the count.
-    build["data/learningcommons/graph.jsonl.gz"] = lcAligned([
-      ["n1", "n2"],
-      ["n3", "n4"],
-    ], { n3: "1.OA.1", n4: "1.OA.2" });
-    build["build/1m_lc_ids.tsv"] +=
-      "n3\tmultiplication\nn4\tmolecular-and-cellular-immunology\n";
-    build["build/3b_tagged_deduped.tsv"] =
-      (build["build/3b_tagged_deduped.tsv"] as string)
-        .replace(
-          "\tonet:4.A.1.a.1.I01.D01\t",
-          "\tonet:4.A.1.a.1.I01.D01,learningcommons:n3\t",
-        )
-        .replace("\tonet:2.A.1.e\t", "\tonet:2.A.1.e,learningcommons:n4\t");
     // The forest check fails, and the other checks of its condition pass.
     build["build/3b_tagged_deduped.tsv"] =
       (build["build/3b_tagged_deduped.tsv"] as string).replace(
-        ",learningcommons:n3\taddition\t",
-        ",learningcommons:n3\tghost\t",
+        "\tonet:4.A.1.a.1.I01.D01\taddition\t",
+        "\tonet:4.A.1.a.1.I01.D01\tghost\t",
       );
     const { score, stderr, code } = await runIn("status", build);
     assertEquals(code, 1, stderr);
@@ -4660,7 +4258,10 @@ Deno.test(
       stderr.includes("69/99 judged random snap edges are right"),
       stderr,
     );
-    near("No skill is a direct prereq of over 200 skills.", 1 - 923 / 1800);
+    near(
+      "No skill outside the core concepts is a direct prereq of over 200 skills.",
+      1 - 923 / 1800,
+    );
     near(
       "The median job skill needs at most 60 prereqs, direct and indirect.",
       1 - 270 / 540,
@@ -4676,16 +4277,6 @@ Deno.test(
     near(
       "The graph is sound: a DAG that keeps its seeds, inside a forest of parents.",
       8 / 9,
-    );
-    assert(
-      stderr.includes(
-        "1/2 alignments on one row or a parent and child; 1 cannot join",
-      ),
-      stderr,
-    );
-    near(
-      "At least 95% of the Learning Commons alignments that can join land on one row, or on a parent and its child.",
-      1 / 0.95,
     );
   }),
 );
@@ -4873,7 +4464,7 @@ Deno.test(
     // buildsTowards runs prereq to dependent. n2 -> n1 resolves through an
     // alias, and n6 -> n2 folds into one skill through it. n7 and n8 hold no
     // skill. m1 to m6 name one pair: they keep the resolved share over the
-    // floor of the stage. The alignment is no pair.
+    // floor of the stage.
     const same = ["m1", "m2", "m3", "m4", "m5", "m6"];
     const builds = [
       ["n2", "n1"],
@@ -4900,7 +4491,6 @@ Deno.test(
           from,
           to,
         })),
-        { k: "edge", rel: "hasStandardAlignment", from: "n1", to: "n3" },
       ]),
       "data/_foundations.json": JSON.stringify({
         foundations: ["Slope", "Integral"].map(foundation),

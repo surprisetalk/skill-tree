@@ -10,6 +10,7 @@ import {
   heldOut,
   LC_EXTRACT,
   LC_IDS,
+  LC_SUBJECTS,
   lcClashes,
   type LcNode,
   lcNode,
@@ -99,7 +100,6 @@ const denoiseTitle = (s: string): string => {
   t = t.replace(/^[•▪►■◆]\s*/, "");
   t = t.replace(/^\d+\.\s+/, "");
   t = t.replace(/\s+\([A-Z]\)$/g, "");
-  t = t.replace(/\s+\(Supplemental\)$/gi, "");
   t = t.replace(/\.$/g, "");
   t = t.replace(/;?\s+and$/i, "");
   t = t.replace(/\$([^$]+)\$/g, "$1");
@@ -206,22 +206,15 @@ function readFoundations(): Foundations {
   return f;
 }
 
-// NOTE: A "Component" is a real sub-standard ("5.NF.B.4.a"), so it is a row.
-// Alternative: drop it as scaffolding. Its alignments then land on no row.
-const SCAFFOLDING_TYPES = new Set([
-  "Grade Level",
-  "Course",
-  "Topic",
-  "Category",
-  "Connection",
-  "Grade",
-  "Grade Band",
-  "Dimension",
-]);
-const SCAFFOLDING_RE =
-  /^(\s*)?(grade|kindergarten|pre-?k|elementary|middle school|high school|[0-9]+(st|nd|rd|th)\s+grade|unit\s+\d|chapter\s+\d|section\s+\d|module\s+\d|standard\s+\d|topic\s+\d|strand|domain)\b/i;
+// Item types that name a heading and no skill: a C3 discipline ("Economics"),
+// an NGSS sub-idea ("Natural Selection"), and no type ("Disciplinary Core
+// Ideas", "Practices - Science Knowledge Is Based on Empirical Evidence").
+// NOTE: A "Component" is a real sub-standard ("5.NF.B.4.a"), so it is a row, and
+// an NGSS "Connection" is a full statement. Alternative: drop them as
+// scaffolding. The parts of a standard then have no row.
+const SCAFFOLDING_TYPES = new Set(["", "Discipline", "Sub-Idea"]);
 const SCAFFOLDING_SIMPLE_RE =
-  /^(?:(?:Unit|Lesson|Chapter|Benchmark|Standard)\s+[\d.]*|with\s+(?:prompting|guidance|support)\b|by\s+(?:date|the\s+end\s+of)\b)/i;
+  /^(?:(?:Unit|Lesson|Chapter|Benchmark|Standard)\s+\d|with\s+(?:prompting|guidance|support)\b|by\s+(?:date|the\s+end\s+of)\b)/i;
 // Learning Commons statements carry Markdown emphasis ("Encode words with
 // _or_ after _w_") and a scaffold lead ("*With modeling, prompting, and
 // support* ask and answer questions"). The skill is the text after the lead.
@@ -268,17 +261,20 @@ const truncTitle = (t: string, cap: number): string => {
   return (lastSpace > cap * 0.5 ? head.slice(0, lastSpace) : head).trim() +
     "…";
 };
-// The title of a statement, or the reason that it names no skill; typed means
-// the source gave a type.
-function cleanStandard(
-  stmt: string,
-  typed: boolean,
-): { title: string } | { reason: "scaffolding-pattern" | "pure-verb" } {
-  const scaffold = { reason: "scaffolding-pattern" } as const;
+// C3 opens each statement with its frame: "Individually and with others,
+// students construct compelling questions and… Explain how …". One statement
+// has "… =" for "…".
+const C3_LEAD = /^Individually and with others, students[^…]*…\s*(?:=\s*)?/;
+// The title of a statement, or null when it names no skill.
+function cleanStandard(stmt: string): string | null {
   const CODE_RE = /^[A-Z0-9\u2013\u2014–-][\w.\u2013\u2014–-]*$/;
   // Some statements repeat their code as the lead: "TEI2.J.10.f: identify ...".
   let title = unmark(
-    stmt.replace(/^[•▪►■◆]\s*/, "").replace(/^\d+\.\s+/, "").replace(
+    // Common Core marks an advanced standard with "(+)".
+    stmt.replace(C3_LEAD, "").replace(/^\(\+\)\s*/, "").replace(
+      /^[•▪►■◆]\s*/,
+      "",
+    ).replace(/^\d+\.\s+/, "").replace(
       /^[A-Z][A-Za-z0-9]*(\.[A-Za-z0-9]+)+:\s+/,
       "",
     ),
@@ -303,36 +299,10 @@ function cleanStandard(
     "",
   ).trim();
   title = truncTitle(title, 300);
-  if (title.length <= 2 || (title.length <= 20 && CODE_RE.test(title))) {
-    return scaffold;
-  }
-  if (SCAFFOLDING_SIMPLE_RE.test(title) || POINTER_TITLE.test(title)) {
-    return scaffold;
-  }
-  if (
-    /^(Essential|Proficient|Advanced|Intermediate|Beginning|Emerging|Developing|Extending|Exceeding|Level)\s+[IVX0-9]+/i
-      .test(title) && title.length < 30
-  ) {
-    return scaffold;
-  }
-  if (/^You\s+[a-z]/i.test(title) && title.length > 20) {
-    return scaffold;
-  }
-  // A bare acronym ("WCAG", "IoT") is a label, not a standard.
-  if (!/\s/.test(title) && title.length < 30) {
-    return scaffold;
-  }
-  if (SCAFFOLDING_RE.test(title) && title.length < 50 && !typed) {
-    return scaffold;
-  }
-  if (
-    /^(understand|recognize|demonstrate|apply|identify|know|explain|describe)\s+(the|how|that|what|why|when|where|a|an)\s/i
-      .test(title) &&
-    title.length < 60 && !typed
-  ) {
-    return { reason: "pure-verb" };
-  }
-  return { title };
+  return title.length <= 2 || (title.length <= 20 && CODE_RE.test(title)) ||
+      SCAFFOLDING_SIMPLE_RE.test(title) || POINTER_TITLE.test(title)
+    ? null
+    : title;
 }
 
 // Stage finalize shows a code:* tag as a display title, so a sub-item label
@@ -409,7 +379,7 @@ export function stageList() {
 
   // O*NET files come from one release: each SOC code names an occupation of
   // Occupation Data. The pre-commit test checks the files no stage list
-  // reader holds (Tasks to DWAs, UNSPSC Reference, Read Me).
+  // reader holds (Task Statements, Tasks to DWAs, UNSPSC Reference, Read Me).
   const ONET_OCC = "data/onet/Occupation Data.txt";
   const onetOcc = (() => {
     const rows = readTsv(ONET_OCC);
@@ -509,63 +479,6 @@ export function stageList() {
     }
   }
 
-  // O*NET Tasks
-  {
-    const path = "data/onet/Task Statements.txt";
-    const rows = readTsv(path);
-    needOcc(path, rows);
-    const iTask = col(rows, "Task", path),
-      iId = col(rows, "Task ID", path),
-      iType = col(rows, "Task Type", path);
-    const seen = new Map<string, Skill>();
-    let n = 0, dup = 0, naDropped = 0, supplemental = 0;
-    for (let i = 1; i < rows.length; i++) {
-      const refs = [`onet:${rows[i][iId]}`];
-      const task = rows[i][iTask]?.trim();
-      if (!task) {
-        reject(refs, "no-text");
-        continue;
-      }
-      const taskType = rows[i][iType]?.trim() || "";
-      if (!taskType) {
-        reject(refs, "no-task-type");
-        naDropped++;
-        continue;
-      }
-      // NOTE: A supplemental task does not map: O*NET marks a task
-      // supplemental when the occupation's workers rate it of low relevance or
-      // importance, and its skill mostly repeats a core task or a DWA.
-      // Alternative: map it as a core task. It costs 4,308 more prompts, and
-      // adds rows that few workers of the occupation do.
-      if (taskType === "Supplemental") {
-        reject(refs, "supplemental-task");
-        supplemental++;
-        continue;
-      }
-      const key = task.toLowerCase();
-      const old = seen.get(key);
-      if (old) {
-        old.refs.push(...refs);
-        dup++;
-        continue;
-      }
-      const skill: Skill = {
-        id: "",
-        title: task,
-        description: "",
-        sources: ["onet"],
-        tags: ["onet:task", `onet:${taskType.toLowerCase()}`],
-        refs,
-      };
-      seen.set(key, skill);
-      raw.push(skill);
-      n++;
-    }
-    console.log(
-      `  onet tasks: ${n} (dup=${dup}, n/a=${naDropped}, supplemental=${supplemental})`,
-    );
-  }
-
   // O*NET DWAs
   {
     const path = "data/onet/DWA Reference.txt";
@@ -617,60 +530,21 @@ export function stageList() {
     console.log(`  onet dwas: ${n}`);
   }
 
-  // O*NET tools, one item per UNSPSC commodity, and technologies, one item per
-  // example: a technology commodity is too broad ("Analytical or scientific
-  // software"). Stage onet maps each one onto the spine.
-  // NOTE: A tool takes the onet:tech tag too, so the tech filter of stage
-  // postproc covers it. Alternative: a filter of its own. It repeats the tech
-  // filter line for line.
-  {
-    const path = "data/onet/Tools Used.txt";
-    const rows = readTsv(path);
-    needOcc(path, rows);
-    const [iEx, iCode, iTitle] = [
-      "Example",
-      "Commodity Code",
-      "Commodity Title",
-    ]
-      .map((c) => col(rows, c, path));
-    const tools = new Map<string, { title: string; examples: string[] }>();
-    for (let i = 1; i < rows.length; i++) {
-      const [ex, code, title] = [iEx, iCode, iTitle].map((j) =>
-        rows[i][j]?.trim() ?? ""
-      );
-      if (!/^\d{8}$/.test(code) || !title) {
-        throw new Error(
-          `${path}:${
-            i + 1
-          }: expected an 8-digit commodity code and a title, received ${
-            JSON.stringify([code, title])
-          }. Restore it: jj restore data/onet`,
-        );
-      }
-      const t = tools.get(code) ?? tools.set(code, { title, examples: [] })
-        .get(code)!;
-      if (ex && !t.examples.includes(ex)) t.examples.push(ex);
-    }
-    for (const [code, { title, examples }] of tools) {
-      raw.push({
-        id: "",
-        title,
-        description: examples.length
-          ? `${title}, for example ${examples.slice(0, 3).join("; ")}`
-          : "",
-        sources: ["onet"],
-        tags: ["onet:tool", "onet:tech"],
-        refs: [`onet:tool/${code}`],
-      });
-    }
-    console.log(`  onet tools: ${tools.size}`);
-  }
+  // O*NET hot technologies, one item per example: a commodity is too broad
+  // ("Analytical or scientific software"). Stage onet maps each one onto the
+  // spine.
+  // NOTE: O*NET tasks, tools, and the technologies that no occupation marks hot
+  // do not load, and no rejection lists them: a tool is an object
+  // ("Compactors"), a task is one job's sentence, and most other technologies
+  // are niche brands. Alternative: load them and reject them with a reason. It
+  // costs about 20,000 rejection rows that say only what this note says.
   {
     const path = "data/onet/Technology Skills.txt";
     const rows = readTsv(path);
     needOcc(path, rows);
     const iEx = col(rows, "Example", path),
-      iCat = col(rows, "Commodity Title", path);
+      iCat = col(rows, "Commodity Title", path),
+      iHot = col(rows, "Hot Technology", path);
     const seen = new Map<string, { orig: string; desc: string }>();
     for (let i = 1; i < rows.length; i++) {
       const ex = rows[i][iEx]?.trim();
@@ -684,8 +558,16 @@ export function stageList() {
           }. Restore it: jj restore data/onet`,
         );
       }
+      const hot = rows[i][iHot];
+      if (hot !== "Y" && hot !== "N") {
+        throw new Error(
+          `${path}:${i + 1}: expected Hot Technology Y or N, received ${
+            JSON.stringify(hot)
+          }. Restore it: jj restore data/onet`,
+        );
+      }
       const key = ex.toLowerCase();
-      if (!seen.has(key)) {
+      if (hot === "Y" && !seen.has(key)) {
         seen.set(key, { orig: ex, desc });
       }
     }
@@ -699,7 +581,7 @@ export function stageList() {
         refs: [onetTechRef(key)],
       });
     }
-    console.log(`  onet tech: ${seen.size}`);
+    console.log(`  onet hot tech: ${seen.size}`);
   }
 
   // Standards split hub concepts (addition, fractions, loops) into many grade
@@ -729,68 +611,44 @@ export function stageList() {
     console.log(`  foundations: ${f.foundations.length}`);
   }
 
-  // Learning Commons: learning components and the standards of current
+  // Learning Commons: the standards of current
   // frameworks. One skill per distinct statement; its refs hold every node id.
   const lc = readLearningCommons();
   const lcItemOf = new Map(lc.items.map((it) => [it.id, it]));
   {
     const gradeTags = (grades: string[]) => grades.map((g) => `grade:${g}`);
-    for (const c of lc.components) {
-      // "With support from adults, share a feeling" names the skill after the comma.
-      const text = unmark(
-        htmlText(c.text, `${LC_EXTRACT} component ${c.id}`).trim(),
-      );
-      const skill: Skill = {
-        id: "",
-        title: text.charAt(0).toUpperCase() + text.slice(1),
-        description: "",
-        sources: ["learningcommons"],
-        // REVIEW: A component that names over 4 grades (more than 9-12) gets
-        // no grade tag. Its grades are the union of every standard it
-        // supports, often K-8, and a merge hands them to a grade-8 standard,
-        // which then anchors at K. Alternative: keep them. 149 seed pairs
-        // then invert around a K anchor.
-        tags: [
-          "learningcommons:component",
-          ...(c.grades.length <= 4 ? gradeTags(c.grades) : []),
-        ],
-        refs: [`learningcommons:${c.id}`],
-      };
-      raw.push(skill);
-    }
-    // A buildsTowards endpoint skips the long-title drop below, so its
-    // seed edge can resolve. Alternative: keep the drop and let stage enrich
-    // summarize them. Only 14 of 757 edges resolve without this, and a summary
-    // costs an Ollama run and loses the exact statement.
-    const coherence = new Set(
-      lc.edges.filter((e) => e.rel === "buildsTowards").flatMap((
-        e,
-      ) => [e.from, e.to]),
-    );
+    const subjects = lc.frameworks.map((by) => {
+      const subject = LC_SUBJECTS.find(([re]) => re.test(by));
+      if (!subject) {
+        throw new Error(
+          `${LC_EXTRACT}: expected each attribution to name a subject of LC_SUBJECTS (lib.ts), received "${by}". Add its subject there.`,
+        );
+      }
+      return subject[1];
+    });
     const byText = new Map<string, Skill[]>();
     const textNodes = new Map<Skill, LcNode[]>();
     let nStd = 0;
     for (const it of lc.items) {
       const refs = [`learningcommons:${it.id}`];
-      if (it.type && SCAFFOLDING_TYPES.has(it.type)) {
+      if (SCAFFOLDING_TYPES.has(it.type)) {
         reject(refs, "scaffolding-type");
         continue;
       }
       const text = htmlText(it.text, `${LC_EXTRACT} item ${it.id}`).trim();
       // "(Begins in grade 3.)" and "(Not applicable to literature)" are notes.
-      const cleaned = /^\*?\([^)]*\)\*?$/.test(text)
-        ? { reason: "scaffolding-pattern" }
-        : cleanStandard(text, Boolean(it.type));
-      if ("reason" in cleaned) {
-        reject(refs, cleaned.reason);
+      const title = /^\*?\([^)]*\)\*?$/.test(text) ? null : cleanStandard(text);
+      if (title === null) {
+        reject(refs, "scaffolding-pattern");
         continue;
       }
-      // Fifty states repeat one statement; one skill holds all their nodes.
+      // A framework can repeat one statement per grade (the Mathematical
+      // Practices); one skill holds all its nodes.
       const tags = [
         "learningcommons:standard",
-        ...(coherence.has(it.id) ? ["learningcommons:coherence"] : []),
+        subjects[it.framework],
         // A standard that one framework tags K-8 is no grade-K skill, and a
-        // merge would pin its twin at K, as for a component above.
+        // merge would pin its twin at K.
         ...(it.grades.length <= 4 ? gradeTags(it.grades) : []),
         ...(it.code ? [codeTag(it.code)].filter((t) => t !== null) : []),
       ];
@@ -798,7 +656,7 @@ export function stageList() {
       // ("With prompting and support, ask and answer…" at RI.K.1, "Ask and
       // answer…" at RI.1.1) states two steps: no row holds both (lcClashes).
       const node = lcNode(it);
-      const seen = (byText.get(cleaned.title) ?? []).find((s) =>
+      const seen = (byText.get(title) ?? []).find((s) =>
         !lcClashes(textNodes.get(s)!, [node])
       );
       if (seen) {
@@ -809,19 +667,19 @@ export function stageList() {
       }
       const skill: Skill = {
         id: "",
-        title: cleaned.title,
+        title,
         description: "",
         sources: ["learningcommons"],
         tags,
         refs,
       };
-      byText.set(cleaned.title, [...byText.get(cleaned.title) ?? [], skill]);
+      byText.set(title, [...byText.get(title) ?? [], skill]);
       textNodes.set(skill, [node]);
       raw.push(skill);
       nStd++;
     }
     console.log(
-      `  learningcommons: ${lc.components.length} components, ${nStd} standards from ${lc.items.length} items`,
+      `  learningcommons: ${nStd} standards from ${lc.items.length} items`,
     );
   }
 
@@ -926,52 +784,6 @@ export function stageList() {
     `[list] applied ${summarized} summaries, ${onetEnriched} onet descs`,
   );
 
-  // Long-title drop: anything that would overflow an 80-char slug and
-  // require a hex-suffix hash is a compliance statement, not a skill.
-  // NOTE: A standard with an alignment keeps its row at any length, as a
-  // coherence standard does, and stage enrich summarizes a title that overflows
-  // its limits.
-  // Alternative: summarize every long title. About 100,000 statements would
-  // each pay for a prompt and a row.
-  const aligned = new Set(
-    lc.edges.filter((e) => e.rel === "hasStandardAlignment").flatMap((e) => [
-      `learningcommons:${e.from}`,
-      `learningcommons:${e.to}`,
-    ]),
-  );
-  let longTitleDropped = 0, slugOverflowDropped = 0;
-  const survivors: Skill[] = [];
-  for (const s of raw) {
-    const fromStandard = s.tags.includes("learningcommons:standard");
-    const fromOnetTask = s.tags.some((t) => t === "onet:task");
-    const wc = s.title.split(/\s+/).filter(Boolean).length;
-    const exempt = s.tags.includes("learningcommons:coherence") ||
-      s.refs.some((r) => aligned.has(r));
-    if (
-      (fromStandard || fromOnetTask) && !exempt &&
-      (wc > 12 || s.title.length > 100)
-    ) {
-      reject(s.refs, "long-title");
-      longTitleDropped++;
-      continue;
-    }
-    if (fromStandard && !exempt) {
-      if (slugBase(s.title).length > 80) {
-        // Still overflows post-summarize: summarization didn't fire or didn't help.
-        reject(s.refs, "slug-overflow");
-        slugOverflowDropped++;
-        continue;
-      }
-    }
-    survivors.push(s);
-  }
-  raw.length = 0;
-  // A spread of a million rows overflows the call stack.
-  for (const s of survivors) raw.push(s);
-  console.log(
-    `[list] long_title_dropped=${longTitleDropped}, slug_overflow=${slugOverflowDropped}`,
-  );
-
   // Fuzzy dedupe
   const fuzzyKey = (s: string): string =>
     s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -1012,8 +824,8 @@ export function stageList() {
     // 1, and "within 100", grade 2). One statement repeated per grade is one
     // skill, as in the Learning Commons text merge. Two graded rows merge
     // when they share a grade (grades 3-5 and 4-6). Alternative: the guard on
-    // every merge. It split 56,478 rows, most of them one statement, often
-    // with one code, across grades.
+    // every merge. It splits one statement that frameworks give at several
+    // grades into a row per grade.
     const apart = (e: Skill) => {
       const at = gradesOf(e.tags);
       return spineApart(spineKind(e), spineKind(s)) || onetItem(e.refs) ||
@@ -1130,9 +942,10 @@ export function stageList() {
       );
     }
   }
-  if (out.length < 20000) {
+  // About half of a full list.
+  if (out.length < 15000) {
     throw new Error(
-      `list: expected at least 20000 skills, received ${out.length}. Check the per-source counts above.`,
+      `list: expected at least 15000 skills, received ${out.length}. Check the per-source counts above.`,
     );
   }
   // The tags column joins tags with commas: a comma would split a tag.
@@ -1503,9 +1316,7 @@ export function stageSeedEdges() {
   const skillOf = new Map(
     readTable(LC_IDS).map((r) => [r.node_id, r.skill_id]),
   );
-  const builds = readLearningCommons().edges.filter((e) =>
-    e.rel === "buildsTowards"
-  );
+  const builds = readLearningCommons().edges;
   for (const { from, to } of builds) {
     const raw = `${from}->${to}`;
     const a = skillOf.get(from), b = skillOf.get(to);

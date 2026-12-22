@@ -7,7 +7,6 @@ import {
   escoBroader,
   stageDedupe,
   stageDifficulty,
-  stageDownward,
   stageEmbed,
   stageOnet,
   stageTag,
@@ -18,19 +17,19 @@ import {
   BUILD,
   CACHE_PATH,
   col,
+  CONCEPT_PICKS,
+  CONCEPTS,
   CROSSWALK,
   DEDUPE_REJECTED,
   depths,
-  DOWNWARD_LINKS,
-  DOWNWARD_MAP,
   EMBED_DIM,
   embeddingFallback,
   escoRef,
   FINAL_REJECTED,
   GEN_PRICE,
+  isJobSkill,
   isJunkTopic,
   LC_EXTRACT,
-  LC_IDS,
   lcClashes,
   lcNode,
   LIST_REJECTED,
@@ -59,7 +58,6 @@ import {
   SKILL_LIST,
   skillIndex,
   SKILLS_OUT,
-  spineKind,
   STAGE_OF,
   stronglyConnected,
   TAGGED_DEDUPED,
@@ -140,6 +138,7 @@ function spearman(xs: number[], ys: number[]): number {
 
 const GOLD = "data/_gold_edges.tsv";
 const FAMOUS = "data/_famous.tsv";
+const JOB_GOLD = "data/_job_gold.tsv";
 const ESCO_SKILLS = "data/esco/skills_en.csv";
 const ESCO_OCC_SKILLS = "data/esco/occupationSkillRelations_en.csv";
 // O*NET's rated elements: importance (scale IM) per occupation.
@@ -149,8 +148,6 @@ const ONET_RATED = [
   "data/onet/Abilities.txt",
 ];
 const ONET_DWAS = "data/onet/DWA Reference.txt";
-const ONET_TASKS = "data/onet/Task Statements.txt";
-const ONET_TOOLS = "data/onet/Tools Used.txt";
 const ONET_TECH = "data/onet/Technology Skills.txt";
 const ESCO_GROUPS = "data/esco/skillGroups_en.csv";
 // The share of all (crosswalk pair, essential ESCO skill) pairs that the
@@ -160,7 +157,11 @@ const CROSSWALK_FLOOR = 0.5;
 // The verdicts that a judged share needs before it can pass.
 const JUDGED = 100;
 // The edge sources where a model names the prereq.
-const MODEL_SOURCES = ["downward", "snap", "pick"];
+const MODEL_SOURCES = ["snap", "pick", "concept"];
+// NOTE: The gold file keeps the pairs judged on edges of `downward`, a source
+// that no stage writes now: a pair stays right or wrong when its edge goes.
+// Alternative: delete them. It loses 120 verdicts.
+const GOLD_SAMPLES = [...MODEL_SOURCES, "downward"];
 
 // The low end of the Wilson 95% interval of k hits in n > 0.
 function wilsonLow(k: number, n: number): number {
@@ -217,6 +218,8 @@ function statusInputs(): Fingerprint {
   for (
     const f of [
       GOLD,
+      JOB_GOLD,
+      CONCEPTS.path,
       FAMOUS,
       CROSSWALK,
       ESCO_SKILLS,
@@ -224,8 +227,6 @@ function statusInputs(): Fingerprint {
       ESCO_BROADER,
       ...ONET_RATED,
       ONET_DWAS,
-      ONET_TASKS,
-      ONET_TOOLS,
       ONET_TECH,
       ESCO_GROUPS,
       LC_EXTRACT,
@@ -409,12 +410,6 @@ async function stageStatus() {
       })),
     )
   );
-  // Stage downward's links, when they are newer than the rows they name and
-  // the seeds of their seed tier.
-  const downward = memo(() => {
-    current(DOWNWARD_LINKS.path, [TAGGED_DEDUPED.path, SEEDS.path]);
-    return readTable(DOWNWARD_LINKS);
-  });
   // Skills of class "area" or "other": stage finalize turns them into topics.
   const topicIds = memo(() => topicClassIds(tagged()));
   // The refs that stage list and stage dedupe rejected with a reason. Stage
@@ -544,10 +539,10 @@ async function stageStatus() {
           }". Fix the row.`,
         );
       }
-      if (r[iSample] && !MODEL_SOURCES.includes(r[iSample])) {
+      if (r[iSample] && !GOLD_SAMPLES.includes(r[iSample])) {
         throw new Error(
           `${GOLD}:${k + 2}: expected sample as empty or one of ${
-            MODEL_SOURCES.join(", ")
+            GOLD_SAMPLES.join(", ")
           }, received "${r[iSample]}". Fix the row.`,
         );
       }
@@ -626,7 +621,8 @@ async function stageStatus() {
   // Alternative: one flat list. Fifty green integrity lines then hide one red
   // truth line.
   // TODO: You: review the status redesign before it is pushed: the Junyi, spot,
-  // pre-K closure, addition, and 2-pair downward conditions are gone, and the alignment check leaves out clashing pairs.
+  // pre-K closure, addition, alignment, academic bridge, and downward conditions
+  // are gone, and the hub condition skips the core concepts.
   // The score of a truth condition before the cap for too few verdicts: a
   // judged edge that leaves the graph is no lost truth.
   const uncapped = new Map<string, number>();
@@ -800,17 +796,15 @@ async function stageStatus() {
               ([u], k) => escoRef(u, `${ESCO_GROUPS}:${k + 2}`),
             ),
         ],
-        ["O*NET tasks, tools, and technologies", "onet", () => [
-          ...readCols(readTsv, ONET_TASKS, ["Task ID"]).map(([t]) =>
-            `onet:${t}`
-          ),
-          ...readCols(readTsv, ONET_TOOLS, ["Commodity Code"]).map(([c]) =>
-            `onet:tool/${c}`
-          ),
-          ...readCols(readTsv, ONET_TECH, ["Example"]).flatMap(([e]) =>
-            e.trim() ? [onetTechRef(e.trim().toLowerCase())] : []
-          ),
-        ]],
+        [
+          "O*NET hot technologies",
+          "onet",
+          () =>
+            readCols(readTsv, ONET_TECH, ["Example", "Hot Technology"]).flatMap(
+              ([e, hot]) =>
+                hot === "Y" ? [onetTechRef(e.trim().toLowerCase())] : [],
+            ),
+        ],
         ["O*NET elements and DWAs", "onet", () => [
           ...new Set(
             ONET_RATED.flatMap((f) =>
@@ -1022,11 +1016,11 @@ async function stageStatus() {
           );
         },
       ],
-      // NOTE: Pass at 0: the rows that stage dedupe merges start at most 2
-      // grades apart (GRADE_SPAN, stageDedupe). A wider group is a progression
-      // fused into one skill, and the merged row anchors at the lowest grade.
-      // A row's start is the lowest grade:* tag of its row in 3_tagged.tsv.
-      ["No merged row joins rows that start more than 2 grades apart.", () => {
+      // NOTE: Pass at 0: the graded rows that stage dedupe merges start at one
+      // grade (union, stageDedupe). A wider group is a progression fused into
+      // one skill, and the merged row anchors at the lowest grade. A row's
+      // start is the lowest grade:* tag of its row in 3_tagged.tsv.
+      ["No merged row joins rows that start at two grades.", () => {
         // A stale spine scores 0 (current, above).
         spine();
         const start = new Map(
@@ -1040,13 +1034,12 @@ async function stageStatus() {
           g.push(start.get(d)!);
           members.set(c, g);
         }
-        const wide = [...members].filter(([, g]) => {
-          const f = g.filter(Number.isFinite);
-          return f.length > 1 && Math.max(...f) - Math.min(...f) > 2;
-        });
+        const wide = [...members].filter(([, g]) =>
+          new Set(g.filter(Number.isFinite)).size > 1
+        );
         if (wide.length) {
           console.error(
-            `grade span: ${wide.length} of ${members.size} merged rows join rows that start more than 2 grades apart, first ${
+            `grade span: ${wide.length} of ${members.size} merged rows join rows that start at two grades, first ${
               wide.slice(0, 3).map(([c, g]) => `${c} (${g.join(",")})`).join(
                 "; ",
               )
@@ -1083,58 +1076,23 @@ async function stageStatus() {
           return grade(bad.length / Math.max(1, held.length), 0, 1);
         },
       ],
-      // NOTE: Pass at 95%: an alignment says two states' standards teach one
-      // thing. A pair whose two rows hold two standards of one framework
-      // (lcClashes) cannot join, and leaves the count: a state splits what
-      // another keeps whole. Alternative: count every pair. Then 95% is out of
-      // reach. It grades the spine of stage dedupe (TAGGED_DEDUPED).
-      [
-        "At least 95% of the Learning Commons alignments that can join land on one row, or on a parent and its child.",
-        () => {
-          const alias = aliases();
-          const node = new Map(
-            readTable(LC_IDS).map((r) => [
-              r.node_id,
-              alias.get(r.skill_id) ?? r.skill_id,
-            ]),
-          );
-          const m = spineById();
-          const pairs = lcGraph().edges.filter((e) =>
-            e.rel === "hasStandardAlignment"
-          );
-          const item = new Map(lcGraph().items.map((it) => [it.id, it]));
-          const nodes = (refs: string[]) =>
-            refs.flatMap((x) => {
-              const it = x.startsWith("learningcommons:") &&
-                item.get(x.slice("learningcommons:".length));
-              return it ? [lcNode(it)] : [];
-            });
-          let one = 0, clash = 0;
-          for (const e of pairs) {
-            const a = node.get(e.from), b = node.get(e.to);
-            const ra = a ? m.get(a) : undefined, rb = b ? m.get(b) : undefined;
-            if (!ra || !rb) continue;
-            if (a === b || ra.parent === b || rb.parent === a) one++;
-            else if (lcClashes(nodes(ra.refs), nodes(rb.refs))) clash++;
-          }
-          console.error(
-            `Learning Commons: ${one}/${pairs.length} alignments on one row or a parent and child; ${clash} cannot join`,
-          );
-          return grade(one / (pairs.length - clash), 0.95, 0);
-        },
-      ],
     ]],
     ["No model question is left open.", [
-      // A SKIP_LLM build links an unasked ESCO skill and an unsnapped name to
-      // nothing, and keeps an unclassified skill (NOTEs in stageDownward,
-      // graph.ts, and in stagePostproc and stageFinalize, prereq.ts); these
-      // three conditions show it.
-      ["No ESCO skill is left unasked by stage downward.", () =>
-        grade(
-          stat("unasked", "3j_stats.json"),
-          0,
-          stat("esco_skills", "3j_stats.json"),
-        )],
+      ["Under 1% of job skills have no core-concept answer.", () => {
+        const asked = new Set(readTable(CONCEPT_PICKS).map((r) => r.skill));
+        const jobs = tagged().filter((r) =>
+          !topicIds().has(r.id) &&
+          isJobSkill(r)
+        );
+        return grade(
+          jobs.filter((r) => !asked.has(r.id)).length / jobs.length,
+          0.01,
+          1,
+        );
+      }],
+      // A SKIP_LLM build links an unsnapped name to nothing, and keeps an
+      // unclassified skill (NOTEs in stagePostproc and stageFinalize,
+      // prereq.ts); these two conditions show it.
       ["Under 5% of named prereqs are unsnapped.", () =>
         grade(
           stat("unsnapped", "6_stats.json") / stat("names", "6_stats.json"),
@@ -1158,35 +1116,21 @@ async function stageStatus() {
           all,
         );
       }],
-      // NOTE: Pass when Claude refused under 0.1% of the prompts of each judge
-      // (stages onet and downward), fail at 1%. A refusal names a skill that
-      // no build maps: its row drops in stage dedupe, and no rerun asks again
-      // (JUDGE_REFUSAL_ASKS).
+      // NOTE: Pass when Claude refused under 0.1% of the prompts of stage onet,
+      // fail at 1%. A refusal names a skill that no build maps: its row drops in
+      // stage dedupe, and no rerun asks again (JUDGE_REFUSAL_ASKS).
       // Alternative: 0 refusals. Then one prompt that Claude will never answer
       // fails the build for good.
-      [
-        "Claude refused under 0.1% of judge prompts.",
-        () =>
-          Math.min(
-            ...([
-              [ONET_MAP, () => readTable(ONET_MAP)],
-              [DOWNWARD_MAP, () => readTable(DOWNWARD_MAP)],
-            ] as const).map(([map, read]) => {
-              // A judge not yet paid has no cache: the condition scores 0.
-              need(map.path);
-              const answers: { label: string }[] = read().map((r) => r.answer);
-              const refused = answers.filter((a) => a.label === REFUSED).length;
-              if (refused) {
-                console.error(
-                  `${map.path}: Claude refused ${refused} of ${answers.length} prompts of stage ${
-                    STAGE_OF[map.path]
-                  }`,
-                );
-              }
-              return grade(refused / answers.length, 0.001, 0.01);
-            }),
-          ),
-      ],
+      ["Claude refused under 0.1% of judge prompts.", () => {
+        const answers = readTable(ONET_MAP).map((r) => r.answer);
+        const refused = answers.filter((a) => a.label === REFUSED).length;
+        if (refused) {
+          console.error(
+            `${ONET_MAP.path}: Claude refused ${refused} of ${answers.length} prompts of stage onet`,
+          );
+        }
+        return grade(refused / answers.length, 0.001, 0.01);
+      }],
     ]],
     ["ESCO, O*NET, and the school standards connect.", [
       // NOTE: Pass at 90% of O*NET DWAs on an ESCO row (same) or on a row whose
@@ -1220,7 +1164,7 @@ async function stageStatus() {
       // element topic of the skill's row rates importance 3 or more. Not 100%: a
       // broadMatch pair joins a wider O*NET occupation, and ESCO and O*NET rate
       // different labour markets. Stage onet picks the topics from the O*NET
-      // occupations whose DWAs, tasks, tools, and technologies map onto the
+      // occupations whose DWAs and technologies map onto the
       // skill, and never reads the crosswalk's ratings, so this grades the
       // mapping. Only a skill with an element topic counts.
       // NOTE: Score 0 when under CROSSWALK_FLOOR of all (crosswalk pair,
@@ -1287,66 +1231,6 @@ async function stageStatus() {
             return 0;
           }
           return grade(hits / n, 0.8, 0);
-        },
-      ],
-      // NOTE: Pass at 80% of ESCO skill and knowledge rows with a downward link
-      // (stage downward), fail at 0. Most work rests on a school standard: a
-      // dosage on fractions, a report on writing. Some skills rest on none
-      // ("tolerate stress", "lift heavy loads"), and a skill can reach school
-      // through another skill's link once stage prereq orders the skills, so
-      // the bar sits under the 95% of the K–12 reach condition. A refused
-      // prompt counts as no link. Alternative: 95%, as for reach. Then the
-      // judge must link skills that need no school standard.
-      [
-        "At least 80% of ESCO skills link to a school standard they build on.",
-        () => {
-          const links = downward();
-          const occ = tagged().filter((r) =>
-            spineKind({ tags: r.tags.split(","), refs: r.refs }) === "esco"
-          );
-          const own = new Map(links.map((l) => [l.id, l]));
-          const linked = occ.filter((r) => {
-            const l = own.get(r.id);
-            if (!l) {
-              throw new Deno.errors.NotFound(
-                `${DOWNWARD_LINKS.path}: expected a row for each ESCO skill and knowledge row of ${TAGGED_DEDUPED.path}, received none for ${r.id}. ${
-                  rerun(DOWNWARD_LINKS.path)
-                }`,
-              );
-            }
-            return l.standards.length > 0;
-          }).length;
-          console.error(
-            `downward: ${linked}/${occ.length} ESCO rows link to a school standard`,
-          );
-          return grade(linked / occ.length, 0.8, 0);
-        },
-      ],
-      // NOTE: Pass when 80% of the linked rows whose O*NET elements bridge to an
-      // academic subject (math, ELA, science, social studies) pick at least one
-      // standard in such a subject, fail at 0. The bridged subject's standards
-      // lead each prompt, so a low share means the judge prefers the rest of the
-      // pool: the bridge or the retrieval is off. A soft-skill element bridges
-      // to no subject (Persuasion, Coordination), so its rows stay out of the
-      // denominator. Stage downward stores the verdict of each row (`subject`),
-      // so the condition reads no source data. Alternative: grade every pick. A
-      // pharmacist's skill may rightly pick reading after fractions.
-      [
-        "At least 80% of linked ESCO skills with an academic bridge pick a standard in its subjects.",
-        () => {
-          const ls = downward();
-          const inside = ls.filter((l) => l.subject === "in").length;
-          const n = inside + ls.filter((l) => l.subject === "out").length;
-          console.error(
-            `downward: ${inside}/${n} linked rows with an academic bridge pick in its subjects`,
-          );
-          if (!n) {
-            console.error(
-              `downward: no linked row has an academic bridge. Check the bridge in the log of stage downward.`,
-            );
-            return 0;
-          }
-          return grade(inside / n, 0.8, 0);
         },
       ],
       // NOTE: An ESCO skill or knowledge row passes when it holds, or reaches
@@ -1425,6 +1309,52 @@ async function stageStatus() {
         return Math.min(score, mine.length / JUDGED);
       }];
     }),
+    // NOTE: data/_job_gold.tsv says what 40 random job skills need ("needs")
+    // and what has no place in their paths ("unrelated"), each as a pattern on
+    // titles. Claude wrote it from the names and descriptions alone, before it
+    // saw a path; do not tune a stage to it. The held-out seeds join school
+    // standards only, so without it a build could lose every link from a job
+    // skill to school and no score would fall. Both halves count: a path of a
+    // thousand rows holds most needs by chance. Alternative: named pairs in
+    // the gold file. Many rows can teach one need, and a pair names one.
+    ...([
+      [
+        `At least 90% of the needs in ${JOB_GOLD} are in the job skill's path.`,
+        "needs",
+        0.9,
+        0.5,
+      ],
+      [
+        `Under 5% of the unrelated topics in ${JOB_GOLD} are in the job skill's path.`,
+        "unrelated",
+        0.05,
+        0.25,
+      ],
+    ] as const).map(([name, want, pass, fail]): Condition => [name, () => {
+      const rows = readTsv(JOB_GOLD);
+      const [iId, iKind, iConcept, iPattern] = [
+        "id",
+        "kind",
+        "concept",
+        "pattern",
+      ].map((c) => col(rows, c, JOB_GOLD));
+      const title = new Map(skills().map((s) => [s.id, s.title]));
+      const mine = rows.slice(1).filter((r) => r[iKind] === want);
+      const hits = mine.filter((r) => {
+        const re = new RegExp(r[iPattern], "i");
+        return title.has(r[iId]) &&
+          [...above()(r[iId])].some((p) => re.test(title.get(p)!));
+      });
+      const odd = mine.filter((r) => hits.includes(r) !== (want === "needs"));
+      console.error(
+        `${JOB_GOLD}: ${hits.length}/${mine.length} ${want} in the path; first ${
+          want === "needs" ? "missed" : "present"
+        }: ${
+          odd.slice(0, 6).map((r) => `${r[iId]} (${r[iConcept]})`).join(", ")
+        }`,
+      );
+      return grade(hits.length / mine.length, pass, fail);
+    }]),
     // NOTE: Pass at 90% of positives and under 10% of negatives: each gold
     // pair is a clear case a teacher or tradesperson would agree on, so a
     // sound graph gets nearly all. 10% covers a name that resolves to a
@@ -1527,13 +1457,6 @@ async function stageStatus() {
           index(),
           skills(),
         );
-        // "piano" folds to the O*NET tool "Pianos", which is no skill.
-        for (const [n, id] of ids) {
-          const refs = byId().get(id)!.refs;
-          if (refs.length && refs.every((x) => x.startsWith("onet:tool/"))) {
-            ids.delete(n);
-          }
-        }
         const missing = names.filter((n) => !ids.has(n));
         const size = (n: string) => above()(ids.get(n)!).size;
         const found = names.filter((n) => ids.has(n));
@@ -1556,19 +1479,27 @@ async function stageStatus() {
     // NOTE: Pass at 200 direct dependents, fail at 2,000: a generic standard
     // ("Collect, analyze, and present information") under a thousand skills
     // tells none of them apart. Alternative: a lower cap in postproc. It cuts
-    // true edges of reading and arithmetic with the filler.
-    ["No skill is a direct prereq of over 200 skills.", () => {
-      const n = new Map<string, number>();
-      for (const s of skills()) {
-        for (const p of s.prereqs) n.set(p, (n.get(p) ?? 0) + 1);
-      }
-      const [top, most] = [...n].reduce(
-        (a, b) => b[1] > a[1] ? b : a,
-        ["none", 0],
-      );
-      console.error(`hubs: ${top} is a direct prereq of ${most} skills`);
-      return grade(most, 200, 2000);
-    }],
+    // true edges of reading and arithmetic with the filler. A core concept
+    // (CONCEPTS) is a hub by design, so it stays out.
+    [
+      "No skill outside the core concepts is a direct prereq of over 200 skills.",
+      () => {
+        const core = new Set(readTable(CONCEPTS).map((c) => c.ref));
+        const n = new Map<string, number>();
+        for (const s of skills()) {
+          for (const p of s.prereqs) n.set(p, (n.get(p) ?? 0) + 1);
+        }
+        for (const s of skills()) {
+          if (s.refs.some((r) => core.has(r))) n.delete(s.id);
+        }
+        const [top, most] = [...n].reduce(
+          (a, b) => b[1] > a[1] ? b : a,
+          ["none", 0],
+        );
+        console.error(`hubs: ${top} is a direct prereq of ${most} skills`);
+        return grade(most, 200, 2000);
+      },
+    ],
     // NOTE: data/_sanity.tsv holds two kinds of row. A placement row (grade_from,
     // grade_to) puts a skill whose depth follows the school chain (math and
     // science chains, early literacy) in the bands of those grades: band =
@@ -1654,9 +1585,8 @@ async function stageStatus() {
     // too high.
     //   1. Start after the sanity condition turns green: the largest cause
     //      was the dependent's band, not the edge.
-    //   2. Most long edges come from stage downward, which links a job skill to
-    //      a school standard on purpose. Grade the other sources alone first:
-    //      snap writes most of the rest ("Supervise correctional procedures"
+    //   2. Grade each source alone first: snap writes most of the long edges
+    //      outside the school layer ("Supervise correctional procedures"
     //      needs "Supervise staff"). Read 50 of those. NOTE: Do not
     //      drop every long edge in postproc. Alternative: a span cap. It
     //      hides the step that writes the edge, and it drops true edges such
@@ -1847,7 +1777,6 @@ const stages: Record<string, () => void | Promise<void>> = {
   onet: stageOnet,
   dedupe: stageDedupe,
   "seed-edges": stageSeedEdges,
-  downward: stageDownward,
   difficulty: stageDifficulty,
   prereq: stagePrereq,
   snap: stageSnap,

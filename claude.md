@@ -32,12 +32,11 @@ section lists the commit that holds each parked source.
 ## Rules
 
 - Ollama runs at `localhost:11434` for embeddings. Stages `enrich`, `onet`,
-  `downward`, `prereq`, and `snap` send prompts to Claude Haiku 5.5 through the
-  Batches API (`resumableClaude`, `lib.ts`) and need `ANTHROPIC_API_KEY`. Each
-  in-flight batch id sits in `<cache>.batches`, so a rerun collects it instead
-  of paying again. A judge prompt (stages `onet`, `downward`) that Claude
-  refuses on both rounds of one run caches `refused`; stage `dedupe` rejects its
-  row (`claude-refused`), and stage `downward` links its skill to no standard.
+  `prereq`, and `snap` send prompts to Claude Haiku 5.5 through the Batches API
+  (`resumableClaude`, `lib.ts`) and need `ANTHROPIC_API_KEY`. Each in-flight
+  batch id sits in `<cache>.batches`, so a rerun collects it instead of paying
+  again. A stage `onet` prompt that Claude refuses on both rounds of one run
+  caches `refused`; stage `dedupe` rejects its row (`claude-refused`).
 - A paid stage `prereq` run asks only the sample skills (`8_prereq_sample.tsv`,
   written by stage `status`) while their pools changed; the next run asks the
   rest. Quote its cost from a pool-hash diff, not from the SKIP_LLM drop count.
@@ -45,9 +44,10 @@ section lists the commit that holds each parked source.
   the candidate rules change.
 - Bands come from tree depth (stage `finalize`). No band or raw score vetoes a
   content edge; the only grade veto is `gradeGap` (`prereq.ts`).
-- Errors: a missing build file names the stage that writes it. A missing cache
-  reads as empty. Any other read error, a ragged TSV or CSV row, or an Ollama or
-  Claude call that fails twice stops the stage.
+- Errors: a missing build file names the stage that writes it, and a missing
+  `data/_*.tsv` the `jj restore` command. A missing cache reads as empty. Any
+  other read error, a ragged TSV or CSV row, or an Ollama or Claude call that
+  fails twice stops the stage.
 - Build tables: each TSV that one stage writes and a later stage reads has one
   schema in `lib.ts`. `readTable` and `writeTable` check every cell, the header,
   the key, and the final newline. `writeTable` writes `path.tmp`, then renames.
@@ -57,15 +57,18 @@ section lists the commit that holds each parked source.
 - `SKIP_LLM=1` reuses the caches, less the stale rows, for a regression build
   without the generator. It rewrites the seven caches without the stale rows;
   before a commit, restore the paid rows with
-  `jj restore build/3c_onet_map.tsv.gz build/3i_downward_map.tsv.gz build/5_prereqs.tsv.gz build/5b_expand.tsv.gz build/5c_snap.tsv.gz build/5d_testable.tsv.gz build/5_prereq_pools.tsv.gz`.
+  `jj restore build/3c_onet_map.tsv.gz build/5_prereqs.tsv.gz build/5b_expand.tsv.gz build/5c_snap.tsv.gz build/5d_testable.tsv.gz build/5_prereq_pools.tsv.gz build/5e_concepts.tsv.gz`.
   Stage `onet` under `SKIP_LLM=1` throws on a ref with no cached answer, with
-  the count per kind; stage `downward` links such a skill to nothing
-  (`unasked`), stage `postproc` an unsnapped name, and stage `finalize` keeps an
-  unclassified skill as a node; `3j_stats.json`, `6_stats.json`, and
-  `7_stats.json` store the counts, and three checks of one status condition go
-  red. It keeps a pick row whose candidate pool changed: only a paid run
-  computes the pools (`5_prereq_pools.tsv.gz`) and drops such rows.
-- The version sits in one constant, `LC_VERSION`, in `data/download.ts`.
+  the count per kind; stage `postproc` links an unsnapped name to nothing, and
+  stage `finalize` keeps an unclassified skill as a node; `6_stats.json` and
+  `7_stats.json` store the counts, and two checks of one status condition go
+  red. A third goes red when over 1% of job skills lack a concept answer. It
+  keeps a pick row whose candidate pool changed: only a paid run computes the
+  pools (`5_prereq_pools.tsv.gz`) and drops such rows.
+- The Learning Commons version sits in one constant, `LC_VERSION`, in
+  `data/download.ts`. Its extract holds national sets only (`LC_KEEP`): Common
+  Core, NGSS, C3, and Florida's grade 9–12 math. A national standard keeps its
+  row at any length; stage `enrich` summarizes it.
 - Git tracks the gzips, because jj refuses a new file over 1 MiB. A new gzip
   over 1 MiB needs
   `jj --config snapshot.max-new-file-size=64MiB file track <path>`.
@@ -78,8 +81,7 @@ section lists the commit that holds each parked source.
   row.
 - Grades: stage list's key merge keeps two rows apart when their `grade:*` tags
   share no grade and their source statements differ; one statement merges across
-  grades. Stage dedupe merges two rows only at one lowest grade, or, for an
-  aligned pair, at a shared grade within `GRADE_SPAN`.
+  grades. Stage dedupe merges two graded rows only at one lowest grade.
 - `pipeline.ts` generates `skills.tsv`, `skills.tsv.gz`, and `build/`. Git
   ignores them, except the paid Claude caches that `.gitignore` lists.
 - Strict DAG, no self-loops, all IDs resolve within the file. (`prereqs` in

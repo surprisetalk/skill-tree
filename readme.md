@@ -28,8 +28,9 @@ time; the ESCO hierarchy at `/tree`; and on the home page the edge counts
 between sources and each source's bands. ✓ or ✗ on an edge appends
 `prereq, skill, 1 or 0, why, sample` to `data/_gold_edges.tsv`, so stage
 `status` grades the next build against the verdict. `sample` holds the edge
-source of a verdict from a random `/sample` page: only those grade precision.
-Commit the file to keep it.
+source of a verdict from a random `/sample` page, such as
+`/sample?source=concept`: only those grade precision. Commit the file to keep
+it.
 
 `chain.sh` holds the stage order. Stage `trees` runs by hand when a SKOS dump
 changes. `pipeline.ts` dispatches the stages; `sources.ts`, `graph.ts`, and
@@ -40,10 +41,10 @@ Final output: `skills.tsv`
 Per-stage caches live in `build/`.
 
 Requires a local Ollama at `localhost:11434` with `nomic-embed-text`
-(embeddings), and `ANTHROPIC_API_KEY` for stages `enrich`, `onet`, `downward`,
-`prereq`, and `snap`, which generate text with Claude Haiku 5.5 through the
-Batches API. `SKIP_LLM=1` makes stages `prereq` and `snap` reuse their caches,
-less the stale rows (see `claude.md`).
+(embeddings), and `ANTHROPIC_API_KEY` for stages `enrich`, `onet`, `prereq`, and
+`snap`, which generate text with Claude Haiku 5.5 through the Batches API.
+`SKIP_LLM=1` makes stages `prereq` and `snap` reuse their caches, less the stale
+rows (see `claude.md`).
 
 The dataset catalog, schemas, and stage details follow the Attributions.
 
@@ -112,9 +113,12 @@ Key files:
 - **Skills.txt** — skills rated per occupation
 - **Knowledge.txt** — knowledge areas rated per occupation
 - **Abilities.txt** — abilities rated per occupation
-- **Task Statements.txt** —
-  `O*NET-SOC Code, Task ID, Task, Task Type, Incumbents Responding, Date, Domain Source`
-- **Technology Skills.txt** — specific tools/software per occupation
+- **DWA Reference.txt** — detailed work activities; **Tasks to DWAs.txt** names
+  the occupations of each
+- **Technology Skills.txt** — software per occupation; `Hot Technology` = Y
+  marks the ones that load
+- **Task Statements.txt**, **UNSPSC Reference.txt** — read only by the test that
+  checks the O\*NET files come from one release
 
 ### data/lcsh/ — Library of Congress Subject Headings (gzipped N-Triples)
 
@@ -144,17 +148,18 @@ parent categories. URI pattern: `http://dbpedia.org/resource/Category:{Name}`
 
 ### data/learningcommons/ — Learning Commons Knowledge Graph (gzipped JSON lines)
 
-US state standards and learning components, CC BY 4.0 on every row.
-`data/download.ts` streams the export and keeps **graph.jsonl.gz**, a filtered
-extract that git tracks. One JSON object per line, `k` names the kind:
+US national standards, CC BY 4.0 on every row. The extract holds Common Core
+(math, ELA), NGSS, C3, and Florida's grade 9–12 math (`LC_KEEP`,
+`data/download.ts`). It leaves out the learning components, which are fragments
+of standards. `data/download.ts` streams the export and keeps
+**graph.jsonl.gz**, a filtered extract that git tracks. One JSON object per
+line, `k` names the kind:
 
 - `attributions` — `statements[]`, each row cites one by index (`attribution`).
-- `component` — `id, text, grades[]`. `grades` is the union of the grades of the
-  standards it `supports`.
 - `item` — `id, text, code, type, grades[]`: a `StandardsFrameworkItem` of a
   framework with `isCurrent` true. The export's own groupings are left out.
-- `edge` — `rel, from, to`, only `buildsTowards` (Coherence Map, source is the
-  prereq) and `hasStandardAlignment` (state to CCSS) between kept items.
+- `edge` — `rel, from, to`: `rel` is `buildsTowards` (Coherence Map, `from` is
+  the prereq), and both ends are kept items.
 
 ## Scripts
 
@@ -168,7 +173,7 @@ build.
 | `pipeline.ts` | Entry point: stage dispatch, stage `status`, and its `report`.         |
 | `lib.ts`      | Names that two files share: text cleanup, TSV/CSV, Claude, embeddings. |
 | `sources.ts`  | Stages `list`, `enrich`, `trees`, `seed-edges`.                        |
-| `graph.ts`    | Stages `embed` to `dedupe`, `downward`, `difficulty`.                  |
+| `graph.ts`    | Stages `embed` to `dedupe`, and `difficulty`.                          |
 | `prereq.ts`   | Stages `prereq`, `snap`, `postproc`, `finalize`.                       |
 | `worker.ts`   | One core's share of the prereq candidate or nearest-skill search.      |
 
@@ -187,20 +192,19 @@ live in `build/`.
   merge, and a group merges with no row (`spineApart`, `lib.ts`). A group row
   has tag `esco:group` and is class area without a prompt. Of a concept that
   `skills_en.csv` lists twice, the row with the later `modifiedDate` counts.
-- Stage `list`: each O\*NET element, DWA, task, tool commodity, and technology
-  example is its own row, which merges with no other row (`onetItem`, `lib.ts`);
-  a supplemental task is rejected.
-- Stage `list`: ESCO, O\*NET (Skills/Knowledge/Abilities/Tasks/DWAs/Tools/Tech),
+- Stage `list`: each O\*NET element, DWA, and hot technology is its own row,
+  which merges with no other row (`onetItem`, `lib.ts`). O\*NET tasks, tools,
+  and other technologies do not load, and no rejection lists them.
+- Stage `list`: ESCO, O\*NET (Skills/Knowledge/Abilities/DWAs/Hot Tech),
   Learning Commons, and the hubs in `data/_foundations.json` (Parked sources
   lists the rest). Learning Commons statements parse as HTML with `deno-dom` and
-  pass the scaffolding filters (`cleanStandard`). A component is one skill with
-  tag `learningcommons:component`, plus `grade:*` when it names at most 4
-  grades. A standard is one skill per distinct statement, tags
-  `learningcommons:standard`, `grade:*` from each item that names at most 4
-  grades, and `code:<statementCode>`. A `buildsTowards` endpoint also gets
-  `learningcommons:coherence`. It and an aligned standard
-  (`hasStandardAlignment`) skip the long-title drop. Other sources keep `<…>` as
-  text.
+  pass the scaffolding filters (`cleanStandard`). A standard is one skill per
+  distinct statement, tags `learningcommons:standard`, `grade:*` from each item
+  that names at most 4 grades, and `code:<statementCode>`. It keeps its row at
+  any length, and stage `enrich` shortens its title. An item type that names a
+  heading (a C3 discipline, an NGSS sub-idea, no type) drops
+  (`scaffolding-type`), and a C3 title starts after its lead-in ("Individually
+  and with others, students…"). Other sources keep `<…>` as text.
 - Stage `seed-edges`: foundations (`data/_foundations.json`) and Learning
   Commons `buildsTowards`. Learning Commons resolves through
   `build/1m_lc_ids.tsv` and `3b_aliases.tsv`, and foundations by skill id. A
@@ -213,8 +217,8 @@ live in `build/`.
   broader targets as the topic refs of stage `tag`.
 
 **LLM enrichment** (stage `enrich`): summarize each title over 120 characters or
-with a slug over 80 into a 3-7 word name; expand short O\*NET task statements.
-Resumable via the `1b`–`1d` caches. Stage `list` applies them on its next run.
+with a slug over 80 into a 3-7 word name; describe each O\*NET DWA. Resumable
+via the `1b`–`1d` caches. Stage `list` applies them on its next run.
 
 **Prereq inference** (stage `prereq`): per-skill top-K candidates by cosine
 similarity (within-topic + ancestor + cross-topic pools; an IVF index serves the
@@ -231,51 +235,34 @@ that names an id outside the build drops, and its prompt goes out again, as does
 a row whose candidate pool hash (`poolHash`, which folds in `PREREQ_VERSION`)
 changed.
 
-**O\*NET mapping** (stage `onet`): Claude Haiku 5.5 judges each DWA, tool, and
-technology, then each task, against 10 ESCO skills by embedding: first the ESCO
-concepts its DWAs map onto and their narrower concepts (tasks only), then the
-skills of the ESCO occupations crosswalked to its O\*NET occupations, then the
-whole spine. The answer is `same`, `child`, or `none`
-(`build/3c_onet_map.tsv.gz`, a paid cache keyed by ref). The stage writes
-`build/3d_onet_links.tsv`: stage `dedupe` merges each `same` row into its ESCO
-row and drops each `rare` or `refused` row; stage `finalize` sets the `parent`
-of each `child` row, and adds each `topic` element as a topic of its ESCO row. A
-prompt that Claude refuses on both rounds of one run caches `refused`
-(`JUDGE_REFUSAL_ASKS`, `lib.ts`) in both judge caches; stage `dedupe` drops its
-row with reason `claude-refused`.
+**Core concepts** (stage `prereq`, `askConcepts`): Claude reads the whole list
+of `data/_concepts.tsv` and names up to 3 concepts that a job skill always needs
+(`5e_concepts.tsv.gz`). A job skill is a row with no Learning Commons item that
+is not of class area or other. Stage `postproc` links each answer as an edge of
+source `concept`, after the hub caps. A row that holds a core concept is a skill
+whatever its class. A changed prompt (the list, a title, a description) asks
+again, as does a row whose concept moved to another ref.
 
-**Downward links** (stage `downward`): each ESCO skill and knowledge row is one
-prompt to Claude Haiku 5.5, with 10 school standards (`schoolRow`, `lib.ts`: a
-K–12 `grade:*` tag and no ESCO concept), each shown with its grade. The pool
-holds each standard with a ref and a subject that its Learning Commons framework
-or component attribution names. The stage log prints the pool and what it leaves
-out. First come the 2 nearest standards that end a training seed (stage
-`seed-edges`, so it runs first); then, up to 6, the nearest in an academic
-subject (math, ELA, science, social studies) that the row's O\*NET Knowledge and
-Skills elements bridge to, queried with the sum of the skill's and the element's
-embeddings; then the nearest of all to the skill. An element bridges to an
-academic subject that is over-represented among its nearest standards; a soft
-skill such as Persuasion bridges to none, and the stage log prints the bridge. A
-row with no element takes those of its nearest ancestor. Claude picks 1 to 3
-standards that hold foundational knowledge of the skill, never one that restates
-it, or `none` (`build/3i_downward_map.tsv.gz`, a paid cache keyed by ESCO ref;
-NOTEs at `DOWNWARD_K`, `graph.ts`, and `downwardHash`, `lib.ts`). Under
-`SKIP_LLM=1` a skill with no fresh answer links to nothing, with reason
-`unasked`. The stage writes `build/3j_downward_links.tsv`, and the count of ESCO
-skills and of unasked ones to `build/3j_stats.json`. `readDownwardLinks`
-(`lib.ts`) gives each row its own links, else those of its nearest ancestor, so
-an O\*NET row under an ESCO skill takes the skill's.
+**O\*NET mapping** (stage `onet`): Claude Haiku 5.5 judges each DWA and
+technology against 10 ESCO skills by embedding: first the skills of the ESCO
+occupations crosswalked to its O\*NET occupations, then the whole spine. The
+answer is `same`, `child`, or `none` (`build/3c_onet_map.tsv.gz`, a paid cache
+keyed by ref). The stage writes `build/3d_onet_links.tsv`: stage `dedupe` merges
+each `same` row into its ESCO row and drops each `refused` row; stage `finalize`
+sets the `parent` of each `child` row, and adds each `topic` element as a topic
+of its ESCO row. A prompt that Claude refuses on both rounds of one run caches
+`refused` (`JUDGE_REFUSAL_ASKS`, `lib.ts`); stage `dedupe` drops its row with
+reason `claude-refused`.
 
 **Merge step** (stage `dedupe`): token-sort signature merge + per-topic
-Jaccard+cosine merge + each Learning Commons `hasStandardAlignment` pair + each
-pair of standards of two frameworks at one start grade and cosine 0.92. Two
-groups whose `grade:*` tags share no grade never merge: they are two steps of a
-progression. Two rows that hold an ESCO concept never merge, an ESCO group
-merges with no row, and an O\*NET item merges only through its `same` link, or
-through a `child` link to a parent of the same slugged title (O\*NET tool
-"Milling machines" under ESCO "milling machines"). Canonical ID = shortest
-title; the canonical row holds the refs of its group. Dropped IDs become aliases
-in `3b_aliases.tsv`; stages `postproc` and `finalize` remap edges through it.
+Jaccard+cosine merge + each pair of standards of two frameworks at one start
+grade and cosine 0.92. Two groups that start at two grades never merge: they are
+two steps of a progression. Two rows that hold an ESCO concept never merge, an
+ESCO group merges with no row, and an O\*NET item merges only through its `same`
+link, or through a `child` link to a parent of the same slugged title (O\*NET
+technology "C++" under ESCO "C++"). Canonical ID = shortest title; the canonical
+row holds the refs of its group. Dropped IDs become aliases in `3b_aliases.tsv`;
+stages `postproc` and `finalize` remap edges through it.
 
 ### data/download.ts — Dataset Downloader
 
@@ -304,6 +291,8 @@ command sits in `claude.md`. Git tracks every other dataset.
   - Integrity: the build lost and broke nothing.
   - Truth: the edges are right. Precision comes from your verdicts on random
     edges, recall from held-out Learning Commons pairs and hand gold.
+    `data/_job_gold.tsv` (`id, kind, concept, pattern`) says what 40 job skills
+    need and what has no place in their paths, each as a title pattern.
   - Use: a person can follow a path. `data/_famous.tsv` lists 100 names that
     people look up first.
   - Change: no truth score fell since the last build, and `build/spend.tsv`
@@ -356,11 +345,11 @@ Columns:
   smallest URI (`escoParents`, `graph.ts`). Each ESCO skill and group is one
   row; stage finalize keeps an ESCO row of class area or other.
 - `refs` — comma-joined persistent ids of the source items the row holds:
-  `esco:<uuid>` (or `esco:isced-f/<code>`), `onet:<element, DWA, or task id>`,
-  `onet:tool/<UNSPSC commodity code>`, `onet:tech/<escaped lowercase example>`,
-  `learningcommons:<node id>`. Foundations have none. An item that no row holds
-  sits in `build/1n_rejected.tsv`, `build/3b_rejected.tsv`, or
-  `build/7_rejected.tsv` with a reason.
+  `esco:<uuid>` (or `esco:isced-f/<code>`), `onet:<element or DWA id>`,
+  `onet:tech/<escaped lowercase example>`, `learningcommons:<node id>`.
+  Foundations have none. An item that no row holds sits in
+  `build/1n_rejected.tsv`, `build/3b_rejected.tsv`, or `build/7_rejected.tsv`
+  with a reason.
 - `sources` — comma-joined source names, each a key of `SOURCE_LICENCE`
   (`lib.ts`): its licence and credit. See Attributions.
 
@@ -371,9 +360,9 @@ Caches for per-stage resumption. Key files:
 - `1_skills.tsv` — post-parse, post-dedupe skill list (id, title, description,
   sources, tags). `1_stats.json` — its per-source counts.
 - `1n_rejected.tsv` — each source item that stage list drops (`ref, reason`):
-  long-title, scaffolding-type, and so on. `7_rejected.tsv` — the same for stage
+  scaffolding-type, no-text, and so on. `7_rejected.tsv` — the same for stage
   finalize: `class-area`, `class-other`. `3b_rejected.tsv` — the same for stage
-  dedupe: `onet-rare`, `claude-refused`.
+  dedupe: `claude-refused`.
 - `1m_lc_ids.tsv` — Learning Commons node id to skill id (`node_id, skill_id`),
   written by stage `list`.
 - `1c_summarize.tsv`, `1d_onet_desc.tsv` — LLM enrichment caches,
@@ -390,17 +379,8 @@ Caches for per-stage resumption. Key files:
 - `3c_onet_map.tsv.gz` — Claude's O\*NET answers, `ref<TAB>same <esco ref>`,
   `ref<TAB>child <esco ref>`, `ref<TAB>none`, or `ref<TAB>refused`; git tracks
   it with the paid caches. `3d_onet_links.tsv` — `ref, link, target`: links
-  `same`, `child`, `none`, `rare`, `refused`, and `topic` (an ESCO ref and its
-  O\*NET element).
-- `3i_downward_map.tsv.gz` — Claude's downward answers,
-  `esco ref<TAB><hash> tag <ref> <ref>`, `<hash> none`, or `<hash> refused`,
-  where `<hash>` is the `downwardHash` (`lib.ts`) of the prompt version and the
-  skill text, and each `<ref>` is the first ref of a school standard row; git
-  tracks it with the paid caches. `3j_downward_links.tsv` —
-  `id, standards, reason, subject`: the standards of each ESCO skill and
-  knowledge row, best first, or the reason it has none (`downward-none`,
-  `claude-refused`, `unasked`); `subject` is `in` or `out` when the row has an
-  academic bridge and a pick.
+  `same`, `child`, `none`, `refused`, and `topic` (an ESCO ref and its O\*NET
+  element).
 - `4_difficulty.tsv` (id, raw). `raw` breaks ties (the cycle breaker's rank, the
   hub caps' nearness, the onet:tech gap) and gates the ancestor slots of a
   candidate pool.
@@ -414,10 +394,13 @@ Caches for per-stage resumption. Key files:
   knowledge, area, or other. The first two are testable. Stage `finalize` drops
   each skill of class area or other from `skills.tsv`, adds its id as a topic of
   each dependent, and drops each edge through it.
+- `5e_concepts.tsv.gz` — core concepts of each job skill:
+  `skill<TAB>hash ref,ref` or `skill<TAB>hash none`, most needed first. `hash`
+  is the prompt's. Git tracks it with the paid caches.
 - `6_edges.tsv` — post-processed DAG edges (skill_id, prereq_id, source),
   transitively reduced: no edge is implied by a path of other edges. `source`
   names the step that wrote the edge: a seed source, `pick`, `snap`, or
-  `downward`.
+  `concept`.
 - `8_prereq_sample.tsv` — `id, sources`: each skill that a graded pair of stage
   status names, and the sources of those pairs (`PREREQ_SAMPLE`, `lib.ts`).
   Stage status writes it; stage prereq asks these skills first.
@@ -467,23 +450,25 @@ same day.
   Of 1,954 pairs, 136 resolved and 5 named an edge, so precision rested on 5
   edges.
 
-| Source                       | Commit     | Paths                                                                                                                       |
-| ---------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| CSP                          | `e240a25b` | `data/csp build/1h_csp_english.tsv build/1i_csp_translate.tsv`                                                              |
-| Skills England               | `e240a25b` | `data/skillsengland`                                                                                                        |
-| OpenSALT                     | `e240a25b` | `data/opensalt build/1e_opensalt_desc.tsv`                                                                                  |
-| BNCC                         | `e240a25b` | `data/bncc build/1g_bncc_translate.tsv`                                                                                     |
-| Oak rows                     | `e240a25b` | `data/oak`                                                                                                                  |
-| Oak threads                  | `38d8d0a2` | `data/oak build/1f_oak_thread.tsv`                                                                                          |
-| DigComp                      | `e240a25b` | `data/digcomp`                                                                                                              |
-| Cert Atlas                   | `e240a25b` | `data/certatlas build/3g_certatlas_map.tsv.gz`                                                                              |
-| Lightcast                    | `ed2d34ad` | `data/lightcast data/_gold_lightcast.tsv data/_gold_lightcast_sample.tsv build/1b_infill.tsv build/3e_lightcast_map.tsv.gz` |
-| AL-CPL                       | `e14b7475` | `data/al-cpl`                                                                                                               |
-| Metacademy                   | `e14b7475` | `data/metacademy`                                                                                                           |
-| Courses                      | `e14b7475` | `data/courses`                                                                                                              |
-| Khan                         | `7a4fa2bd` | `data/khanacademy`                                                                                                          |
-| Unread ESCO and O\*NET files | `060db99a` | `data/esco data/onet`                                                                                                       |
-| LectureBank                  | `7a4fa2bd` | none: git never held it, because it states no licence. `data/download.ts` of that commit clones it.                         |
+| Source                          | Commit     | Paths                                                                                                                       |
+| ------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------- |
+| CSP                             | `e240a25b` | `data/csp build/1h_csp_english.tsv build/1i_csp_translate.tsv`                                                              |
+| Skills England                  | `e240a25b` | `data/skillsengland`                                                                                                        |
+| OpenSALT                        | `e240a25b` | `data/opensalt build/1e_opensalt_desc.tsv`                                                                                  |
+| BNCC                            | `e240a25b` | `data/bncc build/1g_bncc_translate.tsv`                                                                                     |
+| Oak rows                        | `e240a25b` | `data/oak`                                                                                                                  |
+| Oak threads                     | `38d8d0a2` | `data/oak build/1f_oak_thread.tsv`                                                                                          |
+| DigComp                         | `e240a25b` | `data/digcomp`                                                                                                              |
+| Cert Atlas                      | `e240a25b` | `data/certatlas build/3g_certatlas_map.tsv.gz`                                                                              |
+| Lightcast                       | `ed2d34ad` | `data/lightcast data/_gold_lightcast.tsv data/_gold_lightcast_sample.tsv build/1b_infill.tsv build/3e_lightcast_map.tsv.gz` |
+| AL-CPL                          | `e14b7475` | `data/al-cpl`                                                                                                               |
+| Metacademy                      | `e14b7475` | `data/metacademy`                                                                                                           |
+| Courses                         | `e14b7475` | `data/courses`                                                                                                              |
+| Khan                            | `7a4fa2bd` | `data/khanacademy`                                                                                                          |
+| Unread ESCO and O\*NET files    | `060db99a` | `data/esco data/onet`                                                                                                       |
+| O\*NET tasks, tools, other tech | `c82c55e5` | `data/onet build/3c_onet_map.tsv.gz`                                                                                        |
+| State standards                 | `c82c55e5` | `data/learningcommons`                                                                                                      |
+| LectureBank                     | `7a4fa2bd` | none: git never held it, because it states no licence. `data/download.ts` of that commit clones it.                         |
 
 ## Architecture
 
@@ -501,14 +486,24 @@ Evidence for each note: `research.md`.
   Dec) raised held-out paths from 138 to 149, LectureBank recall from 23 to 44,
   and ρ(depth, grade) from 0.62 to 0.65.
 - NOTE: The only direction rule left is `gradeGap` (`prereq.ts`): when both ends
-  carry official grades, a candidate or a downward link may start at most 2
-  grades after its skill, and a named (snap) edge may not start later at all. A
-  pick gets no direction veto in stage `postproc`. The prompt bars a candidate
-  that needs the skill or is a harder form of it, and a pair picked both ways
-  loses both picks. Alternative: the old easier-than rule (lower band, or the
-  same band within `RAW_DELTA`), the chain lift, and `LIFT_CAP`. They tied
-  content edges to school placement.
-
+  carry official grades, a candidate may start at most 2 grades after its skill,
+  and stage `postproc` drops each pick or named prereq that starts later at all.
+  The prompt bars a candidate that needs the skill or is a harder form of it,
+  and a pair picked both ways loses both picks. Alternative: the old easier-than
+  rule (lower band, or the same band within `RAW_DELTA`), the chain lift, and
+  `LIFT_CAP`. They tied content edges to school placement.
+- NOTE: The school layer holds one national set per subject, not every state's
+  standards. Alternative: all states. They restate one skill 50 times.
+- NOTE: Each edge joins two skills of one kind, job or school, and two standards
+  of one subject; only a core concept or an expert seed crosses (stage
+  `postproc`). Alternative: keep every pick. One link from mathematics to
+  reading brings most of the reading standards into each path above it.
+- NOTE: A job skill reaches school through core concepts (`data/_concepts.tsv`):
+  a hand-written list, each concept on the row that teaches it, shown whole to
+  Claude. Alternative: Claude picks 1 to 3 standards from those nearest the
+  skill by embedding. In a judged sample 43% of those links were right, against
+  67% from the list. The list costs upkeep: each ref must sit on a row, or stage
+  `prereq` stops.
 - NOTE: The prereq DAG stays the source of truth. Embeddings serve only
   candidate retrieval, dedupe, and interest ranking. Alternative: learned box or
   order embeddings that encode the partial order. They need training labels,
@@ -550,28 +545,30 @@ Evidence for each note: `research.md`.
   2. The evals are the conditions of `stageStatus`, `pipeline.ts`. The grades in
      `build/status.json` (`deno task status`) are the baseline that each step
      below must beat.
-  3. Land Learning Commons alignments on one row: the Learning Commons item
-     below.
-  4. Prereqs between rows: reuse stage `prereq` on the new rows, then delete the
+  3. Prereqs between rows: reuse stage `prereq` on the new rows, then delete the
      old stages that lost.
-- TODO: A median job skill needs at most 60 prereqs. After the full `prereq` run
-  of 22 Dec it needs 1,439, and 21 without the edges of source `pick`.
-  1. The picks also write 4,727 of the 4,758 edges that run to a later grade
-     ("Recognizing numbers as tens" before "Place value").
-  2. NOTE: Keep the picks for now. Alternative: drop them all. Held-out pairs
-     found fall from 24.5% to 16.3%, and hand-gold pairs from 15 to 7 of 20.
-  3. Claude judged 120 random edges of each source: 104 picks, 97 snaps, and 51
-     downward links are right. So the picks are mostly true, and the length
-     comes from many true edges in a chain. Start with the downward links.
-  4. Then try a limit in stage postproc. The answers stay cached, so each try is
-     free: `SKIP_LLM=1`, from stage `postproc`.
-- TODO: You: check the 360 verdicts that Claude wrote on random edges.
-  1. Claude also wrote the edges, so it can share their blind spots. Its rows
-     start with "Claude:" in the column `why`, and a doubtful edge got a ✗ or a
-     ✓ on one reading.
-  2. Run `deno task audit`. Open `/sample?source=downward&seed=1`, then `snap`,
-     then `pick`, on the build of 22 Dec. To change a verdict, edit its row in
-     `data/_gold_edges.tsv`, then run `sh chain.sh status`.
+- TODO: A median job skill needs at most 60 prereqs. `deno task status` prints
+  the median. Most of a path is school rows below one or two core concepts.
+  1. Run stage `prereq` again: the job skills still hold picks from pools that
+     named learning components, so some slots are empty. It costs about $2 for
+     the picks and names; stage `prereq` prints the count of stale pools.
+  2. Trace which links bring reading standards ("Interpret figurative language")
+     into a trade skill's path, and ask Claude again about those pairs only.
+  3. NOTE: Do not drop the named prereqs between standards. It halves the path,
+     but fewer held-out pairs become paths.
+- TODO: Claude's core-concept links are right 4 times in 5. In a judged sample
+  67 of 100 were: office and planning skills take arithmetic they do not need
+  ("Arrange equipment repairs" took coins and bills).
+  1. Change `CONCEPT_PROMPT` (`prereq.ts`), and test it on the wrong links in
+     `data/_gold_edges.tsv` (sample `concept`, label 0) before the full run.
+  2. A new prompt asks every job skill again, for about $2.40.
+- TODO: You look up "calculus", "probability", or "algebra" and get a skill with
+  a path. Almost half of `data/_famous.tsv` matches no skill, and a third has no
+  prereq, because Claude classed it as an area.
+  1. Add the missing school subjects to `data/_foundations.json`, each with a
+     `dependent_pattern`, as `functions` has.
+  2. Let a foundation stay a skill whatever its class, as `topicClassIds` does
+     for a core concept.
 - TODO: Two rows of `1_skills.tsv` never share a summary title. About 700 titles
   sit on two or more rows.
   1. Ask those summaries again with the other row's statement in the prompt. It
