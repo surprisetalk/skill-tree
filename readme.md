@@ -342,10 +342,11 @@ Columns:
   resolve within the file.
 - `occupations` — comma-separated slugs that the source names: ESCO or O\*NET. A
   dedupe group lists the first 3 of the union of its members' occupations.
-- `topics` — comma-separated slugs from embedding match + ESCO direct tags. It
-  also holds the id of each prereq of class area or other
-  (`5d_testable.tsv.gz`), and on an ESCO row the row of each broader ESCO
-  concept that is no ancestor through `parent`.
+- `topics` — comma-separated slugs from embedding match + ESCO direct tags. A
+  topic of 10 to 100 skills is a badge: `/badge/<topic>` of `deno task audit`
+  lists its skills and the prereqs it needs first. The column also holds the id
+  of each prereq of class area or other (`5d_testable.tsv.gz`), and on an ESCO
+  row the row of each broader ESCO concept that is no ancestor through `parent`.
 - `grade_start` / `grade_end` — integer grade (PK=-1, K=0, 1-12): the lowest and
   highest of the skill's `grade:*` tags, empty with no grade tag.
 - `parent` — the id of the row of the broader ESCO concept
@@ -568,11 +569,15 @@ Evidence for each note: `research.md`.
      Grade Two"): one regex in `cleanStandard` (`sources.ts`) and in
      `listDefects` (`lib.ts`). It changes the candidates of 124 ESCO skills, so
      run `sh chain.sh list` with the key: stage `downward` asks them again.
-  5. Run `sh chain.sh prereq` twice: the scores of stage `difficulty` moved
+  5. Land the alignments item below first: its new rows change the candidate
+     pools, and each changed pool asks its skill again.
+  6. Run `sh chain.sh prereq` twice: the scores of stage `difficulty` moved
      pools, so the first run asks the sample skills again, and the second asks
      the rest.
 - TODO: You: 95% of Learning Commons alignments land on one row, or on a parent
-  and its child. It needs paid prompts and the Ollama model `nomic-embed-text`.
+  and its child. It needs `ANTHROPIC_API_KEY` and the Ollama model
+  `nomic-embed-text`. You approved the paid prompts on 2026-12-22, with a cost
+  quote before the first one.
   1. Of 25,371 alignments, 72% join. 3,266 name a standard of type `Component`,
      2,084 a standard over the title limit, 325 both, and 1,332 have two rows
      that stay apart.
@@ -586,14 +591,6 @@ Evidence for each note: `research.md`.
      two rows one title ("Solving word problems with addition and subtraction"
      twice). Summarize the colliding keys again, with the code's grade in the
      prompt.
-- TODO: You see the badge that each skill counts toward, and the skills a badge
-  still needs.
-  1. NOTE: A badge is a topic that holds 10 to 100 skills. Alternative: cluster
-     the embeddings into badges. It adds a noun and a clustering step, and a
-     cluster has no name.
-  2. Start after the topic `TODO:` in `stageTag`, `graph.ts`: it changes which
-     skills a topic holds.
-  3. Add a status condition for the share of skills in at least one badge.
 - TODO: You: `skills.tsv` credits each source of its prereq edges and topics,
   and holds no edge that a licence bars.
   1. Asked 2026-11-29. You chose to mark `skills.tsv` non-commercial share-alike
@@ -612,7 +609,8 @@ Evidence for each note: `research.md`.
   2. Asked 2026-11-28.
 - TODO: You: give an expert skill, and Sonnet returns its prerequisite tree down
   to kindergarten, with the same skills on each run. Approve the 9 paid Sonnet
-  runs of step 3 first: nothing free can check steps 1 and 2.
+  runs of step 3 first: nothing free can check steps 1 and 2. Asked 2026-12-22:
+  not now.
   1. Allow a prerequisite of the same grade at grade 13 and above; keep the tree
      acyclic with a check on the path to the root. The rule "each prerequisite
      has a lower grade" drops same-grade steps: the blood culture start never

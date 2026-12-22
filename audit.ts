@@ -6,6 +6,7 @@
 // a reader, and a status condition of its own to matter.
 import { escape } from "@std/html";
 import {
+  badges,
   depths,
   EDGES,
   readTable,
@@ -51,6 +52,12 @@ const edges = skills.flatMap((s) =>
   })
 );
 const sources = Map.groupBy(edges, (e) => e.source);
+
+const badgeSkills = badges(skills);
+const badgeLink = (t: string) =>
+  `<a href="/badge/${encodeURIComponent(t)}">${escape(t)}</a> <small>${
+    badgeSkills.get(t)!.length
+  }</small>`;
 
 // Depth: the longest prereq path from a root. Bands come from it.
 const depth = depths(skills, SKILLS_OUT.path);
@@ -370,6 +377,10 @@ const skillPage = (id: string, back: string) => {
 <dt>parent</dt><dd>${s.parent ? link(s.parent) : "<small>none</small>"}</dd>
 <dt>children</dt><dd>${list(children.get(id) ?? [])}</dd>
 <dt>topics</dt><dd>${text(s.topics)}</dd>
+<dt>badges</dt><dd>${
+      s.topics.filter((t) => badgeSkills.has(t)).map(badgeLink).join(", ") ||
+      "<small>none</small>"
+    }</dd>
 <dt>occupations</dt><dd>${text(s.occupations)}</dd></dl>
 <h2>Neighbourhood</h2>${neighbourhood(id)}
 <h2>Prereqs</h2>${
@@ -395,6 +406,35 @@ const skillPage = (id: string, back: string) => {
 <h2>Deepest chain</h2><ol class="chain">${
       chain.map((c) => `<li>${link(c)}</li>`).join("")
     }</ol>`,
+  );
+};
+
+const badgePage = (topic: string) => {
+  const members = badgeSkills.get(topic);
+  if (!members) {
+    return fail(
+      404,
+      `Expected a topic that holds 10 to 100 skills, received "${topic}".`,
+    );
+  }
+  const inside = new Set(members);
+  const needs = new Set(
+    members.flatMap((id) => byId.get(id)!.prereqs).filter((p) =>
+      !inside.has(p)
+    ),
+  );
+  const list = (ids: Iterable<string>) =>
+    `<ol>${
+      [...ids].sort((a, b) => depth.get(a)! - depth.get(b)!).map((id) =>
+        `<li>${link(id)}</li>`
+      ).join("")
+    }</ol>`;
+  return page(
+    `Badge: ${topic}`,
+    `<p>${members.length} skills, easiest first.</p>${list(members)}
+<h2>Needed first</h2><p>${needs.size} direct prereqs outside the badge.</p>${
+      list(needs)
+    }`,
   );
 };
 
@@ -501,6 +541,9 @@ export default {
     if (url.pathname.startsWith("/skill/")) {
       return skillPage(decodeURIComponent(url.pathname.slice(7)), here);
     }
+    if (url.pathname.startsWith("/badge/")) {
+      return badgePage(decodeURIComponent(url.pathname.slice(7)));
+    }
     if (url.pathname === "/search") {
       const q = (url.searchParams.get("q") ?? "").toLowerCase().trim();
       const hits = q
@@ -562,7 +605,7 @@ export default {
     }
     return fail(
       404,
-      `Expected /, /search, /tree, /random, /skill/<id>, or /sample, received ${url.pathname}.`,
+      `Expected /, /search, /tree, /random, /skill/<id>, /badge/<topic>, or /sample, received ${url.pathname}.`,
     );
   },
 };

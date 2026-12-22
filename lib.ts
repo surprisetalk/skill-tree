@@ -1527,6 +1527,25 @@ export const topicClassIds = (rows: { id: string; tags: string }[]): Set<
   ]);
 export const ESCO_GROUP = "esco:group";
 
+// NOTE: A badge is a topic that holds 10 to 100 skills. Alternative: cluster
+// the embeddings into badges. It adds a noun and a clustering step, and a
+// cluster has no name.
+export const badges = (
+  rows: { id: string; topics: string[] }[],
+): Map<string, string[]> => {
+  const members = new Map<string, string[]>();
+  for (const { id, topics } of rows) {
+    for (const t of topics) {
+      const ids = members.get(t);
+      if (ids) ids.push(id);
+      else members.set(t, [id]);
+    }
+  }
+  return new Map(
+    [...members].filter(([, ids]) => ids.length >= 10 && ids.length <= 100),
+  );
+};
+
 // NOTE: Each ESCO concept stays one row. Two rows that both hold an ESCO ref
 // never merge (stage list's key merge, stage dedupe), and an ESCO skill group
 // merges with no row. A non-ESCO item may merge into an ESCO skill. So each

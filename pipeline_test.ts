@@ -513,7 +513,8 @@ const goodBuild = (): Fixture => {
           band,
           pre,
           o || occ,
-          top,
+          // Every skill counts toward one badge.
+          [top, "numeracy"].filter(Boolean).join(","),
           gs,
           ge,
           "foundation",
@@ -891,8 +892,8 @@ Deno.test(
       "calculus\tcounting\tlearningcommons\t1\nmolecular-and-cellular-immunology\taddition\tlearningcommons\t1\n";
     // Grade order: multiplication (grade 0) needs addition (grade 1).
     build["skills.tsv"] = (build["skills.tsv"] as string).replace(
-      "\t4\taddition\t\t\t\t\t",
-      "\t4\taddition\t\t\t0\t0\t",
+      "\t4\taddition\t\tnumeracy\t\t\t",
+      "\t4\taddition\t\tnumeracy\t0\t0\t",
     );
     // n3 holds no skill, so n1 ~ n3 lands on no row. n4 sits on counting and
     // n5 on its parent, calculus: a parent and its child.
@@ -3730,6 +3731,52 @@ Deno.test(
   }),
 );
 
+// Every vector is equal, so only the words decide. The skill shares
+// "solutions" with the first topic, but no word of its head. The fillers keep
+// both topics under the hit cap (IDF_MAX).
+Deno.test(
+  "tag: a topic needs every word of its head in the skill",
+  early(async () => {
+    const refs = ["Differential equations--Numerical solutions", "Subtraction"];
+    const ids = [
+      "estimate",
+      "solve",
+      ...Array.from({ length: 150 }, (_, i) => `filler-${i}`),
+    ];
+    const title: Record<string, string> = {
+      estimate: "Estimating multistep subtraction solutions",
+      solve: "Solve a differential equation",
+    };
+    const ratings = "O*NET-SOC Code\tElement ID\tScale ID\tData Value\n";
+    const { code, stderr, files } = await runIn("tag", {
+      "data/esco/occupationSkillRelations_en.csv":
+        "occupationLabel,relationType,skillLabel\n",
+      "data/esco/broaderRelationsSkillPillar_en.csv":
+        "conceptUri,conceptLabel,broaderUri,broaderLabel\n",
+      "data/onet/Occupation Data.txt": "O*NET-SOC Code\tTitle\n",
+      "data/onet/Content Model Reference.txt": "Element ID\tElement Name\n",
+      "data/onet/Skills.txt": ratings,
+      "data/onet/Knowledge.txt": ratings,
+      "data/onet/Abilities.txt": ratings,
+      "build/1_skills.tsv": "id\ttitle\tdescription\tsources\ttags\trefs\n" +
+        ids.map((id) =>
+          `${id}\t${title[id] ?? "Bake bread"}\t\tlearningcommons\t\t\n`
+        ).join(""),
+      "build/2_ids.tsv": ids.join("\n") + "\n",
+      "build/2_embeddings.bin": oneAxis(ids.length),
+      "build/1l_topic_refs.tsv": refs.join("\n") + "\n",
+      "build/2_cache.bin": await embedCache(refs.map((r) => [r, 1])),
+    }, ["build/3_tagged.tsv"]);
+    assertEquals(code, 0, stderr);
+    assertEquals(
+      files["build/3_tagged.tsv"].split("\n").slice(1, 3).map((l) =>
+        l.split("\t")[6]
+      ),
+      ["subtraction", "differential-equations-numerical-solutions"],
+    );
+  }),
+);
+
 // Stage downward: four ESCO skills, a group, the O*NET elements Mathematics
 // and Chemistry, an O*NET technology under one skill, and Learning Commons
 // standards in four frameworks: math, ELA, science, and health. Health is no
@@ -4707,12 +4754,16 @@ Deno.test(
     const dir = Deno.makeTempDirSync({ prefix: "audit-" });
     Deno.mkdirSync(`${dir}/build`);
     Deno.mkdirSync(`${dir}/data`);
-    const row = (id: string, band: number, prereqs: string) =>
-      `${id}\t${id}\t${id}\tAbout ${id}.\t${band}\t${prereqs}\t\t\t\t\tesco\t\t\n`;
+    const row = (id: string, band: number, prereqs: string, topics = "") =>
+      `${id}\t${id}\t${id}\tAbout ${id}.\t${band}\t${prereqs}\t\t${topics}\t\t\tesco\t\t\n`;
     Deno.writeTextFileSync(
       `${dir}/skills.tsv`,
       "id\ttitle\tdisplay_title\tdescription\tdifficulty\tprereqs\toccupations\ttopics\tgrade_start\tgrade_end\tsources\tparent\trefs\n" +
-        row("alpha", 1, "") + row("beta", 2, "alpha") + row("gamma", 3, "beta"),
+        row("alpha", 1, "") + row("beta", 2, "alpha", "sums") +
+        row("gamma", 3, "beta", "sums") +
+        // Ten skills make the topic "sums" a badge; alpha sits outside it.
+        Array.from({ length: 8 }, (_, i) => row(`drill-${i}`, 1, "", "sums"))
+          .join(""),
     );
     Deno.writeTextFileSync(
       `${dir}/build/6_edges.tsv`,
@@ -4760,7 +4811,7 @@ Deno.test(
         };
       };
       const home = await get("/");
-      assert(home.body.includes("3 skills, 2 edges, 1 roots."), home.body);
+      assert(home.body.includes("11 skills, 2 edges, 9 roots."), home.body);
       const beta = await get("/skill/beta");
       assertEquals(beta.status, 200);
       // The gold row shows on its edge; the unjudged edge gets a form.
@@ -4771,11 +4822,19 @@ Deno.test(
       assertEquals(beta.body.match(/<rect /g)?.length, 3, beta.body);
       assert(home.body.includes("<h2>Edges between sources</h2>"), home.body);
       const tree = await get("/tree");
-      assert(tree.body.includes("3 roots."), tree.body);
+      assert(tree.body.includes("11 roots."), tree.body);
       const sample = await get("/sample?source=snap");
       assertEquals(sample.status, 302);
       assert((await get(sample.to!)).body.includes("/skill/gamma"));
       assertEquals((await get("/skill/nope")).status, 404);
+      assert(beta.body.includes('href="/badge/sums"'), beta.body);
+      const [members, needs] = (await get("/badge/sums")).body.split(
+        "<h2>Needed first</h2>",
+      );
+      assertEquals(members.match(/<li>/g)?.length, 10);
+      assertEquals(needs.match(/<li>/g)?.length, 1);
+      assert(needs.includes("/skill/alpha"), needs);
+      assertEquals((await get("/badge/nope")).status, 404);
       // A reversed negative agrees with the edge; it leaves the form.
       assert(
         beta.body.includes('class="yes">reversed: not prereq Reversed.'),

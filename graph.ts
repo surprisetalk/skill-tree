@@ -400,6 +400,16 @@ export async function stageTag() {
     const out: Top[] = new Array(skills.length);
     const refHits = new Int32Array(refs.length);
     const refToks = refs.map(tokenize);
+    // NOTE: A topic needs each word of its head (the part before "--") in the
+    // skill, in the singular or plural. Alternative: one rare shared word, or
+    // two common ones. It gives more skills a topic of 10 to 100 skills, but
+    // on the wrong subject: "Differential equations--Numerical solutions" took
+    // "Estimating multistep subtraction solutions". Alternative: cap a topic
+    // at 100 skills. It keeps the wrong ones and drops right ones.
+    const headWords = refs.map((r) =>
+      r.split("--")[0].split(/[^A-Za-z0-9]+/).map((w) => [...tokenize(w)])
+        .filter((forms) => forms.length)
+    );
     // REVIEW: An inverted index from token to refs finds the refs that share a
     // token with a skill, so the loop no longer tests every ref. Alternative:
     // the all-pairs Set lookups. They cost skills × refs lookups.
@@ -433,7 +443,10 @@ export async function stageTag() {
         const pass = rareHit[r] === 1 || hits[r] >= 2;
         hits[r] = 0;
         rareHit[r] = 0;
-        if (!pass) continue;
+        if (
+          !pass ||
+          !headWords[r].every((forms) => forms.some((t) => skillToks[i].has(t)))
+        ) continue;
         const s = dot(skillVecs, sOff, refMat, r * EMBED_DIM);
         if (s < th) continue;
         pushTop(top, keep, r, s);
@@ -492,21 +505,6 @@ export async function stageTag() {
     // sampled band 11+ assignments.
     let occs: string[] = [];
 
-    // TODO: A topic holds skills on one subject, in a size a learner can
-    // finish. Badges (readme TODO) need this first. Before the source
-    // parking, a fifth of skills sat in a topic of 10 to 100 skills. The ref
-    // "Differential equations--Numerical solutions" matches any "solve …
-    // equations" skill just over TOPIC_TH, and IDF_MAX and finalize MAX_FREQ
-    // sit far above 100 skills.
-    //   1. Start after the sanity condition of stageStatus (pipeline.ts)
-    //      turns green: it changes which skills exist.
-    //   2. Print three figures on the current build: the topic-size deciles,
-    //      the share of skills in a topic of 10 to 100, and the share of
-    //      skills with no topic.
-    //   3. Cap the hits of each topic ref near 100 in pruneMask, or raise
-    //      TOPIC_TH. Rerun oversamplePass offline, and print the same figures.
-    //   4. Keep the variant that raises the 10–100 share most without adding
-    //      more than 5% of skills with no topic.
     let near = topicPass.out[i]
       .filter((r) => topicMask[r.idx])
       .map((r) => ({ slug: slugify(topicRefs[r.idx]), score: r.score }))

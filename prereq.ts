@@ -940,6 +940,10 @@ export function stagePostproc() {
   const startOf = (id: string) => gradeStart(skill.get(id)!.tags);
   // A named (snap) edge drops when its prereq starts in a later official grade
   // than its skill (gradeGap). A pick gets no direction veto.
+  // NOTE: A pick and a seed keep an edge whose prereq starts in a later grade,
+  // so the status condition on grade_start stays red. Alternative: veto them
+  // too. It turns that condition green, but fewer held-out pairs become paths,
+  // and more of them run backwards.
   const beforeGap = raw.length;
   raw = raw.filter(([s, p]) =>
     origin.get(`${s}\t${p}`) !== "snap" ||

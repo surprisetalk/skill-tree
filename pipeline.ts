@@ -14,6 +14,7 @@ import {
 } from "./graph.ts";
 import {
   ancestorsOf,
+  badges,
   BUILD,
   CACHE_PATH,
   col,
@@ -1661,6 +1662,12 @@ async function stageStatus() {
       },
     ],
     //
+    // NOTE: Pass at 50%. Alternative: 80%. A broad skill ("solve problems")
+    // sits only in topics too large to finish, and it needs no badge.
+    ["At least 50% of skills count toward a badge.", () => {
+      const inBadge = new Set([...badges(skills()).values()].flat());
+      return grade(inBadge.size / skills().length, 0.5, 0);
+    }],
     // TODO: A direct prereq sits near its skill in difficulty. The causes
     // on the builds before the source parking: a strand name as the prereq,
     // one shared word, and a school standard as the dependent in a band far
