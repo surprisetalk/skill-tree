@@ -10,7 +10,9 @@ and its paid caches.
 
 ## Commands
 
-- `deno run -A pipeline.ts [stage]` runs one stage, or every stage in order.
+- `deno run -A pipeline.ts <stage>` runs one stage. `sh chain.sh` is the full
+  build, and holds the stage order; `sh chain.sh <stage>` starts at a stage.
+  Stage `trees` runs by hand when a SKOS dump changes.
 - `deno task check` — fmt, lint, typecheck.
 - `deno task test` — runs stage `list` for real (no Ollama) in a temp dir, on
   every source, and asserts on its output, plus fixture runs of the other
@@ -30,12 +32,12 @@ and its paid caches.
 ## Rules
 
 - Ollama runs at `localhost:11434` for embeddings. Stages `enrich`, `onet`,
-  `downward`, and `prereq` send prompts to Claude Haiku 5.5 through the Batches
-  API (`resumableClaude`, `lib.ts`) and need `ANTHROPIC_API_KEY`. Each in-flight
-  batch id sits in `<cache>.batches`, so a rerun collects it instead of paying
-  again. A judge prompt (stages `onet`, `downward`) that Claude refuses on both
-  rounds of one run caches `refused`; stage `dedupe` rejects its row
-  (`claude-refused`), and stage `downward` links its skill to no standard.
+  `downward`, `prereq`, and `snap` send prompts to Claude Haiku 5.5 through the
+  Batches API (`resumableClaude`, `lib.ts`) and need `ANTHROPIC_API_KEY`. Each
+  in-flight batch id sits in `<cache>.batches`, so a rerun collects it instead
+  of paying again. A judge prompt (stages `onet`, `downward`) that Claude
+  refuses on both rounds of one run caches `refused`; stage `dedupe` rejects its
+  row (`claude-refused`), and stage `downward` links its skill to no standard.
 - A paid stage `prereq` run asks only the sample skills (`8_prereq_sample.tsv`,
   written by stage `status`) while their pools changed; the next run asks the
   rest. Quote its cost from a pool-hash diff, not from the SKIP_LLM drop count.

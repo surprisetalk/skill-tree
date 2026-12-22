@@ -11,12 +11,12 @@ git config core.hooksPath .githooks  # pre-commit runs gitleaks, shellcheck, che
 ## Run
 
 ```sh
-deno run -A pipeline.ts            # all stages, then status
+sh chain.sh                        # the full build, then status (load .env first)
 deno run -A pipeline.ts seed-edges # one stage
 deno task check                    # fmt, lint, typecheck
 deno task test                     # runs stage list for real, in seconds
 deno task status                   # prints the grades of the last build; exits 1 on a failing condition
-sh chain.sh prereq                 # that stage, then every later one except trees (load .env first for enrich and prereq)
+sh chain.sh prereq                 # that stage, then every later one
 deno task audit                    # audit viewer on http://localhost:8000
 ```
 
@@ -29,20 +29,19 @@ sources and each source's bands. ✓ or ✗ on an edge appends
 `prereq, skill, 1 or 0, why` to `data/_gold_edges.tsv`, so stage `status` grades
 the next build against the verdict. Commit the file to keep it.
 
-Stages, in order: `list` → `enrich` → `trees` → `embed` → `tag` → `onet` →
-`dedupe` → `seed-edges` → `downward` → `difficulty` → `prereq` → `snap` →
-`postproc` → `finalize` → `status`. `pipeline.ts` dispatches them; `sources.ts`,
-`graph.ts`, and `prereq.ts` hold them; `lib.ts` holds what they share.
+`chain.sh` holds the stage order. Stage `trees` runs by hand when a SKOS dump
+changes. `pipeline.ts` dispatches the stages; `sources.ts`, `graph.ts`, and
+`prereq.ts` hold them; `lib.ts` holds what they share.
 
 Final output: `skills.tsv`
 (`id title display_title description difficulty prereqs occupations topics grade_start grade_end sources`).
 Per-stage caches live in `build/`.
 
 Requires a local Ollama at `localhost:11434` with `nomic-embed-text`
-(embeddings), and `ANTHROPIC_API_KEY` for stages `enrich` and `prereq`, which
-generate text with Claude Haiku 5.5 through the Batches API. `SKIP_LLM=1` makes
-stages `prereq` and `snap` reuse their caches, less the stale rows (see
-`claude.md`).
+(embeddings), and `ANTHROPIC_API_KEY` for stages `enrich`, `onet`, `downward`,
+`prereq`, and `snap`, which generate text with Claude Haiku 5.5 through the
+Batches API. `SKIP_LLM=1` makes stages `prereq` and `snap` reuse their caches,
+less the stale rows (see `claude.md`).
 
 The dataset catalog, schemas, and stage details follow the Attributions.
 
@@ -412,9 +411,8 @@ Florida, etc.), plus specialty frameworks (CASEL, 21st Century Skills, AP CS).
 
 ### pipeline.ts — Unified Skill Extraction Pipeline
 
-`deno run -A pipeline.ts [stage]` runs one stage, or every stage in order:
-`list`, `enrich`, `trees`, `embed`, `tag`, `onet`, `dedupe`, `seed-edges`,
-`downward`, `difficulty`, `prereq`, `snap`, `postproc`, `finalize`, `status`.
+`deno run -A pipeline.ts <stage>` runs one stage; `sh chain.sh` runs the full
+build.
 
 | File          | Holds                                                                  |
 | ------------- | ---------------------------------------------------------------------- |
@@ -426,10 +424,11 @@ Florida, etc.), plus specialty frameworks (CASEL, 21st Century Skills, AP CS).
 | `worker.ts`   | One core's share of the prereq candidate or nearest-skill search.      |
 
 Parses datasets into a unified schema, embeds via Ollama `nomic-embed-text`,
-assigns occupations/topics, dedupes, scores a raw difficulty for tiebreaks (kNN
-over grade anchors; NOTE at the anchors of `stageDifficulty`), ranks
-prerequisites via Claude Haiku 5.5, breaks cycles, sets each band from tree
-depth, and emits `skills.tsv`. Stage outputs live in `build/`.
+assigns occupations/topics, dedupes, scores a raw difficulty for tiebreaks and
+the ancestor slots of the candidate pools (kNN over grade anchors; NOTE at the
+anchors of `stageDifficulty`), ranks prerequisites via Claude Haiku 5.5, breaks
+cycles, sets each band from tree depth, and emits `skills.tsv`. Stage outputs
+live in `build/`.
 
 **Parsers**:
 
@@ -547,13 +546,13 @@ Downloads all datasets from their sources; the command sits in `claude.md`.
   1 when any condition scores below 1.0. snitch runs it hourly. To regrade:
   `sh chain.sh status`.
 - Stage `status` — grades the build, stores the grades, and prints them. It ends
-  each build (`chain.sh`, or `pipeline.ts` with no stage). Three conditions
-  grade the edges against the Junyi pairs: the matched-pair count, precision,
-  and recall. `status` resolves the topic names with `resolveConcept`, then
-  `embeddingFallback` (`lib.ts`; it calls Ollama for names with no exact skill,
-  and the embedding cache keeps later runs offline). Precision counts the
-  `skills.tsv` edges whose pair an expert annotated. Recall counts the positive
-  pairs inside the transitive closure.
+  each build (`chain.sh`). Three conditions grade the edges against the Junyi
+  pairs: the matched-pair count, precision, and recall. `status` resolves the
+  topic names with `resolveConcept`, then `embeddingFallback` (`lib.ts`; it
+  calls Ollama for names with no exact skill, and the embedding cache keeps
+  later runs offline). Precision counts the `skills.tsv` edges whose pair an
+  expert annotated. Recall counts the positive pairs inside the transitive
+  closure.
 
 ## Output Files
 
@@ -868,10 +867,9 @@ Evidence for each note: `research.md`.
      fell from 4.5% to 3.1% (4 of 132), paths fell from 30% to 26%, and depth ρ
      from 0.46 to 0.40. Asked 2026-12-20: you approved the snap fix alone; the
      full run waits for your go.
-  4. Before the run, land the change that moves pools, so that the run pays for
-     each pool once: `frameworkOnly` (`TODO:` at `candidateShare`, `prereq.ts`).
-     The sample skills ask again.
-  5. Run `sh chain.sh prereq` (it asks the rest, then runs snap through status).
+  4. Run `sh chain.sh prereq` twice: the scores of stage `difficulty` moved
+     pools, so the first run asks the sample skills again, and the second asks
+     the rest.
 - TODO: 95% of Learning Commons alignments land on one row, or on a parent and
   its child.
   1. Alignments that name a standard that stage list drops (long title,
@@ -923,17 +921,6 @@ Evidence for each note: `research.md`.
      claude.md: delete the Oak and courses rules.
   9. Run `sh chain.sh status`: stage status fingerprints each file of `build/`,
      so `deno task status` exits 1 until the regrade.
-- TODO: The readme, claude.md, and `chain.sh` name the same Claude stages and
-  the same use of `raw`.
-  1. The Claude stages are enrich, onet, downward, prereq, and snap. Fix the two
-     comments of `chain.sh`, the Requires paragraph and the `sh chain.sh prereq`
-     comment of the readme, and claude.md Rules.
-  2. `raw` does more than break ties: it gates the ancestor slots of a prereq
-     pool (`ancestorMin`, `prereq.ts`), so a change of `raw` moves pools and
-     costs paid prompts. Fix the three readme sentences and the NOTE at
-     `readDifficulty` (`lib.ts`).
-  3. `research.md`: delete the Ingest rows of DigComp, courses, Cert Atlas, and
-     BNCC. They are parked.
 - TODO: You see the badge that each skill counts toward, and the skills a badge
   still needs.
   1. NOTE: A badge is a topic that holds 10 to 100 skills. Alternative: cluster

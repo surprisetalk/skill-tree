@@ -163,10 +163,6 @@ export type CandidateShare = {
   of: number;
 };
 
-// TODO: candidateShare bars no skill from the cross-topic pool for its topic
-// slugs. Delete `frameworkOnly` and FRAME_RE.
-//   1. It moves pools: do it before the full paid run (readme TODO). Do not
-//      raise PREREQ_VERSION: each changed pool gets a new hash.
 export function candidateShare(
   { vecs, cent, members, starts, w, of }: CandidateShare,
 ): {
@@ -266,16 +262,6 @@ export function candidateShare(
   });
   const ANCESTOR_K = 5;
   const GLOBAL_K = 5;
-  // A skill whose only topics are framework slugs becomes a phantom hub in the
-  // global pool.
-  const frameworkOnly = new Uint8Array(skills.length);
-  const FRAME_RE =
-    /-standards|^sced-|-\d{4}|framework|curriculum|scope-and-sequence/;
-  for (let i = 0; i < skills.length; i++) {
-    const topics = skills[i].topics.split(",").filter(Boolean);
-    if (topics.length === 0) frameworkOnly[i] = 1;
-    else if (topics.every((t) => FRAME_RE.test(t))) frameworkOnly[i] = 1;
-  }
   const slugLangs = skills.map((s) => langTokenOf(s.id));
   const isStudyMeta = skills.map((s) => STUDY_SKILL_RE.test(s.id));
   const topQuintileRaw = (() => {
@@ -407,7 +393,6 @@ export function candidateShare(
     for (const j of crossPool) {
       if (picked.has(j)) continue;
       if (!candOk(i, j)) continue;
-      if (frameworkOnly[j]) continue;
       const occShared = occsOf[j].some((o) => myOccs.has(o));
       if (!occShared && topicsSharingTok(j) < 2) continue;
       pushTop(globalTop, GLOBAL_K, j, dot(vecs, sOff, vecs, j * EMBED_DIM));

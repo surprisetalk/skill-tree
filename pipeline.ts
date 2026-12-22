@@ -1,6 +1,6 @@
 #!/usr/bin/env -S deno run --allow-all
-// Usage: deno run -A pipeline.ts [stage]. With no stage, runs every stage in
-// the order of `stages` below. `report` prints what stage status stored.
+// Usage: deno run -A pipeline.ts <stage>. `report` prints what stage status
+// stored. The full build is chain.sh.
 
 import {
   ESCO_BROADER,
@@ -96,7 +96,7 @@ function grade(value: number, pass: number, fail: number): number {
   const score = (value - fail) / (pass - fail);
   if (pass === fail || !Number.isFinite(score)) {
     throw new Error(
-      `expected a finite measurement between distinct bounds, received value ${value}, pass ${pass}, fail ${fail}. A count the condition divides by is 0: a build file it reads is empty. Rerun the full build: deno run -A pipeline.ts`,
+      `expected a finite measurement between distinct bounds, received value ${value}, pass ${pass}, fail ${fail}. A count the condition divides by is 0: a build file it reads is empty. Rerun the full build: sh chain.sh`,
     );
   }
   return Math.max(0, score);
@@ -1773,32 +1773,18 @@ async function stageStatus() {
 
 // ---------- dispatch ----------
 
-// TODO: One list holds the stage order: chain.sh. A run with no stage takes
-// the order of `stages` below, list before enrich; chain.sh runs enrich
-// before list.
-//   1. NOTE: chain.sh is the full build. Alternative: the no-argument run
-//      here. It has no timeout and no log file for each stage, and it does
-//      not skip stage trees.
-//   2. Delete the no-argument branch. No argument throws, and the message
-//      names the stages and `sh chain.sh`.
-//   3. Delete the order comments inside `stages`.
-//   4. readme.md and claude.md: `sh chain.sh` is the full build, and one
-//      sentence replaces the two stage lists: chain.sh holds the order, and
-//      stage `trees` runs by hand when a SKOS dump changes.
-
+// NOTE: chain.sh holds the stage order and is the full build. Alternative: a run
+// with no stage. It has no timeout and no log file for each stage, and it does
+// not skip stage trees.
 const stages: Record<string, () => void | Promise<void>> = {
   list: stageList,
   enrich: stageEnrich,
   trees: stageTrees,
   embed: stageEmbed,
   tag: stageTag,
-  // Reads the list and the embeddings; stage dedupe applies its links.
   onet: stageOnet,
   dedupe: stageDedupe,
-  // Reads the deduped ids and the embeddings, so it runs after dedupe.
   "seed-edges": stageSeedEdges,
-  // Reads the deduped rows, the embeddings, and the seeds; stage prereq is to
-  // read its links (readme, ESCO spine step 9).
   downward: stageDownward,
   difficulty: stageDifficulty,
   prereq: stagePrereq,
@@ -1809,22 +1795,14 @@ const stages: Record<string, () => void | Promise<void>> = {
 };
 
 await Deno.mkdir(BUILD, { recursive: true });
-const arg = Deno.args[0];
-// Not a stage: a full run does not print the report.
+const arg = Deno.args[0] ?? "";
 if (arg === "report") printStatus();
-else if (arg) {
-  // hasOwn: "constructor" and "toString" are inherited, not stages.
-  if (!Object.hasOwn(stages, arg)) {
-    throw new Error(
-      `unknown stage: ${arg}. known: ${
-        Object.keys(stages).join(", ")
-      }, and report`,
-    );
-  }
-  await stages[arg as keyof typeof stages]();
-} else {
-  for (const [name, fn] of Object.entries(stages)) {
-    console.log(`\n=== ${name} ===`);
-    await fn();
-  }
+// hasOwn: "constructor" and "toString" are inherited, not stages.
+else if (Object.hasOwn(stages, arg)) await stages[arg]();
+else {
+  throw new Error(
+    `pipeline.ts: expected a stage (${
+      Object.keys(stages).join(", ")
+    }) or report, received "${arg}". The full build is: sh chain.sh`,
+  );
 }

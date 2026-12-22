@@ -2673,7 +2673,7 @@ Deno.test(
       .split("\n").map((l) => l.split("\t"));
     const onetSkillId = skillsRow[skillsHead.indexOf("Element ID")];
     const cases: [string, Record<string, string>, string][] = [
-      ["constructor", {}, "unknown stage: constructor"],
+      ["constructor", {}, 'received "constructor"'],
       [
         "list",
         {
