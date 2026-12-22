@@ -555,16 +555,20 @@ Evidence for each note: `research.md`.
      `DOWNWARD_K`, `graph.ts`).
 - TODO: You: approve the full paid run of stage `prereq`, which asks the 50,459
   skills outside the sample.
-  1. The sample (20 Dec) beat the baseline on paths: held-out pairs as paths
-     rose from 18% to 30%, and depth ρ from 0.20 to 0.46. Four held-out pairs
-     ran backwards, each through a named (snap) edge. The grade rule of named
-     edges (`gradeGap`) now stops two, so 1.5% run backwards (pass under 2%).
+  1. The sample beat the baseline: held-out pairs as paths rose from 18% to 29%,
+     and depth ρ from 0.20 to 0.44. Backwards held-out pairs rose from 0.8% to
+     1.5% (pass under 2%).
   2. Cost: the sample used 848 input and 367 output tokens per prompt, so the
      picks cost about $7 at batch prices ($0.05 and $0.25 per million); with
      expand and snap of the new names, about $10–15.
   3. Asked 2026-12-20: you approved the snap fix alone; the full run waits for
      your go.
-  4. Run `sh chain.sh prereq` twice: the scores of stage `difficulty` moved
+  4. First reject the 75 titles that only point elsewhere ("See CCSS W.4.1",
+     "Examples: Greek, Roman, and Aztec", "(Text Complexity, 2-12) Introduced in
+     Grade Two"): one regex in `cleanStandard` (`sources.ts`) and in
+     `listDefects` (`lib.ts`). It changes the candidates of 124 ESCO skills, so
+     run `sh chain.sh list` with the key: stage `downward` asks them again.
+  5. Run `sh chain.sh prereq` twice: the scores of stage `difficulty` moved
      pools, so the first run asks the sample skills again, and the second asks
      the rest.
 - TODO: You: 95% of Learning Commons alignments land on one row, or on a parent

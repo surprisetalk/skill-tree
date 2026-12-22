@@ -1486,35 +1486,6 @@ export async function stageTrees() {
 
 // ---------- stage seed-edges ----------
 
-// Each buildsTowards edge runs prereq (source) to dependent (target). The export
-// links misconceptions with hinders and symmetric ties with relatesTo; the
-// extract holds neither. Aliases fold a skill that stage dedupe merged.
-export function lcSeedEdges(
-  skillOf: Map<string, string>,
-  alias: Map<string, string>,
-): {
-  edges: { src: string; dst: string; raw: string }[];
-  dropped: { from: string; to: string; raw: string; reason: string }[];
-} {
-  const edges: { src: string; dst: string; raw: string }[] = [];
-  const dropped: { from: string; to: string; raw: string; reason: string }[] =
-    [];
-  for (const e of readLearningCommons().edges) {
-    if (e.rel !== "buildsTowards") continue;
-    const raw = `${e.from}->${e.to}`;
-    const a = skillOf.get(e.from), b = skillOf.get(e.to);
-    if (!a || !b) {
-      dropped.push({ from: e.from, to: e.to, raw, reason: "no-skill" });
-      continue;
-    }
-    const src = alias.get(a) ?? a, dst = alias.get(b) ?? b;
-    if (src === dst) {
-      dropped.push({ from: e.from, to: e.to, raw, reason: "self-loop" });
-    } else edges.push({ src, dst, raw });
-  }
-  return { edges, dropped };
-}
-
 // NOTE: A held-out pair whose two ids a training seed also joins, from another
 // source or spelling, leaves the held-out set: the eval stays isolated.
 // Alternative: drop the seed from training. That changes what the build learns.
@@ -1570,11 +1541,27 @@ export function stageSeedEdges() {
   }
   const nFoundation = edges.length;
 
-  const lc = lcSeedEdges(
-    new Map(readTable(LC_IDS).map((r) => [r.node_id, r.skill_id])),
-    alias,
+  // Each buildsTowards edge runs prereq (source) to dependent (target). The export
+  // links misconceptions with hinders and symmetric ties with relatesTo; the
+  // extract holds neither. Aliases fold a skill that stage dedupe merged.
+  const skillOf = new Map(
+    readTable(LC_IDS).map((r) => [r.node_id, r.skill_id]),
   );
-  for (const { src, dst, raw } of lc.edges) {
+  const builds = readLearningCommons().edges.filter((e) =>
+    e.rel === "buildsTowards"
+  );
+  for (const { from, to } of builds) {
+    const raw = `${from}->${to}`;
+    const a = skillOf.get(from), b = skillOf.get(to);
+    if (!a || !b) {
+      quarantine.push([from, to, "learningcommons", raw, "no-skill"]);
+      continue;
+    }
+    const src = alias.get(a) ?? a, dst = alias.get(b) ?? b;
+    if (src === dst) {
+      quarantine.push([from, to, "learningcommons", raw, "self-loop"]);
+      continue;
+    }
     for (const id of [src, dst]) {
       if (!ids.has(id)) {
         throw new Error(
@@ -1584,17 +1571,14 @@ export function stageSeedEdges() {
     }
     edges.push({ src, dst, source: "learningcommons", holdout: heldOut(raw) });
   }
-  for (const d of lc.dropped) {
-    quarantine.push([d.from, d.to, "learningcommons", d.raw, d.reason]);
-  }
   // REVIEW: The floor is 90% of the resolved share on the last run that set
   // it, so a lost source stops the stage. Alternative: a status condition. It
   // lets a quarantined source ship.
   const LC_FLOOR = 0.71;
-  const lcTotal = lc.edges.length + lc.dropped.length;
-  if (lc.edges.length < LC_FLOOR * lcTotal) {
+  const nLc = edges.length - nFoundation;
+  if (nLc < LC_FLOOR * builds.length) {
     throw new Error(
-      `[seed-edges] expected at least ${LC_FLOOR} of the Learning Commons buildsTowards pairs on two rows, received ${lc.edges.length} of ${lcTotal}. Source: ${LC_IDS.path}. If the drop is intended, lower LC_FLOOR in stageSeedEdges.`,
+      `[seed-edges] expected at least ${LC_FLOOR} of the Learning Commons buildsTowards pairs on two rows, received ${nLc} of ${builds.length}. Source: ${LC_IDS.path}. If the drop is intended, lower LC_FLOOR in stageSeedEdges.`,
     );
   }
   // NOTE: A held-out pair skips every rule below, and stage seed-edges writes
@@ -1640,6 +1624,6 @@ export function stageSeedEdges() {
   console.log(
     `[seed-edges] ${uniq.length} edges, ${heldKept.length} held out (${
       held.size - heldKept.length
-    } more are training seeds too). Pairs on two rows: foundation ${nFoundation}, learningcommons ${lc.edges.length}/${lcTotal}`,
+    } more are training seeds too). Pairs on two rows: foundation ${nFoundation}, learningcommons ${nLc}/${builds.length}`,
   );
 }

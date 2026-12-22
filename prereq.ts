@@ -61,8 +61,8 @@ import type { Top } from "./lib.ts";
 // -2 is an unknown grade.
 // NOTE: The only grade veto: both ends carry official grades (grade:* tags). A
 // candidate or a downward link may start up to 2 grades later. A named (snap)
-// edge may not start later at all: a name has no pool, so nothing but the grade
-// checks the row it lands on. Alternative: 2 grades for a named edge too. Then
+// edge may not start later at all: Claude names it without a list of skills to
+// pick from, so a wrong match is more likely. Alternative: 2 grades for a named edge too. Then
 // 4 of 132 held-out pairs run backwards, all through named edges, not 2. A
 // pick gets no direction veto. A skill's band comes from its depth in the tree
 // (stage finalize), so no band vetoes an edge. Alternative: the old bands, a
@@ -200,8 +200,8 @@ export function candidateShare(
   // NOTE: A skill of class "area" or "other" is neither a candidate nor a
   // dependent: stage finalize drops each edge through it, so a pick of it, or
   // a prompt for its prereqs, buys no edge. A skill with no class stays in, as
-  // in finalize. Its cached rows stay in PREREQS: finalize counts their ends
-  // as linked, not orphans. Alternative: prompt it as a dependent. It costs a
+  // in finalize. Its cached rows stay in PREREQS: finalize makes an area
+  // prereq a topic of its dependent. Alternative: prompt it as a dependent. It costs a
   // prompt for each of its 43,677 cached rows, for edges that finalize drops.
   const topicClass = topicClassIds(skills);
   // NOTE: Claude Haiku 5.5 picks the prereqs. Alternative: Cloudflare
@@ -1487,7 +1487,6 @@ export function stageFinalize() {
   // Each dependent's prereqs of class "area" or "other", as topics.
   const topicsOf = new Map<string, string[]>();
   let topicEdges = 0;
-  // The skills an edge through an area or other skill links: not orphans.
   const edgesPath = EDGES.path;
   readTable(EDGES).forEach(({ skill_id: s, prereq_id: p }, i) => {
     for (const id of [s, p]) {
@@ -1515,7 +1514,7 @@ export function stageFinalize() {
   const finalRejected: string[][] = [];
   // NOTE: A row that another row names as `parent` stays, as a spine row
   // does: a Learning Commons sub-standard hangs under the row of its parent
-  // code (stage dedupe), which may be of class area or other, or an orphan.
+  // code (stage dedupe), which may be of class area or other.
   // Alternative: the child drops its parent. Then a standard leaves the tree
   // because its parent's class changed.
   const parents = new Set(skills.map((s) => s.parent).filter(Boolean));
@@ -1603,9 +1602,10 @@ export function stageFinalize() {
     group: boolean;
   };
   // NOTE: A skill with no edge, topic link, or description stays a row: it is
-  // a source item, most often a standard whose named edge postproc drops.
+  // a source item, most often a standard with no named prereq yet, or one
+  // whose named edge postproc drops.
   // Alternative: drop it as cruft. That hid 1,009 rows, nearly all of them real
-  // skills, and raised the grades that skip a missing row.
+  // skills, and it raised depth ρ from 0.44 to 0.46.
   const pending: Row[] = [];
   const TOPIC_CAP = 5;
   for (const s of nodes) {

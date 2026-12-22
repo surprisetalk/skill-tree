@@ -1395,8 +1395,8 @@ Deno.test(
       score("No language skill has another language as a prereq."),
       1 - 1 / 15,
     );
-    // 13 rows: 7 good, 5 defects, welding. Welding is class area too, but
-    // an ESCO row, as are 4 of the good ones: loop-a is 1 of 8.
+    // 16 rows: 10 good, 5 defects, welding. Welding is class area too, but
+    // an ESCO row, as are 4 of the good ones: loop-a is 1 of 11.
     assertEquals(
       score(
         "No skills.tsv row outside the ESCO spine is a skill of class area or other.",
@@ -1909,7 +1909,7 @@ Deno.test(
 // Stage downward links five ESCO rows to school standards. count-money's link
 // to multiplication becomes an edge, and so does the link that tally-coins
 // takes through `parent`. keep-tally links a standard harder in raw score:
-// an edge. measure-dose (grade 1) links fractions (grade 5), past the grade
+// an edge. measure-dose (grade 2) links fractions (grade 5), past the grade
 // gap; mix-dose (grade 3) links it 2 grades later, an edge. read-scales links a standard whose seed needs read-scales: a cycle.
 // sum-coins and sort-coins pick count-money above them in raw score: both
 // stay. keep-tally and read-scales pick each other: both picks drop.
@@ -1921,7 +1921,7 @@ Deno.test(
       ["count-money", "", "", 4],
       ["tally-coins", "", "count-money", 5],
       ["keep-tally", "", "", 1],
-      ["measure-dose", "grade:1", "", 6],
+      ["measure-dose", "grade:2", "", 6],
       ["fractions", "grade:5", "", 3],
       ["mix-dose", "grade:3", "", 6],
       ["read-scales", "", "", 4],

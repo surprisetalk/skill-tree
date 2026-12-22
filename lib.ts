@@ -2145,7 +2145,7 @@ export function readLearningCommons(): LearningCommons {
       );
     }
   }
-  // buildsTowards feeds seed edges (lcSeedEdges), so its order must hold.
+  // buildsTowards feeds seed edges (stage seed-edges), so its order must hold.
   const item = new Map(lc.items.map((it) => [it.id, it]));
   const low = (id: string) => {
     const gs = (item.get(id)?.grades ?? []).map((g) =>
