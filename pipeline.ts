@@ -1671,11 +1671,13 @@ async function stageStatus() {
     // TODO: A direct prereq sits near its skill in difficulty. The causes
     // on the builds before the source parking: a strand name as the prereq,
     // one shared word, and a school standard as the dependent in a band far
-    // too high. No one step wrote the long edges.
+    // too high.
     //   1. Start after the sanity condition turns green: the largest cause
     //      was the dependent's band, not the edge.
-    //   2. Count the edges that span 9 or more bands on the current build, by
-    //      the `source` of `6_edges.tsv`, and read 50 of them. NOTE: Do not
+    //   2. Most long edges come from stage downward, which links a job skill to
+    //      a school standard on purpose. Grade the other sources alone first:
+    //      snap writes most of the rest ("Supervise correctional procedures"
+    //      needs "Supervise staff"). Read 50 of those. NOTE: Do not
     //      drop every long edge in postproc. Alternative: a span cap. It
     //      hides the step that writes the edge, and it drops true edges such
     //      as counting → cash handling.

@@ -60,6 +60,11 @@ ESCO (`data/esco/`): Commission Decision 2011/833/EU
 [ESCO classification](http://ec.europa.eu/esco) of the European Commission.
 skill-tree modifies it: it merges, renames, and summarizes skills.
 
+DBpedia (`data/dbpedia/`, topic labels): CC BY-SA 3.0 and the GNU Free
+Documentation License
+(https://downloads.dbpedia.org/wiki-archive/downloads-2016-10.html). skill-tree
+keeps the category names and their broader links, and drops most of them.
+
 The `sources` column of `skills.tsv` names the sources of each skill.
 `SOURCE_LICENCE` (`lib.ts`) gives one line per source, and Learning Commons
 states its licence under Datasets.
@@ -586,19 +591,20 @@ Evidence for each note: `research.md`.
      72%. Most of the rest have two rows that stay apart.
   6. NOTE: Two rows under one ancestor do not count as joined. Alternative:
      count them. It adds 142 pairs by a looser condition, not a better graph.
-  7. Summary titles of `1c_summarize.tsv` that serve several source titles give
-     two rows one title ("Solving word problems with addition and subtraction"
-     twice). Summarize the colliding keys again, with the code's grade in the
-     prompt.
+  7. After the run, count the summary titles that two rows of `1_skills.tsv`
+     share ("Solving word problems with addition and subtraction" twice). The
+     prompt now keeps the limit that tells them apart. The old summaries stay
+     cached: ask those keys again, with the code's grade in the prompt.
 - TODO: You: `skills.tsv` credits each source of its prereq edges and topics,
   and holds no edge that a licence bars.
   1. Asked 2026-11-29. You chose to mark `skills.tsv` non-commercial share-alike
      (Attributions).
-  2. Decide the share-alike sources. DBpedia is CC BY-SA 3.0 and GFDL
-     (`dbpedia.org/about`; topic labels).
-  3. Read the licences that a script cannot fetch: LCSH (`id.loc.gov/about`
-     answers 403) and the DBpedia 2016-10 folder.
-  4. Then add each to the readme's Attributions.
+  2. Decide: DBpedia labels are CC BY-SA 3.0, which bars an added non-commercial
+     term. Either drop the DBpedia topics from `skills.tsv`, or mark the file CC
+     BY-SA without the non-commercial term.
+  3. Open `https://id.loc.gov/about/` in a browser and copy its terms for LCSH:
+     it answers 403 to a script, and `loc.gov/legal` states none for metadata.
+  4. Then add LCSH to Attributions.
 - TODO: You: ASN standards that CSP lacks appear in `skills.tsv` (CSP is
   parked). Blocker: ASN's reply. You sent the bulk-access request through
   `asn.desire2learn.com/content/contact-us` (12 Nov).

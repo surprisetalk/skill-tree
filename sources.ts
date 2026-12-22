@@ -1217,7 +1217,10 @@ export async function stageEnrich() {
       // rejected at about 13 tokens each: short in words, long in slug.
       // Alternative: cut an overlong reply at a word boundary. It names the
       // skill by a broken phrase ("Assessing crop nutrition granular").
-      `Extract the core skill as a concise 3-6 word noun phrase of at most 50 characters. Extract only concepts present in the input; do not add or assume. Name a list of items by its category. Output only the phrase — no preamble, no quotes, no trailing period. Examples:\n"Use place value understanding to round multi-digit whole numbers." → Rounding multi-digit whole numbers\n"Draw triangles with given conditions." → Drawing triangles with given conditions\n"Overhaul or replace carburetors, blowers, generators, distributors, starters, and pumps." → Overhauling engine components\n\nStandard: ${t.title}\n\nName:`,
+      // NOTE: The prompt asks to keep the limit that tells two standards apart.
+      // Alternative: ask again when two summaries collide. It needs a second
+      // run of stages enrich and list.
+      `Extract the core skill as a concise 3-6 word noun phrase of at most 50 characters. Extract only concepts present in the input; do not add or assume. Keep a number, limit, or case that tells the skill apart from a similar one. Name a list of items by its category. Output only the phrase — no preamble, no quotes, no trailing period. Examples:\n"Use place value understanding to round multi-digit whole numbers." → Rounding multi-digit whole numbers\n"Solve word problems that call for addition and subtraction of whole numbers within 100." → Adding and subtracting within 100\n"Draw triangles with given conditions." → Drawing triangles with given conditions\n"Overhaul or replace carburetors, blowers, generators, distributors, starters, and pumps." → Overhauling engine components\n\nStandard: ${t.title}\n\nName:`,
     {
       numPredict: 60,
       clean: (raw) => {
