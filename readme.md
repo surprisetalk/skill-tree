@@ -117,8 +117,10 @@ Key files:
   the occupations of each
 - **Technology Skills.txt** — software per occupation; `Hot Technology` = Y
   marks the ones that load
-- **Task Statements.txt**, **UNSPSC Reference.txt** — read only by the test that
-  checks the O\*NET files come from one release
+- **Task Statements.txt** — the occupation of each task, for the topic votes of
+  stage `onet`
+- **UNSPSC Reference.txt** — read only by the test that checks the O\*NET files
+  come from one release
 
 ### data/lcsh/ — Library of Congress Subject Headings (gzipped N-Triples)
 
@@ -195,10 +197,9 @@ live in `build/`.
 - Stage `list`: each O\*NET element, DWA, and hot technology is its own row,
   which merges with no other row (`onetItem`, `lib.ts`). O\*NET tasks, tools,
   and other technologies get no row, and no rejection lists them. Claude mapped
-  the tasks and technologies onto ESCO once: `data/_onet_votes.tsv`
-  (`ref,
-  esco`) keeps those answers, and stage `onet` counts them only toward
-  the element topics.
+  the tasks and technologies onto ESCO once: `data/_onet_votes.tsv` (columns
+  `esco` and `ref`) keeps those answers, and stage `onet` counts them only
+  toward the element topics.
 - Stage `list`: ESCO, O\*NET (Skills/Knowledge/Abilities/DWAs/Hot Tech),
   Learning Commons, and the hubs in `data/_foundations.json` (Parked sources
   lists the rest). Learning Commons statements parse as HTML with `deno-dom` and

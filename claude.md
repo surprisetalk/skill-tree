@@ -39,9 +39,9 @@ section lists the commit that holds each parked source.
   caches `refused`; stage `dedupe` rejects its row (`claude-refused`).
 - A paid stage `prereq` run asks only the sample skills (`8_prereq_sample.tsv`,
   written by stage `status`) while their pools changed; the next run asks the
-  rest. Quote its cost from a pool-hash diff, not from the SKIP_LLM drop count.
-  `poolHash` (`lib.ts`) folds in `PREREQ_VERSION`: raise it when the prompt or
-  the candidate rules change.
+  rest. Quote its cost from the changed pools that a `SKIP_LLM=1` run of the
+  stage prints. `poolHash` (`lib.ts`) folds in `PREREQ_VERSION`: raise it when
+  the prompt or the candidate rules change.
 - Bands come from tree depth (stage `finalize`). No band or raw score vetoes a
   content edge; the only grade veto is `gradeGap` (`prereq.ts`).
 - Errors: a missing build file names the stage that writes it, and a missing
@@ -63,8 +63,8 @@ section lists the commit that holds each parked source.
   stage `finalize` keeps an unclassified skill as a node; `6_stats.json` and
   `7_stats.json` store the counts, and two checks of one status condition go
   red. A third goes red when over 1% of job skills lack a concept answer. It
-  keeps a pick row whose candidate pool changed: only a paid run computes the
-  pools (`5_prereq_pools.tsv.gz`) and drops such rows.
+  keeps a pick row whose candidate pool changed and drops its pool hash
+  (`5_prereq_pools.tsv.gz`), and "No model question is left open" goes red.
 - The Learning Commons version sits in one constant, `LC_VERSION`, in
   `data/download.ts`. Its extract holds national sets only (`LC_KEEP`): Common
   Core, NGSS, C3, and Florida's grade 9–12 math. A national standard keeps its

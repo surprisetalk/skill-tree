@@ -2085,6 +2085,28 @@ Deno.test(
   }),
 );
 
+// The cached pick of addition answers a pool that no longer exists.
+Deno.test(
+  "prereq: under SKIP_LLM=1 a pick with a changed pool stays and loses its pool hash",
+  early(async () => {
+    const { code, stderr, files } = await runIn(
+      "prereq",
+      {
+        ...schoolBuild(),
+        "build/5_prereqs.tsv.gz": "addition\tcounting\n",
+        "build/5_prereq_pools.tsv.gz": "addition\t000000000000\n",
+      },
+      ["build/5_prereqs.tsv.gz", "build/5_prereq_pools.tsv.gz"],
+      {
+        SKIP_LLM: "1",
+      },
+    );
+    assertEquals(code, 0, stderr);
+    assertEquals(files["build/5_prereqs.tsv.gz"], "addition\tcounting\n");
+    assertEquals(files["build/5_prereq_pools.tsv.gz"], "");
+  }),
+);
+
 // Multiplication needs addition, which needs counting: the subject links to
 // multiplication alone, and stays a row though it is an area.
 Deno.test(
@@ -2119,7 +2141,7 @@ Deno.test(
       ["arithmetic\tmultiplication\tsubject"],
     );
     assert(
-      none.code !== 0 && none.stderr.includes("received 0 standards for ^X"),
+      none.code !== 0 && none.stderr.includes("received none for ^X"),
       none.stderr,
     );
     const fin = await runIn("finalize", {

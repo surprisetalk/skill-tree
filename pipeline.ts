@@ -63,6 +63,7 @@ import {
   SKILLS_OUT,
   STAGE_OF,
   stronglyConnected,
+  SUBJECT,
   TAGGED_DEDUPED,
   TAGGED_RAW,
   tagGrades,
@@ -235,10 +236,19 @@ function statusInputs(): Fingerprint {
       ONET_TECH,
       ESCO_GROUPS,
       LC_EXTRACT,
+      "data/_foundations.json",
+      "data/_onet_votes.tsv",
     ]
   ) add(f);
   for (
-    const f of ["pipeline.ts", "lib.ts", "graph.ts", "prereq.ts", "worker.ts"]
+    const f of [
+      "pipeline.ts",
+      "lib.ts",
+      "sources.ts",
+      "graph.ts",
+      "prereq.ts",
+      "worker.ts",
+    ]
   ) {
     add(new URL(f, import.meta.url).pathname);
   }
@@ -613,11 +623,17 @@ async function stageStatus() {
   const crosswalk = memo(() => readCrosswalk());
 
   // Every 45th skill with an occupation at band 11 or above, so that
-  // `above()` stays inside the 30 s limit.
-  const occ = memo(() =>
-    skills().filter((s) => s.occupations.length && s.difficulty >= 11)
-      .filter((_, i) => i % 45 === 0)
-  );
+  // `above()` stays inside the 30 s limit. A school subject is no job skill.
+  const occ = memo(() => {
+    const subjects = new Set(
+      tagged().filter((r) => r.tags.split(",").includes(SUBJECT)).map((r) =>
+        r.id
+      ),
+    );
+    return skills().filter((s) =>
+      s.occupations.length && s.difficulty >= 11 && !subjects.has(s.id)
+    ).filter((_, i) => i % 45 === 0);
+  });
 
   // A check is one measurement. A condition of several checks scores the share
   // of them that pass.
@@ -1097,8 +1113,8 @@ async function stageStatus() {
         );
         return grade(fresh.filter((ok) => !ok).length / jobs.length, 0.01, 1);
       }],
-      // Stage prereq keeps a pool hash only for a row that answers its current
-      // candidates, so a pick row with no hash is stale. A skill of class area
+      // Stage prereq, SKIP_LLM=1 included, keeps a pool hash only for a row that
+      // answers its current candidates, so a pick row with no hash is stale. A skill of class area
       // keeps its row and asks nothing (NOTE above topicClass, prereq.ts), so it
       // stays out.
       ["Under 1% of cached picks answer an old candidate pool.", () => {

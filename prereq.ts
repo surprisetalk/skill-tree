@@ -205,7 +205,7 @@ export function candidateShare(
     ),
   };
   const diffOf = readDifficulty();
-  const skills = readTable(TAGGED_DEDUPED).map((s) => ({
+  const skills = pickRows().map((s) => ({
     ...s,
     gradeStart: gradeStart(s.tags),
   }));
@@ -629,33 +629,9 @@ async function askConcepts(
   );
 }
 
-export async function stagePrereq() {
-  const skills = readTable(TAGGED_DEDUPED);
-  // A cache row is stale when it names an id outside this build (a rename or
-  // a merge).
-  const dOf = new Set(skills.map((s) => s.id));
-  prune(
-    PREREQS,
-    (s, ps) =>
-      dOf.has(s) && (ps === "none" || ps.split(",").every((p) => dOf.has(p))),
-    "a gone id",
-  );
-  prune(EXPAND, (s) => dOf.has(s), "a gone id");
-  prune(TESTABLE, (s) => dOf.has(s), "a gone id");
-  // The prompt lists concept names, not refs, so a concept that moves to
-  // another row changes no prompt hash: a row with its old ref asks again.
-  const core = new Set(["none", ...readTable(CONCEPTS).map((c) => c.ref)]);
-  prune(
-    CONCEPT_PICKS,
-    (s, v) => dOf.has(s) && v.slice(9).split(",").every((ref) => core.has(ref)),
-    "a gone id, or a ref that data/_concepts.tsv no longer lists",
-  );
-  // SKIP_LLM=1 reuses the caches, less stale rows: a regression build needs no
-  // generator.
-  if (Deno.env.get("SKIP_LLM") === "1") {
-    console.log("[prereq] SKIP_LLM=1: using existing caches only");
-    return;
-  }
+async function askClasses(
+  skills: ReturnType<typeof readTable<typeof TAGGED_DEDUPED.columns>>,
+) {
   // NOTE: Claude sorts each skill into four classes, and "task" and
   // "knowledge" are testable: an assessor can grade the learner pass or fail.
   // Alternative: one yes/no question. On 70 skills Haiku then failed 41,
@@ -683,6 +659,46 @@ export async function stagePrereq() {
     },
   );
   await askConcepts(skills);
+}
+
+// The rows of stage prereq.
+// NOTE: A subject with a row of its own ("Calculus") stays out. It is never a
+// candidate or a dependent, but the search (ivfIndex) starts from every n-th
+// row, so five new rows changed the pools of 9,370 skills, and each changed
+// pool is a paid prompt. Alternative: search the rows that can be candidates
+// alone. It is cleaner, and it changes every pool once.
+const pickRows = () =>
+  readTable(TAGGED_DEDUPED).filter((s) =>
+    s.refs.length > 0 || !s.tags.split(",").includes(SUBJECT)
+  );
+
+export async function stagePrereq() {
+  const skills = pickRows();
+  // A cache row is stale when it names an id outside this build (a rename or
+  // a merge).
+  const dOf = new Set(skills.map((s) => s.id));
+  prune(
+    PREREQS,
+    (s, ps) =>
+      dOf.has(s) && (ps === "none" || ps.split(",").every((p) => dOf.has(p))),
+    "a gone id",
+  );
+  prune(EXPAND, (s) => dOf.has(s), "a gone id");
+  prune(TESTABLE, (s) => dOf.has(s), "a gone id");
+  // The prompt lists concept names, not refs, so a concept that moves to
+  // another row changes no prompt hash: a row with its old ref asks again.
+  const core = new Set(["none", ...readTable(CONCEPTS).map((c) => c.ref)]);
+  prune(
+    CONCEPT_PICKS,
+    (s, v) => dOf.has(s) && v.slice(9).split(",").every((ref) => core.has(ref)),
+    "a gone id, or a ref that data/_concepts.tsv no longer lists",
+  );
+  // SKIP_LLM=1 reuses the caches, less stale rows: a regression build needs no
+  // generator. It still compares the candidate pools below, so that stage
+  // status shows the picks that a paid run asks again.
+  const skip = Deno.env.get("SKIP_LLM") === "1";
+  if (skip) console.log("[prereq] SKIP_LLM=1: using existing caches only");
+  else await askClasses(skills);
   const vecs = normalizedEmbeddingsForSkills(skills.map((s) => s.id));
   const tIvf = performance.now();
   const ivf = ivfIndex(vecs, skills.length);
@@ -751,6 +767,10 @@ export async function stagePrereq() {
   console.log(
     `[prereq] ${stale.length} of ${pools.length} skills have a changed candidate pool, ${sampleStale} of the ${sample.size} sample skills (${sampleRows.length} rows of ${PREREQ_SAMPLE.path}; the others are gone or of class area or other)`,
   );
+  if (skip) {
+    writeTable(PREREQ_POOLS, pools.filter(([s, h]) => asked.get(s) === h));
+    return;
+  }
   prune(
     PREREQS,
     (s) =>
@@ -1546,21 +1566,38 @@ export function stagePostproc() {
         t.startsWith("code:") ? [t.slice(5)] : []
       ),
     }));
-    const subjects = tagged.filter((r) => r.tags.split(",").includes(SUBJECT));
-    const codesOf = new Map(
-      subjects.length
-        ? readFoundations().subjects.map((x) => [x.title, x.codes])
-        : [],
+    const rowsOf = new Map(
+      tagged.filter((r) => r.tags.split(",").includes(SUBJECT)).map((
+        r,
+      ) => [slugify(r.title), r]),
     );
-    for (const { id, title } of subjects) {
-      const pattern = codesOf.get(title);
-      const re = pattern === undefined ? null : new RegExp(pattern);
-      const own = codes.filter((r) => re && r.codes.some((c) => re.test(c)))
-        .map((r) => r.id);
-      if (!topic.has(id) || !own.length) {
-        throw new Error(
-          `data/_foundations.json: expected codes for the subject row ${id} ("${title}") that match a standard of ${TAGGED_DEDUPED.path}, and no core concept on that row, received ${own.length} standards for ${pattern}. Fix its codes, or drop its ref from data/_concepts.tsv, then: sh chain.sh list`,
+    // A build with no subject row (a test) has none to link.
+    for (
+      const subject of rowsOf.size ? readFoundations().subjects : []
+    ) {
+      const stop = (expected: string, received: string) =>
+        new Error(
+          `data/_foundations.json: expected the subject "${subject.title}" ${expected}, received ${received}. Fix that subject, then: sh chain.sh list`,
         );
+      const row = rowsOf.get(slugify(subject.title));
+      if (!row) {
+        throw stop(`on a row of ${TAGGED_DEDUPED.path}`, "no row of that name");
+      }
+      const { id } = row;
+      if (
+        /(^|,)foundation:/.test(row.tags) || !topic.has(id) ||
+        row.refs.some((x) => x.startsWith("learningcommons:"))
+      ) {
+        throw stop(
+          "on its own row or an ESCO area",
+          `the row ${id}, which is a foundation, a standard, or a core concept (data/_concepts.tsv)`,
+        );
+      }
+      const re = new RegExp(subject.codes);
+      const own = codes.filter((r) => r.codes.some((c) => re.test(c)))
+        .map((r) => r.id);
+      if (!own.length) {
+        throw stop("with codes that match a standard", `none for ${re.source}`);
       }
       const implied = new Set<string>();
       const stack = own.flatMap((x) => pres.get(x) ?? []);
