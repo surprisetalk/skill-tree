@@ -625,9 +625,6 @@ async function stageStatus() {
   // nothing. Truth: the edges are right. Use: a person can follow a path.
   // Alternative: one flat list. Fifty green integrity lines then hide one red
   // truth line.
-  // TODO: You: review the status redesign before it is pushed: the Junyi, spot,
-  // pre-K closure, addition, alignment, academic bridge, and downward conditions
-  // are gone, and the hub condition skips the core concepts.
   // The score of a truth condition before the cap for too few verdicts: a
   // judged edge that leaves the graph is no lost truth.
   const uncapped = new Map<string, number>();
@@ -997,7 +994,6 @@ async function stageStatus() {
       // NOTE: A row that another row names as `parent` does not count either:
       // stage finalize keeps it for its child ("Work with circles"). Alternative:
       // count it. The condition then stays red by design and hides a new failure.
-      // TODO: You: review the weaker area check before it is pushed: a parent row that Claude classed wrongly no longer shows.
       [
         "No skills.tsv row outside the ESCO spine is a skill of class area or other.",
         () => {
