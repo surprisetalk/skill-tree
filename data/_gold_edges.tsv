@@ -159,3 +159,363 @@ draw electrical circuits	read fluently	0	Unrelated.
 accounting	counting	0	Counting comes first.	
 weigh products or estimate their weight visually or by feel	addition	0	Addition needs no scale.	
 calculating standard deviation for data sets	multiplication	0	Reversed.	
+use-a-sentence-frame-to-give-information-about-a-topic	use-a-sentence-frame-to-explain-an-idea-about-a-topic	1	Claude: needed first.	pick
+use-sources-to-gather-evidence-to-develop-and-refine-claims	develop-claims-with-evidence-to-answer-compelling-and-supporting-questions	1	Claude: needed first.	pick
+counting-scattered-items-up-to-ten	counting-items-arranged-in-a-circle	1	Claude: needed first.	pick
+fluently-divide-multi-digit-numbers	fluently-divide-multi-digit-decimals-using-the-standard-algorithm	1	Claude: needed first.	pick
+multiplying-and-dividing-within-single-digits	apply-properties-of-operations	1	Claude: needed first.	pick
+identify-characteristics-of-a-natural-disaster	describe-the-economic-impact-of-natural-disasters	1	Claude: needed first.	pick
+counting	dividing-objects-into-equal-shares	1	Claude: needed first.	pick
+describe-quantitative-and-categorical-data	apply-evaluation-rules-to-quantitative-information	0	Claude: unrelated, or too generic to need.	pick
+protect-surfaces-during-construction-work	prepare-furniture-for-application-of-paint	0	Claude: unrelated, or too generic to need.	pick
+identifying-independent-and-dependent-variables	writing-equations-for-dependent-and-independent-variables	1	Claude: needed first.	pick
+encode-one-syllable-words-with-common-vowel-teams	spell-single-syllable-words-with-less-common-complex-graphemes	1	Claude: needed first.	pick
+use-a-sentence-frame-to-describe-the-connection	use-a-sentence-frame-to-connect-cause-and-effect-in-a-series-of-ideas-in-a-text	1	Claude: needed first.	pick
+answer-simple-questions-from-the-teacher	answer-who-questions-about-key-details-in-a-grade-3-story-with-teacher-support	1	Claude: needed first.	pick
+describe-and-adhere-to-the-ethical-use-of-data	evaluating-ethics-privacy-bias-confounding	1	Claude: needed first.	pick
+apply-methods-for-footwear-and-leather-goods-manufacturing	shoe-heelpiece-machine	1	Claude: needed first.	pick
+writing-nth-term-formulas-for-sequences	derive-the-formula-for-the-sum-of-an-arithmetic-series	1	Claude: needed first.	pick
+use-object-pronouns	use-personal-possessive-and-indefinite-pronouns	0	Claude: a sibling, a restatement, or the wrong order.	pick
+write-produce-and-expand-complete-simple-sentences	produce-a-variety-of-complex-sentences-in-writing	1	Claude: needed first.	pick
+use-different-communication-channels	designing-alternative-diagnostic-or-communication-strategies	1	Claude: needed first.	pick
+discuss-different-groups-that-a-person-belongs-to	learn-about-current-contributions-of-people-in-their-main-identity-groups	1	Claude: needed first.	pick
+describe-roles-of-community-helpers-and-leaders	identify-local-and-state-leaders-and-describe-their-roles-and-responsibilities	1	Claude: needed first.	pick
+perform-records-management	manage-payroll-reports	1	Claude: needed first.	pick
+identify-two-key-ideas-about-the-same-topic-with-support	describe-connections-between-two-or-more-existing-ideas	1	Claude: needed first.	pick
+locate-a-rational-number-as-a-point-on-the-number-line	comparing-rational-numbers-on-number-lines	1	Claude: needed first.	pick
+recognizing-that-compound-words-are-made-up-of-shorter-words	match-two-smaller-words-to-form-a-real-compound-word	1	Claude: needed first.	pick
+read-and-proficiently-comprehend-grade-appropriate-text	use-evidence-from-literature-to-demonstrate-understanding-grade-level-texts	1	Claude: needed first.	pick
+develop-print-awareness-in-the-reading-process-by	tracking-print-and-turning-pages-during-shared-reading	1	Claude: needed first.	pick
+demonstrate-understanding-that-an-informational-piece-tells-about-a-topic	write-organized-informative-pieces-that-include-factual-details-on-the-topic	1	Claude: needed first.	pick
+handle-pigs	breed-pigs	1	Claude: needed first.	pick
+genetic-information-is-passed-down-from-one-generation-of-organisms-to-another	maintain-genetic-registers	1	Claude: needed first.	pick
+differentiate-between-questions-and-statements	differentiate-between-compelling-questions-and-supporting-questions	1	Claude: needed first.	pick
+begin-to-retell-simple-texts-rl-ri	retell-familiar-stories-poems	1	Claude: needed first.	pick
+extinguish-fires	types-of-sprinklers	0	Claude: unrelated, or too generic to need.	pick
+coordinating-conjunctions	use-commas-before-a-coordinating-conjunction-in-a-compound-sentence	1	Claude: needed first.	pick
+comparing-fractions-with-like-denominators	estimating-difference-of-two-fractions-with-like-denominators	0	Claude: a sibling, a restatement, or the wrong order.	pick
+prepare-food-items	assist-in-preparing-food-and-serving-meals-and-refreshments-to-children	1	Claude: needed first.	pick
+animals-obtain-their-food-from-plants-or-from-other-animals	understand-the-interdependence-of-plants-and-animals-within-their-ecosystem	1	Claude: needed first.	pick
+incentives-and-choice-identify-reasons-why-people-make-a-choice	evaluate-the-reasons-for-participation-in-team-and-individual-sports	0	Claude: unrelated, or too generic to need.	pick
+conduct-neurological-examination	manage-the-neuropsychiatric-sequelae-of-stroke	1	Claude: needed first.	pick
+forces-change-the-motion-of-an-object	newton-s-second-law-predicts-changes-in-the-motion-of-macroscopic-objects	1	Claude: needed first.	pick
+operate-metal-heating-equipment	shape-metal-over-anvils	1	Claude: needed first.	pick
+use-sociology-related-terminology-correctly	evaluate-various-ethical-issues-in-the-study-of-sociology	1	Claude: needed first.	pick
+explain-how-westward-expansion-affected-native-americans	assess-the-impact-of-westward-expansion-on-native-american-populations	1	Claude: needed first.	pick
+develop-film	process-film-and-prints-from-crime-or-accident-scenes	1	Claude: needed first.	pick
+make-electrical-calculations	instrument-transformers	0	Claude: unrelated, or too generic to need.	pick
+edit-written-materials	revise-and-edit-to-make-work-more-concise-and-cohesive	1	Claude: needed first.	pick
+sequence-the-events-in-a-logical-order	organize-a-plausible-sequence-of-events	1	Claude: needed first.	pick
+control-panel-components	wire-control-panel	1	Claude: needed first.	pick
+examine-physical-characteristics-of-gemstones-or-precious-metals	determine-origin-of-gemstones	1	Claude: needed first.	pick
+explain-how-basic-human-needs-and-wants-can-be-met	describe-how-technology-helps-accomplish-specific-tasks-and-meet-people-s-needs	1	Claude: needed first.	pick
+summarizing-numeric-data-with-center-and-spread-measures	compare-two-or-more-different-data-sets-using-the-center-and-spread-of-each	1	Claude: needed first.	pick
+write-a-grapheme-for-most-consonant-and-short-vowel-phonemes	encode-words-with-phoneme-grapheme-correspondences	1	Claude: needed first.	pick
+create-a-table-from-a-linear-non-proportional-real-world-context	create-a-graph-from-a-linear-non-proportional-real-world-context	1	Claude: needed first.	pick
+use-presentation-software	blackboard-wimba	1	Claude: needed first.	pick
+participate-in-training-sessions	prepare-training-events-for-teachers	1	Claude: needed first.	pick
+describe-a-system-by-explaining-its-parts-and-how-they-work-together	define-and-describe-the-closed-circulatory-system-of-an-annelid	0	Claude: unrelated, or too generic to need.	pick
+analyze-the-effects-of-jim-crow-laws-and-practices	compare-and-contrast-organized-responses-to-jim-crow-laws	1	Claude: needed first.	pick
+identify-common-spelling-patterns	demonstrate-use-of-learned-spelling-patterns-when-writing	1	Claude: needed first.	pick
+set-up-and-operate-or-tend-machines	operate-metalworking-machines-to-fabricate-housings-jigs-fittings-or-fixtures	1	Claude: needed first.	pick
+add-a-describing-word-adjective-to-strengthen-a-sentence	strengthen-writing-by-using-adjectives-and-adverbs-correctly-to-expand-sentences	1	Claude: needed first.	pick
+triangle-interior-angle-sum	deriving-interior-angle-sum-formulas-for-regular-polygons	1	Claude: needed first.	pick
+describe-the-successes-problems-and-organizations-of-the-republic-of-texas	analyze-the-causes-of-and-events-leading-to-texas-annexation	1	Claude: needed first.	pick
+participate-in-the-organisation-of-emergency-drills	plan-emergency-response-drills	1	Claude: needed first.	pick
+state-an-opinion-on-a-topic-or-book	supply-reasons-for-the-opinion	1	Claude: needed first.	pick
+use-conjunctions-and-but-or	use-grade-appropriate-conjunctions-to-connect-sentences-and-paragraphs	1	Claude: needed first.	pick
+point-to-or-name-objects-in-the-classroom-that-match-a-simple-adjective	when-teacher-provides-a-category-name-an-attribute	1	Claude: needed first.	pick
+identify-forms-of-money	create-a-way-to-keep-track-of-money-spent-and-saved	1	Claude: needed first.	pick
+use-adverbs	ly-adverbs	1	Claude: needed first.	pick
+distributed-ledger-technology	blockchain	1	Claude: needed first.	pick
+calculating-permutations-of-n-objects-taken-r-at-a-time	calculate-and-verify-permutations-and-combinations-using-technology	1	Claude: needed first.	pick
+identifying-landscaping-diseases-and-pests-for-treatment	identify-or-recommend-integrated-weed-and-pest-management-ipm-strategies	1	Claude: needed first.	pick
+determine-limits-graphically-numerically-and-analytically	calculate-limits-at-infinity-of-exponential-functions	1	Claude: needed first.	pick
+applying-properties-of-rational-numbers	solve-mathematical-problems-involving-rational-functions	1	Claude: needed first.	pick
+identify-the-factors-that-determine-and-shape-a-country-s-standard-of-living	analyze-the-factors-that-determine-and-shape-a-country-s-standard-of-living	1	Claude: needed first.	pick
+develop-skills-in-gathering-and-evaluating-information	distinguish-between-raw-and-finished-intelligence	1	Claude: needed first.	pick
+disassemble-equipment	disassemble-instruments-and-parts-for-repair-and-adjustment	1	Claude: needed first.	pick
+identify-factors-that-cause-changes-in-market-supply-and-demand	examine-how-changes-in-supply-or-demand-cause-relative-prices-to-change	1	Claude: needed first.	pick
+identify-a-familiar-spelling-pattern-in-a-written-word	use-a-known-pattern-to-spell-a-new-word-with-the-same-ending	1	Claude: needed first.	pick
+use-standard-units-to-measure-and-describe-physical-quantities	metric-units-are-used-to-measure-and-describe-physical-quantities	0	Claude: a sibling, a restatement, or the wrong order.	pick
+functions-of-vessel-deck-equipment	manage-vessel-deck-operations	1	Claude: needed first.	pick
+identify-the-coins-by-values-penny-nickel-dime-quarter	determine-the-value-of-a-set-of-coins-up-to-one-dollar	1	Claude: needed first.	pick
+advise-customers-on-power-requirements-of-products	advise-on-electrical-household-appliances-installation	1	Claude: needed first.	pick
+singular-and-plural-personal-pronouns-and-the-nouns-they-replace	identify-inappropriate-shifts-in-pronoun-number-and-person	1	Claude: needed first.	pick
+solve-multistep-real-world-problems-involving-multiplication-with-whole-numbers	solve-multistep-real-world-problems-involving-multiplication-of-decimals	1	Claude: needed first.	pick
+relational-database-software	gallery-systems-embark	1	Claude: needed first.	pick
+analyze-differences-among-salary-hourly-commission-and-overtime-pay	examine-budgets	0	Claude: unrelated, or too generic to need.	pick
+identify-cultural-traits	compare-traditions-among-families	0	Claude: a sibling, a restatement, or the wrong order.	pick
+provide-reasons-that-support-the-opinion	organize-reasons-to-best-support-an-opinion	1	Claude: needed first.	pick
+probability-as-a-number-from-0-to-1	understand-the-concept-of-conditional-probability	1	Claude: needed first.	pick
+identifying-proportional-relationships	connecting-representations-of-proportional-relationships	1	Claude: needed first.	pick
+develop-and-follow-a-research-plan-with-adult-assistance	research-new-treatments-for-blood-related-disorders	0	Claude: unrelated, or too generic to need.	pick
+general-principles-of-food-law	good-manufacturing-practices	1	Claude: needed first.	pick
+know-the-value-of-a-penny-nickel-dime-and-quarter	identifying-coin-values-with-place-value	1	Claude: needed first.	pick
+identify-the-question-word-what-in-a-spoken-question	identify-the-question-word-what-in-a-question-about-a-text	1	Claude: needed first.	pick
+identify-two-dimensional-shapes	identify-shape-words-from-a-mixed-list	1	Claude: needed first.	pick
+explain-the-impact-of-waterways-on-civilizations	analyze-the-causes-and-effects-of-the-rise-of-river-valley-civilizations	1	Claude: needed first.	pick
+cooperate-with-colleagues	cooperate-at-inter-professional-level	1	Claude: needed first.	pick
+calculating-polygon-areas-and-prism-surface-areas	finding-lateral-surface-area-using-nets	1	Claude: needed first.	pick
+describe-goods-and-services-produced-locally-and-in-other-communities	trace-the-origin-of-products-for-sale-in-the-local-community	1	Claude: needed first.	pick
+data-warehouse	develop-or-maintain-standards	0	Claude: unrelated, or too generic to need.	pick
+writing-numbers-in-scientific-notation	subtract-numbers-in-scientific-notation-with-the-same-integer-exponent	1	Claude: needed first.	pick
+asking-and-responding-to-relevant-questions	respond-to-enquiries	0	Claude: unrelated, or too generic to need.	pick
+label-parts-of-a-drawing-to-show-information	add-a-suggested-label-to-a-drawing-to-strengthen-its-meaning	1	Claude: needed first.	pick
+listen-to-different-classmates-ideas-during-collaborative-conversations	responding-to-peers-comments-in-discussion	1	Claude: needed first.	pick
+perform-dental-clinical-examination	manage-dental-emergencies	1	Claude: needed first.	pick
+syllables-identify-and-manipulate-syllables-in-spoken-words	manipulate-individual-sounds-phonemes-in-single-syllable-spoken-words	1	Claude: needed first.	pick
+conduct-health-related-research	present-medical-research-reports	1	Claude: needed first.	pick
+establish-purposes-for-reading	adjust-reading-rate-based-on-purposes-for-reading	1	Claude: needed first.	pick
+monitor-kitchen-supplies	shop-for-or-order-food-and-kitchen-supplies-and-equipment	1	Claude: needed first.	pick
+use-laboratory-equipment	maintain-laboratory-dental-tools	1	Claude: needed first.	pick
+conducting-inspections-using-survey-and-test-equipment	carry-out-environmental-audits	1	Claude: needed first.	pick
+detect-financial-crime	conduct-in-depth-investigations-of-suspicious-financial-activity	1	Claude: needed first.	pick
+read-engineering-drawings	integrate-engineering-principles-in-architectural-design	1	Claude: needed first.	pick
+identify-events-and-place-events-in-a-sequence	create-a-chronological-sequence-of-events-using-appropriate-vocabulary	1	Claude: needed first.	pick
+grammar-form-and-use-the-simple-verb-tenses-introduce	grammar-form-and-use-the-simple-verb-tenses-continue	1	Claude: needed first.	pick
+identify-natural-disasters	analyze-and-describe-how-natural-events	1	Claude: needed first.	pick
+identify-relevant-evidence-from-multiple-sources-to-support-claims	assemble-an-argument-utilizing-multiple-sources-of-information	1	Claude: needed first.	pick
+use-markup-languages	utilise-content-types	0	Claude: unrelated, or too generic to need.	pick
+convert-between-standard-decimal-notation-and-scientific-notation	multiply-numbers-written-in-scientific-notation	1	Claude: needed first.	pick
+describing-2d-figure-transformations-with-coordinates	generalizing-orientation-and-congruence-of-translated-two-dimensional-shapes	0	Claude: a sibling, a restatement, or the wrong order.	pick
+the-student-demonstrates-knowledge-of-the-united-states-constitution	explain-the-powers-and-limits-of-the-three-branches-of-government	1	Claude: needed first.	snap
+electricity-principles	explain-the-concept-of-magnetism	1	Claude: needed first.	snap
+recognizing-equivalent-representations-of-rational-numbers	subtract-rational-numbers	1	Claude: needed first.	snap
+electricity-principles	electric-motors	1	Claude: needed first.	snap
+constructing-perpendicular-lines-and-perpendicular-bisectors	inscribing-regular-polygons-in-circles	1	Claude: needed first.	snap
+perform-venepuncture-procedures	winged-infusion-needle-set	1	Claude: needed first.	snap
+develop-search-terms-vocabulary-and-searching-strategies	sage-reference-online	1	Claude: needed first.	snap
+supply-demand-and-competition	investigate-the-role-of-consumers-and-businesses-within-the-western-hemisphere	1	Claude: needed first.	snap
+demonstrate-understanding-of-a-question-to-be-answered	ask-what-does-mean-after-hearing-a-new-word-with-a-verbal-prompt	0	Claude: unrelated, or too generic to need.	snap
+maps-and-map-tools	113-41-d-30-a-create-a-visual-representation-of-historical-information	0	Claude: unrelated, or too generic to need.	snap
+interview-people	gather-and-communicate-historical-information-about-the-community	0	Claude: unrelated, or too generic to need.	snap
+extend-number-lines-and-the-coordinate-grid-to-include-negative-numbers	use-the-coordinate-plane-to-solve-real-world-and-mathematical-problems-by	1	Claude: needed first.	snap
+interpret-factual-or-quantitative-information	evaluating-claims-with-probability-and-expected-value	1	Claude: needed first.	snap
+critical-thinking	hear-witness-accounts	0	Claude: unrelated, or too generic to need.	snap
+alphabet-knowledge-demonstrate-knowledge-of-the-alphabet	read-the-word-had-from-the-first-grade-dolch-sight-word-list	1	Claude: needed first.	snap
+subtract-fractions-with-like-denominators	adding-and-subtracting-fractions-from-line-plots	1	Claude: needed first.	snap
+heat-transfer-processes	thermal-conductivity-analyzers	1	Claude: needed first.	snap
+airport-terminal-standards	provide-assistance-to-airport-users	0	Claude: unrelated, or too generic to need.	snap
+inspect-work-sites-to-identify-physical-hazards	prepare-excavation-or-extraction-sites-for-commissioning-or-decommissioning	1	Claude: needed first.	snap
+microscopic-techniques	olympus-image-analysis	1	Claude: needed first.	snap
+describe-the-concept-of-being-a-citizen	compare-the-rights-and-responsibilities-of-citizens-in-north-america	1	Claude: needed first.	snap
+distinguish-between-and-use-different-types-of-phrases	use-nouns-effectively-predicate-nouns	1	Claude: needed first.	snap
+understand-properties-and-operations-with-vectors	motion-analysis-system	1	Claude: needed first.	snap
+prevent-work-accidents	teach-ergonomics-in-work-place	1	Claude: needed first.	snap
+determine-and-explain-the-main-idea-explicit-or-inferred-of-the-text	determine-the-theme-of-a-story	1	Claude: needed first.	snap
+comparing-exponential-growth-and-decay-situations	writing-functions-from-real-world-relationships	1	Claude: needed first.	snap
+operate-industrial-equipment	mould-vinyl-records	1	Claude: needed first.	snap
+converting-between-fractions-percents-and-decimals	use-percents-to-solve-mathematical-and-real-world-problems	1	Claude: needed first.	snap
+arrange-insurance-coverage	insurance-technologies-corporation-insurancepro	1	Claude: needed first.	snap
+apply-basic-programming-skills	motion-analysis-software	0	Claude: unrelated, or too generic to need.	snap
+handle-paperwork	reporting-loading-issues-and-problems	1	Claude: needed first.	snap
+study-topics	plan-and-present-an-informative-group-discussion-for-an-audience	1	Claude: needed first.	snap
+uniform-probability-models-for-events	find-probabilities-of-independent-compound-events-using-tree-diagrams	1	Claude: needed first.	snap
+maintain-edged-hand-tools	hand-held-rock-drills	0	Claude: unrelated, or too generic to need.	snap
+identify-a-speaker-s-claim-and-at-least-one-supporting-reason	explains-opposing-viewpoints-or-counterarguments	1	Claude: needed first.	snap
+determine-fire-risks	implement-fire-safety-management-plans	1	Claude: needed first.	snap
+identify-the-main-idea-and-retell-key-details-of-text-2	identify-the-reasons-an-author-gives-to-support-points-in-a-text-2	1	Claude: needed first.	snap
+describe-the-emergence-and-characteristics-of-totalitarianism	identify-communist-governments-restrictions-on-domestic-and-international-travel	1	Claude: needed first.	snap
+electrical-wiring-diagrams	diagnosing-engine-faults-using-diagnostic-equipment	1	Claude: needed first.	snap
+describing-distributions-of-quantitative-data	make-decisions-about-data-summarized-numerically-using-measures-of-center	1	Claude: needed first.	snap
+understand-cultural-practices-in-local-communities-and-around-the-world	define-symbols-and-customs	1	Claude: needed first.	snap
+identifying-the-intended-audience-or-reader	use-figurative-language-appropriately-and-effectively-in-speaking-and-writing	0	Claude: unrelated, or too generic to need.	snap
+identify-parts-of-speech-in-sentences-orally-with-illustrations-or-in-writing	use-subject-verb-agreement-for-singular-and-plural-nouns-and-pronouns	1	Claude: needed first.	snap
+audit-techniques	pleier-audit-management-system	1	Claude: needed first.	snap
+lead-a-team	supervise-electricity-distribution-operations	1	Claude: needed first.	snap
+have-spatial-awareness	identify-the-correct-preposition-to-describe-a-picture	1	Claude: needed first.	snap
+comprehend-financial-business-terminology	evaluate-the-costs-and-benefits-of-various-savings-options-2	1	Claude: needed first.	snap
+demonstrate-an-understanding-that-a-word-can-have-more-than-one-meaning	identify-know-the-meanings-of-and-decode-words-with-suffixes	0	Claude: unrelated, or too generic to need.	snap
+solve-systems-of-linear-equations-algebraically-and-graphically	recognize-when-a-system-of-linear-equations-has-no-solutions	1	Claude: needed first.	snap
+skip-count-including-by-5s-10s-and-100s	estimate-how-many-objects-are-in-a-set-up-to-120	1	Claude: needed first.	snap
+graph-transformation-by-translation-or-scaling	transformations-of-square-root-function-graphs-via-scalar-multiplication	1	Claude: needed first.	snap
+discuss-the-reliability-and-validity-of-personality-assessment-techniques	administer-standardized-physical-or-psychological-tests	1	Claude: needed first.	snap
+provide-technical-expertise	prepare-and-deliver-lectures-to-undergraduate-or-graduate-students-on-topics-28	1	Claude: needed first.	snap
+handle-data-samples	using-appropriate-visualizations-analyze-data-across-samples	1	Claude: needed first.	snap
+solve-mathematical-problems-using-the-formula-for-the-volume-of-a-pyramid	use-the-formula-for-the-volume-of-cones-to-solve-mathematical-problems	0	Claude: a sibling, a restatement, or the wrong order.	snap
+recognize-variability-as-a-necessary-component-of-describing-a-data-set	collect-data-by-asking-a-question-that-yields-data-with-a-focus-on-boxplots	1	Claude: needed first.	snap
+identify-numerical-patterns	solve-real-world-problems-that-involve-extending-patterns	1	Claude: needed first.	snap
+decode-words-with-common-greek-and-latin-roots	use-knowledge-of-greek-and-latin-roots-to-accurately-spell-multisyllabic-words	1	Claude: needed first.	snap
+interpret-numerical-data-to-answer-a-statistical-investigative-question	create-data-displays-for-quantitative-data-sets	1	Claude: needed first.	snap
+apply-consumer-skills-to-budgeting-spending-saving-and-borrowing-decisions	prepare-agendas-and-make-arrangements	0	Claude: unrelated, or too generic to need.	snap
+measure-electrical-characteristics	conduct-tests-or-studies	1	Claude: needed first.	snap
+battery-chemistry	ion-selective-electrode-ise-meters	0	Claude: unrelated, or too generic to need.	snap
+roughness-measuring-instruments	surface-testers	1	Claude: needed first.	snap
+derive-and-use-the-distance-formula-to-verify-geometric-relationships	proving-slope-relationships-for-parallel-and-perpendicular-lines	0	Claude: a sibling, a restatement, or the wrong order.	snap
+apply-a-style-manual-2	prepare-or-edit-organizational-publications	1	Claude: needed first.	snap
+describe-and-understand-the-key-attributes-of-the-coordinate-plane	identifying-initial-values-from-tables-or-graphs	1	Claude: needed first.	snap
+blending-phonemes-into-single-syllable-words	read-the-word-stop-from-the-first-grade-dolch-sight-word-list	1	Claude: needed first.	snap
+outline-the-basic-structure-of-a-proof-technique	use-the-pigeonhole-principle-to-solve-counting-problems	1	Claude: needed first.	snap
+design-process	illustrate-that-there-are-multiple-approaches-to-design	1	Claude: needed first.	snap
+heat-transfer-processes	solar-energy	1	Claude: needed first.	snap
+explain-that-searches-may-be-enhanced-by-using-boolean-logic	online-medical-databases	1	Claude: needed first.	snap
+identify-the-three-branches-of-government-and-the-purpose-of-each-branch	compare-state-and-federal-governments-origins-functions-and-structures	1	Claude: needed first.	snap
+research-design	identify-scientific-methodologies-utilized-in-psychological-research	1	Claude: needed first.	snap
+represent-categorical-data-with-frequency-tables	translate-categorical-data-from-a-visual-display-to-a-numerical-display	1	Claude: needed first.	snap
+lean-manufacturing	lsa-visual-easy-lean	1	Claude: needed first.	snap
+maintain-financial-records	report-on-grants	1	Claude: needed first.	snap
+find-the-area-of-a-triangle-square-rectangle-parallelogram-and-trapezoid	prove-the-laws-of-sines-and-cosines	1	Claude: needed first.	snap
+sequencing-the-actions-or-details-through-letters-words-and-pictures	compose-informational-texts-including-procedural-texts-and-reports	1	Claude: needed first.	snap
+identify-simple-data-types-and-data-structures	formulating-data-collection-questions-using-histograms	0	Claude: unrelated, or too generic to need.	snap
+identify-the-contributions-of-historical-people	assess-the-impact-of-exemplary-americans-and-iowans-who-displayed-civic-virtues	1	Claude: needed first.	snap
+identify-the-main-ideas-messages-of-texts	answering-questions-during-text-discussions	1	Claude: needed first.	snap
+advise-on-maritime-regulations	investigate-maritime-accidents	1	Claude: needed first.	snap
+operate-a-lighting-console	distribute-control-signals	1	Claude: needed first.	snap
+demonstrate-multiplication-and-division-fluency	solve-problems-involving-customary-measurement	1	Claude: needed first.	snap
+use-one-way-analysis-of-variance-to-test-claims-involving-three-or-more-means	superanova	1	Claude: needed first.	snap
+gas-laws-pressure-volume-and-temperature-ideal-gas-law	air-quality	0	Claude: unrelated, or too generic to need.	snap
+evaluate-the-reasons-for-international-trade	evaluate-the-arguments-for-and-against-free-trade	1	Claude: needed first.	snap
+identifying-dictionary-meanings-of-words-in-context	identify-multiple-real-world-examples-of-the-same-vocabulary-word	0	Claude: unrelated, or too generic to need.	snap
+ratio-tables-and-unit-rates	represent-mathematical-problems-involving-ratios-and-rates-using-graphs	1	Claude: needed first.	snap
+interpret-the-solution-set-of-an-inequality-in-the-context-of-the-problem	identifying-viable-solutions-to-systems-of-linear-inequalities	1	Claude: needed first.	snap
+troubleshooting-mechanical-systems-and-equipment	tend-wine-manufacturing-machines	1	Claude: needed first.	snap
+create-sketches	use-labels-or-short-captions-on-drawings-to-explain-important-parts	0	Claude: unrelated, or too generic to need.	snap
+identify-characters-settings-and-major-events-in-a-story	identify-elements-of-various-genres-in-fiction-and-nonfiction-texts	1	Claude: needed first.	snap
+ict-communications-protocols	packet-analysis-software	1	Claude: needed first.	snap
+model-and-create-shapes-from-components	draw-a-picture-that-shows-an-answer-to-a-question	0	Claude: unrelated, or too generic to need.	snap
+practice-effective-efficient-note-taking	record-information-about-suspicious-objects	1	Claude: needed first.	snap
+psychological-interventions	recommend-methods-to-increase-lifestyle-physical-activity	0	Claude: unrelated, or too generic to need.	snap
+write-and-expand-grammatically-correct-simple-sentences-and-paragraphs	distinguish-the-similarities-and-differences-of-news-feature-and-opinion-writing	0	Claude: unrelated, or too generic to need.	snap
+represent-a-vector-indicating-magnitude-and-direction	multiplying-vectors-by-scalars	1	Claude: needed first.	snap
+schedule-equipment-maintenance	plant-management-software	1	Claude: needed first.	snap
+perform-defensive-driving	oil-tank-truck	1	Claude: needed first.	snap
+identify-main-ideas-and-provide-supporting-details	explain-how-the-structures-of-multiple-texts-are-alike-and-different	1	Claude: needed first.	snap
+deliver-visual-presentation-of-data	analyze-and-interpret-data-to-explain-past-climate-trends	1	Claude: needed first.	snap
+determine-the-least-common-multiple-lcm-to-find-a-common-denominator	add-mixed-numbers-with-different-denominators-by-using-equivalent-fractions	1	Claude: needed first.	snap
+demonstrate-an-ability-to-identify-the-main-idea-of-a-short-paragraph-or-passage	determine-the-purpose-of-text-features	0	Claude: unrelated, or too generic to need.	snap
+properties-of-textile-materials	prepare-equipment-for-textile-printing	1	Claude: needed first.	snap
+select-equipment-materials-or-supplies-for-cleaning-or-maintenance-activities	sponges	0	Claude: unrelated, or too generic to need.	snap
+equipment-maintenance	maintain-availability-of-spare-parts	1	Claude: needed first.	snap
+grade-tobacco-leaves	cure-tobacco-leaves	0	Claude: a sibling, a restatement, or the wrong order.	snap
+surgical-instruments	surgical-probes-or-directors	1	Claude: needed first.	snap
+interpret-and-use-sigma-notation	algebraically-represent-a-series	1	Claude: needed first.	snap
+when-counting-objects-pair-each-number-name-with-one-and-only-one-object	counting-objects-with-one-more-pattern	1	Claude: needed first.	snap
+hold-or-restrain-animals-during-veterinary-procedures	provide-assistance-with-euthanasia-of-animals-or-disposal-of-corpses	1	Claude: needed first.	snap
+written-comprehension	support-a-claim-using-a-variety-of-sources-and-perspectives	1	Claude: needed first.	snap
+use-timelines-to-identify-chronological-order-of-historical-events	analyze-how-individuals-and-movements-have-shaped-world-history-1450-present	1	Claude: needed first.	snap
+manage-occlusion	replace-missing-teeth-and-associated-oral-structures-with-permanent-fixtures	1	Claude: needed first.	snap
+identify-parts-of-speech-in-sentences-orally-with-illustrations-or-in-writing	using-conjunctions-to-signal-simple-relationships	1	Claude: needed first.	snap
+written-comprehension	interpret-or-transcribe-classroom-materials-into-braille-or-sign-language	1	Claude: needed first.	snap
+answering-literal-questions-about-texts	draw-inferences	1	Claude: needed first.	snap
+describe-the-concept-of-being-a-citizen	analyze-citizenship-and-voting-rights-in-early-america	1	Claude: needed first.	snap
+use-current-technology	exe	0	Claude: unrelated, or too generic to need.	downward
+analyze-the-role-of-consumers-and-producers-in-product-markets	perform-procurement-market-analysis	1	Claude: needed first.	downward
+measuring-object-lengths-to-nearest-half-centimeter-or-quarter-inch	profile-gauge	1	Claude: needed first.	downward
+identify-a-variety-of-digital-tools-used-for-communication-and-collaboration	traffic-record-databases	0	Claude: unrelated, or too generic to need.	downward
+reading-and-writing-numbers-to-millions	process-printing-input	0	Claude: unrelated, or too generic to need.	downward
+explain-what-tools-are-applied-to-provide-automated-testing-environments	owasp-zap	1	Claude: needed first.	downward
+represent-situations-and-solve-problems-using-vectors-in-areas	trafficware-synchrogreen	0	Claude: unrelated, or too generic to need.	downward
+investigate-the-process-of-heat-transfer-using-calorimetry	design-a-solar-absorption-cooling-system	1	Claude: needed first.	downward
+identify-the-use-of-targeted-marketing-in-creating-demand-for-consumer-products	marketing-principles	1	Claude: needed first.	downward
+demonstrate-understanding-of-intonation-and-phrasing-in-spoken-language	understand-spoken-serbian	0	Claude: unrelated, or too generic to need.	downward
+follow-instructions-in-technical-materials-to-complete-a-specific-task	clean-or-degrease-parts-using-wire-brushes-portable-grinders-or-chemical-baths	1	Claude: needed first.	downward
+analyze-how-economic-conditions-affect-financial-decisions	longview-solutions-khalix	1	Claude: needed first.	downward
+examine-the-government-s-influence-on-economic-systems-through-fiscal-policy	inspect-government-incomes	1	Claude: needed first.	downward
+discuss-products-and-traditions-that-connect-people-around-the-world	valusoft-mastercook	0	Claude: unrelated, or too generic to need.	downward
+animals-obtain-their-food-from-plants-or-from-other-animals	grind-meat	0	Claude: unrelated, or too generic to need.	downward
+communicate-scientific-information-in-multiple-formats	contact-scientists	1	Claude: needed first.	downward
+keep-records-as-appropriate	enterprise-report-management-erm-software	1	Claude: needed first.	downward
+record-information-observations-thoughts-and-ideas	time-tracking-software	0	Claude: unrelated, or too generic to need.	downward
+produce-writing-appropriate-to-the-task-purpose-or-audience	american-legalnet-edockets	0	Claude: unrelated, or too generic to need.	downward
+operations-with-decimals	point-of-sale-pos-receipt-printers	1	Claude: needed first.	downward
+use-tools-materials-and-machines-to-safely-diagnose-adjust-and-repair-systems	qchart	0	Claude: unrelated, or too generic to need.	downward
+analyze-and-interpret-tables-charts-and-graphs-chart	babcock-winx-pro	1	Claude: needed first.	downward
+creating-and-analyzing-scatter-plots	zung-depression-rating-scale	0	Claude: unrelated, or too generic to need.	downward
+create-a-plan-to-effectively-present-information-both-informally-and-formally	communicate-mooring-plans	1	Claude: needed first.	downward
+develop-a-system-for-keeping-and-using-financial-records	epicor-vista-erp	1	Claude: needed first.	downward
+describe-some-jobs-that-people-do-to-earn-money-rewards	tend-amusement-park-booths	0	Claude: unrelated, or too generic to need.	downward
+demonstrate-understanding-of-intonation-and-phrasing-in-spoken-language	understand-spoken-japanese	0	Claude: unrelated, or too generic to need.	downward
+research-disease-causative-factors-symptoms-prevention-and-treatment	provide-health-education	1	Claude: needed first.	downward
+solve-problems-with-area-and-perimeter	manage-obstacle-control	0	Claude: unrelated, or too generic to need.	downward
+explain-the-process-of-international-trade-from-an-economic-perspective	international-taxation-of-transfer-prices	1	Claude: needed first.	downward
+use-technology-to-locate-evaluate-and-gather-information-and-or-data	ibm-power-systems-software	0	Claude: unrelated, or too generic to need.	downward
+graphing-points-in-all-four-quadrants	carlson-survce	1	Claude: needed first.	downward
+compare-common-employee-benefits	evaluate-benefit-plans	1	Claude: needed first.	downward
+plate-tectonics-can-be-viewed-as-the-surface-expression-of-mantle-convection	map-the-mantle-of-the-earth	1	Claude: needed first.	downward
+identify-ways-in-which-people-have-modified-the-physical-environment	ladders	0	Claude: unrelated, or too generic to need.	downward
+recognize-and-operate-different-types-of-computers-applications-and-peripherals	adobe-coldfusion	1	Claude: needed first.	downward
+describe-roles-and-responsibilities-of-people-in-government	give-out-grants	0	Claude: unrelated, or too generic to need.	downward
+identify-and-analyze-the-literary-form-or-genre	analyse-music-score	0	Claude: unrelated, or too generic to need.	downward
+identify-why-a-product-or-system-is-not-working-properly	ipro	0	Claude: unrelated, or too generic to need.	downward
+multiply-one-digit-whole-numbers-by-multiples-of-10-and-100-using-strategies	aci-tasktracker	0	Claude: unrelated, or too generic to need.	downward
+analyze-interactions-of-matter-within-a-chemical-system	drug-compatibility-software	1	Claude: needed first.	downward
+use-geographic-tools	street-address-databases	1	Claude: needed first.	downward
+carry-out-investigations-to-compare-physical-and-chemical-properties-of-matter	bd-biosciences-cellquest	0	Claude: unrelated, or too generic to need.	downward
+use-appropriate-statistical-methods-to-analyze-data	factsage	0	Claude: unrelated, or too generic to need.	downward
+identify-the-cost-of-everyday-goods	1st-pricing-window-door-toolkit	0	Claude: unrelated, or too generic to need.	downward
+use-tools-materials-and-machines-to-safely-diagnose-adjust-and-repair-systems	design-or-implement-plans-for-structural-demolition-and-debris-removal	0	Claude: unrelated, or too generic to need.	downward
+understand-and-apply-the-pythagorean-theorem-for-solving-real-world-problems	take-photographs-of-property	0	Claude: unrelated, or too generic to need.	downward
+collect-analyze-and-present-information-using-a-variety-of-computing-devices	sharpcam-ltd-sharpcam	0	Claude: unrelated, or too generic to need.	downward
+solving-elapsed-time-word-problems	billing-and-reimbursement-software	0	Claude: unrelated, or too generic to need.	downward
+explaining-probability-model-discrepancies	tns-miriad	0	Claude: unrelated, or too generic to need.	downward
+this-is-assessed-by-designing-conducting-investigations-with-provided-materials	maintain-electromechanical-equipment	0	Claude: unrelated, or too generic to need.	downward
+use-a-variety-of-forms-and-technologies-to-communicate-specific-messages	royal-alliance-vision2020-core	0	Claude: unrelated, or too generic to need.	downward
+apply-scientific-principles	create-models-of-engineering-designs-or-methods	1	Claude: needed first.	downward
+converting-within-metric-units	mean-time-to-failure-mttf-software	0	Claude: unrelated, or too generic to need.	downward
+investigate-costs-and-benefits-to-make-informed-financial-decisions	wealthtec-allocationpro	1	Claude: needed first.	downward
+identify-the-resources-needed-to-get-a-technical-job-done	manage-agricultural-staff	0	Claude: unrelated, or too generic to need.	downward
+describe-the-types-of-financial-institutions-and-their-roles-in-an-economy	lottery-company-policies	0	Claude: unrelated, or too generic to need.	downward
+communicate-using-verbal-and-nonverbal-language	provide-feedback-on-patient-s-communication-style	1	Claude: needed first.	downward
+solving-measurement-and-data-analysis-problems	listen-to-operating-engines-to-detect-and-diagnose-malfunctions	0	Claude: unrelated, or too generic to need.	downward
+describe-the-major-components-and-functions-of-computer-systems-and-networks	microsoft-hyperterminal	1	Claude: needed first.	downward
+collect-analyze-and-present-information-using-a-variety-of-computing-devices	ca-easytrieve-report-generator	1	Claude: needed first.	downward
+solving-elapsed-time-problems-across-time-zones	ensure-flights-run-to-schedule	1	Claude: needed first.	downward
+utilize-tools-geographers-use-to-study-the-world	use-earth-sciences-tools	1	Claude: needed first.	downward
+demonstrate-how-tools-and-machines-extend-human-capabilities	add-chemicals	0	Claude: unrelated, or too generic to need.	downward
+identify-how-science-or-technology-affects-production-k-2-ets1-3-cv5-1-1	participate-in-technical-aspects-of-the-production	0	Claude: unrelated, or too generic to need.	downward
+comparing-data-set-centers-and-spreads	picis-caresuite	0	Claude: unrelated, or too generic to need.	downward
+identify-major-sources-of-revenue-for-state-and-local-governments	patterson-dental-supply-patterson-eaglesoft	0	Claude: unrelated, or too generic to need.	downward
+use-appropriate-tools-to-make-measurements-and-answer-testable-questions	correct-fitness-customers	0	Claude: unrelated, or too generic to need.	downward
+use-appropriate-equipment-to-download-images-and-make-prints-or-upload-images	develop-new-imaging-techniques	0	Claude: unrelated, or too generic to need.	downward
+collect-analyze-and-present-information-using-a-variety-of-computing-devices	synfig	0	Claude: unrelated, or too generic to need.	downward
+compare-and-contrast-chemical-and-physical-properties	assess-hydrogen-production-technologies	1	Claude: needed first.	downward
+apply-scientific-principles	position-sole-plates	0	Claude: unrelated, or too generic to need.	downward
+identify-ways-to-use-technology-to-support-lifelong-learning	developing-professional-knowledge-through-training-and-meetings	1	Claude: needed first.	downward
+demonstrate-an-ability-to-communicate-appropriately-through-various-online-tools	softchalk-lessonbuilder	0	Claude: unrelated, or too generic to need.	downward
+give-and-follow-oral-directions-with-three-or-more-steps	lead-the-dental-team	1	Claude: needed first.	downward
+write-arguments-to-support-claims-with-clear-reasons-and-relevant-evidence	present-legal-arguments	1	Claude: needed first.	downward
+demonstrate-how-tools-and-machines-extend-human-capabilities	hydraulic-press-parts	0	Claude: unrelated, or too generic to need.	downward
+organize-and-record-new-information-in-systematic-ways	take-solutions-pharmaready-document-management-system	1	Claude: needed first.	downward
+design-a-device-to-change-the-speed-or-direction-of-an-object	regulate-cutting-speed	0	Claude: unrelated, or too generic to need.	downward
+solving-rational-number-word-problems	infor-supply-chain-management	0	Claude: unrelated, or too generic to need.	downward
+use-tools-to-observe-and-record-physical-attributes-of-soil	determine-colour-shades	0	Claude: unrelated, or too generic to need.	downward
+identify-resources-and-labor-that-are-used-to-produce-goods-and-services	assist-in-budget-implementation-forecasts-or-administration	1	Claude: needed first.	downward
+collect-analyze-and-present-information-using-a-variety-of-computing-devices	collaborative-application-lifecycle-management-alm-software	0	Claude: unrelated, or too generic to need.	downward
+evaluating-data-reports-and-graphics	just-so-software-the-property-manager	0	Claude: unrelated, or too generic to need.	downward
+engineers-improve-existing-technologies-or-develop-new-ones	develop-energy-saving-concepts	1	Claude: needed first.	downward
+illustrate-how-a-country-s-resources-determine-what-is-produced-and-traded	export-control-principles	1	Claude: needed first.	downward
+ordering-whole-numbers-with-data-and-graphs	foodman-home-delivery	0	Claude: unrelated, or too generic to need.	downward
+interpret-earth-surface-features-using-a-variety-of-methods	baron-volumetric-imaging-and-processing-of-integrated-radar-vipir	1	Claude: needed first.	downward
+use-language-in-speaking-and-writing-according-to-purpose-and-audience	sorenson-media-sorenson-squeeze	0	Claude: unrelated, or too generic to need.	downward
+describe-how-maps-are-created-for-a-specific-purpose	clark-labs-cartalinx	1	Claude: needed first.	downward
+use-appropriate-tools-to-make-measurements-and-answer-testable-questions	dental-knives	0	Claude: unrelated, or too generic to need.	downward
+all-animals-need-food-in-order-to-live-and-grow	grind-meat	0	Claude: unrelated, or too generic to need.	downward
+use-tools-materials-and-machines-to-safely-diagnose-adjust-and-repair-systems	augers	0	Claude: unrelated, or too generic to need.	downward
+identify-and-explain-the-role-of-rules-in-the-community	eye-protection-regulations	0	Claude: unrelated, or too generic to need.	downward
+integrate-information-presented-in-different-media-or-formats	pentaho-kettle	1	Claude: needed first.	downward
+identify-how-science-or-technology-affects-production-k-2-ets1-3-cv5-1-1	general-electric-mark-vi-integrated-control-system-ics	0	Claude: unrelated, or too generic to need.	downward
+describe-technologies-used-to-study-the-brain-and-nervous-system	pharmaceutical-software	0	Claude: unrelated, or too generic to need.	downward
+discuss-the-importance-of-molecular-technologies	provide-technical-guidance-or-support-to-customers-on-topics	0	Claude: unrelated, or too generic to need.	downward
+identify-how-science-or-technology-affects-production-k-2-ets1-3-cv5-1-1	vestas-wind-systems-a-s-vestas-remote-panel	0	Claude: unrelated, or too generic to need.	downward
+describe-the-various-roles-within-sports	handle-spectator-complaints	0	Claude: unrelated, or too generic to need.	downward
+use-appropriate-tools-2	abrasive-cloth	0	Claude: unrelated, or too generic to need.	downward
+use-devices-to-control-technological-systems	inspect-the-condition-of-stationary-trains-rolling-stock-and-equipment	0	Claude: unrelated, or too generic to need.	downward
+solve-problems-involving-ratios-in-mechanical-and-agricultural-contexts	carry-out-work-related-calculations-in-agriculture	1	Claude: needed first.	downward
+define-natural-capital-and-human-resources	cvtracer	0	Claude: unrelated, or too generic to need.	downward
+calculate-and-describe-the-impulse-and-momentum-of-objects-in-physical-systems	inspect-repair-and-maintain-automotive-and-mechanical-equipment-and-machinery	1	Claude: needed first.	downward
+identify-resources	obtain-permits-for-use-of-public-spaces	1	Claude: needed first.	downward
+identify-the-major-divisions-and-subdivisions-of-the-human-nervous-system	nystagmographs	1	Claude: needed first.	downward
+use-devices-to-control-technological-systems	milsoft-disspatch	0	Claude: unrelated, or too generic to need.	downward
+research-and-analyze-the-effects-of-various-pathological-conditions	diagnose-brain-death	1	Claude: needed first.	downward
+creating-repeating-patterns	silkscreen-accessories	0	Claude: unrelated, or too generic to need.	downward
+construct-calendars-timelines-and-daily-schedules	manage-time-in-landscaping	1	Claude: needed first.	downward
+measuring-object-lengths-to-nearest-half-centimeter-or-quarter-inch	verisurf-metrology	1	Claude: needed first.	downward
+gas-laws-pressure-volume-and-temperature-ideal-gas-law	gas-consumption	1	Claude: needed first.	downward
+understand-applications-of-genetics-and-biotechnology	premier-biosoft-array-designer	1	Claude: needed first.	downward
+investigate-various-forms-of-acquired-and-passive-immunity	lactation	1	Claude: needed first.	downward
+measuring-object-lengths-with-standard-tools	photographic-timer	0	Claude: unrelated, or too generic to need.	downward
+citizens-provide-service-to-their-community-in-a-variety-of-ways	act-as-pallbearers	0	Claude: unrelated, or too generic to need.	downward
+solving-rational-number-word-problems	power-drills	0	Claude: unrelated, or too generic to need.	downward
+explain-why-and-how-people-and-goods-move-around-the-world	trailer-hitches	0	Claude: unrelated, or too generic to need.	downward
+research-and-analyze-the-effects-of-various-pathological-conditions	address-side-effects-of-menopause	1	Claude: needed first.	downward

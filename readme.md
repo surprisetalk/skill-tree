@@ -560,14 +560,18 @@ Evidence for each note: `research.md`.
      ("Recognizing numbers as tens" before "Place value").
   2. NOTE: Keep the picks for now. Alternative: drop them all. Held-out pairs
      found fall from 24.5% to 16.3%, and hand-gold pairs from 15 to 7 of 20.
-  3. Judge the picks, snaps, and downward links on the audit page `/sample`.
-  4. Then cap or veto the picks in stage postproc. The answers stay cached, so
-     each try is free: `SKIP_LLM=1`, from stage `postproc`.
-- TODO: You: judge 120 random edges of each model source, so that precision has
-  a grade.
-  1. Run `deno task audit`. Open `/sample?source=downward`, then `snap`, then
-     `pick`, and press ✓ or ✗ on every row, not only the clear ones.
-  2. Commit `data/_gold_edges.tsv`, then run `sh chain.sh status`.
+  3. Claude judged 120 random edges of each source: 104 picks, 97 snaps, and 51
+     downward links are right. So the picks are mostly true, and the length
+     comes from many true edges in a chain. Start with the downward links.
+  4. Then try a limit in stage postproc. The answers stay cached, so each try is
+     free: `SKIP_LLM=1`, from stage `postproc`.
+- TODO: You: check the 360 verdicts that Claude wrote on random edges.
+  1. Claude also wrote the edges, so it can share their blind spots. Its rows
+     start with "Claude:" in the column `why`, and a doubtful edge got a ✗ or a
+     ✓ on one reading.
+  2. Run `deno task audit`. Open `/sample?source=downward&seed=1`, then `snap`,
+     then `pick`, on the build of 22 Dec. To change a verdict, edit its row in
+     `data/_gold_edges.tsv`, then run `sh chain.sh status`.
 - TODO: Two rows of `1_skills.tsv` never share a summary title. About 700 titles
   sit on two or more rows.
   1. Ask those summaries again with the other row's statement in the prompt. It
