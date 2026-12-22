@@ -182,7 +182,7 @@ const LIST = listDir();
 addEventListener("unload", () => Deno.removeSync(LIST, { recursive: true }));
 const t0 = performance.now();
 const listP = run(["list"], LIST, LIST_BOUND_MS);
-const seedHeader = "src_id\tdst_id\tsource\tconfidence\tholdout\tfallback\n";
+const seedHeader = "src_id\tdst_id\tsource\tholdout\n";
 
 Deno.test("list: every row has 6 fields, a slug id, a title, and sources; ids are unique", () => {
   assertEquals(header, [
@@ -571,7 +571,7 @@ const goodBuild = (): Fixture => {
     "data/onet/DWA Reference.txt":
       "Element ID\tIWA ID\tDWA ID\tDWA Title\n4.A.1.a.1\t4.A.1.a.1.I01\t4.A.1.a.1.I01.D01\tReview art.\n",
     "build/1e_seed_edges.tsv":
-      "src_id\tdst_id\tsource\tconfidence\tholdout\tfallback\ncounting\taddition\tlearningcommons\t1.00\t0\t0\ncounting\tcalculus\tlearningcommons\t1.00\t1\t0\n",
+      "src_id\tdst_id\tsource\tholdout\ncounting\taddition\tlearningcommons\t0\ncounting\tcalculus\tlearningcommons\t1\n",
     "build/6_edges.tsv": [
       "skill_id\tprereq_id\tsource",
       ...skills.filter(([, , pre]) => pre).map(([id, , pre]) =>
@@ -800,11 +800,11 @@ Deno.test(
       "calculate-derivatives\tcell-division\t\tin",
     ].join("\n") + "\n";
     build["build/1e_seed_edges.tsv"] +=
-      "multiplication\tcell-division\tlearningcommons\t1.00\t0\t0\n";
+      "multiplication\tcell-division\tlearningcommons\t0\n";
     // Held out: calculus > counting runs backwards, and cell-division >
     // addition has no path either way.
     build["build/1e_seed_edges.tsv"] +=
-      "calculus\tcounting\tlearningcommons\t1.00\t1\t0\ncell-division\taddition\tlearningcommons\t1.00\t1\t0\n";
+      "calculus\tcounting\tlearningcommons\t1\ncell-division\taddition\tlearningcommons\t1\n";
     // Grade order: multiplication (grade 0) needs addition (grade 1).
     build["skills.tsv"] = (build["skills.tsv"] as string).replace(
       "\t4\taddition\t\t\t\t\t",
@@ -1130,23 +1130,10 @@ Deno.test("unseenHeld: a held-out pair that is also a training seed leaves the h
   );
 });
 
-Deno.test("heldOut: a stable fifth, none, and a throw", () => {
-  assert(!heldOut("foundation", "a->b"));
+Deno.test("heldOut: a fifth of the pairs", () => {
   const raws = Array.from({ length: 2000 }, (_, i) => `p${i}->d${i}`);
-  const share = raws.filter((r) => heldOut("learningcommons", r)).length /
-    raws.length;
-  assert(share > 0.17 && share < 0.23, `learningcommons held out ${share}`);
-  assertEquals(
-    raws.map((r) => heldOut("learningcommons", r)),
-    raws.map((r) => heldOut("learningcommons", r)),
-  );
-  let msg = "";
-  try {
-    heldOut("wikipedia", "a->b");
-  } catch (e) {
-    msg = (e as Error).message;
-  }
-  assert(msg.includes('received "wikipedia"'), msg);
+  const share = raws.filter(heldOut).length / raws.length;
+  assert(share > 0.17 && share < 0.23, `held out ${share}`);
 });
 
 Deno.test(
@@ -1286,7 +1273,7 @@ Deno.test(
     // path, and calculus > counting is neither. counting > loop-a leaves the
     // count: loop-a is class area.
     build["build/1e_seed_edges.tsv"] +=
-      "counting\tmultiplication\tlearningcommons\t1.00\t0\t0\ncalculus\tcounting\tlearningcommons\t1.00\t0\t0\ncounting\tloop-a\tlearningcommons\t1.00\t0\t0\n";
+      "counting\tmultiplication\tlearningcommons\t0\ncalculus\tcounting\tlearningcommons\t0\ncounting\tloop-a\tlearningcommons\t0\n";
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1, stderr);
     assertEquals(
@@ -2013,7 +2000,7 @@ const reduceP = early(() => {
     "build/5_prereqs.tsv.gz":
       "addition\tcounting\nmultiplication\taddition,counting\nsum-coins\tcount-money\nsort-coins\tcount-money\nkeep-tally\tread-scales\nread-scales\tkeep-tally\n",
     "build/1e_seed_edges.tsv": seedHeader +
-      "read-scales\tmultiplication\tlearningcommons\t1.00\t0\t0\n",
+      "read-scales\tmultiplication\tlearningcommons\t0\n",
   }, ["build/6_edges.tsv"]);
 });
 Deno.test("postproc: keeps direct prereqs only, with every closure unchanged; a downward link, own or through parent, is an edge under the grade and DAG guards; a pick of any raw score stays; a pair picked both ways drops", async () => {
@@ -2084,7 +2071,7 @@ const subjectP = early(() => {
     "build/5_prereqs.tsv.gz":
       "addition\tcounting,mathematics\nmultiplication\taddition\n",
     "build/1e_seed_edges.tsv": seedHeader +
-      "mathematics\tmultiplication\tlearningcommons\t1.00\t0\t0\n",
+      "mathematics\tmultiplication\tlearningcommons\t0\n",
   }, ["build/6_edges.tsv"]);
 });
 Deno.test("postproc: a subject area is no prereq of a skill inside it, seed edges included", async () => {
@@ -2545,7 +2532,7 @@ Deno.test(
         "1e_seed_edges",
         withFiles(goodBuild(), {
           "build/1e_seed_edges.tsv": seedHeader +
-            "counting\taddition\tlearningcommons\t1.00\t2\t0\n",
+            "counting\taddition\tlearningcommons\t2\n",
         }),
         'build/1e_seed_edges.tsv:2: expected holdout as 0 or 1, received "2". Run: deno run -A pipeline.ts seed-edges',
       ],
@@ -2590,7 +2577,7 @@ Deno.test(
         withFiles(finalBuild(), {
           "build/5_prereqs.tsv.gz": "addition\tcounting\n",
           "build/1e_seed_edges.tsv": seedHeader +
-            "counting\taddition\tlearningcommons\t1.00\t0\t0\nghost\taddition\tlearningcommons\t1.00\t1\t0\n",
+            "counting\taddition\tlearningcommons\t0\nghost\taddition\tlearningcommons\t1\n",
         }),
         'build/1e_seed_edges.tsv:3: expected a skill id from build/3b_tagged_deduped.tsv, received "ghost". Run: deno run -A pipeline.ts seed-edges',
       ],
@@ -4083,7 +4070,7 @@ const downwardBuild = async (): Promise<Fixture> => {
     "build/2_ids.tsv": downwardRows.map(([id]) => id).join("\n") + "\n",
     // Addition has no ref, so it is no candidate.
     "build/1e_seed_edges.tsv":
-      "src_id\tdst_id\tsource\tconfidence\tholdout\tfallback\naddition\tadd-within-100\tfoundation\t1.00\t0\t0\n",
+      "src_id\tdst_id\tsource\tholdout\naddition\tadd-within-100\tfoundation\t0\n",
     "build/3b_aliases.tsv": "dropped_id\tcanonical_id\n",
     "build/2_embeddings.bin": new Uint8Array(emb.buffer),
     "data/learningcommons/graph.jsonl.gz": await lcExtractOf(
@@ -4301,14 +4288,14 @@ const difficultyBuild = (): Fixture => {
     "build/2_embeddings.bin": new Uint8Array(emb.buffer),
     "build/3b_aliases.tsv": "dropped_id\tcanonical_id\n",
     "build/1e_seed_edges.tsv":
-      "src_id\tdst_id\tsource\tconfidence\tholdout\tfallback\npre\tdep\tlearningcommons\t1.00\t0\t0\n",
+      "src_id\tdst_id\tsource\tholdout\npre\tdep\tlearningcommons\t0\n",
   };
 };
 
 const withSeeds = (pairs: string[][]): Fixture => ({
   ...difficultyBuild(),
   "build/1e_seed_edges.tsv": seedHeader +
-    pairs.map(([a, b]) => `${a}\t${b}\tlearningcommons\t1.00\t0\t0\n`).join(""),
+    pairs.map(([a, b]) => `${a}\t${b}\tlearningcommons\t0\n`).join(""),
 });
 
 Deno.test(
@@ -4819,31 +4806,65 @@ Deno.test(
 );
 
 Deno.test(
-  "seed-edges: Learning Commons pairs resolve by node id; Khan, Oak threads, AL-CPL, Metacademy, and courses are parked",
+  "seed-edges: Learning Commons pairs resolve by node id, and foundation pairs by skill id through the aliases; a foundation with no row stops the stage",
   early(async () => {
-    const { code, stderr, stdout, files } = await runIn("seed-edges", {
+    const foundation = (title: string) => ({
+      id: title.toLowerCase(),
+      title,
+      description: `About ${title}.`,
+    });
+    const build = {
       "build/3b_tagged_deduped.tsv": TAGGED_HEAD + "\n" +
         taggedRows(["limit", "derivative", "integral", "series"]),
-      "build/3b_aliases.tsv": "dropped_id\tcanonical_id\n",
+      "build/3b_aliases.tsv": "dropped_id\tcanonical_id\nslope\tderivative\n",
       "build/1m_lc_ids.tsv":
         "node_id\tskill_id\nn1\tlimit\nn2\tderivative\nn3\tintegral\nn5\tseries\n",
       "data/learningcommons/graph.jsonl.gz": await lcExtract(lcFixture()),
-      "data/_foundations.json": '{"foundations":[],"seed_edges":[]}',
-    }, ["build/1e_seed_edges.tsv"]);
-    assertEquals(code, 0, stderr);
+      "data/_foundations.json": JSON.stringify({
+        foundations: ["Slope", "Integral"].map(foundation),
+        seed_edges: [
+          { prereq: "slope", dependent: "integral" },
+          { prereq: "slope", dependent_pattern: "^(derivative|series)$" },
+        ],
+      }),
+    };
+    const [ok, gone] = await Promise.all([
+      runIn("seed-edges", build, [
+        "build/1e_seed_edges.tsv",
+        "build/1e_unresolved.tsv",
+      ]),
+      runIn("seed-edges", {
+        ...build,
+        "data/_foundations.json": JSON.stringify({
+          foundations: ["Ghost", "Integral"].map(foundation),
+          seed_edges: [{ prereq: "ghost", dependent: "integral" }],
+        }),
+      }),
+    ]);
+    assertEquals(ok.code, 0, ok.stderr);
     // buildsTowards n2 -> n1 and n3 -> n5; hasStandardAlignment is no pair.
     assertEquals(
-      files["build/1e_seed_edges.tsv"].split("\n").slice(1, -1).map((l) =>
+      ok.files["build/1e_seed_edges.tsv"].split("\n").slice(1, -1).map((l) =>
         l.split("\t").slice(0, 3).join(" ")
       ).sort(),
-      ["derivative limit learningcommons", "integral series learningcommons"],
+      [
+        "derivative integral foundation",
+        "derivative limit learningcommons",
+        "derivative series foundation",
+        "integral series learningcommons",
+      ],
     );
-    assert(stdout.includes("learningcommons 2/2"), stdout);
-    for (
-      const parked of ["khan", "oak_thread", "alcpl", "metacademy", "courses"]
-    ) {
-      assert(!stdout.includes(parked), stdout);
-    }
+    assertEquals(
+      ok.files["build/1e_unresolved.tsv"],
+      "src\tdst\tsource\traw\treason\nderivative\tderivative\tfoundation\tslope->derivative\tself-loop\n",
+    );
+    assertEquals(gone.code, 1, gone.stderr);
+    assert(
+      gone.stderr.includes(
+        'data/_foundations.json: expected each end of seed_edges on a row of build/3b_tagged_deduped.tsv, received "ghost" with none.',
+      ),
+      gone.stderr,
+    );
   }),
 );
 

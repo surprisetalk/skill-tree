@@ -627,8 +627,7 @@ Caches for per-stage resumption. Key files:
 - `1e_seed_edges.tsv` — resolved prereq pairs from foundations and Learning
   Commons. A pair with `holdout` 1 (`heldOut`, `lib.ts`) is for stage `status`
   only.
-- `1e_unresolved.tsv` — seed pairs that failed to resolve, with a reason for
-  each end (`src_reason`, `dst_reason`).
+- `1e_unresolved.tsv` — seed pairs that failed to resolve, with a reason.
 - `1j_lcsh_tree.tsv`, `1k_dbpedia_tree.tsv` — SKOS broader-chain caches:
   `slug → ancestor_slugs`. `1l_topic_refs.tsv` — topic labels, one per line.
 - `2_embeddings.bin` (float32 × 768 × N), `2_ids.tsv`, `2_cache.bin` (SHA256 →

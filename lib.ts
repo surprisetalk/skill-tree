@@ -7,10 +7,6 @@ import entityList from "@std/html/named-entity-list.json" with {
 };
 
 // TODO: lib.ts holds one copy of each helper, and nothing for one caller.
-//   1. `heldOut(raw)`: delete HOLDOUT and the source argument. Keep the hash
-//      input `learningcommons|<raw>`, so the held-out set stays. Stage
-//      seed-edges writes holdout 0 for a foundation pair. Check:
-//      `1e_seed_edges.tsv` stays byte-identical.
 //   2. One `sha256Hex(s)` serves the custom_id of `resumableClaude`,
 //      `poolHash`, and `downwardHash`; `jsonHash` goes. The hashed strings
 //      stay byte-identical: the tests pin both hashes.
@@ -1501,9 +1497,7 @@ export const SEEDS = table({
     src_id: SLUG,
     dst_id: SLUG,
     source: filled,
-    confidence: finite,
     holdout: bit,
-    fallback: bit,
   },
 });
 export const IDS = table({
@@ -2059,28 +2053,15 @@ export function readDifficulty(): Map<string, { raw: number }> {
   );
 }
 
-// Which prereq pairs of each seed source no stage but status reads: one in
-// five by a hash of the pair ("fifth"), or "none". Junyi never
-// reaches stage seed-edges; stage status reads their files directly.
+// One Learning Commons prereq pair in five, by a hash of the pair, that no
+// stage but status reads. `raw` is the pair as its source spells it, so the
+// fifth stays stable when an end lands on another skill.
 // NOTE: Hold out one fifth of the Learning Commons pairs. Alternative: hold
-// out a whole source. Each expert source that stage seed-edges could hold out
-// whole (AL-CPL, Metacademy) is parked, and so is Khan. Foundations hold
-// nothing out: their pairs follow from tags, so they test no prereq.
-const HOLDOUT: Record<string, "fifth" | "none"> = {
-  learningcommons: "fifth",
-  foundation: "none",
-};
-
-// `raw` is the pair as its source spells it, so the fifth stays stable when a
-// label resolves to another skill.
-export function heldOut(source: string, raw: string): boolean {
-  if (!Object.hasOwn(HOLDOUT, source)) {
-    throw new Error(
-      `heldOut: expected a source in HOLDOUT (lib.ts), received "${source}" for pair ${raw}. Add the source to HOLDOUT with "fifth" or "none".`,
-    );
-  }
-  return HOLDOUT[source] === "fifth" && h32(`${source}|${raw}`) % 5 === 0;
-}
+// out a whole source. Learning Commons is the only expert source, so the build
+// would learn from none. Foundations hold nothing out: their pairs follow from
+// a pattern over ids, so they test no prereq.
+export const heldOut = (raw: string): boolean =>
+  h32(`learningcommons|${raw}`) % 5 === 0;
 
 // Expert seed edges outside the holdout, with dedupe aliases applied.
 export function readSeeds(): { pre: string; dep: string; source: string }[] {

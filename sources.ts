@@ -1,12 +1,10 @@
 import { DOMParser, type Element } from "@b-fuze/deno-dom";
 import { TextLineStream } from "@std/streams/text-line-stream";
 import {
-  ALIASES,
   BUILD,
   cleanDef,
   col,
   decodeEntities,
-  embeddingFallback,
   ESCO_GROUP,
   escoRef,
   heldOut,
@@ -25,12 +23,10 @@ import {
   readLearningCommons,
   readTable,
   readTsv,
-  resolveConcept,
   resumableClaude,
   SEEDS,
   Skill,
   SKILL_LIST,
-  skillIndex,
   slugBase,
   slugify,
   spineApart,
@@ -120,12 +116,6 @@ const stripStudentPrefix = (s: string): string => {
   return t[0].toUpperCase() + t.slice(1);
 };
 
-function pct(arr: number[], p: number): number {
-  if (!arr.length) return 0;
-  const s = [...arr].sort((a, b) => a - b);
-  return s[Math.min(s.length - 1, Math.floor(s.length * p))];
-}
-
 const SUMMARIZE_CACHE = `${BUILD}/1c_summarize.tsv`;
 // The prompt asks for 3-6 words. Past 15, the model thinks out loud ("Wait,
 // that exceeds 7 words. Shortened version: ...").
@@ -206,82 +196,21 @@ function readFoundations(): Foundations {
   return f;
 }
 
-// TODO: Stage list holds no filter that matches no Learning Commons item.
-// The rules below served CSP, OpenSALT, and Skills England. Check after each
-// step: `1_skills.tsv` and `1n_rejected.tsv` stay byte-identical. Restore a
-// rule when its removal changes a row.
-//   1. SCAFFOLDING_TYPES: delete the 22 types that the extract lacks (`gzip
-//      -dc data/learningcommons/graph.jsonl.gz | grep -o '"type":"[^"]*"' |
-//      sort -u`), and each alternative of SCAFFOLDING_SIMPLE_RE that matches
-//      no item.
-//   2. `cleanStandard(stmt, typed)` returns the title or a reason. Its one
-//      caller passes abbrev "" and notes "", so that branch, the description
-//      cleanup, `stuPrefix`, and `truncated` go.
-//   3. stageList: delete the nine description filters (SCED, "We took this
-//      down", Big Idea, state assessment, and the rest) and both DEPRECATED
-//      checks.
-//   4. Delete `normGrade`: `readLearningCommons` (lib.ts) rejects a grade
-//      outside PK, K, and 1 to 12.
-//   5. stageList: delete the id uniqueness check. The key of the SKILL_LIST
-//      schema rejects an empty or repeated id.
-//   6. stageList: delete the `1_stats.json` keys that nothing reads
-//      (`total_rows`, `slug_collisions`, `title_len`, `empty_description`)
-//      and `pct`.
-//   7. stageList: build the Learning Commons item map once (`lcItemOf`,
-//      `itemOf`), and rewrite the comments that cite CSP and OpenSALT rows.
 const SCAFFOLDING_TYPES = new Set([
   "Grade Level",
-  "Domain",
-  "Strand",
   "Course",
   "Topic",
-  "Cluster",
   "Component",
-  "Section",
-  "Module",
-  "Chapter",
-  "Unit",
-  "Sub-Domain",
   "Category",
   "Connection",
   "Grade",
   "Grade Band",
-  "Quarter",
-  "Section Heading",
-  "Pathway",
-  "Subject",
   "Dimension",
-  "Cognitive Complexity",
-  "Performance Level",
-  "Assignment",
-  "Lesson",
-  "Job Role",
-  "Employee",
-  "Team Leader",
-  "People Leader",
-  "Senior Leader",
-  // Kentucky social studies: "E: Microeconomics" heads a kindergarten strand.
-  "Concepts and Practices",
 ]);
 const SCAFFOLDING_RE =
   /^(\s*)?(grade|kindergarten|pre-?k|elementary|middle school|high school|[0-9]+(st|nd|rd|th)\s+grade|unit\s+\d|chapter\s+\d|section\s+\d|module\s+\d|standard\s+\d|topic\s+\d|strand|domain)\b/i;
-const SCAFFOLDING_SIMPLE_RE = new RegExp(
-  [
-    /^DEPRECATED\b/,
-    /^(?:Use the (?:clock|timer)|Click the|Press the|Drag the|Open the app)/,
-    /^(?:Constructed Response|Hook Activity|Background Information|Vocabulary Activity|Document Analysis)\s*:/,
-    /^(?:Sample Problem|Example)\s*:/,
-    /^Particular Topics in /,
-    /^(?:CFItemType|Course|Subject)\s*:/,
-    /\?\s*(?:Hook Activity|Background Information|Vocabulary Activity|Document Analysis|Writing)$/,
-    /\s+(?:Hook Activity|Writing Activity|Vocabulary Activity|Assessment Activity)$/,
-    /^(?:Unit|Lesson|Chapter|Benchmark|Standard)\s+[\d.]*/,
-    /^with\s+(?:prompting|guidance|support)\b/,
-    /^by\s+(?:date|the\s+end\s+of)\b/,
-    /^(?:train|instruct|teach)\s+\w+s?\s+to\b/,
-  ].map((r) => r.source).join("|"),
-  "i",
-);
+const SCAFFOLDING_SIMPLE_RE =
+  /^(?:(?:Unit|Lesson|Chapter|Benchmark|Standard)\s+[\d.]*|with\s+(?:prompting|guidance|support)\b|by\s+(?:date|the\s+end\s+of)\b)/i;
 // Learning Commons statements carry Markdown emphasis ("Encode words with
 // _or_ after _w_") and a scaffold lead ("*With modeling, prompting, and
 // support* ask and answer questions"). The skill is the text after the lead.
@@ -293,7 +222,7 @@ const SCAFFOLD_LEAD = new RegExp(
     `[^,*_]*[,*_][,*_\\s]*`,
   "i",
 );
-// CSP writes some leads with no comma: "With modeling and support break words
+// Some leads have no comma: "With modeling and support break words
 // into syllables". With no comma or marker in the title, the skill starts at
 // the word after the lead, unless that word continues the lead ("from").
 const SCAFFOLD_LEAD_BARE = new RegExp(
@@ -304,7 +233,7 @@ const SCAFFOLD_LEAD_BARE = new RegExp(
 const EMPHASIS =
   /(^|[\s("'“])[*_]+([^*_\s](?:[^*_]*[^*_\s])?)[*_]+(?=[\s,.;:)!?"'”]|$)/g;
 // "* recognize own name in print" leads with a bullet, and "*Identify fitness
-// components (*Body composition …)" (CSP) with a footnote mark. A star that
+// components (*Body composition …)" with a footnote mark. A star that
 // still leads once emphasis pairs are gone is one of those.
 const unmark = (t: string) =>
   t.replace(/^\*\s+/, "").replace(
@@ -312,13 +241,6 @@ const unmark = (t: string) =>
     "",
   ).replace(EMPHASIS, "$1$2").replace(/^\*+\s*/, "");
 
-// CASE educationLevel uses "KG" and "TK"; stage difficulty expects "K".
-const normGrade = (g: string): string => {
-  const u = g.trim().toUpperCase();
-  if (u === "KG" || u === "TK") return "K";
-  if (u === "PR" || u === "PRE-K" || u === "PRE-KINDERGARTEN") return "PK";
-  return u;
-};
 const truncTitle = (t: string, cap: number): string => {
   if (t.length <= cap) return t;
   const head = t.slice(0, cap);
@@ -332,97 +254,65 @@ const truncTitle = (t: string, cap: number): string => {
   return (lastSpace > cap * 0.5 ? head.slice(0, lastSpace) : head).trim() +
     "…";
 };
-type Standard = {
-  title: string;
-  description: string;
-  stuPrefix: boolean;
-  truncated: boolean;
-};
-
-// The OpenSALT and Learning Commons statements share these filters. A bare
-// statement has no abbreviation or notes; typed means the source gave a type.
+// The title of a statement, or the reason that it names no skill; typed means
+// the source gave a type.
 function cleanStandard(
-  fullStmt: string,
-  abbrev: string,
-  notes: string,
+  stmt: string,
   typed: boolean,
-): Standard | "scaffPat" | "pureVerb" {
-  if (!fullStmt && !abbrev) {
-    return "scaffPat";
-  }
+): { title: string } | { reason: "scaffolding-pattern" | "pure-verb" } {
+  const scaffold = { reason: "scaffolding-pattern" } as const;
   const CODE_RE = /^[A-Z0-9\u2013\u2014–-][\w.\u2013\u2014–-]*$/;
-  let title: string, description: string;
-  if (
-    abbrev && (!fullStmt || abbrev.length < fullStmt.length) &&
-    !(abbrev.length <= 20 && CODE_RE.test(abbrev))
-  ) {
-    title = abbrev;
-    description = fullStmt && fullStmt !== abbrev ? fullStmt : notes;
-  } else {
-    title = fullStmt;
-    description = notes && notes !== fullStmt ? notes : "";
-  }
-  // CSP repeats a statement's code as its lead: "TEI2.J.10.f: identify ...".
-  title = unmark(
-    title.replace(/^[•▪►■◆]\s*/, "").replace(/^\d+\.\s+/, "").replace(
+  // Some statements repeat their code as the lead: "TEI2.J.10.f: identify ...".
+  let title = unmark(
+    stmt.replace(/^[•▪►■◆]\s*/, "").replace(/^\d+\.\s+/, "").replace(
       /^[A-Z][A-Za-z0-9]*(\.[A-Za-z0-9]+)+:\s+/,
       "",
     ),
   );
-  const before = title;
   title = stripStudentPrefix(title);
   title = title.replace(
-    // Repeated: one CSP statement reads "I can I can examine ...".
+    // Repeated: "I can I can examine ...".
     /^((I can,?|Can|Could|Should|How to|What is|Why does)\s+)+/i,
     "",
   );
   if (title && title[0] === title[0].toLowerCase()) {
     title = title[0].toUpperCase() + title.slice(1);
   }
-  const stuPrefix = title !== before;
   title = title.replace(
     /^(Benchmark|Standard|Indicator)\s+[\d.]+\s*:\s*/i,
     "",
   ).trim();
-  let truncated = false;
-  if (title.length > 300) {
-    title = truncTitle(title, 300);
-    truncated = true;
-  }
+  title = truncTitle(title, 300);
   if (title.length <= 2 || (title.length <= 20 && CODE_RE.test(title))) {
-    return "scaffPat";
+    return scaffold;
   }
   if (SCAFFOLDING_SIMPLE_RE.test(title)) {
-    return "scaffPat";
+    return scaffold;
   }
   if (
     /^(Essential|Proficient|Advanced|Intermediate|Beginning|Emerging|Developing|Extending|Exceeding|Level)\s+[IVX0-9]+/i
       .test(title) && title.length < 30
   ) {
-    return "scaffPat";
+    return scaffold;
   }
   if (/^You\s+[a-z]/i.test(title) && title.length > 20) {
-    return "scaffPat";
+    return scaffold;
   }
   // A bare acronym ("WCAG", "IoT") is a label, not a standard.
   if (!/\s/.test(title) && title.length < 30) {
-    return "scaffPat";
+    return scaffold;
   }
   if (SCAFFOLDING_RE.test(title) && title.length < 50 && !typed) {
-    return "scaffPat";
+    return scaffold;
   }
   if (
     /^(understand|recognize|demonstrate|apply|identify|know|explain|describe)\s+(the|how|that|what|why|when|where|a|an)\s/i
       .test(title) &&
     title.length < 60 && !typed
   ) {
-    return "pureVerb";
+    return { reason: "pure-verb" };
   }
-  description = description.replace(
-    /^(Students?\s+(will|demonstrate)|The student|This unit|Module \d+|The course|Courses)\s[^.]*?\.\s+/i,
-    "",
-  );
-  return { title, description, stuPrefix, truncated };
+  return { title };
 }
 
 // Stage finalize shows a code:* tag as a display title, so a sub-item label
@@ -764,22 +654,28 @@ export function stageList() {
     const seen = new Map<string, { orig: string; desc: string }>();
     for (let i = 1; i < rows.length; i++) {
       const ex = rows[i][iEx]?.trim();
-      // TODO: The Technology Skills reader throws on an empty Example or
-      // Commodity Title, as the Tools Used reader does. Now it skips the row
-      // and writes no rejection.
-      if (!ex) continue;
+      const desc = rows[i][iCat]?.trim();
+      if (!ex || !desc) {
+        throw new Error(
+          `${path}:${
+            i + 1
+          }: expected an example and a commodity title, received ${
+            JSON.stringify([ex, desc])
+          }. Re-download O*NET: deno run -A data/download.ts`,
+        );
+      }
       const key = ex.toLowerCase();
       if (!seen.has(key)) {
-        seen.set(key, { orig: ex, desc: rows[i][iCat]?.trim() || "" });
+        seen.set(key, { orig: ex, desc });
       }
     }
     for (const [key, { orig, desc }] of seen) {
       raw.push({
         id: "",
         title: orig,
-        description: desc ? `${orig} — ${desc}` : "",
+        description: `${orig} — ${desc}`,
         sources: ["onet"],
-        tags: ["onet:tech", ...(desc ? [`onet:tech:${slugify(desc)}`] : [])],
+        tags: ["onet:tech", `onet:tech:${slugify(desc)}`],
         refs: [onetTechRef(key)],
       });
     }
@@ -816,9 +712,9 @@ export function stageList() {
   // Learning Commons: learning components and the standards of current
   // frameworks. One skill per distinct statement; its refs hold every node id.
   const lc = readLearningCommons();
+  const lcItemOf = new Map(lc.items.map((it) => [it.id, it]));
   {
-    const gradeTags = (grades: string[]) =>
-      grades.map((g) => `grade:${normGrade(g)}`);
+    const gradeTags = (grades: string[]) => grades.map((g) => `grade:${g}`);
     for (const c of lc.components) {
       // "With support from adults, share a feeling" names the skill after the comma.
       const text = unmark(
@@ -853,27 +749,20 @@ export function stageList() {
     );
     const byText = new Map<string, Skill[]>();
     const textNodes = new Map<Skill, LcNode[]>();
-    let scaffType = 0, scaffPat = 0, pureVerb = 0, nStd = 0;
+    let nStd = 0;
     for (const it of lc.items) {
       const refs = [`learningcommons:${it.id}`];
       if (it.type && SCAFFOLDING_TYPES.has(it.type)) {
         reject(refs, "scaffolding-type");
-        scaffType++;
         continue;
       }
       const text = htmlText(it.text, `${LC_EXTRACT} item ${it.id}`).trim();
       // "(Begins in grade 3.)" and "(Not applicable to literature)" are notes.
       const cleaned = /^\*?\([^)]*\)\*?$/.test(text)
-        ? "scaffPat"
-        : cleanStandard(text, "", "", Boolean(it.type));
-      if (cleaned === "scaffPat") {
-        reject(refs, "scaffolding-pattern");
-        scaffPat++;
-        continue;
-      }
-      if (cleaned === "pureVerb") {
-        reject(refs, "pure-verb");
-        pureVerb++;
+        ? { reason: "scaffolding-pattern" }
+        : cleanStandard(text, Boolean(it.type));
+      if ("reason" in cleaned) {
+        reject(refs, cleaned.reason);
         continue;
       }
       // Fifty states repeat one statement; one skill holds all their nodes.
@@ -901,7 +790,7 @@ export function stageList() {
       const skill: Skill = {
         id: "",
         title: cleaned.title,
-        description: cleaned.description,
+        description: "",
         sources: ["learningcommons"],
         tags,
         refs,
@@ -912,7 +801,7 @@ export function stageList() {
       nStd++;
     }
     console.log(
-      `  learningcommons: ${lc.components.length} components, ${nStd} standards from ${lc.items.length} items (scaff_type=${scaffType}, scaff_pat=${scaffPat}, pure_verb=${pureVerb})`,
+      `  learningcommons: ${lc.components.length} components, ${nStd} standards from ${lc.items.length} items`,
     );
   }
 
@@ -970,31 +859,6 @@ export function stageList() {
     const decode = !s.sources.includes("learningcommons");
     s.title = normalizeText(s.title, decode);
     s.description = normalizeText(s.description, decode);
-    if (/^The SCED provides a series of unused codes/i.test(s.description)) {
-      s.description = "";
-    }
-    if (/We took this down/i.test(s.description)) s.description = "";
-    if (/^\*\*(See |Standards (related|that))/i.test(s.description)) {
-      s.description = "";
-    }
-    if (/^(\*\*)?Big Idea:/i.test(s.description)) s.description = "";
-    if (
-      /^Modeling is best interpreted not as a collection/i.test(s.description)
-    ) s.description = "";
-    if (/On the state assessment, items measuring/i.test(s.description)) {
-      s.description = "";
-    }
-    if (/^Students need not use formal/i.test(s.description)) {
-      s.description = "";
-    }
-    if (/^Examples may include but are not limited/i.test(s.description)) {
-      s.description = "";
-    }
-    if (/^\d\.$/.test(s.description)) s.description = "";
-    s.description = s.description.replace(
-      /^(Progression|Clarification|Note|Sample|Sample Problem)\s*:\s*/i,
-      "",
-    );
     s.title = s.title.replace(/\s*:$/g, "");
     if (s.title !== t0 || s.description !== d0) normalized++;
     const before = s.title;
@@ -1047,11 +911,6 @@ export function stageList() {
   let longTitleDropped = 0, slugOverflowDropped = 0;
   const survivors: Skill[] = [];
   for (const s of raw) {
-    if (/^DEPRECATED\b/i.test(s.title)) {
-      reject(s.refs, "deprecated");
-      longTitleDropped++;
-      continue;
-    }
     const fromStandard = s.tags.includes("learningcommons:standard");
     const fromOnetTask = s.tags.some((t) => t === "onet:task");
     const wc = s.title.split(/\s+/).filter(Boolean).length;
@@ -1090,7 +949,6 @@ export function stageList() {
       );
   const TAG_CAP = 20;
   const byKey = new Map<string, Skill>();
-  const lcItemOf = new Map(lc.items.map((it) => [it.id, it]));
   const lcNodesOf = (refs: string[]): LcNode[] =>
     refs.flatMap((r) => {
       const it = r.startsWith("learningcommons:") &&
@@ -1188,13 +1046,11 @@ export function stageList() {
     arr.push(s);
     bySlug.set(s.id, arr);
   }
-  let slugCollisions = 0;
   // A suffix skips each id that a title already takes ("Modula" -2 meets
   // "Modula-2").
   const taken = new Set(bySlug.keys());
   for (const arr of bySlug.values()) {
     if (arr.length === 1) continue;
-    slugCollisions += arr.length - 1;
     let n = 2;
     for (const s of arr.slice(1)) {
       const base = s.id;
@@ -1229,13 +1085,12 @@ export function stageList() {
   // 15,745 of 25,371 alignments name a dropped standard and land on no row.
   let attached = 0;
   {
-    const itemOf = new Map(lc.items.map((it) => [it.id, it]));
     const PREFIX = "learningcommons:";
     const rowOf = new Map<string, Skill>();
     const nodesOf = new Map<Skill, LcNode[]>();
     for (const s of out) {
       for (const r of s.refs) {
-        const it = r.startsWith(PREFIX) && itemOf.get(r.slice(PREFIX.length));
+        const it = r.startsWith(PREFIX) && lcItemOf.get(r.slice(PREFIX.length));
         if (!it) continue;
         rowOf.set(it.id, s);
         (nodesOf.get(s) ?? nodesOf.set(s, []).get(s)!).push(lcNode(it));
@@ -1244,7 +1099,7 @@ export function stageList() {
     const near = new Map<string, string[]>();
     for (const e of lc.edges) {
       if (e.rel !== "hasStandardAlignment") continue;
-      if (!itemOf.has(e.from) || !itemOf.has(e.to)) continue;
+      if (!lcItemOf.has(e.from) || !lcItemOf.has(e.to)) continue;
       (near.get(e.from) ?? near.set(e.from, []).get(e.from)!).push(e.to);
       (near.get(e.to) ?? near.set(e.to, []).get(e.to)!).push(e.from);
     }
@@ -1258,10 +1113,10 @@ export function stageList() {
       // Each dropped node, with the row of each placed node it aligns to.
       const via = new Map<string, Skill[]>();
       for (const n of frontier) {
-        const a = itemOf.get(n)!;
+        const a = lcItemOf.get(n)!;
         for (const m of near.get(n) ?? []) {
           if (rowOf.has(m) || !rejected.has(`${PREFIX}${m}`)) continue;
-          const b = itemOf.get(m)!;
+          const b = lcItemOf.get(m)!;
           if (!a.grades.some((g) => b.grades.includes(g))) continue;
           (via.get(m) ?? via.set(m, []).get(m)!).push(rowOf.get(n)!);
         }
@@ -1272,7 +1127,7 @@ export function stageList() {
         // smaller id.
         const votes = new Map<Skill, number>();
         for (const s of via.get(m)!) votes.set(s, (votes.get(s) ?? 0) + 1);
-        const mine = lcNode(itemOf.get(m)!);
+        const mine = lcNode(lcItemOf.get(m)!);
         const row = [...votes].sort((x, y) =>
           y[1] - x[1] || (x[0].id < y[0].id ? -1 : 1)
         ).map(([s]) => s).find((s) => !lcClashes([mine], nodesOf.get(s)!));
@@ -1295,15 +1150,6 @@ export function stageList() {
       s.id,
     ])
   );
-  const ids = new Set<string>();
-  for (const s of out) {
-    if (!s.id || ids.has(s.id)) {
-      throw new Error(
-        `list: expected a unique, non-empty id per skill, received "${s.id}" for "${s.title}". A -N collision suffix met a real id; change the suffix scheme.`,
-      );
-    }
-    ids.add(s.id);
-  }
   const perSource = Object.fromEntries(
     [
       "esco",
@@ -1345,22 +1191,13 @@ export function stageList() {
       // deno-lint-ignore no-control-regex -- strips C0 controls (tab, newline included) from source text
       .replace(/[\u0000-\u001f\u200b-\u200f\ufeff]/g, "")
       .replace(/\s+/g, " ").trim();
-  const titleLens = out.map((s) => s.title.length);
   const stats = {
-    total_rows: out.length,
     raw_rows: raw.length,
     dedupe_collisions: collisions,
     empty_key_drops: emptyKey,
     empty_slug_drops: emptySlug,
-    slug_collisions: slugCollisions,
     per_source: perSource,
     read_refs: readRefs,
-    title_len: {
-      p50: pct(titleLens, 0.5),
-      p95: pct(titleLens, 0.95),
-      max: titleLens.reduce((a, b) => Math.max(a, b), 0),
-    },
-    empty_description: out.filter((s) => !s.description).length,
   };
   // One write after every check, SKILL_LIST last: it marks the stage done.
   writeTables([
@@ -1680,244 +1517,107 @@ export const unseenHeld = <E extends { src: string; dst: string }>(
   return held.filter((e) => !seen.has(`${e.src}\t${e.dst}`));
 };
 
-// TODO: Stage seed-edges resolves each foundation pair by id, and needs no
-// Ollama. Each pair of `data/_foundations.json` names skill ids, but the
-// stage resolves them by title: `resolveConcept`, then `embeddingFallback`.
-//   1. Resolve as `lcSeedEdges` does: map each end through
-//      `loadAliasesCollapsed()`, and throw on an id outside
-//      `3b_tagged_deduped.tsv`. The message names FOUNDATIONS_PATH and stage
-//      list.
-//   2. Delete `RawPair`, `rawPairs`, `addRaw`, `labelToId`,
-//      `resolveExact`, the `embeddingFallback` call, `dropReason`, and
-//      `labelReason`.
-//   3. Delete the SEEDS columns `confidence` and `fallback`: nothing reads
-//      them.
-//   4. Check: the pairs of `1e_seed_edges.tsv` stay the same; then run
-//      `sh chain.sh status`.
-export async function stageSeedEdges() {
-  console.log("[seed-edges] collecting…");
-  const tagged = readTable(TAGGED_DEDUPED);
-  const idx = skillIndex(tagged, loadAliasesCollapsed());
-  console.log(`[seed-edges] index: ${idx.idSet.size} ids`);
-  type RawPair = {
-    rawSrc: string;
-    rawDst: string;
-    source: string;
-    raw: string;
-  };
-  const rawPairs: RawPair[] = [];
-  const perSource: Record<
-    string,
-    { total: number; resolved: number }
-  > = {};
-  const addRaw = (s: string, d: string, src: string, r: string) => {
-    (perSource[src] ??= { total: 0, resolved: 0 }).total++;
-    rawPairs.push({ rawSrc: s, rawDst: d, source: src, raw: r });
-  };
+export function stageSeedEdges() {
+  const ids = new Set(readTable(TAGGED_DEDUPED).map((r) => r.id));
+  const alias = loadAliasesCollapsed();
+  type Edge = { src: string; dst: string; source: string; holdout: boolean };
+  const edges: Edge[] = [];
+  const quarantine = [["src", "dst", "source", "raw", "reason"]];
 
   // Foundation wiring: each hub becomes a prereq of its variants (add-within-5).
-  {
-    const f = readFoundations();
-    const titleOf = new Map(f.foundations.map((fd) => [fd.id, fd.title]));
-    let n = 0;
-    for (const e of f.seed_edges) {
-      const pre = titleOf.get(e.prereq)!;
-      if (e.dependent) {
-        addRaw(
-          pre,
-          titleOf.get(e.dependent)!,
+  const rowOf = (id: string) => {
+    const row = alias.get(id) ?? id;
+    if (!ids.has(row)) {
+      throw new Error(
+        `${FOUNDATIONS_PATH}: expected each end of seed_edges on a row of ${TAGGED_DEDUPED.path}, received "${id}" with none. Fix that record, or run: deno run -A pipeline.ts list, then every later stage.`,
+      );
+    }
+    return row;
+  };
+  for (const e of readFoundations().seed_edges) {
+    const re = new RegExp(e.dependent_pattern ?? "");
+    const deps = e.dependent
+      ? [e.dependent]
+      : [...ids].filter((id) => id !== e.prereq && re.test(id));
+    if (!deps.length) {
+      throw new Error(
+        `${FOUNDATIONS_PATH}: dependent_pattern ${
+          JSON.stringify(e.dependent_pattern)
+        } for "${e.prereq}" matches no skill id. Fix or delete that seed edge.`,
+      );
+    }
+    for (const dep of deps) {
+      const src = rowOf(e.prereq), dst = rowOf(dep);
+      if (src === dst) {
+        quarantine.push([
+          src,
+          dst,
           "foundation",
-          `${e.prereq}->${e.dependent}`,
-        );
-        n++;
-        continue;
-      }
-      const re = new RegExp(e.dependent_pattern!);
-      const before = n;
-      for (const id of idx.idSet) {
-        if (id === e.prereq || !re.test(id)) continue;
-        // resolveConcept matches ids directly; pass the id slug as the "label".
-        addRaw(pre, id, "foundation", `${e.prereq}->${id}`);
-        n++;
-      }
-      if (n === before) {
-        throw new Error(
-          `${FOUNDATIONS_PATH}: dependent_pattern ${
-            JSON.stringify(e.dependent_pattern)
-          } for "${e.prereq}" matches no skill id. Fix or delete that seed edge.`,
-        );
-      }
+          `${e.prereq}->${dep}`,
+          "self-loop",
+        ]);
+      } else edges.push({ src, dst, source: "foundation", holdout: false });
     }
-    console.log(`[seed-edges] foundation wiring: ${n} pairs`);
   }
+  const nFoundation = edges.length;
 
-  console.log(`[seed-edges] collected ${rawPairs.length} raw pairs`);
-
-  // Exact match.
-  const labelToId = new Map<string, string | null>();
-  const resolveExact = (lbl: string): string | null => {
-    if (labelToId.has(lbl)) return labelToId.get(lbl)!;
-    const r = resolveConcept(lbl, idx);
-    labelToId.set(lbl, r);
-    return r;
-  };
-  const unresolved = new Set<string>();
-  for (const p of rawPairs) {
-    if (!resolveExact(p.rawSrc)) unresolved.add(p.rawSrc);
-    if (!resolveExact(p.rawDst)) unresolved.add(p.rawDst);
-  }
-  console.log(
-    `[seed-edges] pass 1: ${
-      labelToId.size - unresolved.size
-    }/${labelToId.size} resolved exactly`,
+  const lc = lcSeedEdges(
+    new Map(readTable(LC_IDS).map((r) => [r.node_id, r.skill_id])),
+    alias,
   );
-
-  // Embedding fallback.
-  const dropReason = new Map<string, string>();
-  if (unresolved.size > 0) {
-    const fb = await embeddingFallback([...unresolved], tagged, "seed-edges");
-    for (const [lbl, id] of fb.matched) labelToId.set(lbl, id);
-    for (const [lbl, why] of fb.dropped) dropReason.set(lbl, why);
-  }
-
-  // Emit, and quarantine the unresolved pairs.
-  type Edge = {
-    src: string;
-    dst: string;
-    source: string;
-    confidence: number;
-    holdout: boolean;
-    fallback: boolean;
-  };
-  const edges: Edge[] = [];
-  const quarantine: string[] = [
-    "rawSrc\trawDst\tsource\traw\tsrc_reason\tdst_reason",
-  ];
-  const labelReason = (lbl: string): string => {
-    if (labelToId.get(lbl)) return "ok";
-    if (dropReason.has(lbl)) return dropReason.get(lbl)!;
-    return "no-match";
-  };
-  for (const p of rawPairs) {
-    const src = labelToId.get(p.rawSrc);
-    const dst = labelToId.get(p.rawDst);
-    if (!src || !dst || src === dst) {
-      const reason = src === dst && src ? "self-loop" : "unresolved";
-      quarantine.push(
-        `${p.rawSrc}\t${p.rawDst}\t${p.source}\t${p.raw}\t${
-          src ? "ok" : labelReason(p.rawSrc)
-        }\t${dst ? "ok" : labelReason(p.rawDst)}${
-          reason === "self-loop" ? " (self-loop)" : ""
-        }`,
-      );
-      continue;
-    }
-    const srcExact = resolveConcept(p.rawSrc, idx) === src;
-    const dstExact = resolveConcept(p.rawDst, idx) === dst;
-    const fallback = !(srcExact && dstExact);
-    edges.push({
-      src,
-      dst,
-      source: p.source,
-      confidence: fallback ? 0.85 : 1.0,
-      holdout: heldOut(p.source, p.raw),
-      fallback,
-    });
-    perSource[p.source].resolved++;
-  }
-  // Learning Commons pairs carry skill ids already: no label to resolve.
-  {
-    const aliases = new Map(
-      readTable(ALIASES).map((r) => [r.dropped_id, r.canonical_id]),
-    );
-    const lc = lcSeedEdges(
-      new Map(readTable(LC_IDS).map((r) => [r.node_id, r.skill_id])),
-      aliases,
-    );
-    perSource.learningcommons = {
-      total: lc.edges.length + lc.dropped.length,
-      resolved: lc.edges.length,
-    };
-    for (const e of lc.edges) {
-      for (const id of [e.src, e.dst]) {
-        if (!idx.idSet.has(id)) {
-          throw new Error(
-            `${LC_IDS.path}: expected skill id "${id}" in ${TAGGED_DEDUPED.path}, received none. Run: deno run -A pipeline.ts list, then every later stage.`,
-          );
-        }
+  for (const { src, dst, raw } of lc.edges) {
+    for (const id of [src, dst]) {
+      if (!ids.has(id)) {
+        throw new Error(
+          `${LC_IDS.path}: expected skill id "${id}" in ${TAGGED_DEDUPED.path}, received none. Run: deno run -A pipeline.ts list, then every later stage.`,
+        );
       }
-      edges.push({
-        ...e,
-        source: "learningcommons",
-        confidence: 1,
-        holdout: heldOut("learningcommons", e.raw),
-        fallback: false,
-      });
     }
-    for (const d of lc.dropped) {
-      quarantine.push(
-        `${d.from}\t${d.to}\tlearningcommons\t${d.raw}\t${d.reason}\t${d.reason}`,
-      );
-    }
+    edges.push({ src, dst, source: "learningcommons", holdout: heldOut(raw) });
+  }
+  for (const d of lc.dropped) {
+    quarantine.push([d.from, d.to, "learningcommons", d.raw, d.reason]);
+  }
+  // REVIEW: The floor is 90% of the resolved share on the last run that set
+  // it, so a lost source stops the stage. Alternative: a status condition. It
+  // lets a quarantined source ship.
+  const LC_FLOOR = 0.71;
+  const lcTotal = lc.edges.length + lc.dropped.length;
+  if (lc.edges.length < LC_FLOOR * lcTotal) {
+    throw new Error(
+      `[seed-edges] expected at least ${LC_FLOOR} of the Learning Commons buildsTowards pairs on two rows, received ${lc.edges.length} of ${lcTotal}. Source: ${LC_IDS.path}. If the drop is intended, lower LC_FLOOR in stageSeedEdges.`,
+    );
   }
   // NOTE: A held-out pair skips every rule below, and stage seed-edges writes
   // it with holdout 1, so that stage status grades it and readSeeds hides it
   // from every other stage. Alternative: a file of held-out pairs. It adds a
   // build table, and status would resolve the labels again.
-  const held = new Map<string, Edge>();
-  for (const e of edges.filter((e) => e.holdout)) {
-    const k = `${e.src}\t${e.dst}\t${e.source}`;
-    const prev = held.get(k);
-    if (!prev || (prev.fallback && !e.fallback)) held.set(k, e);
-  }
-  const seen = new Map<string, Edge>();
-  for (const e of edges.filter((e) => !e.holdout)) {
-    const k = `${e.src}\t${e.dst}\t${e.source}`;
-    const prev = seen.get(k);
-    if (!prev || (prev.fallback && !e.fallback)) seen.set(k, e);
-  }
+  const key = (e: Edge) => `${e.src}\t${e.dst}\t${e.source}`;
+  const held = new Map(edges.filter((e) => e.holdout).map((e) => [key(e), e]));
+  const seen = new Map(edges.filter((e) => !e.holdout).map((e) => [key(e), e]));
   // A source that names both A → B and B → A gives no order, and the pair
   // is a seed cycle. Both go; the floors still count them as resolved.
   const contested = (e: Edge) => seen.has(`${e.dst}\t${e.src}\t${e.source}`);
   const drop = (e: Edge) => {
-    quarantine.push(
-      `${e.src}\t${e.dst}\t${e.source}\t${e.src}->${e.dst}\tcontested-order\tcontested-order`,
-    );
+    quarantine.push([
+      e.src,
+      e.dst,
+      e.source,
+      `${e.src}->${e.dst}`,
+      "contested-order",
+    ]);
     return false;
   };
   const uniq = [...seen.values()].filter((e) => !contested(e) || drop(e));
   Deno.writeTextFileSync(
     `${BUILD}/1e_unresolved.tsv`,
-    quarantine.join("\n") + "\n",
+    quarantine.map((r) => r.join("\t") + "\n").join(""),
   );
   console.log(
     `[seed-edges] quarantine: ${
       quarantine.length - 1
     } pairs dropped, written to build/1e_unresolved.tsv`,
   );
-  // REVIEW: Each floor is 90% of the resolved share on the last run that set
-  // it, so a lost source stops the stage, and embedding jitter does not.
-  // Alternative: a status condition. It lets a quarantined source ship.
-  const SEED_FLOORS: Record<string, number> = {
-    foundation: 0.9,
-    learningcommons: 0.71,
-  };
-  const short = Object.entries(perSource).flatMap(([src, s]) => {
-    const floor = SEED_FLOORS[src];
-    if (floor === undefined) {
-      return [`${src}: no floor in SEED_FLOORS (sources.ts)`];
-    }
-    return s.resolved < floor * s.total
-      ? [`${src}: ${s.resolved}/${s.total} resolved, floor ${floor}`]
-      : [];
-  });
-  if (short.length) {
-    throw new Error(
-      `[seed-edges] expected each source to resolve at or above its floor, received:\n  ${
-        short.join("\n  ")
-      }\nSource: perSource counts in stage seed-edges. Read the reasons in build/1e_unresolved.tsv for that source. If the drop is intended, lower its floor in SEED_FLOORS.`,
-    );
-  }
   const heldKept = unseenHeld([...held.values()], uniq);
   writeTable(
     SEEDS,
@@ -1925,20 +1625,12 @@ export async function stageSeedEdges() {
       e.src,
       e.dst,
       e.source,
-      e.confidence.toFixed(2),
       e.holdout ? "1" : "0",
-      e.fallback ? "1" : "0",
     ]),
   );
   console.log(
-    `[seed-edges] ${uniq.length} edges (${
-      uniq.filter((e) => e.fallback).length
-    } fallback), ${heldKept.length} held out (${
+    `[seed-edges] ${uniq.length} edges, ${heldKept.length} held out (${
       held.size - heldKept.length
-    } more are training seeds too). Resolved/total: ${
-      Object.entries(perSource).map(([src, s]) =>
-        `${src} ${s.resolved}/${s.total}`
-      ).join(", ")
-    }`,
+    } more are training seeds too). Pairs on two rows: foundation ${nFoundation}, learningcommons ${lc.edges.length}/${lcTotal}`,
   );
 }
