@@ -33,6 +33,7 @@ import {
   onetTechRef,
   type PickAnswer,
   PICKS,
+  pushTop,
   readCrosswalk,
   readCsv,
   readLearningCommons,
@@ -59,6 +60,7 @@ import {
   TAGGED_RAW,
   tagGrades,
   tokenSig,
+  type Top,
   TOPIC_REFS,
   writeStats,
   writeTable,
@@ -395,7 +397,7 @@ export async function stageTag() {
     keep: number,
     th: number,
   ) => {
-    const out: { idx: number; score: number }[][] = new Array(skills.length);
+    const out: Top[] = new Array(skills.length);
     const refHits = new Int32Array(refs.length);
     const refToks = refs.map(tokenize);
     // REVIEW: An inverted index from token to refs finds the refs that share a
@@ -426,25 +428,15 @@ export async function stageTag() {
       // Ascending r keeps the order of the all-pairs scan, so score ties
       // resolve the same way.
       touched.sort((a, b) => a - b);
-      const top: { idx: number; score: number }[] = [];
+      const top: Top = [];
       for (const r of touched) {
         const pass = rareHit[r] === 1 || hits[r] >= 2;
         hits[r] = 0;
         rareHit[r] = 0;
         if (!pass) continue;
-        let s = 0;
-        const rOff = r * EMBED_DIM;
-        for (let d = 0; d < EMBED_DIM; d++) {
-          s += skillVecs[sOff + d] * refMat[rOff + d];
-        }
+        const s = dot(skillVecs, sOff, refMat, r * EMBED_DIM);
         if (s < th) continue;
-        if (top.length < keep) {
-          top.push({ idx: r, score: s });
-          top.sort((a, b) => a.score - b.score);
-        } else if (s > top[0].score) {
-          top[0] = { idx: r, score: s };
-          top.sort((a, b) => a.score - b.score);
-        }
+        pushTop(top, keep, r, s);
       }
       top.sort((a, b) => b.score - a.score);
       out[i] = top;
@@ -2016,10 +2008,10 @@ export function stageDedupe() {
           for (const t of sa) if (sb.has(t)) inter++;
           if (inter / Math.min(sa.size, sb.size) < 0.4) continue;
         }
-        let sc = 0;
-        const oa = idxs[a] * EMBED_DIM, ob = idxs[b] * EMBED_DIM;
-        for (let d = 0; d < EMBED_DIM; d++) sc += vecs[oa + d] * vecs[ob + d];
-        if (sc < DEDUPE_COSINE) continue;
+        if (
+          dot(vecs, idxs[a] * EMBED_DIM, vecs, idxs[b] * EMBED_DIM) <
+            DEDUPE_COSINE
+        ) continue;
         if (union(idxs[a], idxs[b])) merged++;
         else cosBlocked++;
       }
@@ -2146,9 +2138,7 @@ export function stageDedupe() {
       for (let a = 0; a < idxs.length; a++) {
         const oa = idxs[a] * EMBED_DIM;
         for (let b = a + 1; b < idxs.length; b++) {
-          const ob = idxs[b] * EMBED_DIM;
-          let sc = 0;
-          for (let d = 0; d < EMBED_DIM; d++) sc += vecs[oa + d] * vecs[ob + d];
+          const sc = dot(vecs, oa, vecs, idxs[b] * EMBED_DIM);
           if (sc >= TWIN_COSINE) pairs.push([sc, idxs[a], idxs[b]]);
         }
       }
@@ -2331,9 +2321,7 @@ export function stageDedupe() {
       const other = canons[i];
       // A neighbour with no topics cannot vote.
       if (tagTopics[i].length === 0) continue;
-      let sc = 0;
-      const oOff = other.idx * EMBED_DIM;
-      for (let d = 0; d < EMBED_DIM; d++) sc += vecs[qOff + d] * vecs[oOff + d];
+      const sc = dot(vecs, qOff, vecs, other.idx * EMBED_DIM);
       if (sc >= threshold) scored.push([i, sc]);
     }
     if (scored.length < 3) continue;
@@ -2564,11 +2552,6 @@ export function stageDedupe() {
 
 // K is difficulty 1 and grade 12 is 13.
 const K_TO_12 = 12;
-// TODO: Stage difficulty scores by `ivfTop`, and lib.ts `dot` replaces the
-// five hand-rolled cosine loops of this file. Now a skill with no topic
-// scores a stride sample of the anchors (`capPool`), not its nearest ones.
-//   1. Moves raw, so it moves prereq pools: do it before the full paid run
-//      (readme TODO).
 export function stageDifficulty() {
   const skills = readTable(TAGGED_DEDUPED);
   const vecs = normalizedEmbeddingsForSkills(skills.map((s) => s.id));
@@ -2617,25 +2600,15 @@ export function stageDifficulty() {
     }
   }
 
-  const candidates = (i: number): number[] => {
-    const seen = new Set<number>();
-    for (const topic of skills[i].topics.split(",")) {
-      if (!topic) continue;
-      const arr = topicToAnchors.get(topic);
-      if (arr) { for (const a of arr) seen.add(a); }
-    }
-    return [...seen];
-  };
-  // REVIEW: Each skill scores at most KNN_POOL_CAP anchors: a fixed stride
-  // sample of its topic pool, or of all anchors when it has no topic. The scan
-  // then grows with skills, not skills × anchors. Alternative: an approximate nearest-neighbor index such as HNSW.
-  // It finds the true neighbors, but it is a new dependency.
-  const KNN_POOL_CAP = 2000;
-  const capPool = (pool: number[]) =>
-    pool.length <= KNN_POOL_CAP
-      ? pool
-      : pool.filter((_, k) => k % Math.ceil(pool.length / KNN_POOL_CAP) === 0);
-  const allAnchors = anchorIdxs.map((_, a) => a);
+  // The anchors that share a topic with skill i.
+  const topicPool = (i: number) =>
+    new Set(
+      skills[i].topics.split(",").flatMap((t) => topicToAnchors.get(t) ?? []),
+    );
+  // NOTE: A skill scores its K nearest anchors of its topics, or of all when
+  // no anchor shares a topic, through the IVF index. Alternative: a fixed
+  // stride sample of each big pool. It needs no index, and it misses most of
+  // the nearest anchors.
   const out = new Float32Array(skills.length);
   const unscored: string[] = [];
   {
@@ -2651,34 +2624,26 @@ export function stageDifficulty() {
       );
       anchorDiff[a] = anchor[anchorIdxs[a]];
     }
+    const ivf = ivfIndex(anchorMat, anchorIdxs.length);
     for (let i = 0; i < skills.length; i++) {
-      const sOff = i * EMBED_DIM;
-      const top: { score: number; a: number }[] = [];
-      const topicPool = candidates(i);
-      const pool = capPool(topicPool.length ? topicPool : allAnchors);
-      for (const a of pool) {
-        let sc = 0;
-        const aOff = a * EMBED_DIM;
-        for (let d = 0; d < EMBED_DIM; d++) {
-          sc += vecs[sOff + d] * anchorMat[aOff + d];
-        }
-        if (top.length < K) {
-          top.push({ score: sc, a });
-          if (top.length === K) top.sort((x, y) => x.score - y.score);
-        } else if (sc > top[0].score) {
-          top[0] = { score: sc, a };
-          top.sort((x, y) => x.score - y.score);
-        }
-      }
+      const q = vecs.subarray(i * EMBED_DIM, (i + 1) * EMBED_DIM);
+      const pool = topicPool(i);
+      const top = ivfTop(
+        ivf,
+        anchorMat,
+        q,
+        K,
+        (a) => !pool.size || pool.has(a),
+      );
       let num = 0, den = 0;
-      for (const { score, a } of top) {
+      for (const { score, idx } of top) {
         // REVIEW: Weight cos^8, so the nearest anchors dominate. At 93k it
         // lifts Kendall τ against the anchors from 0.73 to 0.85. Alternative:
         // cos^2, or 5 neighbors (τ 0.79). Neither thins the band-11 pile:
         // nothing anchors above grade 12, so a workplace or college skill
         // averages its high-school neighbors.
         const w = Math.max(0, score) ** 8;
-        num += w * anchorDiff[a];
+        num += w * anchorDiff[idx];
         den += w;
       }
       if (den > 0) out[i] = num / den;

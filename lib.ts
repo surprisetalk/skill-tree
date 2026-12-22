@@ -31,10 +31,7 @@ import entityList from "@std/html/named-entity-list.json" with {
 //       (prereq.ts, as a Map of numbers), `readOnetLinks` (graph.ts),
 //       IVF_EXACT_MAX (prereq.ts), `Skill` (sources.ts). Drop `export` from
 //       `h32`, `SpineKind`, and DOWNWARD_REASONS.
-//   11. Add `pushTop(top, k, idx, score)` beside `ivfTop` for the three
-//       bounded top-k insertions: two in candidateShare (prereq.ts), one in
-//       `ivfTop`. The pools stay byte-identical.
-//   12. Fix three comments: `listDefects` (the list test reads no CSP set),
+//   11. Fix three comments: `listDefects` (the list test reads no CSP set),
 //       the `onetItem` comment that sits above `onetElement`, and the
 //       LectureBank timing in the `embeddingFallback` NOTE.
 export const BUILD = "build";
@@ -2543,6 +2540,16 @@ export function ivfIndex(vecs: Float32Array, n: number): Ivf {
   return { cent, lists };
 }
 
+// Offers a row to the k best so far. A full list is ascending, so top[0] is
+// the worst kept row.
+export type Top = { idx: number; score: number }[];
+export function pushTop(top: Top, k: number, idx: number, score: number) {
+  if (top.length < k) top.push({ idx, score });
+  else if (score > top[0].score) top[0] = { idx, score };
+  else return;
+  if (top.length === k) top.sort((a, b) => a.score - b.score);
+}
+
 // The k best rows by cosine to q among those that pass ok, from the members of
 // q's nearest IVF_PROBE lists, or more lists until k pass. Best first.
 export function ivfTop(
@@ -2551,25 +2558,17 @@ export function ivfTop(
   q: Float32Array,
   k: number,
   ok: (j: number) => boolean,
-): { idx: number; score: number }[] {
+): Top {
   const cs = new Float32Array(ivf.lists.length);
   for (let c = 0; c < cs.length; c++) {
     cs[c] = dot(q, 0, ivf.cent, c * EMBED_DIM);
   }
   const order = [...cs.keys()].sort((a, b) => cs[b] - cs[a]);
-  // Ascending, so top[0] is the worst kept row.
-  const top: { idx: number; score: number }[] = [];
+  const top: Top = [];
   for (let r = 0; r < order.length && (r < IVF_PROBE || top.length < k); r++) {
     for (const j of ivf.lists[order[r]]) {
       if (!ok(j)) continue;
-      const sc = dot(q, 0, vecs, j * EMBED_DIM);
-      if (top.length < k) {
-        top.push({ idx: j, score: sc });
-        if (top.length === k) top.sort((a, b) => a.score - b.score);
-      } else if (sc > top[0].score) {
-        top[0] = { idx: j, score: sc };
-        top.sort((a, b) => a.score - b.score);
-      }
+      pushTop(top, k, j, dot(q, 0, vecs, j * EMBED_DIM));
     }
   }
   return top.sort((a, b) => b.score - a.score);

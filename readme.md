@@ -870,10 +870,9 @@ Evidence for each note: `research.md`.
      fell from 4.5% to 3.1% (4 of 132), paths fell from 30% to 26%, and depth ρ
      from 0.46 to 0.40. Asked 2026-12-20: you approved the snap fix alone; the
      full run waits for your go.
-  4. Before the run, land the changes that move pools, so that the run pays for
-     each pool once: `frameworkOnly` (`TODO:` at `candidateShare`, `prereq.ts`),
-     and `capPool` and `dot` (`TODO:` at `stageDifficulty`, `graph.ts`). The
-     sample skills ask again.
+  4. Before the run, land the change that moves pools, so that the run pays for
+     each pool once: `frameworkOnly` (`TODO:` at `candidateShare`, `prereq.ts`).
+     The sample skills ask again.
   5. Run `sh chain.sh prereq` (it asks the rest, then runs snap through status).
 - TODO: 95% of Learning Commons alignments land on one row, or on a parent and
   its child.
