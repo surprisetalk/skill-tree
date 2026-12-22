@@ -956,6 +956,33 @@ export async function stageOnet() {
       for (const c of codes) s.add(c);
     }
   }
+  // NOTE: A job task, or a technology that is not hot, votes for the
+  // occupations of an ESCO concept and gets no row: the one is a sentence about
+  // a single job, the other a product. Claude mapped each one once, and
+  // data/_onet_votes.tsv keeps those answers. Alternative: the rows alone vote.
+  // They reach under a third of the concepts.
+  for (
+    const [task, code] of tsv("data/onet/Task Statements.txt", [
+      "Task ID",
+      "O*NET-SOC Code",
+    ])
+  ) {
+    add(occsOf, task, code);
+  }
+  // `esco` comes first: after a product name with "key" or "access" in it, the
+  // secret scanner of the commit hook takes an ESCO id for an API key.
+  const VOTES = "data/_onet_votes.tsv";
+  for (const [ref, target] of tsv(VOTES, ["ref", "esco"])) {
+    const codes = occsOf.get(ref.slice(5));
+    if (!codes || !escoIdx.has(target)) {
+      throw new Error(
+        `${VOTES}: expected a task or technology of data/onet and an ESCO concept of ${SKILL_LIST.path}, received ${ref} → ${target}. The file and the sources come from two releases: delete the row.`,
+      );
+    }
+    const s = occsOfEsco.get(target) ??
+      occsOfEsco.set(target, new Set()).get(target)!;
+    for (const c of codes) s.add(c);
+  }
   // NOTE: Each ESCO concept takes as topics, from each of the O*NET Skills,
   // Knowledge, and Abilities files, the element whose mean importance over
   // the occupations of the items mapped onto it most exceeds its mean over

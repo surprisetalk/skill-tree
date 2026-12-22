@@ -194,7 +194,11 @@ live in `build/`.
   `skills_en.csv` lists twice, the row with the later `modifiedDate` counts.
 - Stage `list`: each O\*NET element, DWA, and hot technology is its own row,
   which merges with no other row (`onetItem`, `lib.ts`). O\*NET tasks, tools,
-  and other technologies do not load, and no rejection lists them.
+  and other technologies get no row, and no rejection lists them. Claude mapped
+  the tasks and technologies onto ESCO once: `data/_onet_votes.tsv`
+  (`ref,
+  esco`) keeps those answers, and stage `onet` counts them only toward
+  the element topics.
 - Stage `list`: ESCO, O\*NET (Skills/Knowledge/Abilities/DWAs/Hot Tech),
   Learning Commons, and the hubs in `data/_foundations.json` (Parked sources
   lists the rest). Learning Commons statements parse as HTML with `deno-dom` and
@@ -205,6 +209,10 @@ live in `build/`.
   heading (a C3 discipline, an NGSS sub-idea, no type) drops
   (`scaffolding-type`), and a C3 title starts after its lead-in ("Individually
   and with others, students…"). Other sources keep `<…>` as text.
+- Subjects (`subjects` in `data/_foundations.json`): a school subject
+  ("Calculus") is an area row whose prereqs are the standards that its `codes`
+  pattern matches, less those that another one implies (source `subject` in
+  `6_edges.tsv`). No skill needs a subject.
 - Stage `seed-edges`: foundations (`data/_foundations.json`) and Learning
   Commons `buildsTowards`. Learning Commons resolves through
   `build/1m_lc_ids.tsv` and `3b_aliases.tsv`, and foundations by skill id. A
@@ -553,28 +561,20 @@ Evidence for each note: `research.md`.
      into a trade skill's path, and ask Claude again about those pairs only.
   2. NOTE: Do not drop the named prereqs between standards. It halves the path,
      but fewer held-out pairs become paths.
-- TODO: An ESCO skill carries the O\*NET element topics (Mathematics,
-  Monitoring) of the occupations that use it. Stage `onet` finds them through
-  the occupations of the O\*NET items on the skill's row. The job tasks and
-  tools held most of those links and no longer load, so the crosswalk check is
-  red.
-  1. Load the task statements in stage `onet` as voters only: a task adds its
-     occupations to its ESCO skill and gets no row.
-  2. Their paid answers are in `c82c55e5:build/3c_onet_map.tsv.gz`, so it costs
-     nothing. NOTE: Do not lower `CROSSWALK_FLOOR` instead: it hides the loss.
 - TODO: Claude's core-concept links are right 4 times in 5. In a judged sample
   67 of 100 were: office and planning skills take arithmetic they do not need
   ("Arrange equipment repairs" took coins and bills).
   1. Change `CONCEPT_PROMPT` (`prereq.ts`), and test it on the wrong links in
      `data/_gold_edges.tsv` (sample `concept`, label 0) before the full run.
   2. A new prompt asks every job skill again, for about $2.40.
-- TODO: You look up "calculus", "probability", or "algebra" and get a skill with
-  a path. Almost half of `data/_famous.tsv` matches no skill, and a third has no
-  prereq, because Claude classed it as an area.
-  1. Add the missing school subjects to `data/_foundations.json`, each with a
-     `dependent_pattern`, as `functions` has.
-  2. Let a foundation stay a skill whatever its class, as `topicClassIds` does
-     for a core concept.
+- TODO: You look up "video editing", "Python", or "punctuation" and get a skill
+  with a path. `deno task status` prints the names of `data/_famous.tsv` that
+  match no skill or have no prereq.
+  1. Resolve a name through ESCO's `altLabels` ("welding", "singing") where one
+     concept holds the label. NOTE: It also changes how named prereqs resolve,
+     so judge a sample of the changed edges before you keep it.
+  2. An ESCO skill of class area ("JavaScript", "photography") takes its
+     narrower ESCO skills as prereqs, as a school subject takes its standards.
 - TODO: Two rows of `1_skills.tsv` never share a summary title. About 700 titles
   sit on two or more rows.
   1. Ask those summaries again with the other row's statement in the prompt. It

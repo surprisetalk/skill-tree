@@ -32,6 +32,7 @@ import {
   slugify,
   spineApart,
   spineKind,
+  SUBJECT,
   TAGGED_DEDUPED,
   tagGrades,
   TOPIC_REFS,
@@ -147,11 +148,12 @@ type Foundations = {
     dependent?: string;
     dependent_pattern?: string;
   }[];
+  subjects: { title: string; description: string; codes: string }[];
 };
 
 const FOUNDATIONS_PATH = "data/_foundations.json";
 
-function readFoundations(): Foundations {
+export function readFoundations(): Foundations {
   const f = readJson(FOUNDATIONS_PATH) as Foundations;
   const bad = (expected: string, received: unknown) =>
     new Error(
@@ -159,8 +161,14 @@ function readFoundations(): Foundations {
         JSON.stringify(received)
       }\n  Fix that record.`,
     );
-  if (!Array.isArray(f.foundations) || !Array.isArray(f.seed_edges)) {
-    throw bad("{foundations: [...], seed_edges: [...]}", Object.keys(f));
+  if (
+    !Array.isArray(f.foundations) || !Array.isArray(f.seed_edges) ||
+    !Array.isArray(f.subjects)
+  ) {
+    throw bad(
+      "{foundations: [...], subjects: [...], seed_edges: [...]}",
+      Object.keys(f),
+    );
   }
   const ids = new Set<string>();
   for (const fd of f.foundations) {
@@ -183,6 +191,22 @@ function readFoundations(): Foundations {
       throw bad("grade_start at or below grade_end", fd);
     }
     ids.add(fd.id);
+  }
+  for (const s of f.subjects) {
+    if (
+      typeof s.title !== "string" || !s.title ||
+      typeof s.description !== "string" || typeof s.codes !== "string" ||
+      !s.codes
+    ) {
+      throw bad("a subject with a title, a description, and codes", s);
+    }
+    try {
+      new RegExp(s.codes);
+    } catch (err) {
+      throw bad(`codes as a valid regex (${(err as Error).message})`, s);
+    }
+    if (ids.has(slugify(s.title))) throw bad("a title used once", s);
+    ids.add(slugify(s.title));
   }
   for (const e of f.seed_edges) {
     const dep = e.dependent, pat = e.dependent_pattern;
@@ -608,7 +632,20 @@ export function stageList() {
         refs: [],
       });
     }
-    console.log(`  foundations: ${f.foundations.length}`);
+    // A subject whose name ESCO holds merges into that ESCO row (key merge).
+    for (const s of f.subjects) {
+      raw.push({
+        id: "",
+        title: s.title,
+        description: s.description,
+        sources: ["foundation"],
+        tags: [SUBJECT],
+        refs: [],
+      });
+    }
+    console.log(
+      `  foundations: ${f.foundations.length}, subjects: ${f.subjects.length}`,
+    );
   }
 
   // Learning Commons: the standards of current

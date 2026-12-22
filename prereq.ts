@@ -1,5 +1,6 @@
 import {
   appendRows,
+  areaByTag,
   BUILD,
   CONCEPT_PICKS,
   CONCEPTS,
@@ -49,6 +50,7 @@ import {
   spineKind,
   STOPWORDS,
   stronglyConnected,
+  SUBJECT,
   TAGGED_DEDUPED,
   tagGrades,
   TESTABLE,
@@ -59,6 +61,7 @@ import {
   writeTable,
   writeTables,
 } from "./lib.ts";
+import { readFoundations } from "./sources.ts";
 import type { Top } from "./lib.ts";
 
 // ---------- stage prereq ----------
@@ -664,8 +667,8 @@ export async function stagePrereq() {
   await resumableClaude(
     "prereq:testable",
     TESTABLE.path,
-    // An ESCO skill group is class area without a prompt (topicClassIds).
-    skills.filter((s) => !s.tags.split(",").includes(ESCO_GROUP)),
+    // An ESCO skill group and a subject are areas without a prompt.
+    skills.filter((s) => !areaByTag(s.tags)),
     (s) =>
       `${TESTABLE_PROMPT}\n\nItem: ${s.title}${
         s.description ? `\nDescription: ${s.description.slice(0, 500)}` : ""
@@ -1528,6 +1531,54 @@ export function stagePostproc() {
     );
   }
 
+  // Each subject needs its standards, less those that another one of them
+  // implies. The walk skips topics: finalize drops each edge through one.
+  {
+    const topic = topicClassIds(tagged);
+    const pres = new Map<string, string[]>();
+    for (const [s, p] of final) {
+      if (topic.has(s) || topic.has(p)) continue;
+      (pres.get(s) ?? pres.set(s, []).get(s)!).push(p);
+    }
+    const codes = tagged.filter((r) => !topic.has(r.id)).map((r) => ({
+      id: r.id,
+      codes: r.tags.split(",").flatMap((t) =>
+        t.startsWith("code:") ? [t.slice(5)] : []
+      ),
+    }));
+    const subjects = tagged.filter((r) => r.tags.split(",").includes(SUBJECT));
+    const codesOf = new Map(
+      subjects.length
+        ? readFoundations().subjects.map((x) => [x.title, x.codes])
+        : [],
+    );
+    for (const { id, title } of subjects) {
+      const pattern = codesOf.get(title);
+      const re = pattern === undefined ? null : new RegExp(pattern);
+      const own = codes.filter((r) => re && r.codes.some((c) => re.test(c)))
+        .map((r) => r.id);
+      if (!topic.has(id) || !own.length) {
+        throw new Error(
+          `data/_foundations.json: expected codes for the subject row ${id} ("${title}") that match a standard of ${TAGGED_DEDUPED.path}, and no core concept on that row, received ${own.length} standards for ${pattern}. Fix its codes, or drop its ref from data/_concepts.tsv, then: sh chain.sh list`,
+        );
+      }
+      const implied = new Set<string>();
+      const stack = own.flatMap((x) => pres.get(x) ?? []);
+      while (stack.length) {
+        const x = stack.pop()!;
+        if (implied.has(x)) continue;
+        implied.add(x);
+        stack.push(...pres.get(x) ?? []);
+      }
+      final = final.filter(([s]) => s !== id);
+      for (const p of own) {
+        if (implied.has(p)) continue;
+        final.push([id, p]);
+        origin.set(`${id}\t${p}`, "subject");
+      }
+    }
+  }
+
   // Write (sorted for deterministic output across runs)
   final.sort((a, b) =>
     a[0] === b[0]
@@ -1583,9 +1634,9 @@ export function stageFinalize() {
   // run exceeds it. Alternative: stop on any unclassified skill. Then
   // finalize could never run.
   const classOf = new Map(testable.map((r) => [r.skill, r.class]));
-  // An ESCO skill group has no class: it is class area by construction.
+  // An ESCO skill group and a subject have no class: areas by construction.
   const unclassified = skills.filter((s) =>
-    !classOf.has(s.id) && !s.tags.split(",").includes(ESCO_GROUP)
+    !classOf.has(s.id) && !areaByTag(s.tags)
   ).map((s) => s.id);
   const firstIds = unclassified.slice(0, 5).join(", ");
   // NOTE: Under SKIP_LLM=1 an unclassified skill stays a node, as an unsnapped
@@ -1619,7 +1670,7 @@ export function stageFinalize() {
   const topicsOf = new Map<string, string[]>();
   let topicEdges = 0;
   const edgesPath = EDGES.path;
-  readTable(EDGES).forEach(({ skill_id: s, prereq_id: p }, i) => {
+  readTable(EDGES).forEach(({ skill_id: s, prereq_id: p, source }, i) => {
     for (const id of [s, p]) {
       if (!skillIdSet.has(id)) {
         throw new Error(
@@ -1629,7 +1680,7 @@ export function stageFinalize() {
         );
       }
     }
-    if (topicIds.has(s) || topicIds.has(p)) {
+    if (topicIds.has(p) || (topicIds.has(s) && source !== "subject")) {
       topicEdges++;
       if (!topicIds.has(s)) {
         const ts = topicsOf.get(s) ?? [];
@@ -1647,10 +1698,13 @@ export function stageFinalize() {
   // does: a Learning Commons sub-standard hangs under the row of its parent
   // code (stage dedupe), which may be of class area or other.
   // Alternative: the child drops its parent. Then a standard leaves the tree
-  // because its parent's class changed.
+  // because its parent's class changed. A subject stays: a learner looks it up.
   const parents = new Set(skills.map((s) => s.parent).filter(Boolean));
   const nodes = skills.filter((s) => {
-    if (!topicIds.has(s.id) || spineRow(s) || parents.has(s.id)) return true;
+    if (
+      !topicIds.has(s.id) || spineRow(s) || parents.has(s.id) ||
+      s.tags.split(",").includes(SUBJECT)
+    ) return true;
     for (const r of s.refs) {
       finalRejected.push([r, `class-${classOf.get(s.id)}`]);
     }

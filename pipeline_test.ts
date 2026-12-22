@@ -1430,6 +1430,8 @@ Deno.test(
           f.seed_edges.push({ prereq: "addition", dependent_pattern: "(" }),
         "a valid regex",
       ],
+      ["codes", (f) => f.subjects[0].codes = "(", "codes as a valid regex"],
+      ["name", (f) => f.subjects[0].title = "Counting", "a title used once"],
     ];
     await Promise.all(cases.map(async ([name, mutate, expected]) => {
       const f = structuredClone(good);
@@ -2079,6 +2081,57 @@ Deno.test(
         l.startsWith("multiplication\t")
       ).map((l) => l.split("\t")[5]),
       ["counting"],
+    );
+  }),
+);
+
+// Multiplication needs addition, which needs counting: the subject links to
+// multiplication alone, and stays a row though it is an area.
+Deno.test(
+  "a school subject needs the standards of its codes, less the implied ones; a subject whose codes match none stops postproc",
+  early(async () => {
+    const b = finalBuild();
+    b["build/3b_tagged_deduped.tsv"] =
+      (b["build/3b_tagged_deduped.tsv"] as string)
+        .replaceAll("grade:1", "grade:1,code:T.1") +
+      "arithmetic\tArithmetic\t\tfoundation\tsubject\t\t\t\t\t\n";
+    b["build/4_difficulty.tsv"] += "arithmetic\t1\n";
+    b["build/5_prereqs.tsv.gz"] =
+      "addition\tcounting\nmultiplication\taddition\n";
+    const subject = (codes: string) =>
+      JSON.stringify({
+        foundations: [],
+        subjects: [{ title: "Arithmetic", description: "", codes }],
+        seed_edges: [],
+      });
+    const [post, none] = await Promise.all(
+      ["^T\\.", "^X"].map((codes) =>
+        runIn("postproc", { ...b, "data/_foundations.json": subject(codes) }, [
+          "build/6_edges.tsv",
+        ])
+      ),
+    );
+    assertEquals(post.code, 0, post.stderr);
+    assertEquals(
+      post.files["build/6_edges.tsv"].split("\n").filter((l) =>
+        l.startsWith("arithmetic\t")
+      ),
+      ["arithmetic\tmultiplication\tsubject"],
+    );
+    assert(
+      none.code !== 0 && none.stderr.includes("received 0 standards for ^X"),
+      none.stderr,
+    );
+    const fin = await runIn("finalize", {
+      ...b,
+      "build/6_edges.tsv": post.files["build/6_edges.tsv"],
+    });
+    assertEquals(fin.code, 0, fin.stderr);
+    assertEquals(
+      fin.files["skills.tsv"].split("\n").filter((l) =>
+        l.startsWith("arithmetic\t")
+      ).map((l) => l.split("\t")[5]),
+      ["multiplication"],
     );
   }),
 );
@@ -3603,8 +3656,13 @@ const onetBuild = (): Fixture => {
       "O*NET-SOC Code\tExample\tCommodity Code\tCommodity Title\n43-3031.00\tMicrosoft Excel\t43232110\tSpreadsheet software\n43-3031.00\tGizmos\t11111111\tGizmo software\n43-3031.00\tWidgets\t22222222\tWidget software\n",
     "data/onet/Occupation Data.txt":
       "O*NET-SOC Code\tTitle\tDescription\n43-3031.00\tBookkeeping Clerks\tx\n11-1011.00\tChief Executives\tx\n",
+    // Task 7 is no row, and it adds the executives to ESCO_D.
+    "data/onet/Task Statements.txt":
+      "O*NET-SOC Code\tTask ID\tTask\n11-1011.00\t7\tDirect budgets.\n",
+    "data/_onet_votes.tsv": `esco\tref\nesco:${ESCO_D}\tonet:7\n`,
     // Mathematics rates 4 for clerks and 2 for executives: it lifts 1 above
-    // its mean. Reading rates 3.5 for both, and lifts 0.
+    // the mean for clerks, and 0 for both. Reading rates 3.5 for both, and
+    // lifts 0; a tie takes the lower id.
     "data/onet/Knowledge.txt": rated(
       "43-3031.00\t2.C.4.a\tMathematics\tIM\t4.00\n11-1011.00\t2.C.4.a\tMathematics\tIM\t2.00\n43-3031.00\t2.C.1.a\tReading\tIM\t3.50\n11-1011.00\t2.C.1.a\tReading\tIM\t3.50\n",
     ),
@@ -3644,7 +3702,7 @@ Deno.test(
         "onet:tech/widgets\trefused\t",
         `esco:${ESCO_A}\ttopic\tonet:2.C.4.a`,
         `esco:${ESCO_B}\ttopic\tonet:2.C.4.a`,
-        `esco:${ESCO_D}\ttopic\tonet:2.C.4.a`,
+        `esco:${ESCO_D}\ttopic\tonet:2.C.1.a`,
       ].join("\n") + "\n",
     );
     for (const gone of ["onet:999", "onet:tool/", "onet:8823"]) {
@@ -4534,6 +4592,7 @@ Deno.test(
       ]),
       "data/_foundations.json": JSON.stringify({
         foundations: ["Slope", "Integral"].map(foundation),
+        subjects: [],
         seed_edges: [
           { prereq: "slope", dependent: "integral" },
           { prereq: "slope", dependent_pattern: "^(derivative|series)$" },
@@ -4549,6 +4608,7 @@ Deno.test(
         ...build,
         "data/_foundations.json": JSON.stringify({
           foundations: ["Ghost", "Integral"].map(foundation),
+          subjects: [],
           seed_edges: [{ prereq: "ghost", dependent: "integral" }],
         }),
       }),

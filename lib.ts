@@ -1462,8 +1462,9 @@ export const DIFFICULTY = table({
 });
 // `source` names the step that wrote the edge: the seed's source
 // (learningcommons, foundation), `pick` (5_prereqs.tsv.gz), `snap` (a named
-// prereq through 5c_snap.tsv.gz), or `concept` (5e_concepts.tsv.gz). A seed outranks the other origins of its
-// edge. Stage finalize ignores the column.
+// prereq through 5c_snap.tsv.gz), `concept` (5e_concepts.tsv.gz), or `subject`
+// (the standards of a school subject, SUBJECT). A seed outranks the other
+// origins of its edge.
 export const EDGES = table({
   path: `${BUILD}/6_edges.tsv`,
   empty: true,
@@ -1642,12 +1643,19 @@ export const topicClassIds = (
     ...readTable(TESTABLE).flatMap((r) =>
       r.class === "area" || r.class === "other" ? [r.skill] : []
     ),
-    ...rows.flatMap((r) =>
-      r.tags.split(",").includes(ESCO_GROUP) ? [r.id] : []
-    ),
+    ...rows.flatMap((r) => areaByTag(r.tags) ? [r.id] : []),
   ].filter((id) => !concept.has(id)));
 };
 export const ESCO_GROUP = "esco:group";
+// NOTE: A school subject (data/_foundations.json: "Calculus") is an area whose
+// prereqs are the standards that its code pattern matches: a learner looks up
+// the name and gets a path. Nothing needs a subject, so it lengthens no other
+// path. Alternative: a subject as an ordinary skill. Then a job skill that
+// names "algebra" takes every algebra standard.
+export const SUBJECT = "subject";
+// The rows of class area by construction, with no prompt.
+export const areaByTag = (tags: string): boolean =>
+  tags.split(",").some((t) => t === ESCO_GROUP || t === SUBJECT);
 
 // A job skill holds an ESCO or O*NET ref and no school standard. Every other
 // row is a school skill: a standard or a foundation.
