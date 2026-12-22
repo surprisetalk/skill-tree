@@ -27,10 +27,9 @@ import entityList from "@std/html/named-entity-list.json" with {
 //   9. Export one `sigTokens` (SIG_STOP) for `titleTokSet` (graph.ts) and
 //      `sigSlugToks` (prereq.ts). `embeddingFallback` keeps STOPWORDS: a
 //      swap there moves seed edges.
-//   10. Move each name that one file imports to that file: `readDifficulty`
-//       (prereq.ts, as a Map of numbers), `readOnetLinks` (graph.ts),
-//       IVF_EXACT_MAX (prereq.ts), `Skill` (sources.ts). Drop `export` from
-//       `h32`, `SpineKind`, and DOWNWARD_REASONS.
+//   10. Move each name that one file imports to that file: `readOnetLinks`
+//       (graph.ts), IVF_EXACT_MAX (prereq.ts), `Skill` (sources.ts). Drop
+//       `export` from `h32`, `SpineKind`, and DOWNWARD_REASONS.
 //   11. Fix three comments: `listDefects` (the list test reads no CSP set),
 //       the `onetItem` comment that sits above `onetElement`, and the
 //       LectureBank timing in the `embeddingFallback` NOTE.
@@ -2036,18 +2035,6 @@ export function writeTables(writes: Write[]) {
 
 export const writeTable = <C extends Columns>(s: Schema<C>, rows: string[][]) =>
   writeTables([[s, rows]]);
-
-// NOTE: The raw score (kNN over grade anchors, stage difficulty)
-// only breaks ties for heuristics that need an order: the cycle breaker's
-// rank, the hub caps' nearness, the onet:tech gap, and the orphan gap. No
-// band or raw score vetoes a content edge; stage finalize sets each band from
-// tree depth. Alternative: bands from the raw score, as before. They encode
-// where schools teach a skill, not what it needs.
-export function readDifficulty(): Map<string, { raw: number }> {
-  return new Map(
-    readTable(DIFFICULTY).map((r) => [r.id, { raw: r.difficulty_raw }]),
-  );
-}
 
 // One Learning Commons prereq pair in five, by a hash of the pair, that no
 // stage but status reads. `raw` is the pair as its source spells it, so the

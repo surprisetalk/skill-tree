@@ -3,6 +3,7 @@ import {
   appendRows,
   BUILD,
   col,
+  DIFFICULTY,
   dot,
   DOWNWARD_LINKS,
   EDGES,
@@ -29,8 +30,8 @@ import {
   PREREQ_POOLS,
   PREREQ_SAMPLE,
   PREREQS,
+  pushTop,
   readCsv,
-  readDifficulty,
   readDownwardLinks,
   readSeeds,
   readTable,
@@ -58,7 +59,7 @@ import {
   writeTable,
   writeTables,
 } from "./lib.ts";
-import type { Columns, Schema } from "./lib.ts";
+import type { Columns, Schema, Top } from "./lib.ts";
 
 // ---------- stage prereq ----------
 
@@ -74,43 +75,35 @@ import type { Columns, Schema } from "./lib.ts";
 const gradeGap = (depStart: number, preStart: number) =>
   depStart !== -2 && preStart !== -2 && preStart > depStart + 2;
 
-type SkillWithDiff = {
-  id: string;
-  title: string;
-  description: string;
-  topics: string;
-  occupations: string;
-  sources: string;
-  tags: string;
-  gradeStart: number; // -2 = unknown
-};
-
-function parseSkillsWithDifficulty(): {
-  skills: SkillWithDiff[];
-  raw: Float32Array;
-} {
-  const skills: SkillWithDiff[] = readTable(TAGGED_DEDUPED).map((s) => {
-    const gs = tagGrades(s.tags);
-    return {
-      ...s,
-      gradeStart: gs.length ? Math.min(...gs) : -2,
-    };
-  });
-  const dm = readDifficulty();
-  const raw = new Float32Array(skills.length);
-  for (let i = 0; i < skills.length; i++) {
-    const e = dm.get(skills[i].id);
-    if (!e) {
+// NOTE: The raw score (kNN over grade anchors, stage difficulty)
+// breaks ties for heuristics that need an order (the cycle breaker's rank, the
+// hub caps' nearness, the onet:tech gap, the orphan gap) and gates the
+// ancestor slots of a candidate pool (ancestorMin). No
+// band or raw score vetoes a content edge; stage finalize sets each band from
+// tree depth. Alternative: bands from the raw score, as before. They encode
+// where schools teach a skill, not what it needs.
+function readDifficulty(): (id: string) => number {
+  const raw = new Map(
+    readTable(DIFFICULTY).map((r) => [r.id, r.difficulty_raw]),
+  );
+  return (id) => {
+    const d = raw.get(id);
+    if (d === undefined) {
       throw new Error(
-        `${BUILD}/4_difficulty.tsv: expected a row for "${
-          skills[i].id
-        }", received none. ${rerun(`${BUILD}/4_difficulty.tsv`)}`,
+        `${DIFFICULTY.path}: expected a row for "${id}", received none. ${
+          rerun(DIFFICULTY.path)
+        }`,
       );
     }
-    raw[i] = e.raw;
-  }
-  return { skills, raw };
+    return d;
+  };
 }
+
+// The first official grade of a skill, or -2 for none.
+const gradeStart = (tags: string) => {
+  const gs = tagGrades(tags);
+  return gs.length ? Math.min(...gs) : -2;
+};
 
 // One language is never a prereq of another.
 const LANG_TOKENS = [
@@ -127,9 +120,6 @@ const LANG_TOKENS = [
   "korean",
   "russian",
   "hebrew",
-  "swazi",
-  "kanuri",
-  "pulaar",
 ];
 export function langTokenOf(id: string): string | null {
   for (const t of LANG_TOKENS) {
@@ -145,24 +135,16 @@ export function langTokenOf(id: string): string | null {
 const STUDY_SKILL_RE =
   /^(take[- ]notes?|mental[- ]concentration|find[- ]a[- ]dedicated|test[- ]anxiety|time[- ]management|study[- ]space|ask[- ]for[- ]help)/i;
 
-// Skills that pass the within-topic shared-token guard (R3) from any topic.
+// Skills that pass the within-topic shared-token guard from any topic.
 // The postproc cross-domain filter has its own list, FOUNDATION.
 const FOUNDATION_IDS = new Set([
   "mathematics",
-  "math",
-  "arithmetic",
-  "reading",
   "writing",
-  "literacy",
-  "numeracy",
-  "problem-solving",
   "critical-thinking",
-  "research",
   "communication",
   "algebra",
   "geometry",
   "statistics",
-  "probability",
 ]);
 
 // One worker's share of the candidate search: skills w, w + of, w + 2·of, …
@@ -178,23 +160,10 @@ export type CandidateShare = {
   of: number;
 };
 
-// TODO: candidateShare holds no rule for a parked source. Steps 1 to 3 keep
-// each pool hash; step 4 does not.
-//   1. Delete `isSced` (no source writes `sced:catalog`), the `src` field
-//      of `allPicks`, `.slice(0, K)`, `Math.max(1, …)`, and the two
-//      topic-length guards that change nothing.
-//   2. Inline `parseSkillsWithDifficulty` here, its one user. stagePrereq
-//      and stageSnap read `readTable(TAGGED_DEDUPED)`.
-//   3. Delete from FOUNDATION_IDS, FOUNDATION (stagePostproc), and
-//      LANG_TOKENS the ids that name no skill: math, arithmetic, reading,
-//      literacy, numeracy, problem-solving, research, probability; swazi,
-//      kanuri, pulaar.
-//   4. Paid, so do it with the full run (readme TODO): delete
-//      `frameworkOnly` and FRAME_RE. They are CSP framework-slug residue, and
-//      now they bar 29 real skills from the cross-topic pool. Do not raise
-//      PREREQ_VERSION: each changed pool gets a new hash.
-//   5. Fix the comments: the dead rule labels (R1, H2), the dedupe comment,
-//      "grade caps", and the CSP reference. Change no prompt string.
+// TODO: candidateShare bars no skill from the cross-topic pool for its topic
+// slugs. Delete `frameworkOnly` and FRAME_RE.
+//   1. It moves pools: do it before the full paid run (readme TODO). Do not
+//      raise PREREQ_VERSION: each changed pool gets a new hash.
 export function candidateShare(
   { vecs, cent, members, starts, w, of }: CandidateShare,
 ): {
@@ -209,7 +178,12 @@ export function candidateShare(
       (_, c) => [...members.subarray(starts[c], starts[c + 1])],
     ),
   };
-  const { skills, raw } = parseSkillsWithDifficulty();
+  const diffOf = readDifficulty();
+  const skills = readTable(TAGGED_DEDUPED).map((s) => ({
+    ...s,
+    gradeStart: gradeStart(s.tags),
+  }));
+  const raw = Float32Array.from(skills, (s) => diffOf(s.id));
   const topicIdx = new Map<string, number[]>();
   for (let i = 0; i < skills.length; i++) {
     for (const t of skills[i].topics.split(",")) {
@@ -299,12 +273,7 @@ export function candidateShare(
     if (topics.length === 0) frameworkOnly[i] = 1;
     else if (topics.every((t) => FRAME_RE.test(t))) frameworkOnly[i] = 1;
   }
-  // Precompute per-skill grade caps and filter flags
   const slugLangs = skills.map((s) => langTokenOf(s.id));
-  const isSced = skills.map((s) =>
-    s.tags.includes("sced:catalog") &&
-    !/\b(esco|onet)\b/.test(s.sources)
-  );
   const isStudyMeta = skills.map((s) => STUDY_SKILL_RE.test(s.id));
   const topQuintileRaw = (() => {
     const sorted = [...raw].sort((a, b) => a - b);
@@ -314,16 +283,15 @@ export function candidateShare(
   const candOk = (i: number, j: number): boolean => {
     if (i === j) return false;
     if (isTopic[j]) return false;
-    if (isSced[j]) return false; // R1
-    if (isStudyMeta[j] && !isStudyMeta[i]) return false; // R4
+    if (isStudyMeta[j] && !isStudyMeta[i]) return false;
     const lj = slugLangs[j];
-    if (lj && slugLangs[i] && lj !== slugLangs[i]) return false; // R6
+    if (lj && slugLangs[i] && lj !== slugLangs[i]) return false;
     if (gradeGap(skills[i].gradeStart, skills[j].gradeStart)) return false;
     return true;
   };
 
   const out: [number, number[]][] = [];
-  // Seconds per part, summed over skills: the CSP scale needs the slow one.
+  // Seconds per part, summed over skills.
   const secs: Record<string, number> = {};
   let tl = performance.now(), fullScans = 0;
   const lap = (part: string) => {
@@ -348,7 +316,7 @@ export function candidateShare(
       return n;
     };
 
-    // R3 within-topic shared-token guard: candidate must share ≥1 topic token,
+    // Within-topic shared-token guard: a candidate must share ≥1 topic token,
     // OR share an occupation, OR be in FOUNDATION_IDS.
     const withinTopicOk = (j: number): boolean =>
       isFoundation[j] || occsOf[j].some((o) => myOccs.has(o)) ||
@@ -367,7 +335,8 @@ export function candidateShare(
     else if (
       skills[i].sources.split(",").filter(Boolean).length >= 2 && pool.size < 3
     ) {
-      // M1: multi-source skill with sparse pool — skip global fallback, let LLM say "none"
+      // A skill of several sources with a sparse pool skips the full scan, so
+      // Claude can say "none".
       cands = [...pool];
     } else {
       cands = null;
@@ -377,42 +346,32 @@ export function candidateShare(
 
     // Ancestor candidates — foundations within same topic (or expanded for advanced skills)
     const ancestorSet = new Set<number>();
-    // R9: top-quintile skills get a relaxed ancestor gap (0.1 vs 2)
+    // Top-quintile skills get a relaxed ancestor gap (0.1 vs 2)
     const ancestorMin = raw[i] >= topQuintileRaw ? 0.1 : 2;
-    if (topics.length > 0) {
-      const aMax = raw[i] - ancestorMin;
-      for (const t of topics) {
-        const sorted = byRaw.get(t);
-        if (!sorted) continue;
-        for (
-          let k = 0;
-          k < sorted.length && ancestorSet.size < ANCESTOR_K;
-          k++
-        ) {
-          const j = sorted[k];
-          if (raw[j] > aMax) break;
-          if (!candOk(i, j)) continue;
-          ancestorSet.add(j);
-        }
-        if (ancestorSet.size >= ANCESTOR_K) break;
+    const aMax = raw[i] - ancestorMin;
+    for (const t of topics) {
+      const sorted = byRaw.get(t);
+      if (!sorted) continue;
+      for (
+        let k = 0;
+        k < sorted.length && ancestorSet.size < ANCESTOR_K;
+        k++
+      ) {
+        const j = sorted[k];
+        if (raw[j] > aMax) break;
+        if (!candOk(i, j)) continue;
+        ancestorSet.add(j);
       }
+      if (ancestorSet.size >= ANCESTOR_K) break;
     }
     lap("ancestor");
 
     const sOff = i * EMBED_DIM;
-    const top: { idx: number; score: number }[] = [];
-    const globalTop: { idx: number; score: number }[] = [];
-    const inTopicSlots = Math.max(1, K - ancestorSet.size - GLOBAL_K);
+    const top: Top = [], globalTop: Top = [];
+    const inTopicSlots = K - ancestorSet.size - GLOBAL_K;
     const consider = (j: number) => {
       if (ancestorSet.has(j)) return;
-      const sc = dot(vecs, sOff, vecs, j * EMBED_DIM);
-      if (top.length < inTopicSlots) {
-        top.push({ idx: j, score: sc });
-        if (top.length === inTopicSlots) top.sort((a, b) => a.score - b.score);
-      } else if (sc > top[0].score) {
-        top[0] = { idx: j, score: sc };
-        top.sort((a, b) => a.score - b.score);
-      }
+      pushTop(top, inTopicSlots, j, dot(vecs, sOff, vecs, j * EMBED_DIM));
     };
     if (cands && cands.length <= IVF_EXACT_MAX) cands.forEach(consider);
     else {
@@ -434,50 +393,31 @@ export function candidateShare(
       ...top.map((t) => t.idx),
       i,
     ]);
-    if (topics.length > 0 || skills[i].occupations) {
-      const crossTopics = new Set<number>();
-      for (const tok of myToks) {
-        for (const ti of topicsOfTok.get(tok) ?? []) crossTopics.add(ti);
-      }
-      const crossPool = new Set<number>();
-      for (const ti of [...crossTopics].sort((a, b) => a - b)) {
-        for (const j of topicList[ti]) crossPool.add(j);
-      }
-      for (const j of crossPool) {
-        if (picked.has(j)) continue;
-        if (!candOk(i, j)) continue;
-        if (frameworkOnly[j]) continue; // H2: framework-only skills never enter global pool
-        const occShared = occsOf[j].some((o) => myOccs.has(o));
-        if (!occShared && topicsSharingTok(j) < 2) continue;
-        const sc = dot(vecs, sOff, vecs, j * EMBED_DIM);
-        if (globalTop.length < GLOBAL_K) {
-          globalTop.push({ idx: j, score: sc });
-          if (globalTop.length === GLOBAL_K) {
-            globalTop.sort((a, b) => a.score - b.score);
-          }
-        } else if (sc > globalTop[0].score) {
-          globalTop[0] = { idx: j, score: sc };
-          globalTop.sort((a, b) => a.score - b.score);
-        }
-      }
-      globalTop.sort((a, b) => b.score - a.score);
+    const crossTopics = new Set<number>();
+    for (const tok of myToks) {
+      for (const ti of topicsOfTok.get(tok) ?? []) crossTopics.add(ti);
     }
+    const crossPool = new Set<number>();
+    for (const ti of [...crossTopics].sort((a, b) => a - b)) {
+      for (const j of topicList[ti]) crossPool.add(j);
+    }
+    for (const j of crossPool) {
+      if (picked.has(j)) continue;
+      if (!candOk(i, j)) continue;
+      if (frameworkOnly[j]) continue;
+      const occShared = occsOf[j].some((o) => myOccs.has(o));
+      if (!occShared && topicsSharingTok(j) < 2) continue;
+      pushTop(globalTop, GLOBAL_K, j, dot(vecs, sOff, vecs, j * EMBED_DIM));
+    }
+    globalTop.sort((a, b) => b.score - a.score);
     lap("cross_topic");
 
-    // S5-3: near-duplicate cluster dedup — if >2 candidates have pairwise cosine ≥0.97,
-    // keep only the highest-scoring. Prevents identical K-grade standards flooding slots.
-    const allPicks: {
-      idx: number;
-      score: number;
-      src: "anc" | "top" | "global";
-    }[] = [
-      ...[...ancestorSet].map((idx) => ({
-        idx,
-        score: 0,
-        src: "anc" as const,
-      })),
-      ...top.map((t) => ({ ...t, src: "top" as const })),
-      ...globalTop.map((t) => ({ ...t, src: "global" as const })),
+    // Of two candidates at cosine 0.97 or more, the higher score stays, so
+    // copies of one standard do not fill the slots. An ancestor scores 0.
+    const allPicks: Top = [
+      ...[...ancestorSet].map((idx) => ({ idx, score: 0 })),
+      ...top,
+      ...globalTop,
     ];
     const DUP_COS = 0.97;
     const dropped = new Set<number>();
@@ -488,7 +428,6 @@ export function candidateShare(
         if (dropped.has(b)) continue;
         const sc = dot(vecs, aOff, vecs, allPicks[b].idx * EMBED_DIM);
         if (sc >= DUP_COS) {
-          // keep higher-scoring (or lower index for ancestors — score 0)
           if (allPicks[a].score >= allPicks[b].score) dropped.add(b);
           else {
             dropped.add(a);
@@ -497,8 +436,7 @@ export function candidateShare(
         }
       }
     }
-    const kept = allPicks.filter((_, k) => !dropped.has(k));
-    const idxs = kept.map((p) => p.idx).slice(0, K);
+    const idxs = allPicks.filter((_, k) => !dropped.has(k)).map((p) => p.idx);
     lap("dedupe");
     const have = new Set([...idxs, i]);
     for (
@@ -616,7 +554,7 @@ export function prune<C extends Columns>(
 }
 
 export async function stagePrereq() {
-  const { skills } = parseSkillsWithDifficulty();
+  const skills = readTable(TAGGED_DEDUPED);
   // A cache row is stale when it names an id outside this build (a rename or
   // a merge).
   const dOf = new Set(skills.map((s) => s.id));
@@ -816,7 +754,7 @@ export async function stagePrereq() {
 // names reach 0.90, and there Claude chose the nearest skill only 51% of the
 // time.
 export async function stageSnap() {
-  const { skills } = parseSkillsWithDifficulty();
+  const skills = readTable(TAGGED_DEDUPED);
   const ids = new Set(skills.map((s) => s.id));
   // A merge in stage dedupe renames a match; postproc follows the alias.
   const alias = loadAliasesCollapsed();
@@ -945,8 +883,7 @@ export function subjectAreaEdge(
 // fire. Steps 1 to 4 keep `skills.tsv` byte-identical; step 5 does not.
 //   1. stagePostproc: delete LEAF_PATTERN and its filter (0 edges dropped),
 //      the `twin` check after the transitive reduction, the `firstNonTech`
-//      fallback, and the upfront 4_difficulty loop (`diffOf` throws at the
-//      lookup).
+//      fallback.
 //   2. stageFinalize: delete the alias remap of canonical edges, the two
 //      cruft rules that never fire, and the 4 blocklist entries that
 //      WIKI_CAT_RE covers. `tagGrades` replaces the hand-rolled grade parse,
@@ -969,27 +906,7 @@ export function stagePostproc() {
       topics: new Set(s.topics.split(",").filter(Boolean)),
     }]),
   );
-  const diffs = readDifficulty();
-  for (const id of skill.keys()) {
-    if (!diffs.has(id)) {
-      throw new Error(
-        `${BUILD}/4_difficulty.tsv: expected a row for "${id}", received none. ${
-          rerun(`${BUILD}/4_difficulty.tsv`)
-        }`,
-      );
-    }
-  }
-  const diffOf = (id: string) => {
-    const d = diffs.get(id);
-    if (!d) {
-      throw new Error(
-        `${BUILD}/4_difficulty.tsv: expected a difficulty row for "${id}", received none. ${
-          rerun(`${BUILD}/4_difficulty.tsv`)
-        }`,
-      );
-    }
-    return d;
-  };
+  const diffOf = readDifficulty();
 
   // Both tables name skills from before dedupe, so an alias maps them in.
   const alias = loadAliasesCollapsed();
@@ -1109,17 +1026,13 @@ export function stagePostproc() {
   console.log(
     `[postproc] dropped ${beforeLang - raw.length} cross-language edges`,
   );
-  // The first official grade of each skill, or -2 for none.
-  const gradeStart = (id: string) => {
-    const g = tagGrades(skill.get(id)!.tags);
-    return g.length ? Math.min(...g) : -2;
-  };
+  const startOf = (id: string) => gradeStart(skill.get(id)!.tags);
   // A named (snap) edge drops when its prereq starts more than 2 official
   // grades after its skill (gradeGap). A pick gets no direction veto.
   const beforeGap = raw.length;
   raw = raw.filter(([s, p]) =>
     origin.get(`${s}\t${p}`) !== "snap" || isSeed(s, p) ||
-    !gradeGap(gradeStart(s), gradeStart(p))
+    !gradeGap(startOf(s), startOf(p))
   );
   console.log(
     `[postproc] dropped ${
@@ -1189,14 +1102,14 @@ export function stagePostproc() {
   for (const [s, prereqs] of bySkill) {
     const ssk = skill.get(s);
     const sIsTech = ssk?.tags.includes("onet:tech") ?? false;
-    const sRaw = diffOf(s).raw;
+    const sRaw = diffOf(s);
     const kept = prereqs.filter((p) => {
       if (isSeed(s, p)) return true;
       const psk = skill.get(p);
       if (!psk) return true;
       const pIsTech = psk.tags.includes("onet:tech");
       if (!pIsTech) return true;
-      if (sIsTech) return sRaw - diffOf(p).raw >= 2.0;
+      if (sIsTech) return sRaw - diffOf(p) >= 2.0;
       if (ssk?.topics.has(p)) return true;
       return false;
     });
@@ -1234,10 +1147,10 @@ export function stagePostproc() {
   const keep = new Set<string>();
   for (const [prereqId, edges] of downstream) {
     const pIsTech = skill.get(prereqId)?.tags.includes("onet:tech") ?? false;
-    const pRaw = diffOf(prereqId).raw;
+    const pRaw = diffOf(prereqId);
     edges.sort((a, b) =>
-      Math.abs(diffOf(a[0]).raw - pRaw) -
-      Math.abs(diffOf(b[0]).raw - pRaw)
+      Math.abs(diffOf(a[0]) - pRaw) -
+      Math.abs(diffOf(b[0]) - pRaw)
     );
     if (pIsTech) {
       for (let i = 0; i < edges.length; i++) {
@@ -1295,7 +1208,7 @@ export function stagePostproc() {
   for (const [s, p] of raw) {
     if (hasPrereq.has(s) || skill.get(p)?.tags.includes("onet:tech")) continue;
     const q = lastOf.get(s);
-    const gap = (x: string) => Math.abs(diffOf(s).raw - diffOf(x).raw);
+    const gap = (x: string) => Math.abs(diffOf(s) - diffOf(x));
     if (q === undefined || gap(p) < gap(q)) lastOf.set(s, p);
   }
   for (const [s, p] of lastOf) keep.add(`${s}\t${p}`);
@@ -1330,19 +1243,19 @@ export function stagePostproc() {
     return out;
   };
   for (const orphanId of orphanSkills) {
-    const sRaw = diffOf(orphanId).raw;
+    const sRaw = diffOf(orphanId);
     // A candidate is a skill whose whole id is one word of the orphan's title.
     const ranked: string[] = [];
     for (const w of orphanTitleTok(orphanId)) {
       const c = skill.get(w);
       if (w.length < 5 || w === orphanId || !c) continue;
       if (c.tags.includes("onet:tech")) continue;
-      if (sRaw - diffOf(w).raw < HEUR_MIN_GAP) continue;
+      if (sRaw - diffOf(w) < HEUR_MIN_GAP) continue;
       ranked.push(w);
     }
     ranked.sort((a, b) =>
       (heurUseCount.get(a) ?? 0) - (heurUseCount.get(b) ?? 0) ||
-      diffOf(a).raw - diffOf(b).raw
+      diffOf(a) - diffOf(b)
     );
     for (const candId of ranked) {
       const n = heurUseCount.get(candId) ?? 0;
@@ -1361,15 +1274,11 @@ export function stagePostproc() {
   // Cross-domain filter
   const FOUNDATION = new Set([
     "mathematics",
-    "math",
-    "arithmetic",
-    "reading",
     "writing",
     "reading-comprehension",
     "written-expression",
     "active-listening",
     "speaking",
-    "problem-solving",
     "critical-thinking",
     "complex-problem-solving",
     "deductive-reasoning",
@@ -1416,7 +1325,7 @@ export function stagePostproc() {
       for (const p of ps) {
         links++;
         if (!own.has(s)) inherited++;
-        if (gradeGap(gradeStart(s), gradeStart(p))) gap++;
+        if (gradeGap(startOf(s), startOf(p))) gap++;
         else if (!existing.has(`${s}\t${p}`)) {
           existing.add(`${s}\t${p}`);
           origin.set(`${s}\t${p}`, "downward");
@@ -1511,7 +1420,7 @@ export function stagePostproc() {
       const ready: string[] = [...scc].filter((n) =>
         (seedInDeg.get(n) ?? 0) === 0
       );
-      ready.sort((a, b) => diffOf(a).raw - diffOf(b).raw);
+      ready.sort((a, b) => diffOf(a) - diffOf(b));
       let rank = 0;
       const seedCycleNodes = new Set(scc);
       while (ready.length) {
@@ -1524,14 +1433,14 @@ export function stagePostproc() {
             let ins = 0;
             while (
               ins < ready.length &&
-              diffOf(ready[ins]).raw <= diffOf(v).raw
+              diffOf(ready[ins]) <= diffOf(v)
             ) ins++;
             ready.splice(ins, 0, v);
           }
         }
       }
       const leftover = [...seedCycleNodes].sort((a, b) =>
-        diffOf(a).raw - diffOf(b).raw
+        diffOf(a) - diffOf(b)
       );
       for (const n of leftover) rankFor.set(n, rank++);
       // Ranks are distinct, so each cycle holds an edge that does not rise in
