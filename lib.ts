@@ -1324,11 +1324,18 @@ export const SKILL_LIST = table({
   key: "id",
   columns: LIST_COLUMNS,
 });
+// A Learning Commons statement that points elsewhere and names no skill:
+// "See CCSS W.4.1", "Examples: Greek, Roman, and Aztec", "Mastered in grade 5".
+export const POINTER_TITLE =
+  /^see\s.*\d\.\d|^examples?(\s+include)?:|^not applicable\b|\b(begins|mastered|introduced) in (grades?\s|kindergarten|\w+ grade|P\d)/i;
 // What stage list must not emit, per row of SKILL_LIST. Stage status reads
 // every row.
 export function listDefects(
   rows: { title: string; description: string; tags: string }[],
-): Record<"prefix" | "emphasis" | "shortCode" | "mojibake", string[]> {
+): Record<
+  "prefix" | "pointer" | "emphasis" | "shortCode" | "mojibake",
+  string[]
+> {
   // First letter only is case-insensitive, so acronyms like "CAN Bus" pass.
   const prefix =
     /^((Unit|Lesson|Chapter|Benchmark|Standard)\s+[\d.]+|[A-Z][A-Za-z0-9]*(\.[A-Za-z0-9]+)+:\s|(I can,?|[Cc]an|[Cc]ould|[Ss]hould|[Hh]ow to|[Ww]hat is|[Ww]hy does)\s|[*_]*[Ww]ith\s+(modeling|prompting|guidance|support)|[*_])/;
@@ -1338,6 +1345,10 @@ export function listDefects(
   const mojibake = /[ÂÃâ][\u0080-¿ŒœŠšŸŽžƒˆ˜–-›€™]|Â(\s|$)/;
   return {
     prefix: rows.filter((r) => prefix.test(r.title)).map((r) => r.title),
+    pointer: rows.filter((r) =>
+      r.tags.includes("learningcommons:standard") &&
+      POINTER_TITLE.test(r.title)
+    ).map((r) => r.title),
     emphasis: rows.filter((r) => emphasis.test(r.title)).map((r) => r.title),
     shortCode: rows.flatMap((r) => r.tags.split(",")).filter((t) =>
       t.startsWith("code:") && t.length < "code:".length + 4

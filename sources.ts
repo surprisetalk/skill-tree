@@ -18,6 +18,7 @@ import {
   loadTsvCache,
   onetItem,
   onetTechRef,
+  POINTER_TITLE,
   readCsv,
   readJson,
   readLearningCommons,
@@ -205,11 +206,12 @@ function readFoundations(): Foundations {
   return f;
 }
 
+// NOTE: A "Component" is a real sub-standard ("5.NF.B.4.a"), so it is a row.
+// Alternative: drop it as scaffolding. Its alignments then land on no row.
 const SCAFFOLDING_TYPES = new Set([
   "Grade Level",
   "Course",
   "Topic",
-  "Component",
   "Category",
   "Connection",
   "Grade",
@@ -248,7 +250,9 @@ const unmark = (t: string) =>
   t.replace(/^\*\s+/, "").replace(
     /[,*_]/.test(t) ? SCAFFOLD_LEAD : SCAFFOLD_LEAD_BARE,
     "",
-  ).replace(EMPHASIS, "$1$2").replace(/^\*+\s*/, "");
+  ).replace(EMPHASIS, "$1$2").replace(/^\*+\s*/, "")
+    // The last emphasis can close after a space, or never: "*For example, 5. *".
+    .replace(/(\s)\*([A-Za-z][^*]*?)\s*\*?\s*$/, "$1$2");
 
 const truncTitle = (t: string, cap: number): string => {
   if (t.length <= cap) return t;
@@ -295,7 +299,7 @@ function cleanStandard(
   if (title.length <= 2 || (title.length <= 20 && CODE_RE.test(title))) {
     return scaffold;
   }
-  if (SCAFFOLDING_SIMPLE_RE.test(title)) {
+  if (SCAFFOLDING_SIMPLE_RE.test(title) || POINTER_TITLE.test(title)) {
     return scaffold;
   }
   if (
@@ -917,13 +921,24 @@ export function stageList() {
 
   // Long-title drop: anything that would overflow an 80-char slug and
   // require a hex-suffix hash is a compliance statement, not a skill.
+  // NOTE: A standard with an alignment keeps its row at any length, as a
+  // coherence standard does, and stage enrich then summarizes its title.
+  // Alternative: summarize every long title. About 100,000 statements would
+  // each pay for a prompt and a row.
+  const aligned = new Set(
+    lc.edges.filter((e) => e.rel === "hasStandardAlignment").flatMap((e) => [
+      `learningcommons:${e.from}`,
+      `learningcommons:${e.to}`,
+    ]),
+  );
   let longTitleDropped = 0, slugOverflowDropped = 0;
   const survivors: Skill[] = [];
   for (const s of raw) {
     const fromStandard = s.tags.includes("learningcommons:standard");
     const fromOnetTask = s.tags.some((t) => t === "onet:task");
     const wc = s.title.split(/\s+/).filter(Boolean).length;
-    const exempt = s.tags.includes("learningcommons:coherence");
+    const exempt = s.tags.includes("learningcommons:coherence") ||
+      s.refs.some((r) => aligned.has(r));
     if (
       (fromStandard || fromOnetTask) && !exempt &&
       (wc > 12 || s.title.length > 100)
@@ -1084,7 +1099,7 @@ export function stageList() {
 
   const out = [...byKey.values()];
   // NOTE: A Learning Commons standard that this stage drops (a scaffolding
-  // type such as "Component", a long title, a slug overflow) lands on the row
+  // type such as "Topic", a long title, a slug overflow) lands on the row
   // of a standard that an alignment (hasStandardAlignment) ties it to: the
   // alignment is expert data that both teach one thing. The walk goes out from
   // the rows one alignment per round, so a state standard reaches a row

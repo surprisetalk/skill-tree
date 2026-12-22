@@ -564,30 +564,25 @@ Evidence for each note: `research.md`.
      expand and snap of the new names, about $10–15.
   3. Asked 2026-12-20: you approved the snap fix alone; the full run waits for
      your go.
-  4. First reject the 75 titles that only point elsewhere ("See CCSS W.4.1",
-     "Examples: Greek, Roman, and Aztec", "(Text Complexity, 2-12) Introduced in
-     Grade Two"): one regex in `cleanStandard` (`sources.ts`) and in
-     `listDefects` (`lib.ts`). It changes the candidates of 124 ESCO skills, so
-     run `sh chain.sh list` with the key: stage `downward` asks them again.
-  5. Land the alignments item below first: its new rows change the candidate
+  4. Land the alignments item below first: its new rows change the candidate
      pools, and each changed pool asks its skill again.
-  6. Run `sh chain.sh prereq` twice: the scores of stage `difficulty` moved
+  5. Run `sh chain.sh prereq` twice: the scores of stage `difficulty` moved
      pools, so the first run asks the sample skills again, and the second asks
      the rest.
 - TODO: You: 95% of Learning Commons alignments land on one row, or on a parent
-  and its child. It needs `ANTHROPIC_API_KEY` and the Ollama model
-  `nomic-embed-text`. You approved the paid prompts on 2026-12-22, with a cost
-  quote before the first one.
-  1. Of 25,371 alignments, 72% join. 3,266 name a standard of type `Component`,
-     2,084 a standard over the title limit, 325 both, and 1,332 have two rows
-     that stay apart.
-  2. Drop `Component` from `SCAFFOLDING_TYPES` (`sources.ts`): its 25,275 items
-     are real sub-standards ("5.NF.B.4.a", "RF.2.3.c"). They add about 7,500
-     rows, and each pays for a class, names, and picks.
-  3. Summarize the 2,332 long titles in stage `enrich`, so that each gets a row.
-  4. NOTE: Two rows under one ancestor do not count as joined. Alternative:
+  and its child. The code is in; set `ANTHROPIC_API_KEY` and approve the quote.
+  1. Asked 2026-12-22: you approved the paid prompts, after a cost quote.
+  2. Quote: about $1, at most $2, at the batch prices above. It pays for 6,707
+     title summaries, the classes and names of the new rows, and their snaps.
+     The picks of stage `prereq` belong to the item above.
+  3. Free rebuilds go red until then: the build on disk predates the new rows.
+     Run `sh chain.sh list`, then `sh chain.sh enrich`: stage `enrich` reads the
+     long titles that stage `list` keeps.
+  4. A clone build without the summaries joins 87% of the alignments, up from
+     72%. Most of the rest have two rows that stay apart.
+  5. NOTE: Two rows under one ancestor do not count as joined. Alternative:
      count them. It adds 142 pairs by a looser condition, not a better graph.
-  5. Summary titles of `1c_summarize.tsv` that serve several source titles give
+  6. Summary titles of `1c_summarize.tsv` that serve several source titles give
      two rows one title ("Solving word problems with addition and subtraction"
      twice). Summarize the colliding keys again, with the code's grade in the
      prompt.

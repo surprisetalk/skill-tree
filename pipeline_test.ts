@@ -333,7 +333,7 @@ Deno.test("list stats: every source contributes, and dedupe merged rows", () => 
 // Mojibake is UTF-8 read as Windows-1252: a lead byte (Â, Ã, â) followed by a char
 // from the 0x80–0xBF continuation range as cp1252 shows it. A lone Â is a mangled
 // no-break space after the pipeline collapses whitespace.
-Deno.test("list: no bad title prefix, emphasis, short code:* tag, or double-encoded UTF-8", () => {
+Deno.test("list: no bad title prefix, pointer to another standard, emphasis, short code:* tag, or double-encoded UTF-8", () => {
   const d = listDefects(
     rows.map((c) => ({ title: c[1], description: c[2], tags: c[4] })),
   );
@@ -2754,12 +2754,14 @@ const listRun = async (files: Fixture, outFiles: string[] = []) => {
 };
 
 // Stage list over Learning Commons nodes that an alignment ties to a kept
-// standard: k1 holds a row. k2, a Component, aligns to k1; k5, a Component of
+// standard: k1 holds a row. k2, a Topic, aligns to k1; k5, a Topic of
 // a third framework, aligns only to k2; k3 shares no grade with k1; k4 is a
 // second code of k2's framework with another statement.
 Deno.test(
-  "list: a dropped Learning Commons standard lands on the row of an aligned standard that names its grade, unless the row holds another code of its framework",
+  "list: a dropped Learning Commons standard lands on the row of an aligned standard that names its grade, unless the row holds another code of its framework; a Component and an aligned long statement keep a row",
   early(async () => {
+    const LONG = (what: string) =>
+      `Compare and sort ${what} by the number and the length of their sides and by the size of each angle`;
     const item = (
       id: string,
       text: string,
@@ -2777,23 +2779,30 @@ Deno.test(
         item("k1", "Add fractions with like denominators", "Standard", 0, [
           "3",
         ]),
-        item("k2", "Add fractions that share a denominator", "Component", 1, [
+        item("k2", "Add fractions that share a denominator", "Topic", 1, [
           "3",
         ], "B.1"),
-        item("k3", "Add fractions with unlike denominators", "Component", 2, [
+        item("k3", "Add fractions with unlike denominators", "Topic", 2, [
           "5",
         ]),
         item(
           "k4",
           "Subtract fractions that share a denominator",
-          "Component",
+          "Topic",
           1,
           [
             "3",
           ],
           "B.2",
         ),
-        item("k5", "Sum fractions over one denominator", "Component", 2, ["3"]),
+        item("k5", "Sum fractions over one denominator", "Topic", 2, ["3"]),
+        // A sub-standard, and two long statements: only the aligned one stays.
+        item("k6", "Multiply a fraction by a whole number", "Component", 0, [
+          "4",
+        ]),
+        item("k7", LONG("shapes"), "Standard", 0, ["4"]),
+        item("k8", LONG("angles"), "Standard", 0, ["4"]),
+        { k: "edge", rel: "hasStandardAlignment", from: "k6", to: "k7" },
         ...[["k2", "k1"], ["k3", "k1"], ["k4", "k1"], ["k5", "k2"]].map((
           [from, to],
         ) => ({ k: "edge", rel: "hasStandardAlignment", from, to })),
@@ -2807,12 +2816,19 @@ Deno.test(
     assertEquals(refs, [
       "learningcommons:k1,learningcommons:k2,learningcommons:k5",
     ]);
+    for (const id of ["k6", "k7"]) {
+      assert(
+        files["build/1_skills.tsv"].includes(`\tlearningcommons:${id}\n`),
+        `${id} holds a row`,
+      );
+    }
     const dropped = files["build/1n_rejected.tsv"].split("\n").filter((l) =>
       l.startsWith("learningcommons:")
     ).sort();
     assertEquals(dropped, [
       "learningcommons:k3\tscaffolding-type",
       "learningcommons:k4\tscaffolding-type",
+      "learningcommons:k8\tlong-title",
     ]);
   }),
 );
