@@ -1010,7 +1010,6 @@ async function stageStatus() {
       // NOTE: A row that another row names as `parent` does not count either:
       // stage finalize keeps it for its child ("Work with circles"). Alternative:
       // count it. The condition then stays red by design and hides a new failure.
-      // TODO: You: approve the weaker area check: a school subject with prereqs ("Calculus") no longer counts as a stray area.
       [
         "No skills.tsv row outside the ESCO spine is a skill of class area or other.",
         () => {
