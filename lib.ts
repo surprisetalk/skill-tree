@@ -1326,8 +1326,22 @@ export const SKILL_LIST = table({
 });
 // A Learning Commons statement that points elsewhere and names no skill:
 // "See CCSS W.4.1", "Examples: Greek, Roman, and Aztec", "Mastered in grade 5".
-export const POINTER_TITLE =
-  /^see\s.*\d\.\d|^examples?(\s+include)?:|^not applicable\b|\b(begins|mastered|introduced) in (grades?\s|kindergarten|\w+ grade|P\d)/i;
+// The grade ends the title: "conventions mastered in previous grades" is a skill.
+const GRADE_NAME =
+  "(?:grades? [\\w–—-]+|kindergarten|preschool|P\\d|(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|\\d+(?:st|nd|rd|th)) grade)";
+export const POINTER_TITLE = new RegExp(
+  [
+    "^see\\s.*\\d\\.\\d",
+    "^examples?(\\s+include)?:",
+    "^not applicable\\b",
+    "^intentionally blank$",
+    "^refer to other standards\\b",
+    "^this (progression|standard) (transitions to|is not)\\b",
+    "\\bstandard is met in\\b",
+    `\\b(begins|ends|mastered|introduced) (in|at) ${GRADE_NAME}\\.?$`,
+  ].join("|"),
+  "i",
+);
 // What stage list must not emit, per row of SKILL_LIST. Stage status reads
 // every row.
 export function listDefects(

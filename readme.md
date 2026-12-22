@@ -206,8 +206,9 @@ live in `build/`.
   grades. A standard is one skill per distinct statement, tags
   `learningcommons:standard`, `grade:*` from each item that names at most 4
   grades, and `code:<statementCode>`. A `buildsTowards` endpoint also gets
-  `learningcommons:coherence` and skips the long-title drop. Other sources keep
-  `<…>` as text.
+  `learningcommons:coherence`. It and an aligned standard
+  (`hasStandardAlignment`) skip the long-title drop. Other sources keep `<…>` as
+  text.
 - Stage `seed-edges`: foundations (`data/_foundations.json`) and Learning
   Commons `buildsTowards`. Learning Commons resolves through
   `build/1m_lc_ids.tsv` and `3b_aliases.tsv`, and foundations by skill id. A
@@ -570,19 +571,22 @@ Evidence for each note: `research.md`.
      pools, so the first run asks the sample skills again, and the second asks
      the rest.
 - TODO: You: 95% of Learning Commons alignments land on one row, or on a parent
-  and its child. The code is in; set `ANTHROPIC_API_KEY` and approve the quote.
-  1. Asked 2026-12-22: you approved the paid prompts, after a cost quote.
-  2. Quote: about $1, at most $2, at the batch prices above. It pays for 6,707
-     title summaries, the classes and names of the new rows, and their snaps.
-     The picks of stage `prereq` belong to the item above.
-  3. Free rebuilds go red until then: the build on disk predates the new rows.
-     Run `sh chain.sh list`, then `sh chain.sh enrich`: stage `enrich` reads the
-     long titles that stage `list` keeps.
-  4. A clone build without the summaries joins 87% of the alignments, up from
+  and its child. The code is in; set `ANTHROPIC_API_KEY` for the approved run.
+  1. Asked 2026-12-22: you approved this run up to $2.
+  2. Quote: about $1 at the batch prices above. It pays for 6,707 title
+     summaries, the classes and names of the new rows, and their snaps. The
+     picks of stage `prereq` belong to the item above.
+  3. Run `deno run -A pipeline.ts list`, so that stage `enrich` reads the long
+     titles that stage `list` keeps. Then run `sh chain.sh`. Its stage `prereq`
+     must ask only the sample skills. Do not start it a second time: that asks
+     every skill (the item above).
+  4. Until then, start a free rebuild at stage `tag`, not at `list`: the new
+     rows have no class and no names.
+  5. A clone build without the summaries joins 87% of the alignments, up from
      72%. Most of the rest have two rows that stay apart.
-  5. NOTE: Two rows under one ancestor do not count as joined. Alternative:
+  6. NOTE: Two rows under one ancestor do not count as joined. Alternative:
      count them. It adds 142 pairs by a looser condition, not a better graph.
-  6. Summary titles of `1c_summarize.tsv` that serve several source titles give
+  7. Summary titles of `1c_summarize.tsv` that serve several source titles give
      two rows one title ("Solving word problems with addition and subtraction"
      twice). Summarize the colliding keys again, with the code's grade in the
      prompt.

@@ -928,7 +928,7 @@ async function stageStatus() {
     ],
     // The list test sees fixture rows; this sees every row.
     [
-      "No list title has a junk prefix, emphasis, a short code:* tag, or double-encoded UTF-8.",
+      "No list title has a junk prefix, a pointer elsewhere, emphasis, a short code:* tag, or double-encoded UTF-8.",
       () => {
         const rows = listRows();
         const d = listDefects(rows);

@@ -252,7 +252,8 @@ const unmark = (t: string) =>
     "",
   ).replace(EMPHASIS, "$1$2").replace(/^\*+\s*/, "")
     // The last emphasis can close after a space, or never: "*For example, 5. *".
-    .replace(/(\s)\*([A-Za-z][^*]*?)\s*\*?\s*$/, "$1$2");
+    // Two letters after the star, so that "2 *x" stays.
+    .trimEnd().replace(/(\s)\*([A-Za-z]{2}[^*]*)\*?$/, "$1$2").trimEnd();
 
 const truncTitle = (t: string, cap: number): string => {
   if (t.length <= cap) return t;
@@ -281,6 +282,12 @@ function cleanStandard(
       /^[A-Z][A-Za-z0-9]*(\.[A-Za-z0-9]+)+:\s+/,
       "",
     ),
+  );
+  // A note around a skill: "Recall facts. (Begins in grade 4)", "Not
+  // applicable to RL. Explain how ...".
+  title = title.replace(/^not applicable to [^.\s]+\.\s+(?=\S)/i, "").replace(
+    /(\S)\s*\(begins in [^)]*\)\.?$/i,
+    "$1",
   );
   title = stripStudentPrefix(title);
   title = title.replace(
@@ -922,7 +929,8 @@ export function stageList() {
   // Long-title drop: anything that would overflow an 80-char slug and
   // require a hex-suffix hash is a compliance statement, not a skill.
   // NOTE: A standard with an alignment keeps its row at any length, as a
-  // coherence standard does, and stage enrich then summarizes its title.
+  // coherence standard does, and stage enrich summarizes a title that overflows
+  // its limits.
   // Alternative: summarize every long title. About 100,000 statements would
   // each pay for a prompt and a row.
   const aligned = new Set(
@@ -1098,76 +1106,6 @@ export function stageList() {
   }
 
   const out = [...byKey.values()];
-  // NOTE: A Learning Commons standard that this stage drops (a scaffolding
-  // type such as "Topic", a long title, a slug overflow) lands on the row
-  // of a standard that an alignment (hasStandardAlignment) ties it to: the
-  // alignment is expert data that both teach one thing. The walk goes out from
-  // the rows one alignment per round, so a state standard reaches a row
-  // through its Common Core twin. A step needs a grade that both nodes name,
-  // and no framework clash on the row (lcClashes). The ref joins the row; its
-  // tags do not, so the row keeps its grades. Alternative: keep the drop. Then
-  // 15,745 of 25,371 alignments name a dropped standard and land on no row.
-  let attached = 0;
-  {
-    const PREFIX = "learningcommons:";
-    const rowOf = new Map<string, Skill>();
-    const nodesOf = new Map<Skill, LcNode[]>();
-    for (const s of out) {
-      for (const r of s.refs) {
-        const it = r.startsWith(PREFIX) && lcItemOf.get(r.slice(PREFIX.length));
-        if (!it) continue;
-        rowOf.set(it.id, s);
-        (nodesOf.get(s) ?? nodesOf.set(s, []).get(s)!).push(lcNode(it));
-      }
-    }
-    const near = new Map<string, string[]>();
-    for (const e of lc.edges) {
-      if (e.rel !== "hasStandardAlignment") continue;
-      if (!lcItemOf.has(e.from) || !lcItemOf.has(e.to)) continue;
-      (near.get(e.from) ?? near.set(e.from, []).get(e.from)!).push(e.to);
-      (near.get(e.to) ?? near.set(e.to, []).get(e.to)!).push(e.from);
-    }
-    let frontier = [...rowOf.keys()];
-    for (let round = 0; frontier.length; round++) {
-      if (round > lc.items.length) {
-        throw new Error(
-          `list: expected the walk over Learning Commons alignments to end within ${lc.items.length} rounds, received more. Each round places at least one dropped node, so a round that places none must end the walk; check the frontier in stageList.`,
-        );
-      }
-      // Each dropped node, with the row of each placed node it aligns to.
-      const via = new Map<string, Skill[]>();
-      for (const n of frontier) {
-        const a = lcItemOf.get(n)!;
-        for (const m of near.get(n) ?? []) {
-          if (rowOf.has(m) || !rejected.has(`${PREFIX}${m}`)) continue;
-          const b = lcItemOf.get(m)!;
-          if (!a.grades.some((g) => b.grades.includes(g))) continue;
-          (via.get(m) ?? via.set(m, []).get(m)!).push(rowOf.get(n)!);
-        }
-      }
-      frontier = [];
-      for (const m of [...via.keys()].sort()) {
-        // The row that most of its placed twins sit on; a tie goes to the
-        // smaller id.
-        const votes = new Map<Skill, number>();
-        for (const s of via.get(m)!) votes.set(s, (votes.get(s) ?? 0) + 1);
-        const mine = lcNode(lcItemOf.get(m)!);
-        const row = [...votes].sort((x, y) =>
-          y[1] - x[1] || (x[0].id < y[0].id ? -1 : 1)
-        ).map(([s]) => s).find((s) => !lcClashes([mine], nodesOf.get(s)!));
-        if (!row) continue;
-        row.refs.push(`${PREFIX}${m}`);
-        nodesOf.get(row)!.push(mine);
-        rejected.delete(`${PREFIX}${m}`);
-        rowOf.set(m, row);
-        frontier.push(m);
-        attached++;
-      }
-    }
-  }
-  console.log(
-    `[list] ${attached} dropped Learning Commons standards land on the row of an aligned standard`,
-  );
   const lcRows = out.flatMap((s) =>
     s.refs.filter((r) => r.startsWith("learningcommons:")).map((r) => [
       r.slice("learningcommons:".length),

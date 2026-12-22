@@ -280,6 +280,47 @@ function parseEscoSkillOccupations(): Map<string, string[]> {
   return out;
 }
 
+// A word with its singular: "laboratories" → "laboratory", "boxes" → "box".
+const wordForms = (w: string): string[] => {
+  const one = w.length < 4 || /(ss|us|is)$/.test(w)
+    ? w
+    : w.endsWith("ies") && w.length > 4
+    ? w.slice(0, -3) + "y"
+    : /(x|ch|sh|ss)es$/.test(w)
+    ? w.slice(0, -2)
+    : w.endsWith("s")
+    ? w.slice(0, -1)
+    : w;
+  return one === w ? [w] : [w, one];
+};
+const words = (s: string): string[] =>
+  s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const wordSet = (s: string) => new Set(words(s).flatMap(wordForms));
+// NOTE: A topic needs each word of its head (the part before "--") in the
+// skill, in the singular or plural, short words included ("War--Economic
+// aspects"). Stage tag asks it of each embedding match, and stage dedupe of
+// each topic that a neighbour votes for. Alternative: one rare shared word, or
+// two common ones. It gives more skills a topic of 10 to 100 skills, but on
+// the wrong subject: "Differential equations--Numerical solutions" took
+// "Estimating multistep subtraction solutions". Alternative: cap a topic at
+// 100 skills. It keeps the wrong ones and drops right ones.
+const HEAD_STOP = new Set([
+  "a",
+  "an",
+  "and",
+  "for",
+  "in",
+  "of",
+  "on",
+  "or",
+  "the",
+  "to",
+]);
+const headForms = (topic: string): string[][] =>
+  words(topic.split("--")[0]).filter((w) => !HEAD_STOP.has(w)).map(wordForms);
+const holdsHead = (head: string[][], skill: Set<string>) =>
+  head.every((forms) => forms.some((w) => skill.has(w)));
+
 export async function stageTag() {
   const skills = readTable(SKILL_LIST);
   const skillVecs = normalizedEmbeddingsForSkills(skills.map((s) => s.id));
@@ -367,20 +408,14 @@ export async function stageTag() {
   ]);
   const tokenize = (s: string): Set<string> => {
     const out = new Set<string>();
-    const norm = s.toLowerCase().replace(/[^a-z0-9]+/g, " ").split(/\s+/)
-      .filter(Boolean);
-    for (const w of norm) {
-      if (w.length < 4) continue;
-      if (TAG_STOP.has(w)) continue;
-      out.add(w);
-      // singular/plural normalization: add stem without trailing s
-      if (w.length >= 5 && w.endsWith("s") && !w.endsWith("ss")) {
-        out.add(w.slice(0, -1));
-      }
+    for (const w of words(s)) {
+      if (w.length < 4 || TAG_STOP.has(w)) continue;
+      for (const form of wordForms(w)) out.add(form);
     }
     return out;
   };
   const skillToks = skills.map((s) => tokenize(`${s.title} ${s.description}`));
+  const skillWords = skills.map((s) => wordSet(`${s.title} ${s.description}`));
   // Build a corpus-frequency table so "common" words (line, data, system, device…) don't
   // satisfy the lexical guard on their own.
   const docFreq = new Map<string, number>();
@@ -400,16 +435,7 @@ export async function stageTag() {
     const out: Top[] = new Array(skills.length);
     const refHits = new Int32Array(refs.length);
     const refToks = refs.map(tokenize);
-    // NOTE: A topic needs each word of its head (the part before "--") in the
-    // skill, in the singular or plural. Alternative: one rare shared word, or
-    // two common ones. It gives more skills a topic of 10 to 100 skills, but
-    // on the wrong subject: "Differential equations--Numerical solutions" took
-    // "Estimating multistep subtraction solutions". Alternative: cap a topic
-    // at 100 skills. It keeps the wrong ones and drops right ones.
-    const headWords = refs.map((r) =>
-      r.split("--")[0].split(/[^A-Za-z0-9]+/).map((w) => [...tokenize(w)])
-        .filter((forms) => forms.length)
-    );
+    const heads = refs.map(headForms);
     // REVIEW: An inverted index from token to refs finds the refs that share a
     // token with a skill, so the loop no longer tests every ref. Alternative:
     // the all-pairs Set lookups. They cost skills × refs lookups.
@@ -443,10 +469,7 @@ export async function stageTag() {
         const pass = rareHit[r] === 1 || hits[r] >= 2;
         hits[r] = 0;
         rareHit[r] = 0;
-        if (
-          !pass ||
-          !headWords[r].every((forms) => forms.some((t) => skillToks[i].has(t)))
-        ) continue;
+        if (!pass || !holdsHead(heads[r], skillWords[i])) continue;
         const s = dot(skillVecs, sOff, refMat, r * EMBED_DIM);
         if (s < th) continue;
         pushTop(top, keep, r, s);
@@ -2431,6 +2454,12 @@ export function stageDedupe() {
       tokToCanons.set(tok, arr);
     }
   }
+  // The heads of each topic ref, by slug. An ESCO topic has none: any
+  // neighbour's vote carries it.
+  const headsOf = Map.groupBy(
+    Deno.readTextFileSync(need(TOPIC_REFS)).split("\n").filter(Boolean),
+    slugify,
+  );
   let bfTopics = 0, bfLcsh = 0;
   const BF_SIM = 0.6;
   const BF_SIM_ZZ = 0.55;
@@ -2468,13 +2497,17 @@ export function stageDedupe() {
     if (scored.length < 3) continue;
     scored.sort((a, b) => b[1] - a[1]);
     const top = scored.slice(0, 10);
+    const own = wordSet(`${qTit} ${rows[c.idx].description}`);
     const topicVotes = new Map<string, number>();
     for (const [i, w] of top) {
       for (const t of tagTopics[i]) {
         topicVotes.set(t, (topicVotes.get(t) ?? 0) + w);
       }
     }
-    const nt = [...topicVotes.entries()].filter(([, v]) => v >= 3 * threshold)
+    const nt = [...topicVotes.entries()].filter(([t, v]) =>
+      v >= 3 * threshold &&
+      (headsOf.get(t)?.some((ref) => holdsHead(headForms(ref), own)) ?? true)
+    )
       .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
     if (nt.length) {
       c.topics = nt;

@@ -523,6 +523,15 @@ export default {
   fetch(req: Request): Response | Promise<Response> {
     const url = new URL(req.url);
     const here = url.pathname + url.search;
+    let path: string;
+    try {
+      path = decodeURIComponent(url.pathname);
+    } catch {
+      return fail(
+        400,
+        `Expected a path in valid percent-encoding, received ${url.pathname}.`,
+      );
+    }
     if (req.method === "POST" && url.pathname === "/verdict") {
       return verdict(req);
     }
@@ -538,12 +547,8 @@ export default {
         headers: { location: `/skill/${s.id}` },
       });
     }
-    if (url.pathname.startsWith("/skill/")) {
-      return skillPage(decodeURIComponent(url.pathname.slice(7)), here);
-    }
-    if (url.pathname.startsWith("/badge/")) {
-      return badgePage(decodeURIComponent(url.pathname.slice(7)));
-    }
+    if (path.startsWith("/skill/")) return skillPage(path.slice(7), here);
+    if (path.startsWith("/badge/")) return badgePage(path.slice(7));
     if (url.pathname === "/search") {
       const q = (url.searchParams.get("q") ?? "").toLowerCase().trim();
       const hits = q

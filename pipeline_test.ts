@@ -1381,7 +1381,7 @@ Deno.test(
     );
     assertEquals(
       score(
-        "No list title has a junk prefix, emphasis, a short code:* tag, or double-encoded UTF-8.",
+        "No list title has a junk prefix, a pointer elsewhere, emphasis, a short code:* tag, or double-encoded UTF-8.",
       ),
       1 - 2 / 4,
     );
@@ -2753,82 +2753,76 @@ const listRun = async (files: Fixture, outFiles: string[] = []) => {
   };
 };
 
-// Stage list over Learning Commons nodes that an alignment ties to a kept
-// standard: k1 holds a row. k2, a Topic, aligns to k1; k5, a Topic of
-// a third framework, aligns only to k2; k3 shares no grade with k1; k4 is a
-// second code of k2's framework with another statement.
+// A Component is a sub-standard. Of two long statements only the aligned one
+// keeps a row, for stage enrich to summarize. A pointer drops, a skill that
+// mentions a grade or carries a grade note stays.
 Deno.test(
-  "list: a dropped Learning Commons standard lands on the row of an aligned standard that names its grade, unless the row holds another code of its framework; a Component and an aligned long statement keep a row",
+  "list: a Component and an aligned long statement keep a row; a statement that only points elsewhere drops",
   early(async () => {
-    const LONG = (what: string) =>
+    const long = (what: string) =>
       `Compare and sort ${what} by the number and the length of their sides and by the size of each angle`;
-    const item = (
-      id: string,
-      text: string,
-      type: string,
-      framework: number,
-      grades: string[],
-      code = "",
-    ) => ({ k: "item", id, text, code, type, grades, attribution: framework });
+    const texts: [string, string, string?][] = [
+      ["k1", "Multiply a fraction by a whole number", "Component"],
+      ["k2", long("shapes")],
+      ["k3", long("angles")],
+      ["k4", "Fractions", "Topic"],
+      ["k5", "Apply grammar conventions mastered in previous grades."],
+      ["k6", "Recall facts to answer a question. (Begins in grade 4)"],
+      ["k7", "Not applicable to RL. Explain how an author uses reasons"],
+      ["k8", "Show 5 as a sum of parts. *For example, 2 + 3. * "],
+      ["k9", "Find the value of 2 *x"],
+      ["p1", "See CCSS W.4.1, W.4.2"],
+      ["p2", "Examples: Greek, Roman, and Aztec"],
+      ["p3", "This progression ends in 5th grade"],
+      ["p4", "(Text Complexity, 2-12) Introduced in Grade Two"],
+      ["p5", "Mastered in preschool"],
+      ["p6", "Not applicable to literature"],
+    ];
     const { code, stderr, files } = await listRun({
-      "data/learningcommons/graph.jsonl.gz": await lcExtractOf([
-        "F0",
-        "F1",
-        "F2",
-      ], [
-        item("k1", "Add fractions with like denominators", "Standard", 0, [
-          "3",
-        ]),
-        item("k2", "Add fractions that share a denominator", "Topic", 1, [
-          "3",
-        ], "B.1"),
-        item("k3", "Add fractions with unlike denominators", "Topic", 2, [
-          "5",
-        ]),
-        item(
-          "k4",
-          "Subtract fractions that share a denominator",
-          "Topic",
-          1,
-          [
-            "3",
-          ],
-          "B.2",
-        ),
-        item("k5", "Sum fractions over one denominator", "Topic", 2, ["3"]),
-        // A sub-standard, and two long statements: only the aligned one stays.
-        item("k6", "Multiply a fraction by a whole number", "Component", 0, [
-          "4",
-        ]),
-        item("k7", LONG("shapes"), "Standard", 0, ["4"]),
-        item("k8", LONG("angles"), "Standard", 0, ["4"]),
-        { k: "edge", rel: "hasStandardAlignment", from: "k6", to: "k7" },
-        ...[["k2", "k1"], ["k3", "k1"], ["k4", "k1"], ["k5", "k2"]].map((
-          [from, to],
-        ) => ({ k: "edge", rel: "hasStandardAlignment", from, to })),
+      "data/learningcommons/graph.jsonl.gz": await lcExtractOf(["F0"], [
+        ...texts.map(([id, text, type = "Standard"]) => ({
+          k: "item",
+          id,
+          text,
+          code: "",
+          type,
+          grades: ["4"],
+          attribution: 0,
+        })),
+        { k: "edge", rel: "hasStandardAlignment", from: "k1", to: "k2" },
       ]),
     }, ["build/1_skills.tsv", "build/1n_rejected.tsv"]);
     assertEquals(code, 0, stderr);
-    const refs = files["build/1_skills.tsv"].split("\n").map((l) =>
-      l.split("\t")
-    )
-      .filter((c) => c[5]?.includes("learningcommons:k1")).map((c) => c[5]);
-    assertEquals(refs, [
-      "learningcommons:k1,learningcommons:k2,learningcommons:k5",
+    const title = new Map(
+      files["build/1_skills.tsv"].split("\n").map((l) => l.split("\t"))
+        .filter((c) => c[5]?.startsWith("learningcommons:")).map((
+          c,
+        ) => [c[5].slice("learningcommons:".length), c[1]]),
+    );
+    assertEquals([...title.keys()].sort(), [
+      "k1",
+      "k2",
+      "k5",
+      "k6",
+      "k7",
+      "k8",
+      "k9",
     ]);
-    for (const id of ["k6", "k7"]) {
-      assert(
-        files["build/1_skills.tsv"].includes(`\tlearningcommons:${id}\n`),
-        `${id} holds a row`,
-      );
-    }
+    assertEquals(["k6", "k7", "k8", "k9"].map((k) => title.get(k)), [
+      "Recall facts to answer a question",
+      "Explain how an author uses reasons",
+      "Show 5 as a sum of parts. For example, 2 + 3",
+      "Find the value of 2 *x",
+    ]);
     const dropped = files["build/1n_rejected.tsv"].split("\n").filter((l) =>
       l.startsWith("learningcommons:")
     ).sort();
     assertEquals(dropped, [
-      "learningcommons:k3\tscaffolding-type",
+      "learningcommons:k3\tlong-title",
       "learningcommons:k4\tscaffolding-type",
-      "learningcommons:k8\tlong-title",
+      ...["p1", "p2", "p3", "p4", "p5", "p6"].map((p) =>
+        `learningcommons:${p}\tscaffolding-pattern`
+      ),
     ]);
   }),
 );
@@ -2973,6 +2967,8 @@ Deno.test(
       "build/2_embeddings.bin": new Uint8Array(emb.buffer),
       "build/1j_lcsh_tree.tsv": "",
       "build/1k_dbpedia_tree.tsv": "",
+      "build/1l_topic_refs.tsv":
+        "Differential equations--Numerical solutions\n",
       // The forklift title of O*NET is the same skill as ESCO's A.
       "build/3d_onet_links.tsv":
         `ref\tlink\ttarget\nonet:9.9\tsame\tesco:${ESCO_A}\nonet:4.A.1.a.1.I01.D01\tchild\tesco:${ESCO_D}\nonet:tool/11111111\trare\t\nonet:tool/33333333\trefused\t\nesco:${ESCO_A}\ttopic\tonet:2.C.4.a\n`,
@@ -3131,6 +3127,8 @@ Deno.test(
       "build/2_embeddings.bin": new Uint8Array(emb.buffer),
       "build/1j_lcsh_tree.tsv": "",
       "build/1k_dbpedia_tree.tsv": "",
+      "build/1l_topic_refs.tsv":
+        "Differential equations--Numerical solutions\n",
       "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
       "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
       "build/1m_lc_ids.tsv": [
@@ -3313,6 +3311,8 @@ Deno.test(
       "build/2_embeddings.bin": new Uint8Array(emb.buffer),
       "build/1j_lcsh_tree.tsv": "",
       "build/1k_dbpedia_tree.tsv": "",
+      "build/1l_topic_refs.tsv":
+        "Differential equations--Numerical solutions\n",
       "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
       "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
       "build/1m_lc_ids.tsv": [
@@ -3358,6 +3358,7 @@ const dedupeBuild = async (
     "build/2_embeddings.bin": new Uint8Array(emb.buffer),
     "build/1j_lcsh_tree.tsv": "",
     "build/1k_dbpedia_tree.tsv": "",
+    "build/1l_topic_refs.tsv": "",
     "build/3d_onet_links.tsv": `ref\tlink\ttarget\n${links}`,
     "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv(broader),
     "build/1m_lc_ids.tsv": `node_id\tskill_id\nm\t${rows[0][0]}\n`,
@@ -3748,20 +3749,29 @@ Deno.test(
 );
 
 // Every vector is equal, so only the words decide. The skill shares
-// "solutions" with the first topic, but no word of its head. The fillers keep
+// "solutions" with the first topic, but no word of its head, and "trends" lacks the short word "war". The fillers keep
 // both topics under the hit cap (IDF_MAX).
 Deno.test(
   "tag: a topic needs every word of its head in the skill",
   early(async () => {
-    const refs = ["Differential equations--Numerical solutions", "Subtraction"];
+    const refs = [
+      "Differential equations--Numerical solutions",
+      "Subtraction",
+      "War--Economic aspects",
+      "Laboratories",
+    ];
     const ids = [
       "estimate",
       "solve",
+      "trends",
+      "bench",
       ...Array.from({ length: 150 }, (_, i) => `filler-${i}`),
     ];
     const title: Record<string, string> = {
       estimate: "Estimating multistep subtraction solutions",
       solve: "Solve a differential equation",
+      trends: "Forecast economic aspects",
+      bench: "Clean a chemistry laboratory",
     };
     const ratings = "O*NET-SOC Code\tElement ID\tScale ID\tData Value\n";
     const { code, stderr, files } = await runIn("tag", {
@@ -3785,10 +3795,62 @@ Deno.test(
     }, ["build/3_tagged.tsv"]);
     assertEquals(code, 0, stderr);
     assertEquals(
-      files["build/3_tagged.tsv"].split("\n").slice(1, 3).map((l) =>
+      files["build/3_tagged.tsv"].split("\n").slice(1, 5).map((l) =>
         l.split("\t")[6]
       ),
-      ["subtraction", "differential-equations-numerical-solutions"],
+      [
+        "subtraction",
+        "differential-equations-numerical-solutions",
+        "",
+        "laboratories",
+      ],
+    );
+  }),
+);
+
+// Each skill sits near the other three, which vote for their topics. "estimate"
+// holds no word of the first topic's head, and "arithmetic" is no topic ref.
+Deno.test(
+  "dedupe: a neighbour's topic needs every word of its head in the skill, as in stage tag",
+  early(async () => {
+    const voted = "differential-equations-numerical-solutions,arithmetic";
+    const skills = [
+      ["estimate", "Estimating subtraction solutions", ""],
+      ["euler", "Euler solutions", voted],
+      ["runge", "Runge solutions", voted],
+      ["adams", "Adams solutions", voted],
+    ];
+    const emb = new Float32Array(skills.length * 768);
+    skills.forEach((_, i) => {
+      emb[i * 768] = 0.8;
+      emb[i * 768 + 1 + i] = 0.6;
+    });
+    const { code, stderr, files } = await runIn("dedupe", {
+      "build/3_tagged.tsv": [
+        "id\ttitle\tdescription\tsources\ttags\toccupations\ttopics\trefs",
+        ...skills.map(([id, title, topics]) =>
+          [id, title, "", "learningcommons", "", "", topics, ""].join("\t")
+        ),
+      ].join("\n") + "\n",
+      "build/2_ids.tsv": skills.map(([id]) => id).join("\n") + "\n",
+      "build/2_embeddings.bin": new Uint8Array(emb.buffer),
+      "build/1j_lcsh_tree.tsv": "",
+      "build/1k_dbpedia_tree.tsv": "",
+      "build/1l_topic_refs.tsv":
+        "Differential equations--Numerical solutions\n",
+      "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
+      "build/1m_lc_ids.tsv": "node_id\tskill_id\nm-a\teuler\n",
+      "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
+      "data/learningcommons/graph.jsonl.gz": await lcExtract([
+        lcItem("m-a", "Euler solutions"),
+      ]),
+    }, ["build/3b_tagged_deduped.tsv"]);
+    assertEquals(code, 0, stderr);
+    assertEquals(
+      files["build/3b_tagged_deduped.tsv"].split("\n").find((l) =>
+        l.startsWith("estimate\t")
+      )?.split("\t")[6],
+      "arithmetic",
     );
   }),
 );
@@ -4851,6 +4913,7 @@ Deno.test(
       assertEquals(needs.match(/<li>/g)?.length, 1);
       assert(needs.includes("/skill/alpha"), needs);
       assertEquals((await get("/badge/nope")).status, 404);
+      assertEquals((await get("/badge/%")).status, 400);
       // A reversed negative agrees with the edge; it leaves the form.
       assert(
         beta.body.includes('class="yes">reversed: not prereq Reversed.'),
