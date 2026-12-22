@@ -1477,8 +1477,7 @@ export const DIFFICULTY = table({
 });
 // `source` names the step that wrote the edge: the seed's source
 // (learningcommons, foundation), `pick` (5_prereqs.tsv.gz), `snap` (a named prereq through
-// 5c_snap.tsv.gz), `downward` (3j_downward_links.tsv), or `orphan` (postproc's
-// orphan fix). A seed outranks the other origins of its edge. Stage finalize
+// 5c_snap.tsv.gz), or `downward` (3j_downward_links.tsv). A seed outranks the other origins of its edge. Stage finalize
 // ignores the column.
 export const EDGES = table({
   path: `${BUILD}/6_edges.tsv`,

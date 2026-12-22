@@ -2085,8 +2085,8 @@ Deno.test("postproc: a subject area is no prereq of a skill inside it, seed edge
 // Claude names Calculus (grade 9) as a prereq of addition (grade 1): past the
 // grade gap, so it drops. It names Counting Drills, harder in raw score, as a
 // prereq of multiplication: no difficulty vetoes a named edge. Latin as a
-// prereq of French I is cross-language. Counting-drills has no pick, so the
-// orphan fix gives it counting.
+// prereq of French I is cross-language. Counting-drills has no pick, so it
+// stays a root.
 const namedP = early(() => {
   const b = finalBuild();
   b["build/3b_tagged_deduped.tsv"] += [
@@ -2114,7 +2114,7 @@ Deno.test("postproc: a named prereq past the grade gap drops, a harder one stays
   assertEquals(out.code, 0, out.stderr);
   assertEquals(
     out.files["build/6_edges.tsv"],
-    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\ncounting-drills\tcounting\torphan\nmultiplication\taddition\tpick\nmultiplication\tcounting-drills\tsnap\n",
+    "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\nmultiplication\taddition\tpick\nmultiplication\tcounting-drills\tsnap\n",
   );
 });
 

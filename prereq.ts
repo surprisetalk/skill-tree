@@ -74,7 +74,7 @@ const gradeGap = (depStart: number, preStart: number) =>
 
 // NOTE: The raw score (kNN over grade anchors, stage difficulty)
 // breaks ties for heuristics that need an order (the cycle breaker's rank, the
-// hub caps' nearness, the onet:tech gap, the orphan gap) and gates the
+// hub caps' nearness, and the onet:tech gap) and gates the
 // ancestor slots of a candidate pool (ancestorMin). No
 // band or raw score vetoes a content edge; stage finalize sets each band from
 // tree depth. Alternative: bands from the raw score, as before. They encode
@@ -855,12 +855,9 @@ export function subjectAreaEdge(
     (n.get(pre) ?? 0) >= SUBJECT_MIN && (topicsOf.get(dep)?.has(pre) ?? false);
 }
 
-// TODO: Stage postproc adds no edge by an id substring. It drops the heuristic
-// orphan fix.
-//   1. NOTE: Delete it. Alternative: keep it. It costs 40 lines, and it links
-//      62 of 15,398 orphans by an id substring. Also delete the `isSeed`
-//      exemptions that run before seed ingestion, which adds those edges back.
-//      Compare the status grades before and after.
+// NOTE: A skill with no pick, no named prereq, and no link stays a root.
+// Alternative: link it to the skill whose whole id is one word of its own id.
+// It costs 40 lines and links under 1% of such skills.
 export function stagePostproc() {
   const tagged = readTable(TAGGED_DEDUPED);
   const skill = new Map(
@@ -954,18 +951,11 @@ export function stagePostproc() {
     `[postproc] raw edges: ${raw.length} (${named.size} named, ${unsnapped} of ${names} names unsnapped)`,
   );
 
-  // Load seed edges for exemption
-  const seeds = readSeeds();
-  const seedEdgeKeys = new Set(seeds.map((e) => `${e.dep}\t${e.pre}`));
-  const isSeed = (s: string, p: string): boolean =>
-    seedEdgeKeys.has(`${s}\t${p}`);
-  console.log(`[postproc] seed keys: ${seeds.length}`);
-
   // Candidate generation drops a cross-language pair; a named prereq skips it.
   const beforeLang = raw.length;
   raw = raw.filter(([s, p]) => {
     const ls = langTokenOf(s), lp = langTokenOf(p);
-    return !ls || !lp || ls === lp || isSeed(s, p);
+    return !ls || !lp || ls === lp;
   });
   console.log(
     `[postproc] dropped ${beforeLang - raw.length} cross-language edges`,
@@ -975,7 +965,7 @@ export function stagePostproc() {
   // grades after its skill (gradeGap). A pick gets no direction veto.
   const beforeGap = raw.length;
   raw = raw.filter(([s, p]) =>
-    origin.get(`${s}\t${p}`) !== "snap" || isSeed(s, p) ||
+    origin.get(`${s}\t${p}`) !== "snap" ||
     !gradeGap(startOf(s), startOf(p))
   );
   console.log(
@@ -997,7 +987,7 @@ export function stagePostproc() {
     );
     const before = raw.length;
     raw = raw.filter(([s, p]) =>
-      isSeed(s, p) || !picked.has(`${s}\t${p}`) ||
+      !picked.has(`${s}\t${p}`) ||
       !picked.has(`${p}\t${s}`)
     );
     console.log(
@@ -1024,7 +1014,6 @@ export function stagePostproc() {
   };
   const beforeHyp = raw.length;
   raw = raw.filter(([s, p]) => {
-    if (isSeed(s, p)) return true;
     const pT = sigSlugToks(p);
     if (pT.size < 2) return true;
     const sT = sigSlugToks(s);
@@ -1048,7 +1037,6 @@ export function stagePostproc() {
     const sIsTech = ssk?.tags.includes("onet:tech") ?? false;
     const sRaw = diffOf(s);
     const kept = prereqs.filter((p) => {
-      if (isSeed(s, p)) return true;
       const psk = skill.get(p);
       if (!psk) return true;
       const pIsTech = psk.tags.includes("onet:tech");
@@ -1092,10 +1080,6 @@ export function stagePostproc() {
     if (pIsTech) {
       for (let i = 0; i < edges.length; i++) {
         const [s, p] = edges[i];
-        if (isSeed(s, p)) {
-          keep.add(`${s}\t${p}`);
-          continue;
-        }
         if (i < TECH_HUB_CAP) keep.add(`${s}\t${p}`);
         else droppedHub++;
       }
@@ -1104,11 +1088,6 @@ export function stagePostproc() {
     const perTopic = new Map<string, number>();
     let kept = 0;
     for (const [s, p] of edges) {
-      if (isSeed(s, p)) {
-        keep.add(`${s}\t${p}`);
-        kept++;
-        continue;
-      }
       const ct = skill.get(s)?.topics;
       const topics = ct && ct.size ? [...ct] : ["_notopic"];
       const allowed = topics.filter((t) =>
@@ -1156,10 +1135,7 @@ export function stagePostproc() {
     `[postproc] hub caps: dropped ${droppedPerTopic} per-topic, ${droppedHub} global/tech; kept the last prereq of ${lastOf.size} skills`,
   );
 
-  // Heuristic orphan fix
-  const orphanSkills = new Set<string>();
-  const hasEdge = new Set(final.map(([s]) => s));
-  for (const id of skill.keys()) if (!hasEdge.has(id)) orphanSkills.add(id);
+  // Cross-domain filter
   const wordCount = new Map<string, number>();
   for (const [id] of skill) {
     for (const w of id.split("-")) {
@@ -1168,47 +1144,13 @@ export function stagePostproc() {
   }
   const stopWords = new Set<string>();
   for (const [w, n] of wordCount) if (n > 300) stopWords.add(w);
-  const heurUseCount = new Map<string, number>();
-  const HEUR_CAP = 15;
-  const HEUR_MIN_GAP = 4;
-  let orphanFixed = 0;
-  const orphanTitleTok = (id: string): Set<string> => {
+  const idTokens = (id: string): Set<string> => {
     const out = new Set<string>();
     for (const w of id.split("-")) {
       if (w.length >= 4 && !stopWords.has(w)) out.add(w);
     }
     return out;
   };
-  for (const orphanId of orphanSkills) {
-    const sRaw = diffOf(orphanId);
-    // A candidate is a skill whose whole id is one word of the orphan's title.
-    const ranked: string[] = [];
-    for (const w of orphanTitleTok(orphanId)) {
-      const c = skill.get(w);
-      if (w.length < 5 || w === orphanId || !c) continue;
-      if (c.tags.includes("onet:tech")) continue;
-      if (sRaw - diffOf(w) < HEUR_MIN_GAP) continue;
-      ranked.push(w);
-    }
-    ranked.sort((a, b) =>
-      (heurUseCount.get(a) ?? 0) - (heurUseCount.get(b) ?? 0) ||
-      diffOf(a) - diffOf(b)
-    );
-    for (const candId of ranked) {
-      const n = heurUseCount.get(candId) ?? 0;
-      if (n >= HEUR_CAP) continue;
-      final.push([orphanId, candId]);
-      origin.set(`${orphanId}\t${candId}`, "orphan");
-      heurUseCount.set(candId, n + 1);
-      orphanFixed++;
-      break;
-    }
-  }
-  console.log(
-    `[postproc] orphan fix: added ${orphanFixed}/${orphanSkills.size}`,
-  );
-
-  // Cross-domain filter
   const FOUNDATION = new Set([
     "mathematics",
     "writing",
@@ -1228,12 +1170,11 @@ export function stagePostproc() {
   let droppedCross = 0;
   for (let i = final.length - 1; i >= 0; i--) {
     const [s, p] = final[i];
-    if (isSeed(s, p)) continue;
     if (FOUNDATION.has(p)) continue;
     const srcT = skill.get(p)?.topics, dstT = skill.get(s)?.topics;
     if (!srcT || !dstT || srcT.size < 2 || dstT.size < 2) continue;
     if ([...srcT].some((t) => dstT.has(t))) continue;
-    const st = orphanTitleTok(p), dt = orphanTitleTok(s);
+    const st = idTokens(p), dt = idTokens(s);
     let tOverlap = 0;
     for (const t of st) if (dt.has(t)) tOverlap++;
     if (tOverlap > 0) continue;
@@ -1276,6 +1217,10 @@ export function stagePostproc() {
     );
   }
 
+  const seeds = readSeeds();
+  const seedEdgeKeys = new Set(seeds.map((e) => `${e.dep}\t${e.pre}`));
+  const isSeed = (s: string, p: string): boolean =>
+    seedEdgeKeys.has(`${s}\t${p}`);
   // Seed ingestion
   let seedAdded = 0, seedDup = 0, seedMissing = 0;
   {

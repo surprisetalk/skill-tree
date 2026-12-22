@@ -454,14 +454,10 @@ depth, and emits `skills.tsv`. Stage outputs live in `build/`.
   `<…>` as text.
 - Stage `seed-edges`: foundations (`data/_foundations.json`) and Learning
   Commons `buildsTowards`. Learning Commons resolves through
-  `build/1m_lc_ids.tsv` and `3b_aliases.tsv`, not by label. A pair with an end
-  that stage `list` dropped goes to `build/1e_unresolved.tsv` with reason
-  `no-skill`. Pairs resolve to skill IDs by exact match (case, plurals, and
-  -ing/-ed folded, unless two skills share the fold), then by embedding (cosine
-  ≥ 0.90 and a shared token). An exact scan, split across one worker per core,
-  finds each label's nearest skill. Unresolved pairs go to
-  `build/1e_unresolved.tsv` with a reason for each end. A source that gives both
-  A → B and B → A loses both (`contested-order`).
+  `build/1m_lc_ids.tsv` and `3b_aliases.tsv`, and foundations by skill id. A
+  pair with an end that has no skill goes to `build/1e_unresolved.tsv` with its
+  reason. A source that gives both A → B and B → A loses both
+  (`contested-order`).
 - Stage `trees`: LCSH (gunzip) and DBpedia (bzcat) SKOS broader chains, cached
   as `slug → ancestors[]`. The same pass picks each dump's 5000 most-used
   broader targets as the topic refs of stage `tag`.
@@ -554,10 +550,10 @@ Downloads all datasets from their sources; the command sits in `claude.md`.
   each build (`chain.sh`, or `pipeline.ts` with no stage). Three conditions
   grade the edges against the Junyi pairs: the matched-pair count, precision,
   and recall. `status` resolves the topic names with `resolveConcept`, then
-  `embeddingFallback` (`lib.ts`, shared with stage `seed-edges`; it calls Ollama
-  for names with no exact skill, and the embedding cache keeps later runs
-  offline). Precision counts the `skills.tsv` edges whose pair an expert
-  annotated. Recall counts the positive pairs inside the transitive closure.
+  `embeddingFallback` (`lib.ts`; it calls Ollama for names with no exact skill,
+  and the embedding cache keeps later runs offline). Precision counts the
+  `skills.tsv` edges whose pair an expert annotated. Recall counts the positive
+  pairs inside the transitive closure.
 
 ## Output Files
 
@@ -647,8 +643,9 @@ Caches for per-stage resumption. Key files:
   knowledge row, best first, or the reason it has none (`downward-none`,
   `claude-refused`, `unasked`); `subject` is `in` or `out` when the row has an
   academic bridge and a pick.
-- `4_difficulty.tsv` (id, raw). `raw` breaks ties only: the cycle breaker's
-  rank, the hub caps' nearness, the onet:tech gap, and the orphan gap.
+- `4_difficulty.tsv` (id, raw). `raw` breaks ties (the cycle breaker's rank, the
+  hub caps' nearness, the onet:tech gap) and gates the ancestor slots of a
+  candidate pool.
 - `5_prereqs.tsv.gz` — LLM picks: `skill<TAB>p1,p2` or `skill<TAB>none`.
   `5_prereq_pools.tsv.gz` — `skill<TAB>hash` of the candidate pool behind each
   pick row; a row whose pool hash changed asks again. Git tracks it with the
@@ -661,8 +658,8 @@ Caches for per-stage resumption. Key files:
   each dependent, and drops each edge through it.
 - `6_edges.tsv` — post-processed DAG edges (skill_id, prereq_id, source),
   transitively reduced: no edge is implied by a path of other edges. `source`
-  names the step that wrote the edge: a seed source, `pick`, `snap`, `downward`,
-  or `orphan`.
+  names the step that wrote the edge: a seed source, `pick`, `snap`, or
+  `downward`.
 - `8_prereq_sample.tsv` — `id, sources`: each skill that a graded pair of stage
   status names, and the sources of those pairs (`PREREQ_SAMPLE`, `lib.ts`).
   Stage status writes it; stage prereq asks these skills first.
@@ -793,14 +790,15 @@ Evidence for each note: `research.md`.
 
 - NOTE: A skill's band comes from its depth in the final DAG: band =
   `min(20, 1 + round(19 · depth / D))`, with D the 99th-percentile depth of the
-  build. Stage `difficulty` keeps a raw kNN score only to break ties (the cycle
-  breaker's rank, the hub caps' nearness, the onet:tech gap, the orphan gap). No
-  band or raw score vetoes a content edge. Alternative: a log map fitted to the
-  official-grade medians. It puts grades back in as an input and compresses the
-  middle bands. The old bands encoded where schools teach a skill:
-  `linear-algebra` sat in band 8 and `machine-learning` could not take it. A
-  scratch rebuild with depth bands (10 Dec) raised held-out paths from 138 to
-  149, LectureBank recall from 23 to 44, and ρ(depth, grade) from 0.62 to 0.65.
+  build. Stage `difficulty` keeps a raw kNN score to break ties (the cycle
+  breaker's rank, the hub caps' nearness, the onet:tech gap) and to gate the
+  ancestor slots of a candidate pool. No band or raw score vetoes a content
+  edge. Alternative: a log map fitted to the official-grade medians. It puts
+  grades back in as an input and compresses the middle bands. The old bands
+  encoded where schools teach a skill: `linear-algebra` sat in band 8 and
+  `machine-learning` could not take it. A scratch rebuild with depth bands (10
+  Dec) raised held-out paths from 138 to 149, LectureBank recall from 23 to 44,
+  and ρ(depth, grade) from 0.62 to 0.65.
 - NOTE: The only direction rule left is `gradeGap` (`prereq.ts`): when both ends
   carry official grades, a prereq that starts more than 2 grades after its skill
   is no prereq. It bars candidates, named (snap) edges, and downward links; a
