@@ -2,8 +2,8 @@
 // skills.tsv and build/6_edges.tsv once at start. Each verdict appends a row to
 // data/_gold_edges.tsv.
 // NOTE: Verdicts go to the hand-gold file, so stage status grades the next
-// build against them. Alternative: a separate audit table. It needs a schema,
-// a reader, and a status condition of its own to matter.
+// build against them. Alternative: a separate audit table. It splits the
+// labels that the hand-gold conditions read together.
 import { escape } from "@std/html";
 import {
   badges,
@@ -17,7 +17,10 @@ import {
 } from "./lib.ts";
 
 const GOLD = "data/_gold_edges.tsv";
-const SAMPLE = 50;
+// 100 verdicts pass; a rebuild drops some judged edges.
+const SAMPLE = 120;
+// MODEL_SOURCES, pipeline.ts.
+const GRADED = ["downward", "snap", "pick"];
 const SEARCH_MAX = 200;
 
 const skills = readTable(SKILLS_OUT);
@@ -513,9 +516,17 @@ const verdict = async (req: Request) => {
       `Expected ${GOLD} to end with a newline, received none. Fix the file.`,
     );
   }
-  Deno.writeTextFileSync(GOLD, `${pre}\t${dep}\t${label}\t${why}\n`, {
-    append: true,
-  });
+  // Only a random sample page gives an unbiased edge, so only its verdicts
+  // carry the edge source that stage status grades precision by.
+  const source = edgeSource.get(pair(pre, dep)) ?? "";
+  const sample = back.startsWith("/sample?") && GRADED.includes(source)
+    ? source
+    : "";
+  Deno.writeTextFileSync(
+    GOLD,
+    `${pre}\t${dep}\t${label}\t${why}\t${sample}\n`,
+    { append: true },
+  );
   return new Response(null, { status: 303, headers: { location: back } });
 };
 

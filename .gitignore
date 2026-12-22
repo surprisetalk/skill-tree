@@ -20,6 +20,7 @@ build/*
 !build/5b_expand.tsv.gz
 !build/5c_snap.tsv.gz
 !build/5d_testable.tsv.gz
+!build/spend.tsv
 skills.tsv
 skills.tsv.gz
 skills.tsv.tmp

@@ -62,17 +62,15 @@ section lists the commit that holds each parked source.
   the count per kind; stage `downward` links such a skill to nothing
   (`unasked`), stage `postproc` an unsnapped name, and stage `finalize` keeps an
   unclassified skill as a node; `3j_stats.json`, `6_stats.json`, and
-  `7_stats.json` store the counts, and three status conditions go red. It keeps
-  a pick row whose candidate pool changed: only a paid run computes the pools
-  (`5_prereq_pools.tsv.gz`) and drops such rows.
+  `7_stats.json` store the counts, and three checks of one status condition go
+  red. It keeps a pick row whose candidate pool changed: only a paid run
+  computes the pools (`5_prereq_pools.tsv.gz`) and drops such rows.
 - The version sits in one constant, `LC_VERSION`, in `data/download.ts`.
 - Git tracks the gzips, because jj refuses a new file over 1 MiB. A new gzip
   over 1 MiB needs
   `jj --config snapshot.max-new-file-size=64MiB file track <path>`.
-- Licences: the Junyi data stays gitignored. Its licence bars commercial use, so
-  no stage reads it but stage `status`, which grades the edges against it. A
-  DataShop login downloads it by hand (tab Files). The parked LectureBank clone
-  states no licence, so it stays gitignored too.
+- Licences: `data/junyi` and the parked LectureBank clone stay gitignored. Junyi
+  bars commercial use, LectureBank states no licence, and no stage reads either.
 - A seed source that gives both A → B and B → A loses both (`contested-order`).
 - Each ESCO skill and skill group is one row (`spineApart`, `lib.ts`). A stage
   that drops a source item writes its ref to its rejection table with a reason

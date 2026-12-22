@@ -12,7 +12,7 @@ mkdir -p "$D"
 note() { echo "$(date '+%F %T') $*" >> "$D/chain.log"; }
 # NOTE: A 16 GB heap cap: at the default cap, garbage collection makes stage
 # status four times slower. Alternative: shrink the embedding reads. It costs a
-# rewrite of the expert and fallback conditions.
+# rewrite of the conditions that resolve names by embedding.
 run() {
   note "start $1 (timeout $2)"
   timeout "$2" deno run -A --v8-flags=--max-old-space-size=16384 pipeline.ts "$1" > "$D/$1.log" 2>&1

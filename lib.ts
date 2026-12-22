@@ -89,6 +89,7 @@ export const STAGE_OF: Record<string, string> = {
   [`${BUILD}/6_stats.json`]: "postproc",
   [`${BUILD}/7_stats.json`]: "finalize",
   [`${BUILD}/8_prereq_sample.tsv`]: "status",
+  [`${BUILD}/spend.tsv`]: "prereq",
   "skills.tsv": "finalize",
 };
 
@@ -347,6 +348,8 @@ export const isJunkTopic = (t: string): boolean =>
 // Alternative: gpt-oss:20b on Ollama. It costs nothing but runs about 3 days
 // at full load on the Mac.
 const GEN_MODEL = "claude-haiku-5-5";
+// The batch price of GEN_MODEL in dollars per token.
+export const GEN_PRICE = { in: 0.05e-6, out: 0.25e-6 };
 // REVIEW: resumableClaude sends thinking off. On the 212 skills with an
 // expert positive pair (20 Nov), picks + expand + snap with thinking off made
 // 75 expert hits at precision 0.50 and recall 0.132; adaptive thinking at
@@ -607,7 +610,7 @@ export async function resumableClaude<T extends { id: string }>(
     // forever. Abort a results stream that sends nothing for RESULT_IDLE_MS.
     const idle = new AbortController();
     let timer = setTimeout(() => idle.abort(), RESULT_IDLE_MS);
-    let n = 0;
+    let n = 0, batchIn = 0, batchOut = 0;
     try {
       for await (
         const r of await client.messages.batches.results(batchId, {}, {
@@ -618,6 +621,11 @@ export async function resumableClaude<T extends { id: string }>(
         timer = setTimeout(() => idle.abort(), RESULT_IDLE_MS);
         n++;
         const items = byHash.get(r.custom_id);
+        // Each answer cost its tokens, a stale or cached one too.
+        if (r.result.type === "succeeded") {
+          batchIn += r.result.message.usage.input_tokens;
+          batchOut += r.result.message.usage.output_tokens;
+        }
         if (!items) {
           stale++;
           continue;
@@ -636,8 +644,6 @@ export async function resumableClaude<T extends { id: string }>(
           continue;
         }
         const m = r.result.message;
-        inTok += m.usage.input_tokens;
-        outTok += m.usage.output_tokens;
         if (opts.refused && m.stop_reason === "refusal") {
           const k = (refusals.get(r.custom_id) ?? 0) + 1;
           refusals.set(r.custom_id, k);
@@ -703,6 +709,23 @@ export async function resumableClaude<T extends { id: string }>(
       clearTimeout(timer);
     }
     flush();
+    inTok += batchIn;
+    outTok += batchOut;
+    const spent = readSpend();
+    // A run that crashed after this write reads the batch again.
+    if (!spent.some((r) => r.batch === batchId)) {
+      writeTable(SPEND, [
+        ...spent.map((
+          r,
+        ) => [r.batch, r.day, `${r.in_tokens}`, `${r.out_tokens}`]),
+        [
+          batchId,
+          new Date().toISOString().slice(0, 10),
+          `${batchIn}`,
+          `${batchOut}`,
+        ],
+      ]);
+    }
     // Write, then rename: a crash mid-write must not lose the other ids.
     writeAtomic(
       statePath,
@@ -826,7 +849,7 @@ const sha256 = async (s: string) =>
   new Uint8Array(
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)),
   );
-const sha256Hex = async (s: string) => hex(await sha256(s));
+export const sha256Hex = async (s: string) => hex(await sha256(s));
 
 // The vectors of the hashes in `want`. The cache holds every text ever
 // embedded, gigabytes, so it streams in chunks and keeps only those records.
@@ -1485,14 +1508,46 @@ export const PREREQ_POOLS = table({
   },
 });
 // The skills that the graded pairs of stage status name, and the sources of
-// those pairs: `heldout` (held-out seeds), `gold` (data/_gold_edges.tsv),
-// `junyi`. Stage status writes it from the build it grades;
+// those pairs: `heldout` (held-out seeds) and `gold` (data/_gold_edges.tsv).
+// Stage status writes it from the build it grades;
 // stage prereq asks these skills first.
 export const PREREQ_SAMPLE = table({
   path: `${BUILD}/8_prereq_sample.tsv`,
   key: "id",
   columns: { id: SLUG, sources: slugList },
 });
+// The tokens of each Claude batch. resumableClaude writes it, and stage status
+// caps the cost of 30 days.
+export const SPEND = table({
+  path: `${BUILD}/spend.tsv`,
+  key: "batch",
+  empty: true,
+  columns: {
+    batch: filled,
+    day: {
+      as: "a day as YYYY-MM-DD",
+      parse: (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined,
+    },
+    in_tokens: int(0, 1e12),
+    out_tokens: int(0, 1e12),
+  },
+});
+// No file means no batch yet.
+export const readSpend = () => {
+  const body = readOrEmpty(SPEND.path);
+  if (!body) return [];
+  try {
+    return parseTable(SPEND, body);
+  } catch (e) {
+    // A rerun appends to the file, so it repairs no row.
+    throw new Error(
+      (e as Error).message.replace(
+        rerun(SPEND.path),
+        "Repair or delete the row by hand",
+      ),
+    );
+  }
+};
 // Part of each pool hash: a new prompt version of stage prereq makes every
 // cached pick stale. Version 2 (10 Dec): candidates of any difficulty, and the
 // prompt bars a candidate that needs the skill.
@@ -2707,8 +2762,6 @@ export async function embeddingFallback(
   return { matched, dropped };
 }
 
-export type ExpertPair = { pre: string; dep: string; positive: boolean };
-
 // The transitive prereqs of a skill, memoized. graph maps dep → prereqs.
 export function ancestorsOf(
   graph: Map<string, string[]>,
@@ -2728,39 +2781,4 @@ export function ancestorsOf(
     memo.set(id, seen);
     return seen;
   };
-}
-
-// Pairs are skill ids. `graph` maps a skill to its direct prereqs. A pair is
-// annotated once, and positive when any set marks it so.
-// Precision counts only the graph edges whose pair an expert annotated,
-// because an unannotated edge has no label. Alternative: divide by every edge
-// between matched topics. It reads a missing annotation as a wrong edge.
-export function expertScores(
-  graph: Map<string, string[]>,
-  pairs: ExpertPair[],
-): { positives: number; predicted: number; hits: number; recovered: number } {
-  const annotated = new Map<string, boolean>();
-  for (const p of pairs) {
-    if (p.pre === p.dep) continue;
-    const k = `${p.pre}\t${p.dep}`;
-    annotated.set(k, annotated.get(k) || p.positive);
-  }
-  let predicted = 0, hits = 0;
-  for (const [dep, pres] of graph) {
-    for (const pre of pres) {
-      const positive = annotated.get(`${pre}\t${dep}`);
-      if (positive === undefined) continue;
-      predicted++;
-      if (positive) hits++;
-    }
-  }
-  const above = ancestorsOf(graph);
-  let positives = 0, recovered = 0;
-  for (const [k, positive] of annotated) {
-    if (!positive) continue;
-    positives++;
-    const [pre, dep] = k.split("\t");
-    if (above(dep).has(pre)) recovered++;
-  }
-  return { positives, predicted, hits, recovered };
 }

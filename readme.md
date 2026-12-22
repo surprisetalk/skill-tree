@@ -23,11 +23,13 @@ deno task audit                    # audit viewer on http://localhost:8000
 `audit.ts` serves the built graph for review: each skill with its prereqs,
 dependents, the step that wrote each edge (`6_edges.tsv`), and the deepest chain
 that sets its band, drawn as a neighbourhood graph (four ancestor levels and the
-direct dependents, coloured by source); 50 random edges of one source at a time;
-the ESCO hierarchy at `/tree`; and on the home page the edge counts between
-sources and each source's bands. ✓ or ✗ on an edge appends
-`prereq, skill, 1 or 0, why` to `data/_gold_edges.tsv`, so stage `status` grades
-the next build against the verdict. Commit the file to keep it.
+direct dependents, coloured by source); 120 random edges of one source at a
+time; the ESCO hierarchy at `/tree`; and on the home page the edge counts
+between sources and each source's bands. ✓ or ✗ on an edge appends
+`prereq, skill, 1 or 0, why, sample` to `data/_gold_edges.tsv`, so stage
+`status` grades the next build against the verdict. `sample` holds the edge
+source of a verdict from a random `/sample` page: only those grade precision.
+Commit the file to keep it.
 
 `chain.sh` holds the stage order. Stage `trees` runs by hand when a SKOS dump
 changes. `pipeline.ts` dispatches the stages; `sources.ts`, `graph.ts`, and
@@ -153,21 +155,6 @@ extract that git tracks. One JSON object per line, `k` names the kind:
   framework with `isCurrent` true. The export's own groupings are left out.
 - `edge` — `rel, from, to`, only `buildsTowards` (Coherence Map, source is the
   prereq) and `hasStandardAlignment` (state to CCSS) between kept items.
-
-### data/junyi/ — Junyi Academy Crowd Prerequisite Ratings (gitignored)
-
-PSLC DataShop dataset 1198 (Chang et al., EDM 2015). The licence bars commercial
-use, so git does not track it, and only stage `status` reads it, to grade the
-edges against it. A DataShop login downloads it by hand (tab Files).
-
-- **relationship_annotation_training.csv**,
-  **relationship_annotation_testing.csv** —
-  `Exercise_A, Exercise_B, …, Prerequisite_avg, Prerequisite_raw`: crowd scores
-  1–9. `readJunyi` (`pipeline.ts`) reads Exercise_B as the prereq of Exercise_A
-  and a mean over 5 as a positive; an exercise name `addition_2` reads as
-  "addition".
-- **junyi_Exercise_table.csv**, **README.txt** — the exercises (Chinese display
-  names, Junyi's own prereq links) and the licence.
 
 ## Scripts
 
@@ -312,13 +299,18 @@ command sits in `claude.md`. Git tracks every other dataset.
   1 when any condition scores below 1.0. snitch runs it hourly. To regrade:
   `sh chain.sh status`.
 - Stage `status` — grades the build, stores the grades, and prints them. It ends
-  each build (`chain.sh`). Three conditions grade the edges against the Junyi
-  pairs: the matched-pair count, precision, and recall. `status` resolves the
-  topic names with `resolveConcept`, then `embeddingFallback` (`lib.ts`; it
-  calls Ollama for names with no exact skill, and the embedding cache keeps
-  later runs offline). Precision counts the `skills.tsv` edges whose pair an
-  expert annotated. Recall counts the positive pairs inside the transitive
-  closure.
+  each build (`chain.sh`). A condition is one measurement, or the share of its
+  checks that pass; the log (`build/chain/status.log`) scores each check.
+  - Integrity: the build lost and broke nothing.
+  - Truth: the edges are right. Precision comes from your verdicts on random
+    edges, recall from held-out Learning Commons pairs and hand gold.
+  - Use: a person can follow a path. `data/_famous.tsv` lists 100 names that
+    people look up first.
+  - Change: no truth score fell since the last build, and `build/spend.tsv`
+    (tokens per Claude batch) stays under a monthly cap.
+  - Names in the gold and famous files resolve with `resolveConcept`, then
+    `embeddingFallback` (`lib.ts`; it calls Ollama for names with no exact
+    skill, and the embedding cache keeps later runs offline).
 
 ## Output Files
 
@@ -436,9 +428,9 @@ Caches for per-stage resumption. Key files:
 
 Rows come from ESCO, O\*NET, and Learning Commons only (decision, 10 Dec;
 Lightcast and Khan left on 12 Dec). The seeds of foundations and Learning
-Commons coherence stay as evidence, and Junyi and hand gold stay as evals;
-AL-CPL, Metacademy, courses, and Khan left as seeds, and LectureBank as an eval,
-the same day.
+Commons coherence stay as evidence, and hand gold stays as an eval; AL-CPL,
+Metacademy, courses, and Khan left as seeds, and LectureBank as an eval, the
+same day.
 
 - NOTE: The repo holds no parked data, paid cache, or reader; git history keeps
   them. Alternative: keep them in the working copy. It costs over 28,000 files
@@ -470,8 +462,10 @@ the same day.
   positive, 1 predicted edge, precision and recall 0); without Khan, 91 resolve
   with 0 positive and 0 predicted, and stage status stops (it needs at least 1
   of each). Alternative: keep it and let its condition score 0 instead of
-  stopping. Then a condition grades an eval that no row can reach. Junyi stays:
-  137 of 1,954 pairs resolve, 8 positive (minimum 3).
+  stopping. Then a condition grades an eval that no row can reach.
+- NOTE: Park the Junyi crowd pairs as an eval (22 Dec). Alternative: keep them.
+  Of 1,954 pairs, 136 resolved and 5 named an edge, so precision rested on 5
+  edges.
 
 | Source                       | Commit     | Paths                                                                                                                       |
 | ---------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -559,9 +553,7 @@ Evidence for each note: `research.md`.
   3. Land Learning Commons alignments on one row: the Learning Commons item
      below.
   4. Prereqs between rows: reuse stage `prereq` on the new rows, then delete the
-     old stages that lost. The hand-gold downward condition stays red until
-     stage `prereq` supplies the chains between standards (NOTE after
-     `DOWNWARD_K`, `graph.ts`).
+     old stages that lost.
 - TODO: A median job skill needs at most 60 prereqs. After the full `prereq` run
   of 22 Dec it needs 1,439, and 21 without the edges of source `pick`.
   1. The picks also write 4,727 of the 4,758 edges that run to a later grade
@@ -571,17 +563,11 @@ Evidence for each note: `research.md`.
   3. Judge the picks, snaps, and downward links on the audit page `/sample`.
   4. Then cap or veto the picks in stage postproc. The answers stay cached, so
      each try is free: `SKIP_LLM=1`, from stage `postproc`.
-- TODO: You: choose what the Learning Commons alignment condition grades: 85% of
-  the pairs join, and its bar of 95% is out of reach.
-  1. Of the pairs that stay apart, 93% would put two standards of one framework
-     on one row (`lcClashes`): a state splits a standard that another state
-     keeps whole ("Counting objects with one-more pattern", "Cardinality of
-     counted objects"). If every other pair joined, 86.5% would.
-  2. Recommended: grade only the pairs whose rows do not clash. It narrows the
-     check. Alternative: a bar of 85% over all pairs. It hides a lost merge
-     behind the clashes.
-  3. NOTE: Two rows under one ancestor do not count as joined. Alternative:
-     count them. It adds 142 pairs by a looser condition, not a better graph.
+- TODO: You: judge 120 random edges of each model source, so that precision has
+  a grade.
+  1. Run `deno task audit`. Open `/sample?source=downward`, then `snap`, then
+     `pick`, and press ✓ or ✗ on every row, not only the clear ones.
+  2. Commit `data/_gold_edges.tsv`, then run `sh chain.sh status`.
 - TODO: Two rows of `1_skills.tsv` never share a summary title. About 700 titles
   sit on two or more rows.
   1. Ask those summaries again with the other row's statement in the prompt. It

@@ -7,7 +7,6 @@ import {
   cleanDef,
   col,
   downwardHash,
-  expertScores,
   heldOut,
   listDefects,
   loadTsvCache,
@@ -389,7 +388,8 @@ Deno.test("gold edges: no duplicate, self, two-way positive, positive cycle, or 
   );
 });
 
-// A small build that passes every status condition. Each test mutates a copy.
+// A small build that passes every status check but the four that need 100
+// verdicts; `judged` adds those. Each test mutates a copy.
 type Fixture = Record<string, string | Uint8Array>;
 const gzip = async (text: string) =>
   new Uint8Array(
@@ -397,29 +397,6 @@ const gzip = async (text: string) =>
       new Blob([text]).stream().pipeThrough(new CompressionStream("gzip")),
     ).arrayBuffer(),
   );
-// Junyi rates "Exercise_B is a prereq of Exercise_A" from 1 to 9; over 5 is a
-// positive. Exercises: counting, addition_1, calculus, multiplication. Pair
-// counting > addition_1 is a graph edge, addition_1 > calculus sits two edges
-// apart, counting > multiplication likewise, and counting > calculus rates 2.
-const junyiFixture = (
-  rows = [
-    "addition_1,counting,7",
-    "calculus,addition_1,6",
-    "multiplication,counting,8",
-    "calculus,counting,2",
-  ],
-): Fixture => {
-  const csv = "Exercise_A,Exercise_B,Similarity_avg,Similarity_raw," +
-    "Difficulty_avg,Difficulty_raw,Prerequisite_avg,Prerequisite_raw\n" +
-    rows.map((r) => {
-      const [a, b, p] = r.split(",");
-      return `${a},${b},5,5_5,5,5_5,${p},${p}_${p}`;
-    }).join("\n") + "\n";
-  return {
-    "data/junyi/relationship_annotation_training.csv": csv,
-    "data/junyi/relationship_annotation_testing.csv": csv,
-  };
-};
 // n embeddings on one axis, so every pair has cosine 1.
 const oneAxis = (n: number) => {
   const emb = new Float32Array(n * 768);
@@ -448,7 +425,7 @@ const goodBuild = (): Fixture => {
       "",
       "accounting-records,addition",
     ],
-    // The harder skills of the spot checks: each must be a row.
+    // Harder skills, and names of data/_gold_edges.tsv.
     ["accounting", 9, "multiplication", "", ""],
     [
       "weigh-products-or-estimate-their-weight-visually-or-by-feel",
@@ -643,11 +620,11 @@ const goodBuild = (): Fixture => {
     // the closure of calculus, only counting sits in bands 1 and 2.
     "data/_sanity.tsv":
       "id\tsubject\tgrade_from\tgrade_to\tabove\tmax_gap\twhy\naddition\tmath\tK\t1\t\t\tx\ncalculus\tmath\t11\t13\t\t\tx\nfind-the-derivatives-of-sums-products-quotients-and-composite-functions\tmath\t\t\taddition,counting\t14\tx\n",
-    ...junyiFixture(),
     // A path, a direct edge; a reversed pair, an unrelated pair. The last
     // runs from a school standard to an ESCO skill: a downward link.
     "data/_gold_edges.tsv":
-      "prereq\tskill\tlabel\twhy\naddition\tcalculus\t1\tx\ncounting\taddition\t1\tx\ncalculus\tcounting\t0\tx\nmolecular and cellular immunology\tmultiplication\t0\tx\nmultiplication\tfind-the-derivatives-of-sums-products-quotients-and-composite-functions\t1\tx\n",
+      "prereq\tskill\tlabel\twhy\tsample\naddition\tcalculus\t1\tx\t\ncounting\taddition\t1\tx\t\ncalculus\tcounting\t0\tx\t\nmolecular and cellular immunology\tmultiplication\t0\tx\t\nmultiplication\tfind-the-derivatives-of-sums-products-quotients-and-composite-functions\t1\tx\t\n",
+    "data/_famous.tsv": "name\naddition\ncalculus\n",
     "data/esco/onet_crosswalk.tsv.gz":
       "O*NET Id\tESCO or ISCO URI\tType of Match\n15-2021.00\thttp://data.europa.eu/esco/occupation/m\texactMatch\n",
     // Two state standards that align, held by one skill.
@@ -664,6 +641,36 @@ const goodBuild = (): Fixture => {
     ].join("\n") + "\n",
     ...tables,
   };
+};
+// The good build with 100 right verdicts on random edges of each model source,
+// and 100 pairs judged wrong that are no path. 20 base skills sit under 15 leaf
+// skills: 300 edges.
+const judged = (right = 100): Fixture => {
+  const build = goodBuild();
+  const bases = Array.from({ length: 20 }, (_, i) => `base-${i}`);
+  const leaves = Array.from({ length: 15 }, (_, i) => `leaf-${i}`);
+  const sourceOf = (k: number) => ["downward", "snap", "pick"][k % 3];
+  const row = (id: string, band: number, pre: string) =>
+    `${id}\t${id}\t${id}\t\t${band}\t${pre}\t\tnumeracy\t\t\tfoundation\t\t\n`;
+  build["build/3b_tagged_deduped.tsv"] += taggedRows([...bases, ...leaves]);
+  build["build/6_edges.tsv"] += leaves.flatMap((l, j) =>
+    bases.map((b, i) => `${l}\t${b}\t${sourceOf(j * 20 + i)}\n`)
+  ).join("");
+  build["data/_gold_edges.tsv"] +=
+    leaves.flatMap((l, j) =>
+      bases.map((b, i) => {
+        const k = j * 20 + i;
+        return `${b}\t${l}\t${Math.floor(k / 3) < right ? 1 : 0}\tx\t${
+          sourceOf(k)
+        }\n`;
+      })
+    ).join("") +
+    bases.slice(0, 10).flatMap((a) =>
+      bases.slice(10).map((b) => `${a}\t${b}\t0\tx\t\n`)
+    ).join("");
+  build["skills.tsv"] += bases.map((b) => row(b, 2, "counting")).join("") +
+    leaves.map((l) => row(l, 3, bases.join(","))).join("");
+  return build;
 };
 // Rows of 3b_tagged_deduped.tsv with no tags or refs: stage finalize keeps
 // only rows of that file.
@@ -720,6 +727,13 @@ const writeFixture = (fixture: Fixture): string => {
   }
   return dir;
 };
+// The score of each check, from the lines that stage status logs.
+const checkScores = (stderr: string) =>
+  new Map(
+    [...stderr.matchAll(/^\[status\] (\S+) in \S+ s: (.+)$/gm)].map((m) =>
+      [m[2], Number(m[1])] as const
+    ),
+  );
 const runIn = async (
   stage: string,
   fixture: Fixture,
@@ -759,7 +773,9 @@ const runIn = async (
     code: out.code,
     stderr,
     files,
-    score: (name: string) => report[name]?.["0"],
+    // A condition, or a check inside one, which only the log names.
+    score: (name: string): number =>
+      report[name]?.["0"] ?? checkScores(stderr).get(name),
     stdout,
   };
 };
@@ -873,7 +889,7 @@ Deno.test(
     // standard, and molecular and cellular immunology > counting (ESCO A) has no path and no
     // downward link.
     build["data/_gold_edges.tsv"] +=
-      "multiplication\tmolecular-and-cellular-immunology\t1\tx\naddition\tcalculus\t0\tx\nmolecular and cellular immunology\tcounting\t1\tx\n";
+      "multiplication\tmolecular-and-cellular-immunology\t1\tx\t\naddition\tcalculus\t0\tx\t\nmolecular and cellular immunology\tcounting\t1\tx\t\n";
     // Downward: counting has no link, and addition's pick sits in no bridged
     // subject; calculus picks outside its subject. D links molecular-and-cellular-immunology,
     // whose seed chain holds multiplication.
@@ -997,12 +1013,8 @@ Deno.test(
         1 / 2 / 0.8,
       ],
       [
-        "At least 80% of hand-gold pairs (data/_gold_edges.tsv) from a school standard to an ESCO skill follow a downward link, then the standard's seed chain.",
-        1 / 2 / 0.8,
-      ],
-      [
-        "Under 10% of hand-gold non-prereq pairs are prereq paths in skills.tsv.",
-        (1 / 3 - 1) / (0.1 - 1),
+        "Under 10% of the pairs judged wrong are prereq paths in skills.tsv (100 pairs).",
+        3 / 100,
       ],
       [
         "At least 50% of held-out seed pairs are prereq paths in skills.tsv.",
@@ -1014,13 +1026,13 @@ Deno.test(
       ],
       [
         "No prereq edge starts in a later grade than its skill (grade_start).",
-        1 - 1 / 2,
+        0,
       ],
       // Graded depths 0, 1, 2 (counting, addition, multiplication) at grades
       // K, 1, K: ρ 0.
       ["Depth rises with official grade: Spearman ρ above 0.5.", 0],
       [
-        "At least 95% of Learning Commons standard alignments land on one row, or on a parent and its child.",
+        "At least 95% of the Learning Commons alignments that can join land on one row, or on a parent and its child.",
         2 / 3 / 0.95,
       ],
       // 10 rows: multiplication's parent is a ghost.
@@ -1160,11 +1172,9 @@ Deno.test(
     const out = await run(["status"], dir, 10_000);
     Deno.removeSync(dir, { recursive: true });
     const stderr = new TextDecoder().decode(out.stderr);
-    const report: Record<string, { "0": number }> = JSON.parse(
-      new TextDecoder().decode(out.stdout),
-    );
+    const checks = checkScores(stderr);
     assertEquals(out.code, 1, stderr);
-    assertEquals(report["`parent` forms a forest."], { "0": 0 }, stderr);
+    assertEquals(checks.get("`parent` forms a forest."), 0, stderr);
     assert(
       /build\/3b_tagged_deduped\.tsv: expected a file newer than build\/1n_rejected\.tsv, received one 60\.\d min older: stage list ran after it/
         .test(stderr),
@@ -1182,9 +1192,7 @@ Deno.test(
     const out = await run(["status"], dir, 10_000);
     Deno.removeSync(dir, { recursive: true });
     const stderr = new TextDecoder().decode(out.stderr);
-    const report: Record<string, { "0": number }> = JSON.parse(
-      new TextDecoder().decode(out.stdout),
-    );
+    const checks = checkScores(stderr);
     assertEquals(out.code, 1, stderr);
     for (
       const name of [
@@ -1193,15 +1201,15 @@ Deno.test(
         "Each ESCO broader pair stays an ancestor pair or a topic.",
         "At least 90% of O*NET DWAs map onto an ESCO concept (same or child).",
       ]
-    ) assert(report[name]["0"] >= 1, `${name}\n${stderr}`);
+    ) assert(checks.get(name)! >= 1, `${name}\n${stderr}`);
     assertEquals(
-      report["Addition is a transitive prereq of multiplication."],
-      { "0": 0 },
+      checks.get("At least 50% of skills count toward a badge."),
+      0,
     );
     assert(
       /skills\.tsv: expected a file newer than build\/3b_tagged_deduped\.tsv, received one 60\.\d min older: stage dedupe ran after it\. Rebuild from that stage: sh chain\.sh dedupe/
         .test(stderr) &&
-        /\[status\] \d+ of \d+ conditions skipped/.test(stderr),
+        /\[status\] \d+ of \d+ checks skipped/.test(stderr),
       stderr,
     );
   }),
@@ -1237,7 +1245,7 @@ Deno.test(
   early(async () => {
     const FRESH =
       "build/status.json grades the build, expert data, and grading code on disk now.";
-    const dir = writeFixture(goodBuild());
+    const dir = writeFixture(judged());
     const text = (b: Uint8Array) => new TextDecoder().decode(b);
     const graded = await run(["status"], dir, 10_000);
     assertEquals(graded.code, 0, text(graded.stderr));
@@ -1249,9 +1257,12 @@ Deno.test(
       [],
       text(graded.stderr),
     );
-    assertEquals(
-      Deno.readTextFileSync(`${dir}/build/8_prereq_sample.tsv`),
-      "id\tsources\ncounting\theldout,gold,junyi\ncalculus\theldout,gold,junyi\naddition\tgold,junyi\nmolecular-and-cellular-immunology\tgold\nmultiplication\tgold,junyi\nfind-the-derivatives-of-sums-products-quotients-and-composite-functions\tgold\n",
+    const sample = Deno.readTextFileSync(`${dir}/build/8_prereq_sample.tsv`);
+    assert(
+      sample.startsWith(
+        "id\tsources\ncounting\theldout,gold\ncalculus\theldout,gold\naddition\tgold\n",
+      ),
+      sample,
     );
     const report = async () => {
       const r = await run(["report"], dir, 10_000);
@@ -1403,10 +1414,6 @@ Deno.test(
         "No skills.tsv row outside the ESCO spine is a skill of class area or other.",
       ),
       1 - 1 / 11,
-    );
-    assertEquals(
-      score("Addition is a transitive prereq of multiplication."),
-      1,
     );
     assertEquals(
       score("At least 95% of occupational skills reach a K–12 skill."),
@@ -3658,6 +3665,7 @@ const onetRefusal = (second: "end_turn" | "refusal" | "max_tokens") => {
     [
       "build/3c_onet_map.tsv.gz",
       "build/3d_onet_links.tsv",
+      "build/spend.tsv",
     ],
     (k) =>
       second === "max_tokens"
@@ -3677,6 +3685,12 @@ Deno.test(
     assert(
       files["build/3c_onet_map.tsv.gz"].includes("onet:tool/22222222\tnone\n"),
       stderr,
+    );
+    // One row for each batch, with its own tokens.
+    assert(
+      /^batch\tday\tin_tokens\tout_tokens\nb0\t\d{4}-\d\d-\d\d\t1\t1\nb1\t\S+\t1\t1\n$/
+        .test(files["build/spend.tsv"]),
+      files["build/spend.tsv"],
     );
   }),
 );
@@ -4529,107 +4543,186 @@ const onetBreaks = (() => {
 Deno.test("O*NET: Tasks to DWAs, UNSPSC titles, and the Read Me agree with one release", () => {
   assertEquals(onetBreaks.slice(0, 5), [], `${onetBreaks.length} breaks`);
 });
-Deno.test("expertScores: precision counts annotated edges only, recall follows the closure", () => {
-  const graph = new Map([
-    ["a", []],
-    ["b", ["a"]],
-    ["c", ["b"]],
-    ["z", ["a"]],
-    ["q", ["b"]], // an edge with no annotation
-  ]);
-  const pair = (pre: string, dep: string, positive: boolean) => ({
-    pre,
-    dep,
-    positive,
-  });
-  const r = expertScores(graph, [
-    pair("a", "b", false), // a repeat: the positive one wins
-    pair("a", "b", true), // edge, hit
-    pair("a", "c", true), // two edges apart: recall only
-    pair("b", "c", true), // edge, hit
-    pair("a", "z", false), // edge, miss
-    pair("c", "a", true), // reversed: recall miss
-    pair("a", "a", true), // self pair: skipped
-  ]);
-  assertEquals(r, { positives: 4, predicted: 3, hits: 2, recovered: 3 });
-});
-
+// The cached embedding of "addition facts" points along the first skill's,
+// counting (all fixture vectors are one), which shares no token, so it drops;
+// "counting objects" matches counting, which has no prereq.
 Deno.test(
-  "status: expert pairs the graph misses score 0 on precision and recall",
+  "status: a famous name resolves by embedding; one with no match or no prereq fails, and stdout stays one JSON object",
   early(async () => {
-    const build = {
+    const { score, stderr } = await runIn("status", {
       ...goodBuild(),
-      // Reversed: Exercise_B is the dependent here, so no edge matches.
-      ...junyiFixture([
-        "counting,addition_1,7",
-        "addition_1,calculus,6",
-        "counting,multiplication,8",
-        "addition_1,counting,2",
-      ]),
-    };
-    const { code, score } = await runIn("status", build);
-    assertEquals(code, 1);
-    for (
-      const name of [
-        "Junyi crowd prereq edges have precision above the floor.",
-        "Junyi crowd prereq pairs have recall above the floor.",
-      ]
-    ) assertEquals(score(name), 0, name);
-    assertEquals(
-      score("Enough junyi crowd prereq pairs resolve to skills to grade them."),
-      1,
-    );
-  }),
-);
-
-// The cached embedding of "counting objects" points along counting's, so the
-// fallback matches it without Ollama.
-Deno.test(
-  "status: an expert label resolves by embedding, and stdout stays one JSON object",
-  early(async () => {
-    const build = {
-      ...goodBuild(),
-      // Without the fallback, 1 positive resolves, under EXPERT_MIN_POSITIVES.
-      ...junyiFixture([
-        "addition_1,counting_objects,7",
-        "multiplication,counting_objects,7",
-        "calculus,addition_1,7",
-        // Its nearest skill, counting (all fixture vectors are one), shares no
-        // token, so it drops though addition shares one.
-        "calculus,addition_objects,3",
-      ]),
+      "data/_famous.tsv":
+        "name\naddition\ncalculus\ncounting objects\naddition facts\n",
       "build/2_cache.bin": await embedCache([
         ["counting objects", 1],
-        ["addition objects", 1],
+        ["addition facts", 1],
       ]),
-    };
-    const { score, stderr, stdout } = await runIn("status", build);
+    });
     assert(stderr.includes("fallback matched 1/2 "), stderr);
-    const report: Record<string, { "0": number }> = JSON.parse(stdout);
-    assertEquals(
-      Object.keys(report).filter((n) => report[n]["0"] < 1),
-      [],
+    assert(
+      stderr.includes(
+        "4 names; 1 match no skill (addition facts), 1 have no prereq (counting objects)",
+      ),
       stderr,
     );
     assertEquals(
-      score("Enough junyi crowd prereq pairs resolve to skills to grade them."),
-      1,
+      score(
+        "At least 90% of the names in data/_famous.tsv match a skill with a path.",
+      ),
+      2 / 4 / 0.9,
+    );
+  }),
+);
+
+const PRECISION = (source: string) =>
+  `At least 80% of the judged random ${source} edges are right (100 verdicts).`;
+Deno.test(
+  "status: precision reads random verdicts on edges still in the graph, a condition of checks scores the share that pass, and hubs, long paths, spend, and a drop since the last build score below 1",
+  early(async () => {
+    const build = judged(70);
+    // One snap edge left the graph: its verdict leaves the count.
+    build["skills.tsv"] = (build["skills.tsv"] as string).replace(
+      "\t3\tbase-0,base-1,",
+      "\t3\tbase-0,",
+    );
+    // counting is a direct prereq of 1,123 skills, and one job skill
+    // needs 330 in a chain.
+    const chain = Array.from({ length: 1100 }, (_, i) => `link-${i}`);
+    // The job skill heads the file, so the 1-in-45 sample takes it.
+    const [head, ...body] = (build["skills.tsv"] as string).split("\n");
+    build["skills.tsv"] = head + "\n" + chain.map((id, i) =>
+      [
+        id,
+        id,
+        id,
+        "",
+        i === 329 ? 12 : 3,
+        i && i < 330 ? `counting,link-${i - 1}` : "counting",
+        i === 329 ? "clerks" : "",
+        "",
+        "",
+        "",
+        "foundation",
+        "",
+        "",
+      ].join("\t") + "\n"
+    ).join("") + body.join("\n");
+    build["build/3b_tagged_deduped.tsv"] += taggedRows(chain);
+    // $45 this month, and an older batch outside the 30 days.
+    const day = (ago: number) =>
+      new Date(Date.now() - ago * 86400_000).toISOString().slice(0, 10);
+    build["build/spend.tsv"] = `batch\tday\tin_tokens\tout_tokens\nb1\t${
+      day(2)
+    }\t100000000\t0\nb2\t${day(1)}\t0\t160000000\nb3\t${
+      day(90)
+    }\t900000000\t0\n`;
+    const held =
+      "At least 50% of held-out seed pairs are prereq paths in skills.tsv.";
+    build["build/status.json"] = JSON.stringify({
+      graded_at: "x",
+      inputs: {},
+      conditions: {},
+      failed: [],
+      last: { build: "x", truth: { [held]: 1, [PRECISION("pick")]: 0.9 } },
+      previous: null,
+    });
+    // n3 and n4 hold two codes of one framework on the rows of n1 and n5: the
+    // pair cannot join, and leaves the count.
+    build["data/learningcommons/graph.jsonl.gz"] = lcAligned([
+      ["n1", "n2"],
+      ["n3", "n4"],
+    ], { n3: "1.OA.1", n4: "1.OA.2" });
+    build["build/1m_lc_ids.tsv"] +=
+      "n3\tmultiplication\nn4\tmolecular-and-cellular-immunology\n";
+    build["build/3b_tagged_deduped.tsv"] =
+      (build["build/3b_tagged_deduped.tsv"] as string)
+        .replace(
+          "\tonet:4.A.1.a.1.I01.D01\t",
+          "\tonet:4.A.1.a.1.I01.D01,learningcommons:n3\t",
+        )
+        .replace("\tonet:2.A.1.e\t", "\tonet:2.A.1.e,learningcommons:n4\t");
+    // The forest check fails, and the other checks of its condition pass.
+    build["build/3b_tagged_deduped.tsv"] =
+      (build["build/3b_tagged_deduped.tsv"] as string).replace(
+        ",learningcommons:n3\taddition\t",
+        ",learningcommons:n3\tghost\t",
+      );
+    const { score, stderr, code } = await runIn("status", build);
+    assertEquals(code, 1, stderr);
+    const near = (name: string, want: number) =>
+      assert(
+        Math.abs(score(name) - want) < 1e-4,
+        `${name}: ${score(name)}, want ${want}\n${stderr}`,
+      );
+    // Wilson's low end of 70 of 100 is 0.6042; of 69 of 99, 0.6004.
+    near(PRECISION("pick"), 0.604155 / 0.8);
+    assert(
+      stderr.includes("69/99 judged random snap edges are right"),
+      stderr,
+    );
+    near("No skill is a direct prereq of over 200 skills.", 1 - 923 / 1800);
+    near(
+      "The median job skill needs at most 60 prereqs, direct and indirect.",
+      1 - 270 / 540,
+    );
+    near(
+      "Claude batches cost under $30 in the 30 days before the build.",
+      1 - 15 / 30,
+    );
+    near(
+      "No truth score fell by over 0.02 since the last build.",
+      1 - (0.9 - 0.604155 / 0.8 - 0.02) / 0.18,
+    );
+    near(
+      "The graph is sound: a DAG that keeps its seeds, inside a forest of parents.",
+      8 / 9,
+    );
+    assert(
+      stderr.includes(
+        "1/2 alignments on one row or a parent and child; 1 cannot join",
+      ),
+      stderr,
+    );
+    near(
+      "At least 95% of the Learning Commons alignments that can join land on one row, or on a parent and its child.",
+      1 / 0.95,
     );
   }),
 );
 
 Deno.test(
-  "status: a missing Junyi file scores 0 and names the fix",
+  "status: a regrade and a failed build keep the baseline of the last whole build; report names each failed check",
   early(async () => {
-    const build = goodBuild();
-    for (const k of Object.keys(junyiFixture())) delete build[k];
-    const { code, score, stderr } = await runIn("status", build);
-    assertEquals(code, 1);
-    assertEquals(
-      score("Enough junyi crowd prereq pairs resolve to skills to grade them."),
-      0,
+    const DROP = "No truth score fell by over 0.02 since the last build.";
+    const dir = writeFixture(judged());
+    const text = (b: Uint8Array) => new TextDecoder().decode(b);
+    const at = `${dir}/skills.tsv`;
+    const good = Deno.readTextFileSync(at);
+    const gradeNow = async () => {
+      const r = await run(["status"], dir, 10_000);
+      const out = text(r.stdout);
+      assert(out, text(r.stderr));
+      return JSON.parse(out)[DROP]["0"] as number;
+    };
+    assert(await gradeNow() >= 1, "first build");
+    // multiplication no longer needs addition: a held-out pair loses its path.
+    const worse = good.replace("\t4\taddition\t", "\t4\t\t");
+    assert(worse !== good);
+    // A failed build leaves an old skills.tsv, so each truth check skips.
+    const hourAgo = new Date(Date.now() - 3_600_000);
+    Deno.utimeSync(at, hourAgo, hourAgo);
+    assertEquals(await gradeNow(), 0);
+    Deno.writeTextFileSync(at, worse);
+    assertEquals(await gradeNow(), 0, "the build after a failed one");
+    // The same content with a new mtime is the same build.
+    Deno.writeTextFileSync(at, worse);
+    assertEquals(await gradeNow(), 0, "a regrade");
+    const report = await run(["report"], dir, 10_000);
+    assert(
+      text(report.stderr).includes("below 1: At least 50% of held-out"),
+      text(report.stderr),
     );
-    assert(stderr.includes("open dataset 1198"), stderr);
+    Deno.removeSync(dir, { recursive: true });
   }),
 );
 
@@ -4745,22 +4838,14 @@ Deno.test(
       "\ncounting\tcounting\tcounting\t\t1\tcalculus\t",
     );
     assert(cyclic["skills.tsv"] !== goodBuild()["skills.tsv"]);
-    // A spot check needs its harder skill to be a row.
-    const gone = goodBuild();
-    gone["skills.tsv"] = (gone["skills.tsv"] as string).replace(
-      /\naccounting\t.*/,
-      "",
-    );
-    const [all, spot, empty, cycle] = await Promise.all([
+    const [all, empty, cycle] = await Promise.all([
       runIn("status", statsOf(7, 7)),
-      runIn("status", gone),
       runIn("status", statsOf(0, 0)),
       runIn("status", cyclic),
     ]);
     assertEquals(all.score("Under 100 skills have no class."), 0, all.stderr);
     // One red condition is enough to exit 1.
     assertEquals(all.code, 1, all.stderr);
-    assert(spot.stderr.includes("counting without accounting"), spot.stderr);
     assertEquals(empty.code, 1, empty.stderr);
     assert(
       empty.stderr.includes(
@@ -4896,7 +4981,7 @@ Deno.test(
     );
     Deno.writeTextFileSync(
       `${dir}/data/_gold_edges.tsv`,
-      "prereq\tskill\tlabel\twhy\nbeta\tgamma\t1\tGamma builds on beta.\nbeta\talpha\t0\tReversed.\n",
+      "prereq\tskill\tlabel\twhy\tsample\nbeta\tgamma\t1\tGamma builds on beta.\t\nbeta\talpha\t0\tReversed.\t\n",
     );
     const proc = new Deno.Command(Deno.execPath(), {
       args: [
@@ -4976,7 +5061,7 @@ Deno.test(
             skill: "beta",
             label: "0",
             why,
-            back: "/skill/beta",
+            back: "/sample?source=pick&seed=1",
           }),
         }).then(async (r) => ({ status: r.status, body: await r.text() }));
       assertEquals(
@@ -4990,7 +5075,7 @@ Deno.test(
         Deno.readTextFileSync(`${dir}/data/_gold_edges.tsv`).split("\n").slice(
           -2,
         ),
-        ["alpha\tbeta\t0\tNot needed.", ""],
+        ["alpha\tbeta\t0\tNot needed.\tpick", ""],
       );
       assert(
         (await get("/skill/beta")).body.includes("not prereq Not needed."),
