@@ -5,7 +5,7 @@ subtraction	math	K	3			Subtraction follows addition.
 multiplication	math	2	5			Multiplication is repeated addition.
 fractions	math	3	6			Fractions follow division and multiplication.
 decimals	math	4	7			CCSS 4.NF.C.6 and grade 5 operations.
-understanding-probability-as-a-number	math	6	9			CCSS 7.SP.C: probability needs fractions.
+probability-of-chance-events	math	6	9			CCSS 7.SP.C: probability needs fractions.
 linear-equations	math	7	10			CCSS 7.EE.B.4 and 8.EE.C.7.
 pythagorean-theorem	math	7	10			CCSS 8.G.B: needs squares and roots.
 chemical-reactions	science	5	9			NGSS 5-PS1-4 and MS-PS1-2.
@@ -15,4 +15,4 @@ grammar	ela	1	5			Parts of speech follow early writing.
 manage-budgets	finance			subtraction,addition	12	A budget needs arithmetic.
 accounting	work			addition,subtraction	14	Bookkeeping needs arithmetic.
 manage-personal-finances	finance			addition	12	Personal finance needs arithmetic.
-machine-learning	cs			statistics,understanding-probability-as-a-number	12	Models fit data by probability and statistics.
+machine-learning	cs			statistics,probability-of-chance-events	12	Models fit data by probability and statistics.

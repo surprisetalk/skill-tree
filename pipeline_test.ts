@@ -1593,6 +1593,9 @@ Deno.test(
       // An ESCO field group and its skill share the label Physics.
       ["physics-2", "esco:group", "", "esco:isced-f/0533", "", ""],
       ["physics", "", "", `esco:${ESCO_A.replace(/.$/, "f")}`, "physics-2", ""],
+      // A standard and its sub-standard share one summary title.
+      ["odds-2", "grade:7", "", "learningcommons:o1", "", ""],
+      ["odds", "grade:7", "", "learningcommons:o2", "odds-2", ""],
     ];
     build["build/3b_tagged_deduped.tsv"] = [
       TAGGED_HEAD,
@@ -1614,9 +1617,9 @@ Deno.test(
       ),
     ].join("\n") + "\n";
     build["build/4_difficulty.tsv"] +=
-      "numeracy\t1\nliteracy\t1\naccounting-records\t1\nlone-skill\t1\nmaintain-records\t1\nmathematics\t1\nratios\t1\nunit-rates\t1\nphysics-2\t1\nphysics\t1\n";
+      "numeracy\t1\nliteracy\t1\naccounting-records\t1\nlone-skill\t1\nmaintain-records\t1\nmathematics\t1\nratios\t1\nunit-rates\t1\nphysics-2\t1\nphysics\t1\nodds-2\t1\nodds\t1\n";
     build["build/5d_testable.tsv.gz"] =
-      "counting\ttask\naddition\tarea\nmultiplication\ttask\naccounting-records\tother\nlone-skill\ttask\nmaintain-records\ttask\nmathematics\tarea\nratios\tother\nunit-rates\ttask\nphysics\ttask\n";
+      "counting\ttask\naddition\tarea\nmultiplication\ttask\naccounting-records\tother\nlone-skill\ttask\nmaintain-records\ttask\nmathematics\tarea\nratios\tother\nunit-rates\ttask\nphysics\ttask\nodds-2\ttask\nodds\ttask\n";
     const { code, stderr, files } = await runIn("finalize", build, [
       "skills.tsv",
       "build/7_rejected.tsv",
@@ -1641,12 +1644,19 @@ Deno.test(
         "unit-rates [] [] [esco,learningcommons] [ratios] [learningcommons:v2]",
         "physics-2 [] [] [esco] [] [esco:isced-f/0533]",
         `physics [] [] [esco] [physics-2] [esco:${ESCO_A.replace(/.$/, "f")}]`,
+        "odds-2 [] [] [esco,learningcommons] [] [learningcommons:o1]",
+        "odds [] [] [esco,learningcommons] [odds-2] [learningcommons:o2]",
       ],
     );
     assertEquals(
       files["skills.tsv"].split("\n").filter((l) => l.startsWith("physics"))
         .map((l) => l.split("\t")[2]),
       ["physics (field)", "physics"],
+    );
+    assertEquals(
+      files["skills.tsv"].split("\n").filter((l) => l.startsWith("odds"))
+        .map((l) => l.split("\t")[2]),
+      ["odds (whole standard)", "odds"],
     );
     assertEquals(
       files["build/7_rejected.tsv"],
@@ -2742,7 +2752,8 @@ Deno.test("list: Learning Commons rows carry the source, grade tags, and a clean
   );
   assert(lc.some((c) => /(^|,)grade:K(,|$)/.test(c[4])), "no grade:K tag");
   assertEquals(
-    lc.filter((c) => /<\/?[a-z][^>]*>/i.test(c[1] + c[2])).length,
+    lc.filter((c) => [c[1], c[2]].some((x) => /<\/?[a-z][^>]*>/i.test(x)))
+      .length,
     0,
     "markup left in a Learning Commons row",
   );

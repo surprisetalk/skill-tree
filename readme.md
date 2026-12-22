@@ -335,7 +335,9 @@ Columns:
   collision).
 - `display_title` — the title when it has ≤80 chars; else the first `code:*` tag
   value of ≤80 chars; else the title cut at a sentence end, or at a word with a
-  closing `…`. For UIs that can't render long compliance statements.
+  closing `…`. For UIs that can't render long compliance statements. A parent
+  that shares its title with a child ends in `(field)` (an ESCO group) or
+  `(whole standard)`.
 - `difficulty` — integer band 1-20 from the skill's depth, the longest prereq
   path from a root: `min(20, 1 + round(19 · depth / D))`, where D is the
   99th-percentile depth of the same build (stage `finalize`). A band says how
@@ -570,31 +572,18 @@ Evidence for each note: `research.md`.
      expand and snap of the new names, about $10–15.
   3. Asked 2026-12-20: you approved the snap fix alone; the full run waits for
      your go.
-  4. Land the alignments item below first: its new rows change the candidate
-     pools, and each changed pool asks its skill again.
-  5. Run `sh chain.sh prereq` twice: the scores of stage `difficulty` moved
-     pools, so the first run asks the sample skills again, and the second asks
-     the rest.
-- TODO: You: 95% of Learning Commons alignments land on one row, or on a parent
-  and its child. The code is in; set `ANTHROPIC_API_KEY` for the approved run.
-  1. Asked 2026-12-22: you approved this run up to $2.
-  2. Quote: about $1 at the batch prices above. It pays for 6,707 title
-     summaries, the classes and names of the new rows, and their snaps. The
-     picks of stage `prereq` belong to the item above.
-  3. Run `deno run -A pipeline.ts list`, so that stage `enrich` reads the long
-     titles that stage `list` keeps. Then run `sh chain.sh`. Its stage `prereq`
-     must ask only the sample skills. Do not start it a second time: that asks
-     every skill (the item above).
-  4. Until then, start a free rebuild at stage `tag`, not at `list`: the new
-     rows have no class and no names.
-  5. A clone build without the summaries joins 87% of the alignments, up from
-     72%. Most of the rest have two rows that stay apart.
-  6. NOTE: Two rows under one ancestor do not count as joined. Alternative:
+  4. The alignment rows are in, with classes, names and snaps, so the pools are
+     ready. The next `sh chain.sh prereq` with a key can ask every skill, so do
+     not start it before the go.
+- TODO: 95% of Learning Commons alignments land on one row, or on a parent and
+  its child.
+  1. The paid run is done, and 85% join. Most of the rest have two rows that
+     stay apart. List them, and group them by the rule that keeps them apart.
+  2. NOTE: Two rows under one ancestor do not count as joined. Alternative:
      count them. It adds 142 pairs by a looser condition, not a better graph.
-  7. After the run, count the summary titles that two rows of `1_skills.tsv`
-     share ("Solving word problems with addition and subtraction" twice). The
-     prompt now keeps the limit that tells them apart. The old summaries stay
-     cached: ask those keys again, with the code's grade in the prompt.
+  3. About 700 titles of `1_skills.tsv` sit on two or more rows ("Finding
+     compound event probabilities" for 7.SP.8 and 7.SP.8.c). Ask those summaries
+     again with the other row's statement in the prompt.
 - TODO: You: `skills.tsv` credits each source of its prereq edges and topics,
   and holds no edge that a licence bars.
   1. Asked 2026-11-29. You chose to mark `skills.tsv` non-commercial share-alike

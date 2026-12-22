@@ -1796,11 +1796,14 @@ export function stageFinalize() {
       );
     }
   }
-  // NOTE: An ESCO group whose display title equals a child's takes the suffix
-  // " (field)": "Physics (field)" holds the skill "Physics". Children go
-  // first, so in a chain of three equal labels only the middle group takes
-  // it. Alternative: collapse the chain into one row. It breaks the rule of
-  // one row per ESCO concept (spineApart).
+  // NOTE: A parent whose display title equals a child's takes a suffix. An
+  // ESCO group takes " (field)": "Physics (field)" holds the skill "Physics".
+  // A Learning Commons standard above its own sub-standard takes
+  // " (whole standard)", since one summary can fit both 7.SP.8 and 7.SP.8.c.
+  // Children go first, so in a chain of three equal labels only the middle
+  // row takes it. Alternative: collapse the chain into one row. It breaks the
+  // rule of one row per ESCO concept (spineApart), and it puts a standard and
+  // its part on one row (lcClashes).
   {
     const byId = new Map(pending.map((r) => [r.id, r]));
     const depth = (r: Row) => {
@@ -1825,10 +1828,17 @@ export function stageFinalize() {
     const deepest = pending.map((r) => [depth(r), r] as const)
       .sort((a, b) => b[0] - a[0]);
     for (const [, r] of deepest) {
-      if (
-        r.group &&
-        (children.get(r.id) ?? []).some((c) => c.display === r.display)
-      ) r.display += " (field)";
+      const twins = (children.get(r.id) ?? []).filter((c) =>
+        c.display === r.display
+      );
+      if (!twins.length) continue;
+      if (r.group) r.display += " (field)";
+      else if (
+        r.refs.some((x) => x.startsWith("learningcommons:")) &&
+        twins.every((c) =>
+          c.refs.every((x) => x.startsWith("learningcommons:"))
+        )
+      ) r.display += " (whole standard)";
     }
     const twins = pending.filter((r) =>
       r.parent && byId.get(r.parent)!.display === r.display
@@ -1840,7 +1850,7 @@ export function stageFinalize() {
             `${r.id} under ${r.parent} ("${r.display}")`
           )
             .join(", ")
-        }. Only an ESCO group parent takes the " (field)" suffix; a parent of another kind holds a child with its own name, which the judge of stage onet should have called "same".`,
+        }. An ESCO group takes the suffix " (field)", and a standard above its sub-standards " (whole standard)"; any other parent holds an O*NET child with its own name, which the judge of stage onet should have called "same".`,
       );
     }
   }
