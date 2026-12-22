@@ -211,8 +211,9 @@ live in `build/`.
 - Stage `seed-edges`: foundations (`data/_foundations.json`) and Learning
   Commons `buildsTowards`. Learning Commons resolves through
   `build/1m_lc_ids.tsv` and `3b_aliases.tsv`, and foundations by skill id. A
-  pair with an end that has no skill goes to `build/1e_unresolved.tsv` with its
-  reason. A source that gives both A → B and B → A loses both
+  Learning Commons pair with an end that has no skill goes to
+  `build/1e_unresolved.tsv` with its reason; a foundation pair with such an end
+  stops the stage. A source that gives both A → B and B → A loses both
   (`contested-order`).
 - Stage `trees`: LCSH (gunzip) and DBpedia (bzcat) SKOS broader chains, cached
   as `slug → ancestors[]`. The same pass picks each dump's 5000 most-used
@@ -358,9 +359,7 @@ Columns:
   `onet:tool/<UNSPSC commodity code>`, `onet:tech/<escaped lowercase example>`,
   `learningcommons:<node id>`. Foundations have none. An item that no row holds
   sits in `build/1n_rejected.tsv`, `build/3b_rejected.tsv`, or
-  `build/7_rejected.tsv` with a reason. `REF_SOURCES` and `SOURCE_LICENCE`
-  (`lib.ts`) keep the prefixes of the parked sources, so a restored reader needs
-  no schema change.
+  `build/7_rejected.tsv` with a reason.
 - `sources` — comma-joined source names, each a key of `SOURCE_LICENCE`
   (`lib.ts`): its licence and credit. See Attributions.
 
@@ -372,8 +371,8 @@ Caches for per-stage resumption. Key files:
   sources, tags). `1_stats.json` — its per-source counts.
 - `1n_rejected.tsv` — each source item that stage list drops (`ref, reason`):
   long-title, scaffolding-type, and so on. `7_rejected.tsv` — the same for stage
-  finalize: `class-area`, `class-other`, `orphan-cruft`. `3b_rejected.tsv` — the
-  same for stage dedupe: `onet-rare`, `claude-refused`.
+  finalize: `class-area`, `class-other`. `3b_rejected.tsv` — the same for stage
+  dedupe: `onet-rare`, `claude-refused`.
 - `1m_lc_ids.tsv` — Learning Commons node id to skill id (`node_id, skill_id`),
   written by stage `list`.
 - `1c_summarize.tsv`, `1d_onet_desc.tsv` — LLM enrichment caches,
@@ -465,22 +464,23 @@ the same day.
   stopping. Then a condition grades an eval that no row can reach. Junyi stays:
   137 of 1,954 pairs resolve, 8 positive (minimum 3).
 
-| Source         | Commit     | Paths                                                                                                                       |
-| -------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------- |
-| CSP            | `e240a25b` | `data/csp build/1h_csp_english.tsv build/1i_csp_translate.tsv`                                                              |
-| Skills England | `e240a25b` | `data/skillsengland`                                                                                                        |
-| OpenSALT       | `e240a25b` | `data/opensalt build/1e_opensalt_desc.tsv`                                                                                  |
-| BNCC           | `e240a25b` | `data/bncc build/1g_bncc_translate.tsv`                                                                                     |
-| Oak rows       | `e240a25b` | `data/oak`                                                                                                                  |
-| Oak threads    | `38d8d0a2` | `data/oak build/1f_oak_thread.tsv`                                                                                          |
-| DigComp        | `e240a25b` | `data/digcomp`                                                                                                              |
-| Cert Atlas     | `e240a25b` | `data/certatlas build/3g_certatlas_map.tsv.gz`                                                                              |
-| Lightcast      | `ed2d34ad` | `data/lightcast data/_gold_lightcast.tsv data/_gold_lightcast_sample.tsv build/1b_infill.tsv build/3e_lightcast_map.tsv.gz` |
-| AL-CPL         | `e14b7475` | `data/al-cpl`                                                                                                               |
-| Metacademy     | `e14b7475` | `data/metacademy`                                                                                                           |
-| Courses        | `e14b7475` | `data/courses`                                                                                                              |
-| Khan           | `7a4fa2bd` | `data/khanacademy`                                                                                                          |
-| LectureBank    | `7a4fa2bd` | none: git never held it, because it states no licence. `data/download.ts` of that commit clones it.                         |
+| Source                       | Commit     | Paths                                                                                                                       |
+| ---------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------- |
+| CSP                          | `e240a25b` | `data/csp build/1h_csp_english.tsv build/1i_csp_translate.tsv`                                                              |
+| Skills England               | `e240a25b` | `data/skillsengland`                                                                                                        |
+| OpenSALT                     | `e240a25b` | `data/opensalt build/1e_opensalt_desc.tsv`                                                                                  |
+| BNCC                         | `e240a25b` | `data/bncc build/1g_bncc_translate.tsv`                                                                                     |
+| Oak rows                     | `e240a25b` | `data/oak`                                                                                                                  |
+| Oak threads                  | `38d8d0a2` | `data/oak build/1f_oak_thread.tsv`                                                                                          |
+| DigComp                      | `e240a25b` | `data/digcomp`                                                                                                              |
+| Cert Atlas                   | `e240a25b` | `data/certatlas build/3g_certatlas_map.tsv.gz`                                                                              |
+| Lightcast                    | `ed2d34ad` | `data/lightcast data/_gold_lightcast.tsv data/_gold_lightcast_sample.tsv build/1b_infill.tsv build/3e_lightcast_map.tsv.gz` |
+| AL-CPL                       | `e14b7475` | `data/al-cpl`                                                                                                               |
+| Metacademy                   | `e14b7475` | `data/metacademy`                                                                                                           |
+| Courses                      | `e14b7475` | `data/courses`                                                                                                              |
+| Khan                         | `7a4fa2bd` | `data/khanacademy`                                                                                                          |
+| Unread ESCO and O\*NET files | `060db99a` | `data/esco data/onet`                                                                                                       |
+| LectureBank                  | `7a4fa2bd` | none: git never held it, because it states no licence. `data/download.ts` of that commit clones it.                         |
 
 ## Architecture
 

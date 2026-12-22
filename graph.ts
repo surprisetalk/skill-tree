@@ -93,6 +93,19 @@ export async function stageEmbed() {
   const t0 = performance.now();
   const vecs = await embedBatch(skills.map((s) => s.content), "embed");
 
+  const bin = new Float32Array(skills.length * EMBED_DIM);
+  let nans = 0;
+  for (let i = 0; i < skills.length; i++) {
+    const v = vecs[i];
+    for (let j = 0; j < EMBED_DIM; j++) if (!Number.isFinite(v[j])) nans++;
+    bin.set(v, i * EMBED_DIM);
+  }
+  if (nans > 0) {
+    throw new Error(
+      `embed: expected finite vectors, received ${nans} NaN/Inf values. Delete ${CACHE_PATH} and rerun: deno run -A pipeline.ts embed`,
+    );
+  }
+
   // nomic-embed-text collapses short inputs to near-identical vectors.
   // NOTE: Throw. Alternative: embed each colliding skill again with longer
   // padding, and list what still collides in a table. It costs about 60 lines
@@ -113,18 +126,6 @@ export async function stageEmbed() {
     );
   }
 
-  const bin = new Float32Array(skills.length * EMBED_DIM);
-  let nans = 0;
-  for (let i = 0; i < skills.length; i++) {
-    const v = vecs[i];
-    for (let j = 0; j < EMBED_DIM; j++) if (!Number.isFinite(v[j])) nans++;
-    bin.set(v, i * EMBED_DIM);
-  }
-  if (nans > 0) {
-    throw new Error(
-      `embed: expected finite vectors, received ${nans} NaN/Inf values. Delete ${CACHE_PATH} and rerun: deno run -A pipeline.ts embed`,
-    );
-  }
   writeTables([
     [`${BUILD}/2_embeddings.bin`, new Uint8Array(bin.buffer)],
     [IDS, skills.map((s) => [s.id])],

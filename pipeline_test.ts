@@ -448,6 +448,22 @@ const goodBuild = (): Fixture => {
       "",
       "accounting-records,addition",
     ],
+    // The harder skills of the spot checks: each must be a row.
+    ["accounting", 9, "multiplication", "", ""],
+    [
+      "weigh-products-or-estimate-their-weight-visually-or-by-feel",
+      9,
+      "multiplication",
+      "",
+      "",
+    ],
+    [
+      "calculating-standard-deviation-for-data-sets",
+      9,
+      "multiplication",
+      "",
+      "",
+    ],
   ];
   // skills.tsv only, for the depth, grade order, and K–12 conditions.
   const out: Record<string, [string, string, string]> = {
@@ -1006,8 +1022,8 @@ Deno.test(
         "At least 95% of Learning Commons standard alignments land on one row, or on a parent and its child.",
         2 / 3 / 0.95,
       ],
-      // 7 rows: multiplication's parent is a ghost.
-      ["`parent` forms a forest.", 1 - 1 / 7],
+      // 10 rows: multiplication's parent is a ghost.
+      ["`parent` forms a forest.", 1 - 1 / 10],
       // 13 distinct refs: learningcommons:n6 sits on two rows.
       ["Each source ref sits on one row.", 1 - 1 / 13],
       ["No merged row joins rows that start more than 2 grades apart.", 0],
@@ -1369,15 +1385,15 @@ Deno.test(
       1 - 2 / 4,
     );
     assert(stderr.includes("mojibake 1"), stderr);
-    // 12 edges: self and ghost are bad. A cycle stops stage status (the
+    // 15 edges: self and ghost are bad. A cycle stops stage status (the
     // depth test below), so this build has none.
     assertEquals(
       score("The prereq graph is a DAG, and every prereq names another skill."),
-      1 - 2 / 12,
+      1 - 2 / 15,
     );
     assertEquals(
       score("No language skill has another language as a prereq."),
-      1 - 1 / 12,
+      1 - 1 / 15,
     );
     // 13 rows: 7 good, 5 defects, welding. Welding is class area too, but
     // an ESCO row, as are 4 of the good ones: loop-a is 1 of 8.
@@ -1385,7 +1401,7 @@ Deno.test(
       score(
         "No skills.tsv row outside the ESCO spine is a skill of class area or other.",
       ),
-      1 - 1 / 8,
+      1 - 1 / 11,
     );
     assertEquals(
       score("Addition is a transitive prereq of multiplication."),
@@ -1525,7 +1541,7 @@ const finalBuild = (): Fixture => {
 // ESCO skills A (counting), B (addition, class area), and D
 // (multiplication), and groups G (numeracy) and H (literacy), with no class,
 // with the parents and spine topics of stage dedupe. accounting-records is
-// class other, and cruft-x is an orphan with no description or topic.
+// class other, and an orphan with no description or topic stays a row.
 Deno.test(
   "finalize: each ESCO row, O*NET element row, and parent row stays and keeps its parent and spine topics; an O*NET child row keeps its parent; a dropped row's refs land on a rejection; a row credits the source of each ref; an ESCO group named as its child shows as a field",
   early(async () => {
@@ -1558,7 +1574,7 @@ Deno.test(
         "",
         "",
       ],
-      ["cruft-x", "", "", "learningcommons:EF01", "", ""],
+      ["lone-skill", "", "", "learningcommons:EF01", "", ""],
       // A DWA that stage onet put under A, and the O*NET element Mathematics,
       // a topic of A: both stay, though neither has a description.
       [
@@ -1583,7 +1599,7 @@ Deno.test(
         [
           id,
           id.replace(/-2$/, ""),
-          ["cruft-x", "maintain-records", "mathematics"].includes(id)
+          ["lone-skill", "maintain-records", "mathematics"].includes(id)
             ? ""
             : `The skill ${id}.`,
           "esco",
@@ -1597,9 +1613,9 @@ Deno.test(
       ),
     ].join("\n") + "\n";
     build["build/4_difficulty.tsv"] +=
-      "numeracy\t1\nliteracy\t1\naccounting-records\t1\ncruft-x\t1\nmaintain-records\t1\nmathematics\t1\nratios\t1\nunit-rates\t1\nphysics-2\t1\nphysics\t1\n";
+      "numeracy\t1\nliteracy\t1\naccounting-records\t1\nlone-skill\t1\nmaintain-records\t1\nmathematics\t1\nratios\t1\nunit-rates\t1\nphysics-2\t1\nphysics\t1\n";
     build["build/5d_testable.tsv.gz"] =
-      "counting\ttask\naddition\tarea\nmultiplication\ttask\naccounting-records\tother\ncruft-x\ttask\nmaintain-records\ttask\nmathematics\tarea\nratios\tother\nunit-rates\ttask\nphysics\ttask\n";
+      "counting\ttask\naddition\tarea\nmultiplication\ttask\naccounting-records\tother\nlone-skill\ttask\nmaintain-records\ttask\nmathematics\tarea\nratios\tother\nunit-rates\ttask\nphysics\ttask\n";
     const { code, stderr, files } = await runIn("finalize", build, [
       "skills.tsv",
       "build/7_rejected.tsv",
@@ -1617,6 +1633,7 @@ Deno.test(
         `multiplication [] [addition,literacy] [esco] [counting] [esco:${ESCO_D}]`,
         `numeracy [] [] [esco] [] [esco:${ESCO_G}]`,
         `literacy [] [] [esco] [] [esco:${ESCO_H}]`,
+        "lone-skill [] [] [esco,learningcommons] [] [learningcommons:EF01]",
         "maintain-records [] [] [esco,onet] [counting] [onet:4.A.3.b.6.I01.D01]",
         "mathematics [] [] [esco,onet] [] [onet:2.C.4.a]",
         "ratios [] [] [esco,learningcommons] [] [learningcommons:v1]",
@@ -1632,7 +1649,7 @@ Deno.test(
     );
     assertEquals(
       files["build/7_rejected.tsv"],
-      "ref\treason\nlearningcommons:acc\tclass-other\nlearningcommons:EF01\torphan-cruft\n",
+      "ref\treason\nlearningcommons:acc\tclass-other\n",
     );
   }),
 );
@@ -1765,7 +1782,8 @@ Deno.test(
   early(async () => {
     // A repeated key keeps one row; a cache with no fresh row goes away. A row
     // that names a merged id is stale, as is a row whose skill's candidate pool
-    // changed. Addition's pool is [counting, multiplication]; counting's has no
+    // changed. Addition's pool is [counting, multiplication], though multiplication
+    // starts 2 grades later; counting's has no
     // stored hash, so its row is stale.
     const ADDITION_POOL = ["counting", "multiplication"];
     const cases: [cache: string, pool: string[], rest: string][] = [
@@ -1812,6 +1830,11 @@ Deno.test(
         ...cases.map(async ([cache, pool, rest]) =>
           runIn("prereq", {
             ...finalBuild(),
+            "build/3b_tagged_deduped.tsv":
+              (finalBuild()["build/3b_tagged_deduped.tsv"] as string).replace(
+                /(\nmultiplication\t.*)grade:1/,
+                "$1grade:3",
+              ),
             "build/3b_aliases.tsv":
               "dropped_id\tcanonical_id\noldadd\taddition\n",
             "build/5_prereqs.tsv.gz": cache,
@@ -1883,11 +1906,11 @@ Deno.test(
 );
 
 // An edge that another path implies is gone, and every closure is unchanged.
-// Stage downward links four ESCO rows to school standards. count-money's link
+// Stage downward links five ESCO rows to school standards. count-money's link
 // to multiplication becomes an edge, and so does the link that tally-coins
 // takes through `parent`. keep-tally links a standard harder in raw score:
 // an edge. measure-dose (grade 1) links fractions (grade 5), past the grade
-// gap, and read-scales a standard whose seed needs read-scales: a cycle.
+// gap; mix-dose (grade 3) links it 2 grades later, an edge. read-scales links a standard whose seed needs read-scales: a cycle.
 // sum-coins and sort-coins pick count-money above them in raw score: both
 // stay. keep-tally and read-scales pick each other: both picks drop.
 Deno.test(
@@ -1900,6 +1923,7 @@ Deno.test(
       ["keep-tally", "", "", 1],
       ["measure-dose", "grade:1", "", 6],
       ["fractions", "grade:5", "", 3],
+      ["mix-dose", "grade:3", "", 6],
       ["read-scales", "", "", 4],
       ["sum-coins", "", "", 4, 3.7],
       ["sort-coins", "", "", 4, 3.4],
@@ -1914,6 +1938,7 @@ Deno.test(
       "count-money\tmultiplication\t\tin",
       "keep-tally\tmultiplication\t\tin",
       "measure-dose\tfractions\t\t",
+      "mix-dose\tfractions\t\t",
       "read-scales\tmultiplication\t\tout",
     ].join("\n") + "\n";
     const out = await runIn("postproc", {
@@ -1926,12 +1951,12 @@ Deno.test(
     assertEquals(out.code, 0, out.stderr);
     assertEquals(
       out.files["build/6_edges.tsv"],
-      "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\ncount-money\tmultiplication\tdownward\nkeep-tally\tmultiplication\tdownward\nmultiplication\taddition\tpick\nmultiplication\tread-scales\tlearningcommons\nsort-coins\tcount-money\tpick\nsum-coins\tcount-money\tpick\ntally-coins\tmultiplication\tdownward\n",
+      "skill_id\tprereq_id\tsource\naddition\tcounting\tpick\ncount-money\tmultiplication\tdownward\nkeep-tally\tmultiplication\tdownward\nmix-dose\tfractions\tdownward\nmultiplication\taddition\tpick\nmultiplication\tread-scales\tlearningcommons\nsort-coins\tcount-money\tpick\nsum-coins\tcount-money\tpick\ntally-coins\tmultiplication\tdownward\n",
     );
     for (
       const line of [
         "[postproc] dropped 2 picks of pairs picked both ways",
-        "[postproc] downward: 5 links (1 through parent); dropped 1 past the grade gap; added 4",
+        "[postproc] downward: 6 links (1 through parent); dropped 1 past the grade gap; added 5",
         "[postproc] cycle-breaker: 1 edges (0 seed, 1 downward)",
       ]
     ) assert(out.stdout.includes(line), out.stdout);
@@ -2215,9 +2240,7 @@ Deno.test(
 
 // addition and accounting-records are class area: they leave skills.tsv and
 // become topics of multiplication. counting does not become multiplication's
-// prereq. No skill has a description, so each is cruft once it has no link:
-// counting and multiplication stay, as an edge through an area skill is a
-// link. accounting-records matches the junk-topic regex for tag slugs.
+// prereq. accounting-records matches the junk-topic regex for tag slugs.
 Deno.test(
   "finalize: a skill of class area or other becomes a topic of each dependent, or stops",
   early(async () => {
@@ -2466,7 +2489,7 @@ Deno.test(
         withFiles(goodBuild(), {
           "build/2_ids.tsv": goodBuild()["build/2_ids.tsv"] + "counting\n",
         }),
-        'build/2_ids.tsv:8: expected unique id, received a second "counting". Run: deno run -A pipeline.ts embed',
+        'build/2_ids.tsv:11: expected unique id, received a second "counting". Run: deno run -A pipeline.ts embed',
       ],
       [
         "postproc",
@@ -2483,7 +2506,7 @@ Deno.test(
           "skills.tsv": goodBuild()["skills.tsv"] +
             "late\tlate\tlate\t\t0\t\t\t\t\t\tfoundation\t\t\n",
         }),
-        'skills.tsv:9: expected difficulty as an integer 1–20, received "0". Run: deno run -A pipeline.ts finalize',
+        'skills.tsv:12: expected difficulty as an integer 1–20, received "0". Run: deno run -A pipeline.ts finalize',
       ],
       [
         "postproc",
@@ -3679,27 +3702,31 @@ Deno.test(
   }),
 );
 Deno.test(
-  "embed: 6 skills with one vector stop the stage and keep the old vectors",
+  "embed: 6 skills with one vector, or with NaN vectors, stop the stage and keep the old vectors",
   early(async () => {
     const names = ["Bihari", "Oriya", "Tamil", "Telugu", "Konkani", "Sindhi"];
-    const { code, stderr, files } = await runIn("embed", {
-      "build/1_skills.tsv": [
-        "id\ttitle\tdescription\tsources\ttags\trefs",
-        ...names.map((n) => `${n.toLowerCase()}\t${n}\t\tfoundation\t\t`),
-      ].join("\n") + "\n",
-      "build/2_cache.bin": await embedCache(
-        names.map((n) => [`${n}. Skill: ${n}. ${n}.`, 1]),
-      ),
-      "build/2_ids.tsv": "old\n",
-    }, ["build/2_ids.tsv"]);
-    assertEquals(code, 1, stderr);
-    assert(
-      stderr.includes(
+    const cases: [number, string][] = [
+      [
+        1,
         "expected at most 5 skills per vector, received 1 groups of more, the first of 6: bihari, oriya, tamil, telugu, konkani, sindhi.",
-      ),
-      stderr,
-    );
-    assertEquals(files["build/2_ids.tsv"], "old\n");
+      ],
+      [NaN, "expected finite vectors, received "],
+    ];
+    await Promise.all(cases.map(async ([x, expected]) => {
+      const { code, stderr, files } = await runIn("embed", {
+        "build/1_skills.tsv": [
+          "id\ttitle\tdescription\tsources\ttags\trefs",
+          ...names.map((n) => `${n.toLowerCase()}\t${n}\t\tfoundation\t\t`),
+        ].join("\n") + "\n",
+        "build/2_cache.bin": await embedCache(
+          names.map((n) => [`${n}. Skill: ${n}. ${n}.`, x]),
+        ),
+        "build/2_ids.tsv": "old\n",
+      }, ["build/2_ids.tsv"]);
+      assertEquals(code, 1, stderr);
+      assert(stderr.includes(expected), stderr);
+      assertEquals(files["build/2_ids.tsv"], "old\n");
+    }));
   }),
 );
 
@@ -4546,14 +4573,22 @@ Deno.test(
       "\ncounting\tcounting\tcounting\t\t1\tcalculus\t",
     );
     assert(cyclic["skills.tsv"] !== goodBuild()["skills.tsv"]);
-    const [all, empty, cycle] = await Promise.all([
+    // A spot check needs its harder skill to be a row.
+    const gone = goodBuild();
+    gone["skills.tsv"] = (gone["skills.tsv"] as string).replace(
+      /\naccounting\t.*/,
+      "",
+    );
+    const [all, spot, empty, cycle] = await Promise.all([
       runIn("status", statsOf(7, 7)),
+      runIn("status", gone),
       runIn("status", statsOf(0, 0)),
       runIn("status", cyclic),
     ]);
     assertEquals(all.score("Under 100 skills have no class."), 0, all.stderr);
     // One red condition is enough to exit 1.
     assertEquals(all.code, 1, all.stderr);
+    assert(spot.stderr.includes("counting without accounting"), spot.stderr);
     assertEquals(empty.code, 1, empty.stderr);
     assert(
       empty.stderr.includes(

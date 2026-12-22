@@ -887,7 +887,7 @@ async function stageStatus() {
         // A harder skill that shares a word or a subject with the easy one.
         const free = (id: string, harder: string) => {
           const s = m.get(id);
-          return !!s && !s.prereqs.includes(harder);
+          return !!s && m.has(harder) && !s.prereqs.includes(harder);
         };
         const add = m.get("addition");
         const calc = m.get(

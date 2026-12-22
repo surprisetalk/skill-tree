@@ -27,7 +27,7 @@ section lists the commit that holds each parked source.
   `.githooks/pre-push` runs `deno audit`.
 - `data/download.ts` downloads the Learning Commons extract and the ESCO–O\*NET
   crosswalk, and skips existing files; git tracks every other dataset:
-  `deno run --allow-read --allow-write --allow-net --allow-run data/download.ts`
+  `deno run --allow-read --allow-write --allow-net data/download.ts`
 
 ## Rules
 

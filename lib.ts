@@ -1351,7 +1351,7 @@ export function listDefects(
 // coverage conditions of stage status count it as landed. Each stage that
 // drops items writes its own table: stage list (parse filters), stage dedupe
 // (rare O*NET tools, refused judge prompts), and stage finalize (class area or
-// other, orphan cruft). A dedupe merge drops no item: the surviving row takes
+// other). A dedupe merge drops no item: the surviving row takes
 // the refs of each row it absorbs. Alternative: one
 // table that each stage appends to. A rerun of a stage must then strip its own
 // old rows first.

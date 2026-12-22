@@ -1,5 +1,4 @@
 import {
-  ALIASES,
   appendRows,
   BUILD,
   depths,
@@ -1489,7 +1488,6 @@ export function stageFinalize() {
   const topicsOf = new Map<string, string[]>();
   let topicEdges = 0;
   // The skills an edge through an area or other skill links: not orphans.
-  const topicLinked = new Set<string>();
   const edgesPath = EDGES.path;
   readTable(EDGES).forEach(({ skill_id: s, prereq_id: p }, i) => {
     for (const id of [s, p]) {
@@ -1503,7 +1501,6 @@ export function stageFinalize() {
     }
     if (topicIds.has(s) || topicIds.has(p)) {
       topicEdges++;
-      topicLinked.add(s).add(p);
       if (!topicIds.has(s)) {
         const ts = topicsOf.get(s) ?? [];
         if (!ts.includes(p)) ts.push(p);
@@ -1553,37 +1550,6 @@ export function stageFinalize() {
   const STOP = new Set([...STOPWORDS, "these", "those"]);
   const longTokens = (id: string) =>
     new Set(id.split("-").filter((t) => t.length >= 4 && !STOP.has(t)));
-
-  // Cruft drop
-  const aliasCanonicals = new Set(
-    readTable(ALIASES).map((r) => r.canonical_id),
-  );
-  const childCount = new Map<string, number>();
-  for (const [, p] of prereqs) {
-    for (const pid of p) childCount.set(pid, (childCount.get(pid) ?? 0) + 1);
-  }
-  const isOrphanLeaf = (id: string) =>
-    (prereqs.get(id) || []).length === 0 &&
-    (childCount.get(id) ?? 0) === 0 && !topicLinked.has(id);
-  const isCruft = (
-    s: Parameters<typeof spineRow>[0] & {
-      id: string;
-      parent: string;
-      title: string;
-      description: string;
-      topics: string;
-    },
-  ) => {
-    // A row with a parent hangs in the tree, so it is no orphan.
-    if (
-      aliasCanonicals.has(s.id) || spineRow(s) || s.parent || parents.has(s.id)
-    ) return false;
-    const desc = (s.description || "").trim();
-    const topics = (s.topics || "").split(",").filter(Boolean);
-    // Empty description AND only 1 topic: not enough signal for a skill node.
-    if (!desc && topics.length < 2) return true;
-    return s.id.split("-").length >= 5 && desc.length < 60;
-  };
 
   // A period after a single capital or a common abbreviation ends no
   // sentence: "U.S.", "Robert E.", "e.g.", "vs.".
@@ -1636,15 +1602,13 @@ export function stageFinalize() {
     refs: string[];
     group: boolean;
   };
+  // NOTE: A skill with no edge, topic link, or description stays a row: it is
+  // a source item, most often a standard whose named edge postproc drops.
+  // Alternative: drop it as cruft. That hid 1,009 rows, nearly all of them real
+  // skills, and raised the grades that skip a missing row.
   const pending: Row[] = [];
-  let cruft = 0;
   const TOPIC_CAP = 5;
   for (const s of nodes) {
-    if (isOrphanLeaf(s.id) && isCruft(s)) {
-      for (const r of s.refs) finalRejected.push([r, "orphan-cruft"]);
-      cruft++;
-      continue;
-    }
     const d = depth.get(s.id)!;
     const ps = (prereqs.get(s.id) ?? []).join(",");
     const existing = s.topics.split(",").filter(Boolean);
@@ -1903,12 +1867,6 @@ export function stageFinalize() {
       r.refs.join(","),
     ]);
   }
-  if (!pending.length) {
-    throw new Error(
-      `finalize: expected at least one skill, received none after the cruft drop. skills.tsv is unchanged. Check isCruft against ${TAGGED_DEDUPED.path}.`,
-    );
-  }
-
   // A held-out seed pair may come out reversed: the eval grades it. A training
   // seed pair may not.
   const reversed = pending.flatMap((r) =>
@@ -1940,7 +1898,7 @@ export function stageFinalize() {
   console.log(
     `[finalize] emitted ${rows.length} skills, ${
       [...prereqs.values()].reduce((s, a) => s + a.length, 0)
-    } edges; ${cruft} orphan cruft skills drop`,
+    } edges`,
   );
 }
 
@@ -1989,10 +1947,9 @@ const TESTABLE_SCHEMA = {
 // NOTE: The prompt shows the grade of the dependent and of each candidate, and
 // one sentence says that a later grade is no match. Claude then sees that "Add
 // and subtract within 20 mentally (grade 2)" is not "Adding small whole
-// numbers" for a grade K dependent. Alternative: drop each candidate that
-// starts after the dependent's grade. It also drops a true match whose
-// standard sits one grade late, and it is no help for a name of an ungraded
-// dependent; gradeGap already vetoes the far cases.
+// numbers" for a grade K dependent. Alternative: leave it to gradeGap in stage
+// postproc, which drops each named edge of a later grade. A name that Claude
+// snaps to a later skill then loses its edge, not gains an earlier match.
 const SNAP_PROMPT =
   `You match a skill name to a list of skills. Answer the number of the candidate that names the same skill: the same concept at the same scope. A broader, narrower, or merely related skill is not a match. A candidate of a later grade than the skill's dependent is not a match: a prerequisite comes before its dependent. Answer "none" when no candidate matches.`;
 
