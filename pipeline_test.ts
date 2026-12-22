@@ -614,10 +614,6 @@ const goodBuild = (): Fixture => {
       "id\tdifficulty_raw",
       ...skills.map(([id, band]) => `${id}\t${band}`),
     ].join("\n") + "\n",
-    "build/4_stats.json": JSON.stringify({
-      seed_pairs: 100,
-      seed_cycle_pairs: 0,
-    }),
     "build/1_stats.json": JSON.stringify({
       raw_rows: 1000,
       empty_key_drops: 0,
@@ -1338,8 +1334,11 @@ Deno.test(
   "status: seed pairs that sit in a cycle score below 1",
   early(async () => {
     const build = goodBuild();
-    build["build/4_stats.json"] = (build["build/4_stats.json"] as string)
-      .replace(`"seed_cycle_pairs":0`, `"seed_cycle_pairs":50`);
+    build["build/1e_seed_edges.tsv"] = seedHeader +
+      ["counting\taddition", "addition\tcounting"].concat(
+        ["counting\tmultiplication", "addition\tmultiplication"],
+      ).map((p) => `${p}\tlearningcommons\t0\n`).join("") +
+      "counting\tcalculus\tlearningcommons\t1\n";
     const { code, score } = await runIn("status", build);
     assertEquals(code, 1);
     assertEquals(
@@ -1371,15 +1370,15 @@ Deno.test(
   "status: a missing build file scores 0 and names the stage to rerun",
   early(async () => {
     const build = goodBuild();
-    delete build["build/4_stats.json"];
+    delete build["build/7_stats.json"];
     const { code, score, stderr } = await runIn("status", build);
     assertEquals(code, 1);
     assertEquals(
-      score("Under 1% of seed pairs sit inside a cycle."),
+      score("Under 100 skills have no class."),
       0,
     );
     assert(
-      stderr.includes("Run: deno run -A pipeline.ts difficulty"),
+      stderr.includes("Run: deno run -A pipeline.ts finalize"),
       stderr,
     );
   }),
@@ -4257,76 +4256,43 @@ Deno.test("pickAnswer: one to three listed picks, or none alone; anything else i
   assertEquals(pickAnswer("not json", c), "");
 });
 
-// A tiny difficulty input. Embeddings are orthogonal, so each anchor keeps its
-// own value and an unanchored skill gets the default raw 10.
-const difficultyBuild = (): Fixture => {
-  const skills: [string, string, string][] = [
-    ["grade-low", "Grade low", "grade:1"],
-    ["grade-high", "Grade high", "grade:12"],
-    ["do-the-budget", "Do the budget.", ""],
-    ["review-art-or-design-materials", "Review art or design materials.", ""],
-    ["pre", "Pre", ""],
-    ["dep", "Dep", ""],
-    ["a", "A", ""],
-    ["b", "B", ""],
-    ["c", "C", ""],
-    ...Array.from(
-      { length: 22 },
-      (_, i): [string, string, string] => [`chain-${i}`, `Chain ${i}`, ""],
-    ),
-  ];
-  const emb = new Float32Array(skills.length * 768);
-  skills.forEach((_, i) => emb[i * 768 + i] = 1);
-  return {
-    "build/3b_tagged_deduped.tsv": [
-      TAGGED_HEAD,
-      ...skills.map(([id, title, tags]) =>
-        [id, title, "", "foundation", tags, "", "", "", "", ""].join("\t")
-      ),
-    ].join("\n") + "\n",
-    "build/2_ids.tsv": skills.map(([id]) => id).join("\n") + "\n",
-    "build/2_embeddings.bin": new Uint8Array(emb.buffer),
-    "build/3b_aliases.tsv": "dropped_id\tcanonical_id\n",
-    "build/1e_seed_edges.tsv":
-      "src_id\tdst_id\tsource\tholdout\npre\tdep\tlearningcommons\t0\n",
-  };
-};
-
-const withSeeds = (pairs: string[][]): Fixture => ({
-  ...difficultyBuild(),
-  "build/1e_seed_edges.tsv": seedHeader +
-    pairs.map(([a, b]) => `${a}\t${b}\tlearningcommons\t0\n`).join(""),
-});
-
 Deno.test(
-  "difficulty: only grades anchor; a workplace skill takes the raw score of the anchor it sits by; a seed cycle is counted",
+  "difficulty: only grades anchor; a workplace skill takes the raw score of the anchor it sits by; a skill with no anchor near it stops the stage",
   early(async () => {
-    // do-the-budget, an O*NET task, shares grade-low's vector.
-    const build = withSeeds([["a", "b"], ["b", "a"], ["pre", "dep"]]);
-    const emb = new Float32Array(
-      (build["build/2_embeddings.bin"] as Uint8Array).slice().buffer,
-    );
-    const budget = 2;
-    emb.fill(0, budget * 768, (budget + 1) * 768);
-    emb[budget * 768] = 1;
-    build["build/2_embeddings.bin"] = new Uint8Array(emb.buffer);
-    const { code, stderr, files } = await runIn("difficulty", build, [
-      "build/4_difficulty.tsv",
-      "build/4_stats.json",
+    // Each skill sits on one axis; the budget task shares grade-low's.
+    const build = (skills: [id: string, tags: string, axis: number][]) => {
+      const emb = new Float32Array(skills.length * 768);
+      skills.forEach(([, , axis], i) => emb[i * 768 + axis] = 1);
+      return {
+        "build/3b_tagged_deduped.tsv": [
+          TAGGED_HEAD,
+          ...skills.map(([id, tags]) =>
+            [id, id, "", "foundation", tags, "", "", "", "", ""].join("\t")
+          ),
+        ].join("\n") + "\n",
+        "build/2_ids.tsv": skills.map(([id]) => id).join("\n") + "\n",
+        "build/2_embeddings.bin": new Uint8Array(emb.buffer),
+      };
+    };
+    const near: [string, string, number][] = [
+      ["grade-low", "grade:1", 0],
+      ["grade-high", "grade:12", 1],
+      ["do-the-budget", "", 0],
+    ];
+    const [ok, alone] = await Promise.all([
+      runIn("difficulty", build(near), ["build/4_difficulty.tsv"]),
+      runIn("difficulty", build([...near, ["alone", "", 2]])),
     ]);
-    assertEquals(code, 0, stderr);
-    const stats = JSON.parse(files["build/4_stats.json"]);
-    assertEquals(stats.anchors, { grade: 2, total: 2 });
-    assertEquals([stats.seed_pairs, stats.seed_cycle_pairs], [3, 2]);
-    const rows = files["build/4_difficulty.tsv"].split("\n");
-    assertEquals(rows[0], "id\tdifficulty_raw");
-    const raw = new Map(
-      rows.slice(1).filter((l) => l).map((l) => l.split("\t")).map((
-        [id, r],
-      ) => [id, Number(r)]),
+    assertEquals(ok.code, 0, ok.stderr);
+    assertEquals(
+      ok.files["build/4_difficulty.tsv"],
+      "id\tdifficulty_raw\ngrade-low\t2.0000\ngrade-high\t13.0000\ndo-the-budget\t2.0000\n",
     );
-    assertEquals(raw.get("do-the-budget"), raw.get("grade-low"));
-    assert(raw.get("grade-low")! < raw.get("grade-high")!);
+    assertEquals(alone.code, 1, alone.stderr);
+    assert(
+      alone.stderr.includes('received 1 with none, first "alone"'),
+      alone.stderr,
+    );
   }),
 );
 

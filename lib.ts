@@ -121,7 +121,6 @@ export const STAGE_OF: Record<string, string> = {
   [`${BUILD}/3j_downward_links.tsv`]: "downward",
   [`${BUILD}/3j_stats.json`]: "downward",
   [`${BUILD}/4_difficulty.tsv`]: "difficulty",
-  [`${BUILD}/4_stats.json`]: "difficulty",
   [`${BUILD}/5_prereqs.tsv.gz`]: "prereq",
   [`${BUILD}/5_prereq_pools.tsv.gz`]: "prereq",
   [`${BUILD}/5b_expand.tsv.gz`]: "prereq",

@@ -647,10 +647,8 @@ Caches for per-stage resumption. Key files:
   knowledge row, best first, or the reason it has none (`downward-none`,
   `claude-refused`, `unasked`); `subject` is `in` or `out` when the row has an
   academic bridge and a pick.
-- `4_difficulty.tsv` (id, raw), `4_stats.json` (anchor and seed counts, and the
-  seed pairs inside a cycle, read by stage `status`). `raw` breaks ties only:
-  the cycle breaker's rank, the hub caps' nearness, the onet:tech gap, and the
-  orphan gap.
+- `4_difficulty.tsv` (id, raw). `raw` breaks ties only: the cycle breaker's
+  rank, the hub caps' nearness, the onet:tech gap, and the orphan gap.
 - `5_prereqs.tsv.gz` — LLM picks: `skill<TAB>p1,p2` or `skill<TAB>none`.
   `5_prereq_pools.tsv.gz` — `skill<TAB>hash` of the candidate pool behind each
   pick row; a row whose pool hash changed asks again. Git tracks it with the

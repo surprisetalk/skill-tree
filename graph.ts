@@ -53,7 +53,6 @@ import {
   spineApart,
   spineKind,
   STOPWORDS,
-  stronglyConnected,
   TAGGED,
   Tagged,
   TAGGED_DEDUPED,
@@ -2565,34 +2564,17 @@ export function stageDedupe() {
 
 // K is difficulty 1 and grade 12 is 13.
 const K_TO_12 = 12;
-// TODO: Stage difficulty writes `4_difficulty.tsv` only, and throws where
-// it guesses now.
-//   1. Move the seed-cycle count into the condition "Under 1% of seed pairs
-//      sit inside a cycle." (pipeline.ts), which reads `readSeeds()`. Delete
-//      `writeStats(4, …)`, `4_stats.json`, and its fixtures.
-//   2. Delete the timers (`secs`, `lap`) and `gradeAnchored`; throw when no
-//      skill is an anchor.
-//   3. Throw for a skill whose K neighbours give no positive cosine (`den`
-//      0), with the count and the first id. Delete the fallbacks to raw 10
-//      and to `anchor[i]`.
-//   4. Moves raw, so it moves prereq pools: do it with the full paid run
-//      (readme TODO). `ivfTop` replaces the stride sample `capPool`, and
-//      lib.ts `dot` replaces the five hand-rolled cosine loops of this file.
+// TODO: Stage difficulty scores by `ivfTop`, and lib.ts `dot` replaces the
+// five hand-rolled cosine loops of this file. Now a skill with no topic
+// scores a stride sample of the anchors (`capPool`), not its nearest ones.
+//   1. Moves raw, so it moves prereq pools: do it before the full paid run
+//      (readme TODO).
 export function stageDifficulty() {
-  // Seconds per part: the CSP scale needs the slow one.
-  const secs: Record<string, number> = {};
-  let tl = performance.now();
-  const lap = (part: string) => {
-    const now = performance.now();
-    secs[part] = (now - tl) / 1000;
-    tl = now;
-  };
   const skills = readTable(TAGGED_DEDUPED);
   const vecs = normalizedEmbeddingsForSkills(skills.map((s) => s.id));
 
   const anchor = new Float32Array(skills.length);
   anchor.fill(Number.NaN);
-  let gradeAnchored = 0;
   for (let i = 0; i < skills.length; i++) {
     const grades = tagGrades(skills[i].tags);
     // REVIEW: Every grade from K to 12 says "all grades": no anchor, and kNN
@@ -2603,7 +2585,6 @@ export function stageDifficulty() {
     if (grades.length && span < K_TO_12) {
       // The first grade that teaches it. A 3-12 span anchors at 3, not 12.
       anchor[i] = Math.min(...grades);
-      gradeAnchored++;
     }
   }
   // NOTE: Only official grades anchor the raw score. Alternative: also anchor
@@ -2613,19 +2594,15 @@ export function stageDifficulty() {
   for (let i = 0; i < skills.length; i++) {
     if (!Number.isNaN(anchor[i])) anchorIdxs.push(i);
   }
-  console.log(
-    `[difficulty] anchors: grade=${gradeAnchored}, total=${anchorIdxs.length}`,
-  );
-  // With no anchor, kNN gives every skill the default.
-  if (!gradeAnchored) {
+  if (!anchorIdxs.length) {
     throw new Error(
       `difficulty: expected grade anchors, received none. Source: the grade:* tags of ${TAGGED}. Fix: stage list must tag Learning Commons standards with their grades: deno run -A pipeline.ts list, then every later stage.`,
     );
   }
 
+  console.log(`[difficulty] ${anchorIdxs.length} grade anchors`);
+
   const K = 15;
-  lap("load_and_anchors");
-  const t0 = performance.now();
   const topicToAnchors = new Map<string, number[]>();
   for (let a = 0; a < anchorIdxs.length; a++) {
     const ai = anchorIdxs[a];
@@ -2651,8 +2628,7 @@ export function stageDifficulty() {
   };
   // REVIEW: Each skill scores at most KNN_POOL_CAP anchors: a fixed stride
   // sample of its topic pool, or of all anchors when it has no topic. The scan
-  // then grows with skills, not skills × anchors (290k anchors at the CSP
-  // scale). Alternative: an approximate nearest-neighbor index such as HNSW.
+  // then grows with skills, not skills × anchors. Alternative: an approximate nearest-neighbor index such as HNSW.
   // It finds the true neighbors, but it is a new dependency.
   const KNN_POOL_CAP = 2000;
   const capPool = (pool: number[]) =>
@@ -2661,7 +2637,7 @@ export function stageDifficulty() {
       : pool.filter((_, k) => k % Math.ceil(pool.length / KNN_POOL_CAP) === 0);
   const allAnchors = anchorIdxs.map((_, a) => a);
   const out = new Float32Array(skills.length);
-  let withinTopic = 0, globalFallback = 0;
+  const unscored: string[] = [];
   {
     const anchorMat = new Float32Array(anchorIdxs.length * EMBED_DIM);
     const anchorDiff = new Float32Array(anchorIdxs.length);
@@ -2679,8 +2655,6 @@ export function stageDifficulty() {
       const sOff = i * EMBED_DIM;
       const top: { score: number; a: number }[] = [];
       const topicPool = candidates(i);
-      if (topicPool.length) withinTopic++;
-      else globalFallback++;
       const pool = capPool(topicPool.length ? topicPool : allAnchors);
       for (const a of pool) {
         let sc = 0;
@@ -2707,41 +2681,18 @@ export function stageDifficulty() {
         num += w * anchorDiff[a];
         den += w;
       }
-      out[i] = den > 0 ? num / den : (Number.isNaN(anchor[i]) ? 10 : anchor[i]);
+      if (den > 0) out[i] = num / den;
+      else unscored.push(skills[i].id);
       if ((i + 1) % 5000 === 0) console.log(`  ${i + 1}/${skills.length}`);
     }
   }
 
-  lap("knn");
-  // Seed pairs inside a cycle order nothing; stage postproc breaks them by
-  // rank, and status bounds their share.
-  const seedRows = readSeeds();
-  const succ = new Map<string, string[]>();
-  for (const { pre, dep } of seedRows) {
-    (succ.get(pre) ?? succ.set(pre, []).get(pre)!).push(dep);
+  if (unscored.length) {
+    throw new Error(
+      `difficulty: expected each skill to have a grade anchor of positive cosine among its ${K} nearest, received ${unscored.length} with none, first "${
+        unscored[0]
+      }". Source: ${BUILD}/2_embeddings.bin. Fix: deno run -A pipeline.ts embed, then every later stage.`,
+    );
   }
-  const cycleOf = new Map<string, number>();
-  stronglyConnected(succ).forEach((comp, c) =>
-    comp.forEach((v) => cycleOf.set(v, c))
-  );
-  const cyclePairs =
-    seedRows.filter(({ pre, dep }) =>
-      cycleOf.has(pre) && cycleOf.get(pre) === cycleOf.get(dep)
-    ).length;
   writeTable(DIFFICULTY, skills.map((s, i) => [s.id, out[i].toFixed(4)]));
-  console.log(
-    `[difficulty] seconds: ${
-      Object.entries(secs).map(([k, v]) => `${k}=${v.toFixed(1)}`).join(" ")
-    }`,
-  );
-  writeStats(4, {
-    seconds: secs,
-    skills: skills.length,
-    anchors: { grade: gradeAnchored, total: anchorIdxs.length },
-    within_topic: withinTopic,
-    global_fallbacks: globalFallback,
-    seed_pairs: seedRows.length,
-    seed_cycle_pairs: cyclePairs,
-    total_seconds: (performance.now() - t0) / 1000,
-  });
 }

@@ -59,6 +59,7 @@ import {
   SKILLS_OUT,
   spineKind,
   STAGE_OF,
+  stronglyConnected,
   TAGGED_DEDUPED,
   TAGGED_RAW,
   tagGrades,
@@ -544,7 +545,7 @@ async function stageStatus() {
         s.refs.filter((r) => r.startsWith("esco:")).map((r) => [r, s.id])
       ),
     );
-  const stat = (key: string, file = "4_stats.json"): number => {
+  const stat = (key: string, file: string): number => {
     const path = `${BUILD}/${file}`;
     const v = (readJson(need(path)) as Record<string, unknown>)[key];
     if (typeof v !== "number" || !Number.isFinite(v)) {
@@ -808,7 +809,21 @@ async function stageStatus() {
     }],
     [
       "Under 1% of seed pairs sit inside a cycle.",
-      () => grade(stat("seed_cycle_pairs") / stat("seed_pairs"), 0.01, 1),
+      () => {
+        const next = new Map<string, string[]>();
+        for (const { pre, dep } of seeds()) {
+          (next.get(pre) ?? next.set(pre, []).get(pre)!).push(dep);
+        }
+        const cycleOf = new Map(
+          stronglyConnected(next).flatMap((ids, c) =>
+            ids.map((id) => [id, c] as const)
+          ),
+        );
+        const inside = seeds().filter(({ pre, dep }) =>
+          cycleOf.has(pre) && cycleOf.get(pre) === cycleOf.get(dep)
+        );
+        return grade(inside.length / seeds().length, 0.01, 1);
+      },
     ],
     ["Under 0.1% of source titles drop for an empty key or slug.", () =>
       grade(
