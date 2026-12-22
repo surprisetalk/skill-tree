@@ -586,7 +586,7 @@ const goodBuild = (): Fixture => {
       // Multiplication is also a grade 3 school standard (stage downward).
       ...skills.map(([id, , , occ, top]) => {
         const [parent, refs, spineTopics] = spine[id] ?? ["", "", ""];
-        const tags = id === "multiplication" ? "grade:03" : "";
+        const tags = id === "multiplication" ? "grade:3" : "";
         return [
           id,
           id,
@@ -845,7 +845,7 @@ Deno.test(
     build["build/3b_tagged_deduped.tsv"] =
       (build["build/3b_tagged_deduped.tsv"] as string).replace(
         "cell-division\tcell-division\t\tfoundation\t\t",
-        "cell-division\tcell-division\t\tfoundation\tgrade:02\t",
+        "cell-division\tcell-division\t\tfoundation\tgrade:2\t",
       );
     // In skills.tsv, counting (A) holds no Learning Commons standard and has
     // no prereq;
@@ -3954,31 +3954,31 @@ const downwardRows: DownwardRow[] = [
     "calculate-dosages\t",
     [[0, 1]],
   ],
-  lcStd("multiply-fractions", "Multiply fractions", "grade:05", "m1", [[0, 1]]),
+  lcStd("multiply-fractions", "Multiply fractions", "grade:5", "m1", [[0, 1]]),
   lcStd(
     "use-ratios",
     "Use ratios",
-    "grade:06",
+    "grade:6",
     "n1",
     [[0, 1], [1, 0.5]],
     "Compare two quantities.",
   ),
   // A math standard that restates the skill: first by the skill's embedding,
   // third by the sum of the skill's and the element's.
-  lcStd("compute-doses", "Compute medicine doses", "grade:07", "m3", [
+  lcStd("compute-doses", "Compute medicine doses", "grade:7", "m3", [
     [0, 0.2],
     [1, 1],
   ]),
   lcStd("count-objects", "Count objects", "grade:K", "k1", [[0, 0.5], [1, 1]]),
-  lcStd("pay-with-coins", "Pay with coins", "grade:03", "c1", [[1, 1]]),
+  lcStd("pay-with-coins", "Pay with coins", "grade:3", "c1", [[1, 1]]),
   // Between the fourth and the fifth filler by Calculate dosages.
-  lcStd("write-an-essay", "Write an essay", "grade:09,grade:10", "e1", [[
+  lcStd("write-an-essay", "Write an essay", "grade:9,grade:10", "e1", [[
     0,
     0.6,
   ], [1, 0.6]]),
   // The statement of Multiply fractions in another state's set, worded with
   // a stopword: one candidate with it.
-  lcStd("multiply-the-fractions", "Multiply the fractions", "grade:05", "m2", [[
+  lcStd("multiply-the-fractions", "Multiply the fractions", "grade:5", "m2", [[
     0,
     1,
   ], [2, 0.3]]),
@@ -3989,7 +3989,7 @@ const downwardRows: DownwardRow[] = [
       lcStd(
         `filler-${n + 1}`,
         `Filler ${FILLERS[n]}`,
-        "grade:07",
+        "grade:7",
         `f${n + 1}`,
         [[1, 1], [10 + n, 0.1 * (n + 1)]],
       ),
@@ -4002,12 +4002,12 @@ const downwardRows: DownwardRow[] = [
     "note-keeping",
     "Note keeping",
     "",
-    "esco:knowledge,grade:05",
+    "esco:knowledge,grade:5",
     `esco:${ESCO_N}`,
     "\t",
     [[8, 1], [1, 0.1]],
   ],
-  lcStd("recite-a-prayer", "Recite a prayer", "grade:03", "r1", [[1, 1], [
+  lcStd("recite-a-prayer", "Recite a prayer", "grade:3", "r1", [[1, 1], [
     5,
     0.05,
   ]]),
@@ -4017,7 +4017,7 @@ const downwardRows: DownwardRow[] = [
   ]]],
   lcStd("balance-equations", "Balance equations", "grade:10", "q1", [[20, 1]]),
   // A seed end far from every skill: the seed tier shows it first.
-  lcStd("add-within-100", "Add within 100", "grade:02", "a1", [[30, 1]]),
+  lcStd("add-within-100", "Add within 100", "grade:2", "a1", [[30, 1]]),
 ];
 Object.assign(downwardFramework, {
   m1: 0,

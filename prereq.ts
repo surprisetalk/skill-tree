@@ -15,7 +15,6 @@ import {
   inWorkers,
   isJunkTopic,
   type Ivf,
-  IVF_EXACT_MAX,
   ivfIndex,
   ivfTop,
   loadAliasesCollapsed,
@@ -24,7 +23,6 @@ import {
   normalizedEmbeddingsForSkills,
   onetElement,
   poolHash,
-  PREREQ_CACHE,
   PREREQ_POOLS,
   PREREQ_SAMPLE,
   PREREQS,
@@ -38,7 +36,7 @@ import {
   resolveConcept,
   resumableClaude,
   SEEDS,
-  SIG_STOP,
+  sigTokens,
   skillIndex,
   SKILLS_OUT,
   slugify,
@@ -143,6 +141,14 @@ const FOUNDATION_IDS = new Set([
   "geometry",
   "statistics",
 ]);
+
+// REVIEW: An inverted-file index bounds the cosine top of a pool over
+// IVF_EXACT_MAX skills, and of the full scan: a query scans the members of its
+// IVF_PROBE nearest lists. On 938 of 93,795 skills it cut the cosine top from
+// 9.4 s to 1.3 s; mean pool Jaccard vs exact 0.966, 826 pools identical. The
+// index builds in 55 s. Alternative: HNSW (hnswlib-node), a native npm addon
+// and a new dependency; or exact scans, which grow with skills squared.
+const IVF_EXACT_MAX = 4000;
 
 // One worker's share of the candidate search: skills w, w + of, w + 2·of, …
 // The arrays sit on SharedArrayBuffers, so no worker copies them.
@@ -671,7 +677,7 @@ export async function stagePrereq() {
   });
   await resumableClaude(
     "prereq",
-    PREREQ_CACHE,
+    PREREQS.path,
     jobs,
     (job) => {
       const desc = job.description
@@ -1005,18 +1011,11 @@ export function stagePostproc() {
   // sub-concept it aimed at (`define-bacteria` ← compare prokaryotic and
   // eukaryotic cells).
   // Filter 0b: hypernym
-  const sigSlugToks = (id: string): Set<string> => {
-    const out = new Set<string>();
-    for (const w of id.split("-")) {
-      if (w.length >= 3 && !SIG_STOP.has(w)) out.add(w);
-    }
-    return out;
-  };
   const beforeHyp = raw.length;
   raw = raw.filter(([s, p]) => {
-    const pT = sigSlugToks(p);
+    const pT = sigTokens(p);
     if (pT.size < 2) return true;
-    const sT = sigSlugToks(s);
+    const sT = sigTokens(s);
     if (sT.size === 0) return true;
     for (const t of pT) if (!sT.has(t)) return true;
     return sT.size <= pT.size;
@@ -1593,7 +1592,7 @@ export function stageFinalize() {
   const seedKeys = new Set(readSeeds().map((e) => `${e.dep}\t${e.pre}`));
 
   const STOP = new Set([...STOPWORDS, "these", "those"]);
-  const sigTokens = (id: string) =>
+  const longTokens = (id: string) =>
     new Set(id.split("-").filter((t) => t.length >= 4 && !STOP.has(t)));
 
   // Cruft drop
@@ -1690,24 +1689,24 @@ export function stageFinalize() {
     const d = depth.get(s.id)!;
     const ps = (prereqs.get(s.id) ?? []).join(",");
     const existing = s.topics.split(",").filter(Boolean);
-    const skillTokens = sigTokens(s.id);
-    for (const tok of sigTokens(s.title.toLowerCase().replace(/\s+/g, "-"))) {
+    const skillTokens = longTokens(s.id);
+    for (const tok of longTokens(s.title.toLowerCase().replace(/\s+/g, "-"))) {
       skillTokens.add(tok);
     }
     for (
-      const tok of sigTokens(
+      const tok of longTokens(
         (s.description || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ")
           .replace(/\s+/g, "-"),
       )
     ) skillTokens.add(tok);
     for (const t of s.occupations.split(",").filter(Boolean)) {
-      for (const tok of sigTokens(t)) {
+      for (const tok of longTokens(t)) {
         skillTokens.add(tok);
       }
     }
     const filtered = existing.filter((t) =>
       t !== s.id && !isJunkTopic(t) &&
-      sigTokens(t).size > 0
+      longTokens(t).size > 0
     );
     // LCSH/DBpedia ancestor enrichment
     const lcshTopics: string[] = [];
@@ -1716,7 +1715,7 @@ export function stageFinalize() {
       if (!anc) continue;
       for (const a of anc) {
         if (lcshTopics.includes(a) || a === s.id || isJunkTopic(a)) continue;
-        if (![...sigTokens(a)].some((tok) => skillTokens.has(tok))) continue;
+        if (![...longTokens(a)].some((tok) => skillTokens.has(tok))) continue;
         lcshTopics.push(a);
         if (lcshTopics.length >= 3) break;
       }

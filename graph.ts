@@ -30,6 +30,7 @@ import {
   ONET_LINKS,
   ONET_MAP,
   onetItem,
+  type OnetLink,
   onetTechRef,
   type PickAnswer,
   PICKS,
@@ -38,7 +39,6 @@ import {
   readCrosswalk,
   readCsv,
   readLearningCommons,
-  readOnetLinks,
   readSeeds,
   readTable,
   readTree,
@@ -49,13 +49,12 @@ import {
   type Schema,
   schoolRow,
   SEEDS,
-  SIG_STOP,
+  sigTokens,
   SKILL_LIST,
   slugify,
   spineApart,
   spineKind,
   STOPWORDS,
-  TAGGED,
   Tagged,
   TAGGED_DEDUPED,
   TAGGED_RAW,
@@ -576,7 +575,7 @@ export async function stageTag() {
   // A stale deduped file would let later stages skip the new tags.
   // Remove it first, so a crash never leaves a new raw file beside an old one.
   try {
-    Deno.removeSync(TAGGED);
+    Deno.removeSync(TAGGED_DEDUPED.path);
   } catch (e) {
     if (!(e instanceof Deno.errors.NotFound)) throw e;
   }
@@ -1677,6 +1676,35 @@ export async function stageDownward() {
 
 // ---------- stage dedupe ----------
 
+// The links by kind; throws on a row whose target does not fit its link, or
+// an O*NET ref with two links.
+function readOnetLinks(): {
+  of: Map<string, { link: OnetLink; target: string }>;
+  topics: Map<string, string[]>;
+} {
+  const of = new Map<string, { link: OnetLink; target: string }>();
+  const topics = new Map<string, string[]>();
+  readTable(ONET_LINKS).forEach(({ ref, link, target }, k) => {
+    const where = `${ONET_LINKS.path}:${k + 2}`;
+    const ok = link === "topic"
+      ? ref.startsWith("esco:") && target.startsWith("onet:")
+      : link === "same" || link === "child"
+      ? ref.startsWith("onet:") && target.startsWith("esco:")
+      : ref.startsWith("onet:") && target === "";
+    if (!ok || (link !== "topic" && of.has(ref))) {
+      throw new Error(
+        `${where}: expected an O*NET ref once with "same" or "child" and an ESCO target, "none", "rare", or "${REFUSED}" and no target, or an ESCO ref with "topic" and an O*NET target, received ${
+          JSON.stringify([ref, link, target])
+        }. ${rerun(ONET_LINKS.path)}`,
+      );
+    }
+    if (link === "topic") {
+      (topics.get(ref) ?? topics.set(ref, []).get(ref)!).push(target);
+    } else of.set(ref, { link, target });
+  });
+  return { of, topics };
+}
+
 // The `parent` of each row that holds an ESCO concept: the row of the concept's
 // broader concept (data/esco/broaderRelationsSkillPillar_en.csv). A root has
 // none, and so has each row with no ESCO concept.
@@ -1953,13 +1981,6 @@ export function stageDedupe() {
     return i;
   }
   // A strict token superset is a specialization (power-bi of power), not a duplicate.
-  const titleTokSet = (s: string): Set<string> => {
-    const out = new Set<string>();
-    for (const w of s.toLowerCase().split(/[^a-z0-9]+/)) {
-      if (w.length >= 3 && !SIG_STOP.has(w)) out.add(w);
-    }
-    return out;
-  };
   // Each group's lowest grade, Infinity for none. Two standards that start at
   // different grades are two steps of a progression ("word problems within
   // 20", grade 1; "within 100", grade 2), not one skill: the merge would anchor
@@ -2033,7 +2054,7 @@ export function stageDedupe() {
     else {
       // Subset-aware tiebreak: prefer the canonical whose tokens are NOT a strict subset.
       // Falls back to shortest title when neither is a proper subset.
-      const tA = titleTokSet(rows[ra].title), tB = titleTokSet(rows[rb].title);
+      const tA = sigTokens(rows[ra].title), tB = sigTokens(rows[rb].title);
       let aSubsetB = tA.size > 0 && tA.size < tB.size;
       for (const t of tA) {
         if (!tB.has(t)) {
@@ -2107,7 +2128,7 @@ export function stageDedupe() {
   };
   const JACCARD_MIN = 0.7;
   const wordSets = rows.map((r) => wordSet(r.title));
-  const sigSets = rows.map((r) => titleTokSet(r.title));
+  const sigSets = rows.map((r) => sigTokens(r.title));
 
   let merged = 0, skippedHuge = 0, cosBlocked = 0;
   for (const idxs of buckets.values()) {
@@ -2700,7 +2721,7 @@ export function stageDifficulty() {
   }
   if (!anchorIdxs.length) {
     throw new Error(
-      `difficulty: expected grade anchors, received none. Source: the grade:* tags of ${TAGGED}. Fix: stage list must tag Learning Commons standards with their grades: deno run -A pipeline.ts list, then every later stage.`,
+      `difficulty: expected grade anchors, received none. Source: the grade:* tags of ${TAGGED_DEDUPED.path}. Fix: stage list must tag Learning Commons standards with their grades: deno run -A pipeline.ts list, then every later stage.`,
     );
   }
 

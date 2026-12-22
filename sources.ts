@@ -25,7 +25,6 @@ import {
   readTsv,
   resumableClaude,
   SEEDS,
-  Skill,
   SKILL_LIST,
   slugBase,
   slugify,
@@ -37,6 +36,16 @@ import {
   writeTable,
   writeTables,
 } from "./lib.ts";
+
+export type Skill = {
+  id: string;
+  title: string;
+  description: string;
+  sources: string[];
+  tags: string[];
+  // The persistent id of each source item the skill holds (REF_SOURCES).
+  refs: string[];
+};
 
 // ---------- stage list ----------
 

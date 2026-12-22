@@ -6,44 +6,7 @@ import entityList from "@std/html/named-entity-list.json" with {
   type: "json",
 };
 
-// TODO: lib.ts holds one copy of each helper, and nothing for one caller.
-//   2. One `sha256Hex(s)` serves the custom_id of `resumableClaude`,
-//      `poolHash`, and `downwardHash`; `jsonHash` goes. The hashed strings
-//      stay byte-identical: the tests pin both hashes.
-//   3. One `readOrEmpty(path)` serves `appendRows`, `loadTsvCache`, and
-//      `readState`.
-//   4. `stronglyConnected`: delete the `lowlink` Map, and share one `visit`
-//      between the root and each child.
-//   5. Inline `judgeAnswerCell`, `pickAnswerCell`, and `prefixedRef` at
-//      their one call site each. Their parameters served the Lightcast and
-//      Cert Atlas maps.
-//   6. `gradeToDifficulty` and `tagGrades` accept PK, K, and 1 to 12 only,
-//      and throw on any other token. The test fixtures write `grade:N`, not
-//      `grade:0N`.
-//   7. Delete TAGGED and PREREQ_CACHE: use `TAGGED_DEDUPED.path` and
-//      `PREREQS.path`.
-//   8. Delete `gunzipText`: `readLearningCommons` calls `readText` and
-//      rethrows NotFound with the path and the fix.
-//   9. Export one `sigTokens` (SIG_STOP) for `titleTokSet` (graph.ts) and
-//      `sigSlugToks` (prereq.ts). `embeddingFallback` keeps STOPWORDS: a
-//      swap there moves seed edges.
-//   10. Move each name that one file imports to that file: `readOnetLinks`
-//       (graph.ts), IVF_EXACT_MAX (prereq.ts), `Skill` (sources.ts). Drop
-//       `export` from `h32`, `SpineKind`, and DOWNWARD_REASONS.
-//   11. Fix three comments: `listDefects` (the list test reads no CSP set),
-//       the `onetItem` comment that sits above `onetElement`, and the
-//       LectureBank timing in the `embeddingFallback` NOTE.
 export const BUILD = "build";
-
-export type Skill = {
-  id: string;
-  title: string;
-  description: string;
-  sources: string[];
-  tags: string[];
-  // The persistent id of each source item the skill holds (REF_SOURCES).
-  refs: string[];
-};
 
 // ---------- util ----------
 
@@ -51,7 +14,7 @@ export type Skill = {
 export const decodeEntities = (s: string) =>
   s.includes("&") ? unescape(s, { entityList }) : s;
 
-export function h32(s: string): number {
+function h32(s: string): number {
   let h = 2166136261 >>> 0;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
@@ -146,8 +109,6 @@ export function need(path: string): string {
   return path;
 }
 
-export const TAGGED = `${BUILD}/3b_tagged_deduped.tsv`;
-
 // Rows of a header-first table. The header is rows[0].
 function headed(path: string, rows: string[][]): string[][] {
   if (!rows.length || rows[0].every((c) => !c)) {
@@ -233,6 +194,16 @@ export function readText(path: string): string {
   }
 }
 
+// A missing cache or state file reads as empty.
+const readOrEmpty = (path: string): string => {
+  try {
+    return readText(path);
+  } catch (e) {
+    if (!(e instanceof Deno.errors.NotFound)) throw e;
+    return "";
+  }
+};
+
 export function writeAtomic(path: string, data: string | Uint8Array) {
   const tmp = `${path}.tmp`;
   if (typeof data !== "string") Deno.writeFileSync(tmp, data);
@@ -250,13 +221,7 @@ export function appendRows(path: string, rows: string) {
     Deno.writeTextFileSync(path, rows, { append: true });
     return;
   }
-  let old = "";
-  try {
-    old = readText(path);
-  } catch (e) {
-    if (!(e instanceof Deno.errors.NotFound)) throw e;
-  }
-  writeAtomic(path, old + rows);
+  writeAtomic(path, readOrEmpty(path) + rows);
 }
 
 export function writeStats(
@@ -270,12 +235,7 @@ export function writeStats(
 
 // A missing cache reads as empty: it has no rows before its first write.
 export function loadTsvCache(path: string): Map<string, string> {
-  let text = "";
-  try {
-    text = readText(path);
-  } catch (e) {
-    if (!(e instanceof Deno.errors.NotFound)) throw e;
-  }
+  const text = readOrEmpty(path);
   // Writers end every row with a newline, so a missing one is a torn append.
   if (text && !text.endsWith("\n")) {
     throw new Error(
@@ -324,7 +284,7 @@ export const STOPWORDS = new Set([
   "this",
 ]);
 
-export const SIG_STOP = new Set([
+const SIG_STOP = new Set([
   ...STOPWORDS,
   "are",
   "their",
@@ -332,6 +292,13 @@ export const SIG_STOP = new Set([
   "these",
   "those",
 ]);
+// The significant words of a title or an id.
+export const sigTokens = (s: string) =>
+  new Set(
+    s.toLowerCase().split(/[^a-z0-9]+/).filter((w) =>
+      w.length >= 3 && !SIG_STOP.has(w)
+    ),
+  );
 
 // A title's words, lowercase and sorted, less stopwords and short words: the
 // key of stage dedupe's signature merge, and of stage downward's one
@@ -559,24 +526,13 @@ export async function resumableClaude<T extends { id: string }>(
 ): Promise<void> {
   const cleanFn = opts.parse ?? opts.clean ?? cleanDef;
   const statePath = `${cachePath}.batches`;
-  const readState = (): string[] => {
-    try {
-      return Deno.readTextFileSync(statePath).split("\n").filter(Boolean);
-    } catch (e) {
-      if (e instanceof Deno.errors.NotFound) return [];
-      throw e;
-    }
-  };
+  const readState = () => readOrEmpty(statePath).split("\n").filter(Boolean);
   // Two targets can share a prompt; one answer serves both.
   const byHash = new Map<string, T[]>();
   const prompts = new Map<string, string>();
   for (const t of targets) {
     const p = promptFn(t);
-    const h = hex(
-      new Uint8Array(
-        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(p)),
-      ),
-    ).slice(0, 32);
+    const h = (await sha256Hex(p)).slice(0, 32);
     (byHash.get(h) ?? byHash.set(h, []).get(h)!).push(t);
     prompts.set(h, p);
   }
@@ -866,6 +822,11 @@ export function loadAliasesCollapsed(): Map<string, string> {
 
 const hex = (bytes: Uint8Array) =>
   Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+const sha256 = async (s: string) =>
+  new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)),
+  );
+const sha256Hex = async (s: string) => hex(await sha256(s));
 
 // The vectors of the hashes in `want`. The cache holds every text ever
 // embedded, gigabytes, so it streams in chunks and keeps only those records.
@@ -928,11 +889,7 @@ export async function embedBatch(
   contents: string[],
   label: string,
 ): Promise<Float32Array[]> {
-  const hashes = await Promise.all(contents.map(async (c) =>
-    new Uint8Array(
-      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(c)),
-    )
-  ));
+  const hashes = await Promise.all(contents.map(sha256));
   const hashHex = hashes.map(hex);
   const cache = loadEmbCache(new Set(hashHex));
   const fh = Deno.openSync(CACHE_PATH, { create: true, append: true });
@@ -1109,62 +1066,44 @@ export function topoOrder(
 // `adj` maps a node to its successors; a node with no successors may be absent.
 export function stronglyConnected<T>(adj: Map<T, T[]>): T[][] {
   const index = new Map<T, number>();
-  const lowlink = new Map<T, number>();
   const onStack = new Set<T>();
   const stack: T[] = [];
-  let idx = 0;
   const sccs: T[][] = [];
   const nodes = new Set<T>(adj.keys());
   for (const ws of adj.values()) for (const w of ws) nodes.add(w);
-  const strongconnect = (v0: T) => {
-    const callStack: { node: T; iter: Iterator<T>; minLink: number }[] = [];
-    index.set(v0, idx);
-    lowlink.set(v0, idx);
-    idx++;
-    stack.push(v0);
-    onStack.add(v0);
-    callStack.push({
-      node: v0,
-      iter: (adj.get(v0) || [])[Symbol.iterator](),
-      minLink: lowlink.get(v0)!,
+  const calls: { node: T; iter: Iterator<T>; minLink: number }[] = [];
+  const visit = (node: T) => {
+    const minLink = index.size;
+    index.set(node, minLink);
+    stack.push(node);
+    onStack.add(node);
+    calls.push({
+      node,
+      iter: (adj.get(node) ?? [])[Symbol.iterator](),
+      minLink,
     });
-    while (callStack.length) {
-      const top = callStack[callStack.length - 1];
+  };
+  const strongconnect = (root: T) => {
+    visit(root);
+    while (calls.length) {
+      const top = calls[calls.length - 1];
       const next = top.iter.next();
-      if (next.done) {
-        lowlink.set(top.node, top.minLink);
-        if (lowlink.get(top.node) === index.get(top.node)) {
-          const comp: T[] = [];
-          while (true) {
-            const w = stack.pop()!;
-            onStack.delete(w);
-            comp.push(w);
-            if (w === top.node) break;
-          }
-          if (comp.length > 1) sccs.push(comp);
-        }
-        callStack.pop();
-        if (callStack.length) {
-          const parent = callStack[callStack.length - 1];
-          parent.minLink = Math.min(parent.minLink, top.minLink);
+      if (!next.done) {
+        const w = next.value;
+        if (!index.has(w)) visit(w);
+        else if (onStack.has(w)) {
+          top.minLink = Math.min(top.minLink, index.get(w)!);
         }
         continue;
       }
-      const w = next.value;
-      if (!index.has(w)) {
-        index.set(w, idx);
-        lowlink.set(w, idx);
-        idx++;
-        stack.push(w);
-        onStack.add(w);
-        callStack.push({
-          node: w,
-          iter: (adj.get(w) || [])[Symbol.iterator](),
-          minLink: lowlink.get(w)!,
-        });
-      } else if (onStack.has(w)) {
-        top.minLink = Math.min(top.minLink, index.get(w)!);
+      if (top.minLink === index.get(top.node)) {
+        const comp = stack.splice(stack.lastIndexOf(top.node)).reverse();
+        for (const w of comp) onStack.delete(w);
+        if (comp.length > 1) sccs.push(comp);
       }
+      calls.pop();
+      const parent = calls.at(-1);
+      if (parent) parent.minLink = Math.min(parent.minLink, top.minLink);
     }
   };
   for (const n of nodes) if (!index.has(n)) strongconnect(n);
@@ -1327,7 +1266,7 @@ const sourceList: Cell<string[]> = {
       : undefined;
   },
 };
-// The sources and tags cells of LIST and TAGGED rows stay strings, because
+// The sources and tags cells of LIST and TAGGED_DEDUPED rows stay strings, because
 // each stage splits them as it needs.
 const sourceText: Cell<string> = {
   as: sourceList.as,
@@ -1379,15 +1318,14 @@ const SKILLS_COLUMNS = {
   parent: maybeSlug,
   refs: refList,
 };
-export const PREREQ_CACHE = `${BUILD}/5_prereqs.tsv.gz`;
 
 export const SKILL_LIST = table({
   path: `${BUILD}/1_skills.tsv`,
   key: "id",
   columns: LIST_COLUMNS,
 });
-// What stage list must not emit, per row of SKILL_LIST. The list test reads a
-// sample of CSP sets; stage status reads every row.
+// What stage list must not emit, per row of SKILL_LIST. Stage status reads
+// every row.
 export function listDefects(
   rows: { title: string; description: string; tags: string }[],
 ): Record<"prefix" | "emphasis" | "shortCode" | "mojibake", string[]> {
@@ -1450,7 +1388,7 @@ export const TAGGED_RAW = table({
 // Alternative: assign them in finalize, as before. Then no spine eval grades a
 // build that stops before finalize.
 export const TAGGED_DEDUPED = table({
-  path: TAGGED,
+  path: `${BUILD}/3b_tagged_deduped.tsv`,
   key: "id",
   columns: { ...TAGGED_COLUMNS, parent: maybeSlug, spine_topics: slugList },
 });
@@ -1501,7 +1439,7 @@ export const IDS = table({
   columns: { id: SLUG },
 });
 export const PREREQS = table({
-  path: PREREQ_CACHE,
+  path: `${BUILD}/5_prereqs.tsv.gz`,
   key: "skill",
   headerless: true,
   columns: { skill: SLUG, picks },
@@ -1535,14 +1473,7 @@ export const PREREQ_SAMPLE = table({
 // prompt bars a candidate that needs the skill.
 const PREREQ_VERSION = 2;
 export const poolHash = async (ids: string[]) =>
-  hex(
-    new Uint8Array(
-      await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode([`v${PREREQ_VERSION}`, ...ids].join(",")),
-      ),
-    ),
-  ).slice(0, 12);
+  (await sha256Hex([`v${PREREQ_VERSION}`, ...ids].join(","))).slice(0, 12);
 // Stage prereq's expand step: Claude names the prereqs of a skill, "; "
 // joined, or "none". Its snap step maps each name's slug to a skill or "none".
 export const EXPAND = table({
@@ -1604,7 +1535,7 @@ export const ESCO_GROUP = "esco:group";
 // statements", "prepare financial statements"). One row then holds two
 // concepts, with two broader chains, and a non-ESCO item that merges into a
 // group turns from a skill into a topic.
-export type SpineKind = "group" | "esco" | "";
+type SpineKind = "group" | "esco" | "";
 export const spineKind = (s: { tags: string[]; refs: string[] }): SpineKind =>
   s.tags.includes(ESCO_GROUP)
     ? "group"
@@ -1614,12 +1545,12 @@ export const spineKind = (s: { tags: string[]; refs: string[] }): SpineKind =>
 export const spineApart = (a: SpineKind, b: SpineKind): boolean =>
   a === "group" || b === "group" || (a === "esco" && b === "esco");
 
-// An O*NET item: an element, a DWA, a task, a tool, or a technology. It merges
-// with no other row in stage list or stage dedupe; stage onet maps it onto the
-// spine, and stage dedupe applies each "same" link.
 // An O*NET skill, knowledge, or ability element: a hierarchy row.
 export const onetElement = (tags: string): boolean =>
   /(^|,)onet:(skill|knowledge|ability)(,|$)/.test(tags);
+// An O*NET item: an element, a DWA, a task, a tool, or a technology. It merges
+// with no other row in stage list or stage dedupe; stage onet maps it onto the
+// spine, and stage dedupe applies each "same" link.
 export const onetItem = (refs: string[]): boolean =>
   refs.some((r) => r.startsWith("onet:"));
 // A technology example has no id, so its ref is its lowercase name, escaped
@@ -1633,22 +1564,6 @@ export const onetTechRef = (lowercaseName: string) =>
 type JudgeAnswer =
   | { label: "same" | "child"; target: string }
   | { label: "none" | typeof REFUSED };
-// The cache value of an answer: "none", REFUSED, or the label, a space, and a
-// target ref that `fits` allows.
-const judgeAnswerCell = (
-  as: string,
-  fits: (label: "same" | "child", target: string) => boolean,
-): Cell<JudgeAnswer> => ({
-  as: `${as}, or "${REFUSED}"`,
-  parse: (v) => {
-    if (v === "none" || v === REFUSED) return { label: v };
-    const m = v.match(/^(same|child) (\S+)$/);
-    if (!m || REF.parse(m[2]) === undefined) return undefined;
-    const label = m[1] as "same" | "child";
-    return fits(label, m[2]) ? { label, target: m[2] } : undefined;
-  },
-});
-
 // Claude's answer for each O*NET DWA, task, tool, and technology ref (stage
 // onet): the same skill as an ESCO concept, a child of one, or none.
 export const ONET_MAP = table({
@@ -1657,32 +1572,27 @@ export const ONET_MAP = table({
   headerless: true,
   columns: {
     ref: REF,
-    answer: judgeAnswerCell(
-      '"none", or "same" or "child", a space, and an ESCO ref',
-      (_, t) => t.startsWith("esco:"),
-    ),
+    answer: {
+      as:
+        `"none", "${REFUSED}", or "same" or "child", a space, and an ESCO ref`,
+      parse: (v): JudgeAnswer | undefined => {
+        if (v === "none" || v === REFUSED) return { label: v };
+        const m = v.match(/^(same|child) (esco:\S+)$/);
+        return m && REF.parse(m[2]) !== undefined
+          ? { label: m[1] as "same" | "child", target: m[2] }
+          : undefined;
+      },
+    },
   },
 });
 
-// The first HASH_HEX hex digits of the SHA-256 of v as JSON: the hash that a
-// judge answer carries of the text its prompt shows.
-const HASH_HEX = 8;
-const jsonHash = async (v: unknown): Promise<string> =>
-  hex(
-    new Uint8Array(
-      await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(JSON.stringify(v)),
-      ),
-    ),
-  ).slice(0, HASH_HEX);
 // What stage onet decided for later stages. `same`, `child`: target is the
 // ESCO ref. `none`: the item keeps its own row. `rare`: a tool or technology
 // with no match that under ONET_RARE_MIN occupations list; stage dedupe drops
 // its row (DEDUPE_REJECTED). `refused`: Claude refused the prompt; stage
 // dedupe drops its row (DEDUPE_REJECTED). `topic`: ref is an ESCO concept,
 // and target an O*NET element that becomes a topic of its row.
-type OnetLink = "same" | "child" | "none" | "rare" | typeof REFUSED;
+export type OnetLink = "same" | "child" | "none" | "rare" | typeof REFUSED;
 export const ONET_LINKS = table({
   path: `${BUILD}/3d_onet_links.tsv`,
   empty: true,
@@ -1701,35 +1611,6 @@ export const ONET_LINKS = table({
     },
   },
 });
-// The links by kind; throws on a row whose target does not fit its link, or
-// an O*NET ref with two links.
-export function readOnetLinks(): {
-  of: Map<string, { link: OnetLink; target: string }>;
-  topics: Map<string, string[]>;
-} {
-  const of = new Map<string, { link: OnetLink; target: string }>();
-  const topics = new Map<string, string[]>();
-  readTable(ONET_LINKS).forEach(({ ref, link, target }, k) => {
-    const where = `${ONET_LINKS.path}:${k + 2}`;
-    const ok = link === "topic"
-      ? ref.startsWith("esco:") && target.startsWith("onet:")
-      : link === "same" || link === "child"
-      ? ref.startsWith("onet:") && target.startsWith("esco:")
-      : ref.startsWith("onet:") && target === "";
-    if (!ok || (link !== "topic" && of.has(ref))) {
-      throw new Error(
-        `${where}: expected an O*NET ref once with "same" or "child" and an ESCO target, "none", "rare", or "${REFUSED}" and no target, or an ESCO ref with "topic" and an O*NET target, received ${
-          JSON.stringify([ref, link, target])
-        }. ${rerun(ONET_LINKS.path)}`,
-      );
-    }
-    if (link === "topic") {
-      (topics.get(ref) ?? topics.set(ref, []).get(ref)!).push(target);
-    } else of.set(ref, { link, target });
-  });
-  return { of, topics };
-}
-
 // Written by data/download.ts (escoOnet).
 export const CROSSWALK = "data/esco/onet_crosswalk.tsv.gz";
 const CROSSWALK_HEADER = "O*NET Id\tESCO or ISCO URI\tType of Match";
@@ -1801,10 +1682,14 @@ export function readCrosswalk(): Map<string, string[]> {
 // 13,939 rows, and a change of the candidate rules, outside the text, re-asks
 // none.
 const DOWNWARD_VERSION = 4;
-export const downwardHash = (
+// The first HASH_HEX hex digits of the SHA-256 of the skill text as JSON.
+const HASH_HEX = 8;
+export const downwardHash = async (
   s: { title: string; description: string; elements: string[] },
 ): Promise<string> =>
-  jsonHash([DOWNWARD_VERSION, s.title, s.description, s.elements]);
+  (await sha256Hex(
+    JSON.stringify([DOWNWARD_VERSION, s.title, s.description, s.elements]),
+  )).slice(0, HASH_HEX);
 // The picking judge's answer (stage downward): the hash of the
 // skill text its prompt showed, then the target refs of 1 to PICKS candidates, best
 // first; "none"; or REFUSED.
@@ -1815,33 +1700,6 @@ export type PickAnswer =
     | { label: "tag"; targets: string[] }
     | { label: "none" | typeof REFUSED }
   );
-const pickAnswerCell = (
-  hashOf: string,
-  hashFn: string,
-  targets: string,
-  fits: (t: string) => boolean,
-): Cell<PickAnswer> => ({
-  as:
-    `${hashOf} ${HASH_HEX}-digit hex hash (${hashFn}), a space, and "none", "${REFUSED}", or "tag" and 1 to ${PICKS} distinct ${targets}, each after a space`,
-  parse: (v: string): PickAnswer | undefined => {
-    const [hash, label, ...targets] = v.split(" ");
-    if (!new RegExp(`^[0-9a-f]{${HASH_HEX}}$`).test(hash)) return undefined;
-    if ((label === "none" || label === REFUSED) && !targets.length) {
-      return { hash, label };
-    }
-    return label === "tag" && targets.length >= 1 &&
-        targets.length <= PICKS &&
-        new Set(targets).size === targets.length &&
-        targets.every((t) => REF.parse(t) !== undefined && fits(t))
-      ? { hash, label, targets }
-      : undefined;
-  },
-});
-const prefixedRef = (prefix: string): Cell<string> => ({
-  as: `a ${prefix}: ref`,
-  parse: (s) => s.startsWith(`${prefix}:`) ? REF.parse(s) : undefined,
-});
-
 // A school standard row: a grade:* tag from K to 12, and no ESCO concept.
 // Stage downward links occupational skills to such rows.
 export const schoolRow = (s: { tags: string; refs: string[] }): boolean =>
@@ -1855,16 +1713,32 @@ export const DOWNWARD_MAP = table({
   key: "ref",
   headerless: true,
   columns: {
-    ref: prefixedRef("esco"),
-    answer: pickAnswerCell(
-      "the skill text's",
-      "downwardHash",
-      "refs of school standards",
-      (t) => !t.startsWith("esco:"),
-    ),
+    ref: {
+      as: "an esco: ref",
+      parse: (s) => s.startsWith("esco:") ? REF.parse(s) : undefined,
+    },
+    answer: {
+      as:
+        `the skill text's ${HASH_HEX}-digit hex hash (downwardHash), a space, and "none", "${REFUSED}", or "tag" and 1 to ${PICKS} distinct refs of school standards, each after a space`,
+      parse: (v): PickAnswer | undefined => {
+        const [hash, label, ...targets] = v.split(" ");
+        if (!new RegExp(`^[0-9a-f]{${HASH_HEX}}$`).test(hash)) return undefined;
+        if ((label === "none" || label === REFUSED) && !targets.length) {
+          return { hash, label };
+        }
+        return label === "tag" && targets.length >= 1 &&
+            targets.length <= PICKS &&
+            new Set(targets).size === targets.length &&
+            targets.every((t) =>
+              REF.parse(t) !== undefined && !t.startsWith("esco:")
+            )
+          ? { hash, label, targets }
+          : undefined;
+      },
+    },
   },
 });
-export const DOWNWARD_REASONS = ["downward-none", "claude-refused", "unasked"];
+const DOWNWARD_REASONS = ["downward-none", "claude-refused", "unasked"];
 // What stage downward decided, one row per ESCO skill and knowledge row: the
 // ids of its prerequisite standards, best first, or the reason it has none.
 // `subject` says whether a pick sits in an academic subject that the row's
@@ -1905,7 +1779,7 @@ export function readDownwardLinks(
       throw new Error(
         `${DOWNWARD_LINKS.path}:${
           k + 2
-        }: expected a row id with standards and no reason, or with a reason, no standards, and no subject, each id a row of ${TAGGED}, received ${
+        }: expected a row id with standards and no reason, or with a reason, no standards, and no subject, each id a row of ${TAGGED_DEDUPED.path}, received ${
           JSON.stringify([id, standards.join(","), reason, subject])
         }. ${rerun(DOWNWARD_LINKS.path)}`,
       );
@@ -1920,8 +1794,8 @@ export function readDownwardLinks(
       if (!at) break;
       if (n > 100) {
         throw new Error(
-          `${TAGGED}: expected a parent chain under 100 rows from ${id}, received a longer one. A cycle: ${
-            rerun(TAGGED)
+          `${TAGGED_DEDUPED.path}: expected a parent chain under 100 rows from ${id}, received a longer one. A cycle: ${
+            rerun(TAGGED_DEDUPED.path)
           }`,
         );
       }
@@ -2123,16 +1997,6 @@ type LearningCommons = {
   }[];
 };
 
-export function gunzipText(path: string, fix: string): string {
-  try {
-    return new TextDecoder().decode(gunzipSync(Deno.readFileSync(path)));
-  } catch (e) {
-    throw new Error(
-      `${path}: expected a gzip file, received ${(e as Error).message}. ${fix}`,
-    );
-  }
-}
-
 export const LC_EXTRACT = "data/learningcommons/graph.jsonl.gz";
 
 // The extract is the output of data/download.ts, one JSON object per line.
@@ -2146,7 +2010,17 @@ export function readLearningCommons(): LearningCommons {
   };
   const ids = new Set<string>();
   let sawAttributions = false;
-  const lines = gunzipText(LC_EXTRACT, fix).split("\n");
+  let text: string;
+  try {
+    text = readText(LC_EXTRACT);
+  } catch (e) {
+    throw new Error(
+      `${LC_EXTRACT}: expected the extract, received: ${
+        (e as Error).message
+      }. ${fix}`,
+    );
+  }
+  const lines = text.split("\n");
   if (lines.pop() !== "") {
     throw new Error(
       `${LC_EXTRACT}: expected a newline after the last row. ${fix}`,
@@ -2462,17 +2336,17 @@ export function resolveConcept(
   return idx.foldToId.get(foldKey(cleaned)) ?? null;
 }
 
-// Every grade:* tag of a skill, as difficulty values. "grade:09.10" names two.
-export function tagGrades(tags: string): number[] {
-  const out: number[] = [];
-  for (const m of tags.matchAll(/grade:([^,]+)/g)) {
-    for (const part of m[1].split(".")) {
-      const d = gradeToDifficulty(part);
-      if (d !== null) out.push(d);
-    }
-  }
-  return out;
-}
+// Every grade:* tag of a skill, as difficulty values: PK is 0, K is 1, and
+// grade n is n + 1.
+export const tagGrades = (tags: string): number[] =>
+  [...tags.matchAll(/grade:([^,]*)/g)].map(([tag, g]) => {
+    if (g === "PK") return 0;
+    if (g === "K") return 1;
+    if (/^([1-9]|1[0-2])$/.test(g)) return Number(g) + 1;
+    throw new Error(
+      `tagGrades: expected grade:PK, grade:K, or grade:1 to grade:12, received "${tag}" in the tags "${tags}". Fix the reader in sources.ts that wrote the tag, then rerun from stage list.`,
+    );
+  });
 
 // The grade of a skill as a prompt shows it: "grade 5", "grade K", or
 // "grades 9–12", from its K–12 grade tags; null for a skill with none.
@@ -2484,27 +2358,6 @@ export const gradeLabel = (tags: string): string | null => {
   return lo === hi ? `grade ${name(lo)}` : `grades ${name(lo)}–${name(hi)}`;
 };
 
-function gradeToDifficulty(token: string): number | null {
-  const t = token.toUpperCase().trim();
-  if (t === "PK" || t === "PR" || t === "PRE-K" || t === "EC") return 0;
-  if (t === "KG" || t === "K") return 1;
-  const m = t.match(/^0?(\d{1,2})$/);
-  if (m) {
-    const n = Number(m[1]);
-    if (n >= 1 && n <= 12) return n + 1;
-  }
-  if (t === "IT" || t === "CTE") return 14;
-  if (/AP|COLLEGE|UG|UNDERGRAD/.test(t)) return 15;
-  return null;
-}
-
-// REVIEW: An inverted-file index bounds the cosine top of a pool over
-// IVF_EXACT_MAX skills, and of the full scan: a query scans the members of its
-// IVF_PROBE nearest lists. On 938 of 93,795 skills it cut the cosine top from
-// 9.4 s to 1.3 s; mean pool Jaccard vs exact 0.966, 826 pools identical. The
-// index builds in 55 s. Alternative: HNSW (hnswlib-node), a native npm addon
-// and a new dependency; or exact scans, which grow with skills squared.
-export const IVF_EXACT_MAX = 4000;
 const IVF_PROBE = 24;
 const IVF_ITERATIONS = 8;
 // Spherical k-means: √n lists, centroids from a stride sample, then trained
@@ -2672,7 +2525,7 @@ export async function embeddingFallback(
   // like vs unlike denominators, fractions to decimals vs decimals to
   // fractions. Alternative: 0.85. It adds about 1 wrong seed per 7.
   const FALLBACK = 0.90;
-  const sigTokens = (s: string): Set<string> => {
+  const labelTokens = (s: string): Set<string> => {
     const out = new Set<string>();
     for (
       const t of s.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/)
@@ -2695,13 +2548,12 @@ export async function embeddingFallback(
   // NOTE: A label matches only when its nearest skill shares a token, so a
   // label with no token-sharing skill above FALLBACK drops without the full
   // scan; only the rest go to it. The matches stay those of a full scan of
-  // every label. Stage status: 505 LectureBank labels scanned 363k skills in
-  // 13 s, and each build changes the skills. Alternative: a cache of resolved
+  // every label. Alternative: a cache of resolved
   // labels keyed by the skill set. It misses on the first status run after
   // each build, the run that grades it.
   const posting = new Map<string, number[]>();
   matIds.forEach((id, j) => {
-    for (const t of sigTokens(titleById.get(id) || id)) {
+    for (const t of labelTokens(titleById.get(id) || id)) {
       (posting.get(t) ?? posting.set(t, []).get(t)!).push(j);
     }
   });
@@ -2712,7 +2564,7 @@ export async function embeddingFallback(
   const scan: number[] = [];
   labels.forEach((l, li) => {
     const near = new Set(
-      [...sigTokens(l)].flatMap((t) => posting.get(t) ?? []),
+      [...labelTokens(l)].flatMap((t) => posting.get(t) ?? []),
     );
     for (const j of near) {
       const off = idToEmbIdx.get(matIds[j])! * EMBED_DIM;
@@ -2773,8 +2625,8 @@ export async function embeddingFallback(
       dropped.set(labels[li], `below-cos-${FALLBACK}`);
       return;
     }
-    const tt = sigTokens(titleById.get(matIds[best]) || matIds[best]);
-    if ([...sigTokens(labels[li])].some((t) => tt.has(t))) {
+    const tt = labelTokens(titleById.get(matIds[best]) || matIds[best]);
+    if ([...labelTokens(labels[li])].some((t) => tt.has(t))) {
       matched.set(labels[li], matIds[best]);
     } else dropped.set(labels[li], "no-token-overlap");
   });
