@@ -233,7 +233,7 @@ function parseOnetSkillOccupations(): Map<string, string[]> {
             rows[i][iE]
           }", "${rows[i][iS]}", "${
             rows[i][iV]
-          }". The O*NET files come from two releases: download one release again.`,
+          }". The O*NET files come from two releases: jj restore data/onet`,
         );
       }
       const key = slugify(name);
@@ -1138,7 +1138,7 @@ export async function stageOnet() {
       const x = Number(v);
       if (!(x >= 1 && x <= 5)) {
         throw new Error(
-          `${path}: expected importance 1 to 5 for ${code} ${el}, received "${v}". Re-download O*NET: deno run -A data/download.ts`,
+          `${path}: expected importance 1 to 5 for ${code} ${el}, received "${v}". Restore it: jj restore data/onet`,
         );
       }
       (im.get(el) ?? im.set(el, new Map()).get(el)!).set(code, x);
@@ -1724,7 +1724,7 @@ export function escoBroader(): Map<string, { ref: string; skill: boolean }[]> {
       throw new Error(
         `${where}: expected broaderType KnowledgeSkillCompetence or SkillGroup, received ${
           JSON.stringify(r[iType])
-        }. Re-download ESCO: deno run -A data/download.ts`,
+        }. Restore it: jj restore data/esco`,
       );
     }
     const c = escoRef(r[iUri], where);
@@ -1762,7 +1762,7 @@ function escoParents(
     // ESCO's hierarchy runs under 10 deep; 50 means a broader cycle.
     if (depth > 50) {
       throw new Error(
-        `${ESCO_BROADER}: expected broader chains under 50 deep, received one through ${c}. The export has a broader cycle; fix it or re-download ESCO.`,
+        `${ESCO_BROADER}: expected broader chains under 50 deep, received one through ${c}. The export has a broader cycle; restore it: jj restore data/esco`,
       );
     }
     const p = pick(c, depth);

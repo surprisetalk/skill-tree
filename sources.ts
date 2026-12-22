@@ -406,7 +406,7 @@ export function stageList() {
     return new Set(rows.slice(1).map((r) => r[i]));
   })();
   const onetFix =
-    "The O*NET files come from two releases; re-download them all: rm -r data/onet; deno run -A data/download.ts";
+    "The O*NET files come from two releases; restore them all: jj restore data/onet";
   const needOcc = (path: string, rows: string[][]) => {
     const i = col(rows, "O*NET-SOC Code", path);
     const k = rows.findIndex((r, j) => j > 0 && !onetOcc.has(r[i]));
@@ -633,7 +633,7 @@ export function stageList() {
             i + 1
           }: expected an 8-digit commodity code and a title, received ${
             JSON.stringify([code, title])
-          }. Re-download O*NET: deno run -A data/download.ts`,
+          }. Restore it: jj restore data/onet`,
         );
       }
       const t = tools.get(code) ?? tools.set(code, { title, examples: [] })
@@ -670,7 +670,7 @@ export function stageList() {
             i + 1
           }: expected an example and a commodity title, received ${
             JSON.stringify([ex, desc])
-          }. Re-download O*NET: deno run -A data/download.ts`,
+          }. Restore it: jj restore data/onet`,
         );
       }
       const key = ex.toLowerCase();
@@ -1315,7 +1315,7 @@ async function buildTree(
   } catch (e) {
     if (!(e instanceof Deno.errors.NotFound)) throw e;
     throw new Error(
-      `${dump}: expected a SKOS dump, received no file. Download it from the source listed in claude.md.`,
+      `${dump}: expected a SKOS dump, received no file. Restore it: jj restore ${dump}`,
     );
   }
   const p = new Deno.Command(cmd[0], {
@@ -1369,7 +1369,7 @@ async function buildTree(
     throw new Error(
       `${
         cmd.join(" ")
-      }: expected exit 0, received ${code} after ${n} lines. The dump is truncated or corrupt; re-download it.`,
+      }: expected exit 0, received ${code} after ${n} lines. The dump is truncated or corrupt: jj restore ${dump}`,
     );
   }
   console.log(
@@ -1379,7 +1379,7 @@ async function buildTree(
     throw new Error(
       `${
         cmd.join(" ")
-      }: expected SKOS prefLabel and broader triples, received ${labels.size} labels and ${parents.size} broader links in ${n} lines. Check the dump format; re-download it.`,
+      }: expected SKOS prefLabel and broader triples, received ${labels.size} labels and ${parents.size} broader links in ${n} lines. Check the dump format, or restore it: jj restore ${dump}`,
     );
   }
 

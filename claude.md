@@ -5,8 +5,7 @@ skill-tree aggregates open datasets to build a skill prerequisite graph. See
 prior work, and `readme.md` for the dataset catalog, schemas, stage details, and
 build files. Rows come from ESCO, O\*NET, and Learning Commons only, and seeds
 from foundations and Learning Commons only; the readme's "Parked sources"
-section lists each parked source, its reader or the commit to restore it from,
-and its paid caches.
+section lists the commit that holds each parked source.
 
 ## Commands
 
@@ -26,7 +25,8 @@ and its paid caches.
   `data/_gold_edges.tsv`.
 - `.githooks/pre-commit` makes no network call and reads only committed files.
   `.githooks/pre-push` runs `deno audit`.
-- `data/download.ts` downloads all datasets and skips existing files:
+- `data/download.ts` downloads the Learning Commons extract and the ESCO–O\*NET
+  crosswalk, and skips existing files; git tracks every other dataset:
   `deno run --allow-read --allow-write --allow-net --allow-run data/download.ts`
 
 ## Rules
@@ -69,10 +69,6 @@ and its paid caches.
 - Git tracks the gzips, because jj refuses a new file over 1 MiB. A new gzip
   over 1 MiB needs
   `jj --config snapshot.max-new-file-size=64MiB file track <path>`.
-- Uncompressed .csv files are gitignored. (`data/courses/`.)
-- Oak: The API at open-api.thenational.academy needs `OAK_API_KEY` and allows
-  1000 calls an hour, so `data/download.ts` crawls one file at a time and
-  resumes.
 - Licences: the Junyi data stays gitignored. Its licence bars commercial use, so
   no stage reads it but stage `status`, which grades the edges against it. A
   DataShop login downloads it by hand (tab Files). The parked LectureBank clone

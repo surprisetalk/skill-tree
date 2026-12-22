@@ -1203,21 +1203,9 @@ type Row<C extends Columns> = {
 const table = <C extends Columns>(s: Schema<C>) => s;
 
 // The sources whose items carry a persistent id, as the prefix of a ref:
-// `esco:<uuid>`, `onet:2.A.1.a`, `skillsengland:ST0001/K1`.
-export const REF_SOURCES = [
-  "bncc",
-  "certatlas",
-  "csp",
-  "digcomp",
-  "esco",
-  "khan",
-  "learningcommons",
-  "lightcast",
-  "oak",
-  "onet",
-  "opensalt",
-  "skillsengland",
-];
+// `esco:<uuid>`, `onet:2.A.1.a`. A restored source adds its prefix here and its
+// licence to SOURCE_LICENCE.
+const REF_SOURCES = ["esco", "learningcommons", "onet"];
 const REF_RE = new RegExp(`^(${REF_SOURCES.join("|")}):[^\\s,]+$`);
 const REF: Cell<string> = {
   as: `a ref: one of ${
@@ -1257,29 +1245,14 @@ export function escoRef(uri: string, where: string): string {
 // writeTable, so a new source needs an entry first. Alternative: drop every
 // non-commercial or copyleft source. Junyi is eval only, and MOOCCubeX
 // (GPL-3.0) is gone. The readme's Attributions give the full wording.
-export const SOURCE_LICENCE: Record<string, string> = {
-  bncc: 'CC BY 4.0. Credit "bncc.dev (maintained by Profy)".',
-  certatlas: "MIT.",
-  csp:
-    "Each set states its licence: CC BY 4.0 US, CC BY 3.0 US, or none. Credit the rights holder of the set.",
-  digcomp: "CC BY 4.0. Credit the European Commission, DigComp 3.0.",
+const SOURCE_LICENCE: Record<string, string> = {
   esco:
     'Commission Decision 2011/833/EU. Credit "This service uses the ESCO classification of the European Commission." This version is modified.',
   foundation: "Written for this project (data/_foundations.json).",
-  khan:
-    "Licence not stated: the community data map (a Google Sheet) names none. Credit the Khan Academy Math Prerequisite Graph data map and Khan Academy.",
   learningcommons:
     "CC BY 4.0. Credit the attribution statement of each row, Learning Commons Knowledge Graph.",
-  lightcast:
-    "Lightcast Open Terms of Use v2.0: non-commercial only. Credit Lightcast as the source, link https://legal.lightcast.io/lightcast-legal/open-terms-of-use, and note that this version is modified. Wikipedia descriptions: CC BY-SA 3.0.",
-  oak:
-    'Open Government Licence v3.0. Credit "Contains Oak National Academy curriculum data, licensed under the Open Government Licence v3.0."',
   onet:
     "CC BY 4.0. Credit the O*NET 30.1 Database, U.S. Department of Labor, Employment and Training Administration. This version is modified; USDOL/ETA has not approved it.",
-  opensalt:
-    "Most frameworks state no licence. Rights stay with the publisher of each framework.",
-  skillsengland:
-    "Open Government Licence v3.0. Show the Skills England logo and its statement (readme).",
 };
 const sourceList: Cell<string[]> = {
   as: `distinct sources joined by commas, each one of ${

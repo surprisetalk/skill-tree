@@ -47,32 +47,6 @@ The dataset catalog, schemas, and stage details follow the Attributions.
 
 ## Attributions
 
-Common Standards Project (`data/csp/`): each standard set states its own licence
-in its `license` field. Both licences require credit to the rights holder, a
-link to the licence, and a note of changes.
-
-- CC BY 4.0 US (http://creativecommons.org/licenses/by/4.0/us/): most sets,
-  mainly Common Curriculum, Inc.
-- CC BY 3.0 US (http://creativecommons.org/licenses/by/3.0/us/): sets of
-  Desire2Learn Incorporated (D2L Corporation).
-- No licence stated: some sets, with the rights holder only. Run
-  `gzip -dc data/csp/<setId>.json.gz | jq .data.license` to read one.
-
-A skill that merges a CSP and an OpenSALT standard of one code keeps both
-sources, so both credits apply.
-
-Oak National Academy (`data/oak/`): Open Government Licence v3.0
-(https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3).
-Credit: "Contains Oak National Academy curriculum data, licensed under the Open
-Government Licence v3.0."
-
-Skills England (`data/skillsengland/`): every product built on this data must
-show the Skills England logo and this statement:
-
-> © Skills England 2025 This information is licensed under the Open Government
-> Licence
-> https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3
-
 O*NET (`data/onet/`): CC BY 4.0 (https://www.onetcenter.org/license_db.html).
 
 > This page includes information from the O*NET 30.1 Database by the U.S.
@@ -86,38 +60,9 @@ ESCO (`data/esco/`): Commission Decision 2011/833/EU
 [ESCO classification](http://ec.europa.eu/esco) of the European Commission.
 skill-tree modifies it: it merges, renames, and summarizes skills.
 
-OpenSALT (`data/opensalt/`): most frameworks state no licence. Run
-`jq .CFDocument.licenseURI data/opensalt/<id>.json` to read one. Rights stay
-with the publisher of each framework.
-
-Lightcast Open Skills (`data/lightcast/`): Lightcast Open Terms of Use v2.0
-(https://legal.lightcast.io/lightcast-legal/open-terms-of-use). It allows
-non-commercial copying, redistribution, and derived works; commercial use needs
-a written contract with Lightcast. Its skill descriptions come from Wikipedia
-under CC BY-SA 3.0 (https://lightcast.io/open-skills/faqs).
-
-> Skills data from the Lightcast Open Skills taxonomy
-> (https://lightcast.io/open-skills), used under the Lightcast Open Terms of Use
-> (https://legal.lightcast.io/lightcast-legal/open-terms-of-use). skill-tree has
-> modified this data: it merges, renames, and summarizes skills. Lightcast does
-> not endorse this use or these changes.
-
-Khan Academy Math Prerequisite Graph (`data/khanacademy/`): the community data
-map (a Google Sheet) states no licence (TODO below). It is parked: no stage
-reads it. `SOURCE_LICENCE` credits the data map and Khan Academy.
-
-AL-CPL (`data/al-cpl/`): CC BY-NC-SA 4.0
-(http://creativecommons.org/licenses/by-nc-sa/4.0/). It is parked: no stage
-reads it. If it returns, its pairs become prereq edges of `skills.tsv`, and
-`skills.tsv` becomes non-commercial and share-alike. Cite Liang et al. 2018,
-"Investigating Active Learning for Concept Prerequisite Learning", Proc. EAAI.
-
 The `sources` column of `skills.tsv` names the sources of each skill.
-`SOURCE_LICENCE` (`lib.ts`) gives one line per source, and BNCC, DigComp,
-CertAtlas, and Learning Commons state their licences under Datasets.
-
-Both crawls need a key in `.env`: `OAK_API_KEY` and `DWP_OCC_API_KEY`. Git
-tracks the raw API bodies, so stage `list` needs no key.
+`SOURCE_LICENCE` (`lib.ts`) gives one line per source, and Learning Commons
+states its licence under Datasets.
 
 ## Datasets
 
@@ -129,15 +74,12 @@ EU taxonomy of skills linked to occupations. Key files:
 
 - **skills_en.csv** —
   `conceptType, conceptUri, skillType, reuseLevel, preferredLabel, altLabels, hiddenLabels, status, modifiedDate, scopeNote, definition, inScheme, description`
-- **occupations_en.csv** —
-  `conceptType, conceptUri, iscoGroup, preferredLabel, altLabels, hiddenLabels, status, modifiedDate, regulatedProfessionNote, scopeNote, definition, inScheme, description, code, naceCode`
+- **occupations_en.csv** — the occupations, `conceptUri` and `preferredLabel`
+  among the columns. A test checks the crosswalk against it.
 - **occupationSkillRelations_en.csv** (largest) —
   `occupationUri, occupationLabel, relationType, skillType, skillUri, skillLabel`.
   relationType is "essential" or "optional"; skillType is "knowledge" or
   "skill/competence"
-- **skillSkillRelations_en.csv** —
-  `originalSkillUri, originalSkillType, relationType, relatedSkillType, relatedSkillUri`.
-  Inter-skill relationships (optional, prerequisite)
 - **broaderRelationsSkillPillar_en.csv** —
   `conceptType, conceptUri, conceptLabel, broaderType, broaderUri, broaderLabel`.
   Skill hierarchy
@@ -163,28 +105,9 @@ Key files:
 - **Skills.txt** — skills rated per occupation
 - **Knowledge.txt** — knowledge areas rated per occupation
 - **Abilities.txt** — abilities rated per occupation
-- **Work Activities.txt** (largest) — activity ratings
 - **Task Statements.txt** —
   `O*NET-SOC Code, Task ID, Task, Task Type, Incumbents Responding, Date, Domain Source`
-- **Task Ratings.txt** — frequency/importance ratings per task
 - **Technology Skills.txt** — specific tools/software per occupation
-- **Education, Training, and Experience.txt** — requirements
-- **Interests.txt** — RIASEC codes
-
-### data/lightcast/ — Lightcast Open Skills
-
-**skills.json** — Array of skill objects:
-
-```json
-{
-  "id": "KS126XS6CQCFGC3NG79X",
-  "infoUrl": "https://skills.emsidata.com/skills/...",
-  "name": ".NET Assemblies",
-  "type": { "id": "ST1", "name": "Specialized Skill" }
-}
-```
-
-Top-level also has `attributions` array.
 
 ### data/lcsh/ — Library of Congress Subject Headings (gzipped N-Triples)
 
@@ -212,91 +135,6 @@ from https://downloads.dbpedia.org/2016-10/core-i18n/en/.
 category is a `skos:Concept` with `skos:prefLabel` and `skos:broader` links to
 parent categories. URI pattern: `http://dbpedia.org/resource/Category:{Name}`
 
-**article_categories_en.ttl.bz2** (gitignored) — maps Wikipedia articles to
-categories via `dcterms:subject`. URI pattern:
-`http://dbpedia.org/resource/{Article_Name}` →
-`http://dbpedia.org/resource/Category:{Category_Name}`
-
-### data/al-cpl/ — Expert Prerequisite Pairs
-
-Parked (Parked sources): no stage reads it. From
-github.com/harrylclc/AL-CPL-dataset. Expert-labeled concept prerequisite pairs
-across 4 domains: Data Mining, Geometry, Physics, Precalculus. CC BY-NC-SA 4.0
-(its README): non-commercial and share-alike.
-
-- **data/*.pairs** — all concept pairs considered: `ConceptA,ConceptB`
-  (Wikipedia article titles)
-- **data/*.preqs** — confirmed prerequisite pairs: `Target,Prerequisite`. The
-  second column is a prerequisite of the first (subset of .pairs where experts
-  agreed).
-- **features/** — precomputed features for prerequisite prediction models
-
-### data/metacademy/ — ML/AI Concept Prerequisite Graph
-
-Parked (Parked sources): no stage reads it.
-**Metacademy-prerequisite-pairs-transformed-to-wikipedia.csv** — prerequisite
-pairs mapped to Wikipedia:
-`prereq_wiki_canonical_title preq, MA preq, MA concept, concept_wiki_canonical_title_concept`
-
-### data/courses/ — University Course Prerequisites (CSV, gzipped in git)
-
-Parked (Parked sources): no stage reads it. From
-data.mendeley.com/datasets/fs2hvkps7z (CC BY 4.0): catalogs of 13 universities.
-`data/download.ts` checks the SHA-256 of each file, then keeps the gzip only.
-Uncompressed .csv files are gitignored.
-
-- **courses.csv.gz** — one row per course per edition. The parked reader read
-  `dataset, code, title`.
-- **prereq_edges.csv.gz** —
-  `institution, dataset, edition, source_prereq, target_course, group_index, is_alternative, timing, min_grade`.
-  A code means one course only inside its `dataset`. `timing` is `before`,
-  `concurrent`, or `before_or_concurrent`; only `before` is a prereq. Rows of
-  one OR group (`is_alternative` 1) each make a pair.
-- At `e14b7475`, `readCoursePairs` (`lib.ts`) joins codes to titles, strips
-  course wrapping with `courseTopic` ("Calculus III for Engineers" →
-  "Calculus"), and dedupes by topic pair. A code with no course, two titles, an
-  empty title, a code-only title ("CEN 271"), or a wrapper-only topic
-  ("Practicum II", `no-topic`), and a pair of one topic ("Calculus I" →
-  "Calculus II"), go to `1e_unresolved.tsv` with that reason. Each topic pair
-  keeps the direction more institutions give (`minority-order`); a tie drops
-  both (`contested-order`).
-
-### data/khanacademy/ — Khan Academy Math Prerequisite Graph (TSV)
-
-Parked (Parked sources): no stage reads it. Community-mapped prerequisite graph
-of Khan Academy math exercises, from counting (K) through calculus (AP). Source:
-[Google Sheets data map](https://docs.google.com/spreadsheets/d/1YiRwrDAuLx7K2NmPySs1K1GpR7Kxzfk5KjDTxpvP0rM/).
-
-**khandata.tsv** — columns:
-`Code, Data Name, Prereq(s), H-Position, V-Position, Display Name, Link to Practice problem`
-
-- `Code` — numeric ID
-- `Data Name` — exercise slug (e.g. `counting-out-1-20-objects`)
-- `Prereq(s)` — semicolon-separated prerequisite references; mixed numeric Codes
-  and Data Name slugs. Some cells run several slugs together with no semicolon,
-  and 15 slugs name retired exercises. At `7a4fa2bd`, `readKhan` (`sources.ts`)
-  splits a run by greedy longest-prefix match and maps each retired slug through
-  `KHAN_ALIAS`. It drops one pair of each of the 2 cycles (`KHAN_CYCLE_DROPS`).
-- `H-Position, V-Position` — layout coordinates for visualization (`x` =
-  unpositioned)
-- `Display Name` — human-readable exercise title
-- `root` in Prereq(s) means no prerequisites
-
-### data/digcomp/ — DigComp 3.0 Data Supplement (JSON-LD)
-
-EU digital competence framework for adults, CC BY 4.0. **digcomp3.jsonld** holds
-`@graph` nodes of `@type` CompetenceArea (5), Competence (21), ProficiencyLevel,
-CompetenceStatement, LearningOutcome, and Glossary. A LearningOutcome has
-`description`, `type`, `competence_area_id`, `competence_id`, and
-`four_levels_proficiency_name` (Basic, Intermediate, Advanced, Highly advanced).
-
-### data/certatlas/ — Certification Exam Objectives (gzipped JSON, MIT)
-
-From github.com/hans6883/cert-atlas (QuizForge). **exams.json.gz** is one array
-that `data/download.ts` slims from the repo's per-exam files:
-`{id, name, body, domains: [{name, objectives: [{title, sub: string[]}]}]}`. It
-omits `weight_percent` and Microsoft and AWS exams, whose site terms bar reuse.
-
 ### data/learningcommons/ — Learning Commons Knowledge Graph (gzipped JSON lines)
 
 US state standards and learning components, CC BY 4.0 on every row.
@@ -311,23 +149,6 @@ extract that git tracks. One JSON object per line, `k` names the kind:
 - `edge` — `rel, from, to`, only `buildsTowards` (Coherence Map, source is the
   prereq) and `hasStandardAlignment` (state to CCSS) between kept items.
 
-### data/lecturebank/ — LectureBank Expert Prerequisite Pairs (gitignored clone)
-
-Parked (Parked sources): no stage reads it. From
-github.com/Yale-LILY/LectureBank. The repo states no licence, so git does not
-track the clone; `data/download.ts` clones it (depth 1). All files sit under
-`LB-Paper/`:
-
-- **208topics.csv** + **prerequisite_annotation.csv** (LB1),
-  **LectureBank2/data/322topics_final.tsv** + **final_new_annotation.csv**
-  (LB2), **LectureBankCD/data/{CV,BIO}.topics.tsv** +
-  **{CV,BIO}.annotation.csv**.
-- An annotation row `A,B,1` means topic A is a prerequisite of topic B. A file
-  lists every ordered pair of its topics, so a `0` is a real negative.
-- At `7a4fa2bd`, `readLectureBank` (`lib.ts`) reads the four sets. A row that
-  names a topic id with no name in its topic file is counted and dropped (LB1
-  ids 210 and 211).
-
 ### data/junyi/ — Junyi Academy Crowd Prerequisite Ratings (gitignored)
 
 PSLC DataShop dataset 1198 (Chang et al., EDM 2015). The licence bars commercial
@@ -337,75 +158,11 @@ edges against it. A DataShop login downloads it by hand (tab Files).
 - **relationship_annotation_training.csv**,
   **relationship_annotation_testing.csv** —
   `Exercise_A, Exercise_B, …, Prerequisite_avg, Prerequisite_raw`: crowd scores
-  1–9. `readJunyi` (`lib.ts`) reads Exercise_B as the prereq of Exercise_A and a
-  mean over 5 as a positive; an exercise name `addition_2` reads as "addition".
+  1–9. `readJunyi` (`pipeline.ts`) reads Exercise_B as the prereq of Exercise_A
+  and a mean over 5 as a positive; an exercise name `addition_2` reads as
+  "addition".
 - **junyi_Exercise_table.csv**, **README.txt** — the exercises (Chinese display
   names, Junyi's own prereq links) and the licence.
-
-### data/bncc/ — Brazil's National Curriculum (BNCC, gzipped JSON)
-
-From github.com/bncc-dev/bncc-dados at the commit pinned in `data/download.ts`.
-Data CC BY 4.0: credit "bncc.dev (maintained by Profy)" with a link to the repo.
-Git tracks the gzips, because jj refuses a new file over 1 MiB.
-
-- **educacao-infantil.json.gz** — `objetivos[]`: `codigo, texto, grupo_etario`.
-- **ensino-fundamental.json.gz** — `habilidades[]`: `codigo, texto, anos[]`.
-- **ensino-medio.json.gz** — `habilidades[]`: `codigo, texto, area`.
-- The code holds grade and subject: `EF67LP08` is grades 6–7, Portuguese.
-  `EI01`–`EI03` are age bands to 5 years (grade PK). `EM13` is grades 10–12.
-- Stage `enrich` translates each `texto` with Claude into
-  `build/1g_bncc_translate.tsv`, keyed by code. Stage `list` throws on a code
-  with no translation.
-
-### data/csp/ — Common Standards Project (gzipped JSON, tracked in git)
-
-From api.commonstandardsproject.com/api/v1 (no key). `data/download.ts` writes
-each standard set's raw API body to **{setId}.json.gz**. A set has `subject`,
-`educationLevels`, `document.publicationStatus`, `jurisdiction`, `license`, and
-`standards` keyed by id (`statementNotation`, `description`, `depth`,
-`parentId`). Each set states its own licence (CC BY 4.0 US or CC BY 3.0 US);
-some state none. Stage `list` reads every set.
-
-### data/oak/ — Oak National Academy (gzipped JSON, tracked in git)
-
-England's school curriculum, KS1–KS4, OGL v3. The API at
-open-api.thenational.academy needs `OAK_API_KEY` and allows 1000 calls an hour,
-so `data/download.ts` crawls one file at a time and resumes. Raw API bodies:
-
-- **index.json.gz** — `{sequences: {subject: [sequenceSlug]}, units: [slug]}`.
-  It is written last, so it marks a finished crawl.
-- **sequences/{slug}.json.gz** — `/sequences/{slug}/units`: one block per year,
-  holding `units`, `tiers[].units`, or `examSubjects[]` with `units` or `tiers`.
-  A unit has `unitOrder`, `unitSlug` or `unitOptions[]`, and `threads[]`.
-- **units/{slug}.json.gz** — `/units/{slug}/summary`: `unitTitle`,
-  `description`, `year` (England's Year 1–11), `priorKnowledgeRequirements[]`.
-
-### data/skillsengland/ — Skills England Apprenticeship Standards (gzipped JSON)
-
-Occupational maps API, OGL v3; every derived product shows the Skills England
-logo and its attribution (readme). Needs `DWP_OCC_API_KEY` (header `X-API-KEY`).
-
-- **index.json.gz** — every `stdCode`, written last.
-- **occupations/{stdCode}.json.gz** —
-  `/Occupations/{stdCode}?expand=occupation.dutiesKSB`: `name`, `level` (2–7),
-  `statusName`, and `knowledges[]`, `skills[]`, `behaviours[]`, each with
-  `detail`. Stage `list` reads knowledge and skill statements only.
-
-### data/opensalt/ — OpenSALT Standards Frameworks (CASE JSON)
-
-K-12 standards frameworks from opensalt.net in 1EdTech CASE format. Includes
-CCSS Math, NGSS, state standards (Alabama, Georgia, Indiana, Virginia, Oklahoma,
-Florida, etc.), plus specialty frameworks (CASEL, 21st Century Skills, AP CS).
-
-**index.json** — list of all frameworks with `identifier` and `title`
-
-**{uuid}.json** — each framework as a CASE package with:
-
-- `CFDocument` — framework metadata
-- `CFItems` — individual standards/competencies with GUIDs
-- `CFAssociations` — relationships between items (including "precedes"
-  prerequisite type)
-- `CFDefinitions` — concept/license definitions
 
 ## Scripts
 
@@ -527,7 +284,8 @@ in `3b_aliases.tsv`; stages `postproc` and `finalize` remap edges through it.
 
 ### data/download.ts — Dataset Downloader
 
-Downloads all datasets from their sources; the command sits in `claude.md`.
+Downloads the Learning Commons extract and the ESCO–O\*NET crosswalk; the
+command sits in `claude.md`. Git tracks every other dataset.
 
 ### Checks
 
@@ -618,7 +376,7 @@ Caches for per-stage resumption. Key files:
 - `1m_lc_ids.tsv` — Learning Commons node id to skill id (`node_id, skill_id`),
   written by stage `list`.
 - `1c_summarize.tsv`, `1d_onet_desc.tsv` — LLM enrichment caches,
-  `key<TAB>value`. The caches of parked sources stay on disk (Parked sources).
+  `key<TAB>value`.
 - `1e_seed_edges.tsv` — resolved prereq pairs from foundations and Learning
   Commons. A pair with `holdout` 1 (`heldOut`, `lib.ts`) is for stage `status`
   only.
@@ -670,13 +428,15 @@ Caches for per-stage resumption. Key files:
 Rows come from ESCO, O\*NET, and Learning Commons only (decision, 10 Dec;
 Lightcast and Khan left on 12 Dec). The seeds of foundations and Learning
 Commons coherence stay as evidence, and Junyi and hand gold stay as evals;
-AL-CPL, Metacademy, and courses left as seeds and evals on 12 Dec, and Khan left
-as rows and seeds and LectureBank as an eval the same day. Each parked source
-below keeps its data folder and its paid caches in git; nothing reads them. To
-restore one, take its reader from the commit in its row (`e240a25b`, the last
-commit before parking, unless the row names another), with its tests and status
-conditions, and rerun from stage `enrich` or `list`.
+AL-CPL, Metacademy, courses, and Khan left as seeds, and LectureBank as an eval,
+the same day.
 
+- NOTE: The repo holds no parked data, paid cache, or reader; git history keeps
+  them. Alternative: keep them in the working copy. It costs over 28,000 files
+  in each checkout. To restore one, run `jj restore --from <commit> <paths>`
+  with its row below, take its reader, tests, and status conditions from the
+  same commit, add its prefix to `REF_SOURCES` and its licence to
+  `SOURCE_LICENCE` (`lib.ts`), and rerun from stage `enrich` or `list`.
 - NOTE: Park the non-spine row sources. Alternative: keep them. CSP alone gave
   most rows, and their school placements set the bands, the candidate rules, and
   most stage `list` time; the spine evals do not need them.
@@ -704,84 +464,22 @@ conditions, and rerun from stage `enrich` or `list`.
   stopping. Then a condition grades an eval that no row can reach. Junyi stays:
   137 of 1,954 pairs resolve, 8 positive (minimum 3).
 
-| Source         | Reader at `e240a25b`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Paid caches                                                                       |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| CSP            | `sources.ts`: the CSP section of stage `list`, `cspSubjects`, `unmojibake`; enrich's English and translate calls; `graph.ts`: `CSP_SUBJECT`, `SUBJECT_TEXT`                                                                                                                                                                                                                                                                                                                                                                         | `1h_csp_english.tsv`, `1i_csp_translate.tsv`                                      |
-| Skills England | `sources.ts`: `readSkillsEngland` and its list block; `prereq.ts`: `seLevels`, `seInverted`                                                                                                                                                                                                                                                                                                                                                                                                                                         | none                                                                              |
-| OpenSALT       | `sources.ts`: the OpenSALT list block, `opensaltFrameworks`, the `opensalt_grade` seeds, the Khan tag lookup; enrich's description call                                                                                                                                                                                                                                                                                                                                                                                             | `1e_opensalt_desc.tsv`                                                            |
-| BNCC           | `sources.ts`: `readBncc` and its list block; enrich's translate call; `graph.ts`: `BNCC_SUBJECT`                                                                                                                                                                                                                                                                                                                                                                                                                                    | `1g_bncc_translate.tsv`                                                           |
-| Oak rows       | `sources.ts`: the Oak list block, `oakSkillOf`, `oakPriorNames` (stage `snap`); `graph.ts`: `OAK_SUBJECT`                                                                                                                                                                                                                                                                                                                                                                                                                           | none                                                                              |
-| Oak threads    | At `38d8d0a2`: `sources.ts`: `readOak`, `unquestion`, the crawl decoders, `gunzipJson`, `oakThreadPairs`, `oakJudgedPairs`, the seed-edges Oak block, enrich's thread judge; `lib.ts`: `oak_thread` in `HOLDOUT`                                                                                                                                                                                                                                                                                                                    | `1f_oak_thread.tsv`                                                               |
-| DigComp        | `sources.ts`: the DigComp list block, `DIGCOMP_LEVELS`, `digcompSeedEdges`                                                                                                                                                                                                                                                                                                                                                                                                                                                          | none                                                                              |
-| Cert Atlas     | `graph.ts`: `stageCertatlas`, `certLinks`, the dedupe tag join; `lib.ts`: `readCertAtlas`, `CERTATLAS_MAP`, `CERTATLAS_LINKS`; `prereq.ts`: exam topics                                                                                                                                                                                                                                                                                                                                                                             | `3g_certatlas_map.tsv.gz` (4,829 prompts, about $0.21)                            |
-| Lightcast      | At `ed2d34ad`: `sources.ts`: the Lightcast list block, the graded-item guard of the key merge, enrich's infill call, `SHORT_TECH_WHITELIST`; `graph.ts`: `stageLightcast`, `lightcastJobs`, `escoAltLabels`, the dedupe link join, the embed tag filter, the `model` field of `judge`; `lib.ts`: `lightcastItem`, `LIGHTCAST_MAP`, `LIGHTCAST_LINKS`, `LIGHTCAST_MODEL`, `lightcastHash`, the `model` option of `resumableClaude`; `prereq.ts`: the specialized-skill ancestor gap; `chain.sh` and `pipeline.ts`: stage `lightcast` | `3e_lightcast_map.tsv.gz` (28,865 prompts), `1b_infill.tsv` (28,721 descriptions) |
-| AL-CPL         | At `e14b7475`: `sources.ts`: the AL-CPL block of stage `seed-edges`, `normalizeLabel` and its `self-or-empty-label` drop; `lib.ts`: the four `alcpl_*` entries in `HOLDOUT`; the four `alcpl_*` floors in `SEED_FLOORS`                                                                                                                                                                                                                                                                                                             | none                                                                              |
-| Metacademy     | At `e14b7475`: `sources.ts`: `readMetacademy`, its seed-edges block, its floor in `SEED_FLOORS`; `lib.ts`: `metacademy` in `HOLDOUT`                                                                                                                                                                                                                                                                                                                                                                                                | none                                                                              |
-| Khan           | At `7a4fa2bd`: `sources.ts`: `readKhan`, `KHAN`, `KHAN_ALIAS`, `KHAN_CYCLE_DROPS`, the Khan list block and its `perSource` entry, `khanSeedEdges` and its seed-edges block, the `khan` floor in `SEED_FLOORS`, the `Khan` strip of `codeTag`; `lib.ts`: `khan` in `HOLDOUT`; `pipeline.ts`: the Khan coverage row, `KHAN` in the graded files, the `khan:` ref of the school-reach condition                                                                                                                                        | none                                                                              |
-| LectureBank    | At `7a4fa2bd`: `lib.ts`: `readLectureBank`, `LB`; `pipeline.ts`: its `expertSources` entry ("Expert"), its graded-file walk, its `8_prereq_sample.tsv` source                                                                                                                                                                                                                                                                                                                                                                       | none                                                                              |
-| Courses        | At `e14b7475`: `lib.ts`: `readCoursePairs`, `courseTopic`, `courses` in `HOLDOUT`; `sources.ts`: the course seed-edges block and its dropped-pair count, the course seed-cycle drop (`stronglyConnected`), its floor; `prereq.ts`: the course-seed `gradeGap` drop of stage `postproc` (`expertKeys`)                                                                                                                                                                                                                               | none                                                                              |
-
-Stage `downward` keeps its paid answers in `3i_downward_map.tsv.gz`; most of
-them pick a parked standard, so a free build links such a skill to nothing
-(`unasked`) until a paid `sh chain.sh downward` re-asks it against the Learning
-Commons pool.
-
-Parked, not passing: these status conditions and tests graded only parked
-sources, and left with them.
-
-- Conditions: "At least 95% of OpenSALT skills from graded frameworks carry a
-  grade tag."; "No anomalous hub (holiday retells, SCED catalog) has over 200
-  dependents." (its ids are CSP and SCED rows); the coverage rows of DigComp
-  outcomes and Cert Atlas objectives; "At least 90% of Cert Atlas objectives tag
-  a row."; "At least 80% of tagged Cert Atlas objectives sit under the home ESCO
-  branch of their exam.". The standards coverage row now grades Learning Commons
-  only.
-- Tests: the OpenSALT markup, grade, Khan-item, and title-folding list tests;
-  the DigComp, BNCC, Oak-unit and Skills England, Cert Atlas, empty-CSP-folder,
-  and CSP-translation list tests; `digcompSeedEdges`; `certLinks`; the two
-  `certatlas` stage tests and the bad-exam-file test; the dedupe Cert Atlas tag
-  test; the postproc Oak prior and Skills England level test; the dedupe code
-  candidates (OpenSALT or CSP with Learning Commons on a `code:*` tag); the CSP
-  subject decoders of stage `downward`; `oakThreadPairs`, `oakJudgedPairs`, and
-  `readOak` (at `38d8d0a2`). Condition: the `oak_thread` floor of stage
-  `seed-edges` (0.003 of 302 pairs).
-- Lightcast (at `ed2d34ad`). Conditions: "At least 95% of Lightcast skills map
-  onto the spine (same or child)."; "At least 85% of the hand-labelled Lightcast
-  mappings (data/\_gold_lightcast.tsv) agree with the build on relation and ESCO
-  target."; the coverage row "Every one of the Lightcast skills lands on a row
-  or on a rejection with a reason.". The refusal condition now grades the O\*NET
-  and downward judges only. Tests: the five `lightcast` stage tests (the cached
-  answers become links; a prompt offers ESCO skills, O\*NET rows, and groups;
-  refused once; refused twice; cut at max_tokens) and the malformed cache row
-  and untyped row test; the Lightcast reader error case; the SKIP infill list
-  test; the Lightcast parts of the list key-merge, dedupe, embed, finalize,
-  downward, and status fixture tests. The refusal, max_tokens, and malformed-row
-  tests now run on stage `onet`.
-- AL-CPL, Metacademy, and courses (at `e14b7475`). Conditions: the seed-edges
-  floors `alcpl_data_mining` (0.172), `alcpl_geometry` (0.029), `alcpl_physics`
-  (0.044), `alcpl_precalculus` (0.072), `metacademy` (0.034), and `courses`
-  (0.065). Their held-out pairs leave the two held-out conditions, which now
-  grade Khan and Learning Commons only. Tests: "readMetacademy: Metacademy's own
-  concept pairs, with no self-loop, two-way pair, cycle, or U+FFFD"; the six
-  `readCoursePairs` tests and the `courseTopic` test; "postproc: a course seed
-  past the grade gap drops; an expert seed stays"; the AL-CPL
-  `self-or-empty-label` and Metacademy and courses parts of the seed-edges stage
-  test; the whole-source cases of the `heldOut` test.
-- Khan and LectureBank (at `7a4fa2bd`). Conditions: "Every one of the Khan
-  exercises lands on a row or on a rejection with a reason."; the seed-edges
-  floor `khan` (0.9); "Enough expert prereq pairs resolve to skills to grade
-  them.", "Expert prereq edges have precision above the floor.", and "Expert
-  prereq pairs have recall above the floor." (LectureBank). The school-reach
-  condition now reads "At least 95% of ESCO skill and knowledge rows reach a
-  Learning Commons row through prereq edges." (pass 95%, unchanged), and the
-  held-out conditions grade Learning Commons only. Tests: "list: each Khan
-  exercise is a khan:<Code> ref on a row of its Display Name, or a rejection";
-  the two `readKhan` tests; the `khanSeedEdges` test; the Khan map-position part
-  of the difficulty anchor test; the Khan cycle-drop seed-edges stage test, now
-  a Learning Commons seed-edges stage test; the LectureBank parts of the status
-  fixture, the expert precision and recall test, and the missing-file test. The
-  status, finalize, postproc, and difficulty fixtures use `learningcommons`
-  where they used `khan`.
+| Source         | Commit     | Paths                                                                                                                       |
+| -------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------- |
+| CSP            | `e240a25b` | `data/csp build/1h_csp_english.tsv build/1i_csp_translate.tsv`                                                              |
+| Skills England | `e240a25b` | `data/skillsengland`                                                                                                        |
+| OpenSALT       | `e240a25b` | `data/opensalt build/1e_opensalt_desc.tsv`                                                                                  |
+| BNCC           | `e240a25b` | `data/bncc build/1g_bncc_translate.tsv`                                                                                     |
+| Oak rows       | `e240a25b` | `data/oak`                                                                                                                  |
+| Oak threads    | `38d8d0a2` | `data/oak build/1f_oak_thread.tsv`                                                                                          |
+| DigComp        | `e240a25b` | `data/digcomp`                                                                                                              |
+| Cert Atlas     | `e240a25b` | `data/certatlas build/3g_certatlas_map.tsv.gz`                                                                              |
+| Lightcast      | `ed2d34ad` | `data/lightcast data/_gold_lightcast.tsv data/_gold_lightcast_sample.tsv build/1b_infill.tsv build/3e_lightcast_map.tsv.gz` |
+| AL-CPL         | `e14b7475` | `data/al-cpl`                                                                                                               |
+| Metacademy     | `e14b7475` | `data/metacademy`                                                                                                           |
+| Courses        | `e14b7475` | `data/courses`                                                                                                              |
+| Khan           | `7a4fa2bd` | `data/khanacademy`                                                                                                          |
+| LectureBank    | `7a4fa2bd` | none: git never held it, because it states no licence. `data/download.ts` of that commit clones it.                         |
 
 ## Architecture
 
@@ -885,42 +583,6 @@ Evidence for each note: `research.md`.
      two rows one title ("Solving word problems with addition and subtraction"
      twice). A paid re-summary of the colliding keys, with the code's grade in
      the prompt, gives each a distinct title.
-- TODO: The repo holds only what a stage or a test reads.
-  1. NOTE: Delete the data and the paid caches of the parked sources. Git
-     history keeps them, as it keeps their readers. Alternative: keep them in
-     the working copy (the choice of 12 Dec). It costs 28,261 of 28,376 tracked
-     files and 385 MB in each checkout, about 770 lines of `data/download.ts`,
-     and about 270 lines of this readme.
-  2. Delete `data/csp`, `oak`, `skillsengland`, `opensalt`, `bncc`, `al-cpl`,
-     `metacademy`, `courses`, `khanacademy`, `lightcast`, `digcomp`,
-     `certatlas`, and the two `data/_gold_lightcast*.tsv` files.
-  3. Delete `build/1b_infill.tsv`, `1e_opensalt_desc.tsv`, `1f_oak_thread.tsv`,
-     `1g_bncc_translate.tsv`, `1h_csp_english.tsv`, `1i_csp_translate.tsv`,
-     `3e_lightcast_map.tsv.gz`, `3g_certatlas_map.tsv.gz`, and their
-     `.gitignore` lines. Delete the `.gitignore` patterns for
-     `data/lecturebank/`, `data/courses/*.csv`, and the raw DBpedia and LCSH
-     files that no code makes.
-  4. Delete each `data/esco` and `data/onet` file whose name no `*.ts` file
-     holds: 40 files, 73 MB, `Work Context.txt` among them. Fix the two "Key
-     files" lists under Datasets.
-  5. `data/download.ts`: keep `learningCommons`, `escoOnet`, and the step
-     runner, and delete the 11 parked steps. A stage error that says to run
-     `data/download.ts` for ESCO, O\*NET, or a SKOS dump says
-     `jj restore <path>` instead.
-  6. Tests: swap the parked prefixes of the fixtures (`oak:`, `bncc:`, `csp`,
-     `digcomp`, `opensalt`) one site at a time: an `esco:` ref makes a spine
-     row, and an `onet:` ref an O\*NET item. Delete the "unlicensed source"
-     case, the stdout loop for parked names in the seed-edges test, and
-     `3h_certatlas_links.tsv` in `dedupeBuild`.
-  7. `lib.ts`: `REF_SOURCES` keeps esco, learningcommons, and onet;
-     `SOURCE_LICENCE` keeps those and foundation. A restored source adds its
-     prefix and its licence.
-  8. readme: Parked sources keeps its NOTEs and one table: source, commit, and
-     the paths for `jj restore --from <commit>`. Delete the dataset schemas, the
-     attributions, and the "Parked, not passing" lists of parked sources.
-     claude.md: delete the Oak and courses rules.
-  9. Run `sh chain.sh status`: stage status fingerprints each file of `build/`,
-     so `deno task status` exits 1 until the regrade.
 - TODO: You see the badge that each skill counts toward, and the skills a badge
   still needs.
   1. NOTE: A badge is a topic that holds 10 to 100 skills. Alternative: cluster

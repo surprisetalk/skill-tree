@@ -978,12 +978,12 @@ Deno.test(
       .map((u) =>
         `http://data.europa.eu/esco/occupation/m,essential,${ESCO}${u}\n`
       ).join("");
-    // oak:u1 sits on a 3b_tagged_deduped.tsv row, and on no skills.tsv row or
+    // onet:4.A.1.a.1.I01.D09 sits on a 3b_tagged_deduped.tsv row, and on no skills.tsv row or
     // rejection of stage finalize.
     build["build/3b_tagged_deduped.tsv"] =
       (build["build/3b_tagged_deduped.tsv"] as string).replace(
         "\tonet:4.A.1.a.1.I01.D01\t",
-        "\tonet:4.A.1.a.1.I01.D01,oak:u1\t",
+        "\tonet:4.A.1.a.1.I01.D01,onet:4.A.1.a.1.I01.D09\t",
       )
         // An O*NET element row of class area stays in skills.tsv by design.
         .replace(
@@ -1276,7 +1276,7 @@ Deno.test(
       "loop-a\tarea\nwelding\tarea\ncounting\ttask\n";
     // Two of four list rows carry a defect: mojibake, then a scaffold lead.
     build["build/1_skills.tsv"] +=
-      "resume\tPrepare a rÃ©sumÃ©\t\tcsp\tcsp\t\nsyllables\tWith modeling and support break words\t\tcsp\tcsp\t\n";
+      "resume\tPrepare a rÃ©sumÃ©\t\tesco\tesco\t\nsyllables\tWith modeling and support break words\t\tesco\tesco\t\n";
     // Seeds: counting > addition is an edge, counting > multiplication is a
     // path, and calculus > counting is neither. counting > loop-a leaves the
     // count: loop-a is class area.
@@ -1533,11 +1533,11 @@ Deno.test(
         "accounting-records",
         "",
         "arithmetic",
-        "oak:acc",
+        "learningcommons:acc",
         "",
         "",
       ],
-      ["cruft-x", "", "", "bncc:EF01", "", ""],
+      ["cruft-x", "", "", "learningcommons:EF01", "", ""],
       // A DWA that stage onet put under A, and the O*NET element Mathematics,
       // a topic of A: both stay, though neither has a description.
       [
@@ -1611,7 +1611,7 @@ Deno.test(
     );
     assertEquals(
       files["build/7_rejected.tsv"],
-      "ref\treason\noak:acc\tclass-other\nbncc:EF01\torphan-cruft\n",
+      "ref\treason\nlearningcommons:acc\tclass-other\nlearningcommons:EF01\torphan-cruft\n",
     );
   }),
 );
@@ -1625,14 +1625,16 @@ Deno.test(
       "build/3b_tagged_deduped.tsv"
     ] as string).replace(
       /(\n(addition|multiplication)\t.*)\t\t\t$/gm,
-      "$1\toak:dup\t\t",
+      "$1\tlearningcommons:dup\t\t",
     );
     build["build/5d_testable.tsv.gz"] =
       "counting\ttask\naddition\tarea\nmultiplication\tother\n";
     const { code, stderr } = await runIn("finalize", build, []);
     assertEquals(code, 1, stderr);
     assert(
-      stderr.includes('expected unique ref, received a second "oak:dup"'),
+      stderr.includes(
+        'expected unique ref, received a second "learningcommons:dup"',
+      ),
       stderr,
     );
   }),
@@ -1725,7 +1727,7 @@ const areaP = early(async () =>
       TAGGED_HEAD,
       ...areaIds.map((id) =>
         id === "multiplication"
-          ? `${id}\t${id}\tThe arithmetic skill ${id}.\tdigcomp,foundation\tgrade:1\t\t\t\t\t`
+          ? `${id}\t${id}\tThe arithmetic skill ${id}.\tlearningcommons,foundation\tgrade:1\t\t\t\t\t`
           : `${id}\t${id}\tThe arithmetic skill ${id}.\tfoundation\tgrade:1\t\tarithmetic,mathematics\t\t\t`
       ),
     ].join("\n") + "\n",
@@ -2479,7 +2481,7 @@ Deno.test(
         "1_skills",
         withFiles(goodBuild(), {
           "build/1_skills.tsv":
-            "id\ttitle\tdescription\tsources\ttags\trefs\nAddition\tAddition\t\topensalt\tgrade:1\t\n",
+            "id\ttitle\tdescription\tsources\ttags\trefs\nAddition\tAddition\t\tlearningcommons\tgrade:1\t\n",
         }),
         `build/1_skills.tsv:2: expected id as ${SLUG_AS}, received "Addition". Run: deno run -A pipeline.ts list`,
       ],
@@ -2605,7 +2607,7 @@ Deno.test(
               "\tfoundation,mystery\t",
             ),
         }),
-        "build/3b_tagged_deduped.tsv:2: expected sources as distinct sources joined by commas, each one of bncc,",
+        "build/3b_tagged_deduped.tsv:2: expected sources as distinct sources joined by commas, each one of esco,",
       ],
     ];
     await Promise.all(cases.map(async ([stage, name, fixture, expected]) => {
@@ -3461,8 +3463,6 @@ const dedupeBuild = async (
     "build/1j_lcsh_tree.tsv": "",
     "build/1k_dbpedia_tree.tsv": "",
     "build/3d_onet_links.tsv": `ref\tlink\ttarget\n${links}`,
-    "build/3h_certatlas_links.tsv":
-      "ref\ttargets\treason\ncertatlas:e/0\t\tcertatlas-none\n",
     "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv(broader),
     "build/1m_lc_ids.tsv": `node_id\tskill_id\nm\t${rows[0][0]}\n`,
     "data/learningcommons/graph.jsonl.gz": await lcExtract([]),
