@@ -562,19 +562,15 @@ Evidence for each note: `research.md`.
      old stages that lost. The hand-gold downward condition stays red until
      stage `prereq` supplies the chains between standards (NOTE after
      `DOWNWARD_K`, `graph.ts`).
-- TODO: You: approve the full paid run of stage `prereq`, which asks the 50,459
-  skills outside the sample.
-  1. The sample beat the baseline: held-out pairs as paths rose from 18% to 29%,
-     and depth ρ from 0.20 to 0.44. Backwards held-out pairs rose from 0.8% to
-     1.5% (pass under 2%).
-  2. Cost: the sample used 848 input and 367 output tokens per prompt, so the
-     picks cost about $7 at batch prices ($0.05 and $0.25 per million); with
-     expand and snap of the new names, about $10–15.
-  3. Asked 2026-12-20: you approved the snap fix alone; the full run waits for
-     your go.
-  4. The alignment rows are in, with classes, names and snaps, so the pools are
-     ready. The next `sh chain.sh prereq` with a key can ask every skill, so do
-     not start it before the go.
+- TODO: A median job skill needs at most 60 prereqs. After the full `prereq` run
+  of 22 Dec it needs 1,439, and 21 without the edges of source `pick`.
+  1. The picks also write 4,727 of the 4,758 edges that run to a later grade
+     ("Recognizing numbers as tens" before "Place value").
+  2. NOTE: Keep the picks for now. Alternative: drop them all. Held-out pairs
+     found fall from 24.5% to 16.3%, and hand-gold pairs from 15 to 7 of 20.
+  3. Judge the picks, snaps, and downward links on the audit page `/sample`.
+  4. Then cap or veto the picks in stage postproc. The answers stay cached, so
+     each try is free: `SKIP_LLM=1`, from stage `postproc`.
 - TODO: You: choose what the Learning Commons alignment condition grades: 85% of
   the pairs join, and its bar of 95% is out of reach.
   1. Of the pairs that stay apart, 93% would put two standards of one framework
@@ -590,7 +586,7 @@ Evidence for each note: `research.md`.
   sit on two or more rows.
   1. Ask those summaries again with the other row's statement in the prompt. It
      costs cents, but each new title is a new id: the row loses its cached names
-     and picks. Do it just before the full `prereq` run above.
+     and picks, and those ask again.
 - TODO: You: `skills.tsv` credits each source of its prereq edges and topics,
   and holds no edge that a licence bars.
   1. Asked 2026-11-29. You chose to mark `skills.tsv` non-commercial share-alike
