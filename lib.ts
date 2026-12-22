@@ -2046,6 +2046,28 @@ export const writeTable = <C extends Columns>(s: Schema<C>, rows: string[][]) =>
 export const heldOut = (raw: string): boolean =>
   h32(`learningcommons|${raw}`) % 5 === 0;
 
+// Rewrites a cache without its stale rows, so their prompts go out again. A
+// repeated key (a torn append) keeps one row, as loadTsvCache reads it.
+export function prune<C extends Columns>(
+  t: Schema<C>,
+  keep: (key: string, value: string) => boolean,
+  why: string,
+): void {
+  const cache = loadTsvCache(t.path);
+  if (!cache.size) return;
+  const lines = readText(t.path).split("\n").length - 1;
+  const fresh = [...cache].filter(([k, v]) => keep(k, v));
+  if (fresh.length === lines) return;
+  // An empty table does not write; a missing cache reads as empty.
+  if (fresh.length) writeTable(t, fresh);
+  else Deno.removeSync(t.path);
+  console.log(
+    `[prune] dropped ${
+      lines - fresh.length
+    } of ${lines} rows of ${t.path}: ${why}, or a repeated key`,
+  );
+}
+
 // Expert seed edges outside the holdout, with dedupe aliases applied.
 export function readSeeds(): { pre: string; dep: string; source: string }[] {
   const alias = loadAliasesCollapsed();

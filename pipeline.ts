@@ -3,6 +3,8 @@
 // the order of `stages` below. `report` prints what stage status stored.
 
 import {
+  ESCO_BROADER,
+  escoBroader,
   stageDedupe,
   stageDifficulty,
   stageDownward,
@@ -71,8 +73,6 @@ import {
   writeTable,
 } from "./lib.ts";
 import {
-  ESCO_BROADER,
-  escoBroader,
   langTokenOf,
   spineRow,
   stageFinalize,
@@ -1247,7 +1247,7 @@ async function stageStatus() {
     // so a lost pair is a bug, not noise. A concept with two broader concepts
     // keeps only one as its parent; its other pair holds when that concept is
     // an ancestor through `parent`, or a topic of the row (escoParents,
-    // prereq.ts).
+    // graph.ts).
     ["Each ESCO broader pair stays an ancestor pair or a topic.", () => {
       const m = spineById();
       let pairs = 0, kept = 0;

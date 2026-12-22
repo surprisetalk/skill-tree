@@ -597,7 +597,7 @@ Columns:
   (`broaderRelationsSkillPillar_en.csv`), or empty: a root group, or a row with
   no ESCO concept. A concept with several broader concepts takes the one whose
   parent chain holds the most of the others, then a skill over a group, then the
-  smallest URI (`escoParents`, `prereq.ts`). Each ESCO skill and group is one
+  smallest URI (`escoParents`, `graph.ts`). Each ESCO skill and group is one
   row; stage finalize keeps an ESCO row of class area or other.
 - `refs` — comma-joined persistent ids of the source items the row holds:
   `esco:<uuid>` (or `esco:isced-f/<code>`), `onet:<element, DWA, or task id>`,

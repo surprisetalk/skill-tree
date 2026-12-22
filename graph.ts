@@ -33,6 +33,7 @@ import {
   onetTechRef,
   type PickAnswer,
   PICKS,
+  prune,
   pushTop,
   readCrosswalk,
   readCsv,
@@ -66,7 +67,6 @@ import {
   writeTable,
   writeTables,
 } from "./lib.ts";
-import { escoBroader, escoParents, prune } from "./prereq.ts";
 
 // ---------- stage embed ----------
 
@@ -1676,6 +1676,127 @@ export async function stageDownward() {
 }
 
 // ---------- stage dedupe ----------
+
+// The `parent` of each row that holds an ESCO concept: the row of the concept's
+// broader concept (data/esco/broaderRelationsSkillPillar_en.csv). A root has
+// none, and so has each row with no ESCO concept.
+// NOTE: A concept with several broader concepts takes the one whose own parent
+// chain holds the most of the others, so the most broader pairs stay ancestor
+// pairs; then a skill over a skill group (the finer step); then the smallest
+// URI. Alternative: the first in file order. The export may reorder its rows.
+export const ESCO_BROADER = "data/esco/broaderRelationsSkillPillar_en.csv";
+export function escoBroader(): Map<string, { ref: string; skill: boolean }[]> {
+  const rows = readCsv(ESCO_BROADER);
+  const [iUri, iBroader, iType] = ["conceptUri", "broaderUri", "broaderType"]
+    .map((c) => col(rows, c, ESCO_BROADER));
+  const out = new Map<string, { ref: string; skill: boolean }[]>();
+  rows.slice(1).forEach((r, k) => {
+    const where = `${ESCO_BROADER}:${k + 2}`;
+    if (!["KnowledgeSkillCompetence", "SkillGroup"].includes(r[iType])) {
+      throw new Error(
+        `${where}: expected broaderType KnowledgeSkillCompetence or SkillGroup, received ${
+          JSON.stringify(r[iType])
+        }. Re-download ESCO: deno run -A data/download.ts`,
+      );
+    }
+    const c = escoRef(r[iUri], where);
+    (out.get(c) ?? out.set(c, []).get(c)!).push({
+      ref: escoRef(r[iBroader], where),
+      skill: r[iType] === "KnowledgeSkillCompetence",
+    });
+  });
+  return out;
+}
+
+// NOTE: Each other broader concept that is no ancestor through `parent`
+// becomes a topic of the row (extraOf), so every ESCO broader pair stays held.
+// Alternative: a multi-parent column. It ends the forest that the forest
+// condition and a tree UI need.
+function escoParents(
+  rows: { id: string; refs: string[] }[],
+): { parentOf: Map<string, string>; extraOf: Map<string, string[]> } {
+  const broader = escoBroader();
+  const rowOf = new Map<string, string>();
+  for (const r of rows) {
+    const refs = r.refs.filter((x) => x.startsWith("esco:"));
+    if (refs.length > 1) {
+      throw new Error(
+        `escoParents: expected one ESCO concept per row, received ${
+          refs.join(" and ")
+        } on row ${r.id}. Two ESCO concepts never merge (spineApart, lib.ts); an O*NET "same" link or a merge joined them. Rerun from stage dedupe.`,
+      );
+    }
+    for (const ref of refs) rowOf.set(ref, r.id);
+  }
+  // The chosen broader concept of each concept, and its chain to a root.
+  const chosen = new Map<string, string | null>();
+  const chain = (c: string, depth: number): string[] => {
+    // ESCO's hierarchy runs under 10 deep; 50 means a broader cycle.
+    if (depth > 50) {
+      throw new Error(
+        `${ESCO_BROADER}: expected broader chains under 50 deep, received one through ${c}. The export has a broader cycle; fix it or re-download ESCO.`,
+      );
+    }
+    const p = pick(c, depth);
+    return p === null ? [] : [p, ...chain(p, depth + 1)];
+  };
+  const pick = (c: string, depth: number): string | null => {
+    const memo = chosen.get(c);
+    if (memo !== undefined) return memo;
+    const bs = broader.get(c) ?? [];
+    let best: { ref: string; held: number; skill: boolean } | null = null;
+    for (const b of bs) {
+      const up = new Set(chain(b.ref, depth + 1));
+      const held = bs.filter((o) => up.has(o.ref)).length;
+      if (
+        !best || held > best.held ||
+        (held === best.held &&
+          (b.skill > best.skill ||
+            (b.skill === best.skill && b.ref < best.ref)))
+      ) best = { ref: b.ref, held, skill: b.skill };
+    }
+    chosen.set(c, best?.ref ?? null);
+    return best?.ref ?? null;
+  };
+  const rowOfBroader = (b: string, ref: string, id: string): string => {
+    const rb = rowOf.get(b);
+    if (rb === undefined) {
+      throw new Error(
+        `${ESCO_BROADER}: expected a skills.tsv row for ${b}, a broader concept of ${ref} (row ${id}), received none. Stage list or finalize dropped an ESCO concept; each ESCO concept stays one row (spineApart, lib.ts).`,
+      );
+    }
+    return rb;
+  };
+  const out = new Map<string, string>();
+  for (const [ref, id] of rowOf) {
+    const p = pick(ref, 0);
+    if (p === null) continue;
+    out.set(id, rowOfBroader(p, ref, id));
+  }
+  const extraOf = new Map<string, string[]>();
+  for (const [ref, id] of rowOf) {
+    const up = new Set<string>();
+    // A row holds one ESCO concept (above), so no chain cycles; the check
+    // bounds the walk all the same.
+    for (let p = out.get(id); p !== undefined; p = out.get(p)) {
+      if (up.has(p) || p === id) {
+        throw new Error(
+          `${ESCO_BROADER}: expected parent chains without a cycle, received ${
+            [id, ...up, p].join(" → ")
+          } (row ${id} holds ${ref}). Each ESCO concept stays one row (spineApart, lib.ts).`,
+        );
+      }
+      up.add(p);
+    }
+    const extra = [
+      ...new Set(
+        (broader.get(ref) ?? []).map((b) => rowOfBroader(b.ref, ref, id)),
+      ),
+    ].filter((b) => !up.has(b));
+    if (extra.length) extraOf.set(id, extra);
+  }
+  return { parentOf: out, extraOf };
+}
 
 export function stageDedupe() {
   const tagged = readTable(TAGGED_RAW);

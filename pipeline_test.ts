@@ -1871,7 +1871,7 @@ Deno.test("snap: no area or other skill is a match or a candidate", async () => 
   assertEquals(files["build/5c_snap.tsv.gz"], "sums\taddition\n", stderr);
   assert(
     stdout.includes(
-      "dropped 1 of 2 rows of build/5c_snap.tsv.gz: a match of class area or other",
+      "dropped 1 of 2 rows of build/5c_snap.tsv.gz: a gone id, or a match of class area or other",
     ),
     stdout,
   );
