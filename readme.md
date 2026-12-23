@@ -570,11 +570,19 @@ Evidence for each note: `research.md`.
      Y, so flour to bread is harder than flour to dough and than dough to bread.
      Alternative: need the makers of each given. Then bread needs milling, and
      every path runs back to raw materials.
-  4. Open: what makes a step elementary; and how to weigh a step, since a count
-     of steps ranks only skills that contain each other.
-  5. `decompose/decompose.ts` already breaks a boundary survey down to
+  4. Weigh a skill by practice time: hands-on minutes until a learner who
+     already passes its subskills passes 3 of 3 fresh trials the next day. Under
+     10 minutes is elementary. A longer one that no split shortens (whistling,
+     entering a vein) stays whole and keeps its time. A whole has its own time
+     beside its parts: each juggling throw is easy, and the pattern takes days.
+     Open: the floor, since counting to 20 takes a child months.
+  5. State tolerances on givens and outputs: "350 g of flour ±2%". An output
+     fits a given that asks for the same or looser. Tightening ±2% to ±0.1% is a
+     skill of its own. Keep a tolerance only when some skill asks for it. Open:
+     Taylor proposed it on 2026-12-23; rewrite `decompose/by-hand.md` to try it.
+  6. `decompose/decompose.ts` already breaks a boundary survey down to
      kindergarten, but as unordered prereqs. Read `decompose/runs/` first.
-  6. NOTE: Links between school skills say "usually taught before", not
+  7. NOTE: Links between school skills say "usually taught before", not
      "needed". In a trial without the model-made ones, the median job path fell
      from 287 skills to 71 and unrelated topics from 44 to 4 of 230; needed
      topics fell from 59 to 57 of 70. Keep steps apart from teaching order.
