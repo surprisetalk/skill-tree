@@ -1,0 +1,475 @@
+{
+  "things": {
+    "alcohol": {},
+    "angles": {"readings": ["two faces"], "err_s": "number", "sum": ["360 degrees"]},
+    "area": {"err_pct": "number"},
+    "arm": {"needle": ["none", "out", "in vein"], "tourniquet": ["off", "on"], "bleeding": ["no"], "site": ["marked", "clean"]},
+    "board": {"fault": ["break", "short", "loose", "none"], "live": ["yes", "no"], "locked": ["no", "yes"], "lamp": ["lit"], "insulation_mohm": "number"},
+    "cable": {},
+    "clay": {"shape": ["lump", "collapsed", "ball", "centred", "opened", "cylinder"], "feel": ["workable", "soft"], "weight_g": "number", "height_cm": "number", "wall_mm": "number", "on": ["board"], "air_pockets": ["none"], "wobble_mm": "number", "floor_mm": "number"},
+    "corners": {"err_mm": "number", "split": ["yes"], "scaled": ["yes"]},
+    "diagram": {},
+    "dough": {"stretch": ["pass"], "dry_flour": ["none"], "place": ["jar"], "volume_x": "number"},
+    "flour": {"grain_mm": "number"},
+    "gauze": {},
+    "gloves": {},
+    "hands": {"gloved": ["yes"]},
+    "holder": {},
+    "insulation_tester": {},
+    "jar": {},
+    "labels": {},
+    "loaf": {"centre_c": "number", "weight_g": "number", "seam": ["closed"], "poke": ["slow"], "place": ["oven"]},
+    "lock": {},
+    "mark": {},
+    "meal": {"ground": ["yes"]},
+    "meter": {},
+    "mill": {},
+    "needle": {"sterile": ["yes"], "place": ["sharps box"], "joined": ["yes"]},
+    "order": {},
+    "oven": {"on": ["yes"], "temp_c": "number"},
+    "paper": {},
+    "parts": {"flour_g": "number", "water_g": "number"},
+    "patient": {"confirmed": ["yes"]},
+    "plan": {"err_mm": "number"},
+    "plaster": {},
+    "plumb_bob": {},
+    "pole": {"upright": ["yes"]},
+    "recipe": {"scaled": ["yes"]},
+    "salt": {},
+    "scale": {},
+    "sharps_box": {},
+    "sides": {"along": ["slope", "level"], "err_mm": "number", "diagonal": ["taped"]},
+    "sieve": {},
+    "soap": {},
+    "station": {"off_mark_mm": "number", "level": ["yes"]},
+    "steps": {"err_mm": "number"},
+    "strap": {},
+    "suspects": {"complete": ["yes"]},
+    "tape": {},
+    "tester": {},
+    "thermometer": {},
+    "tin": {},
+    "tools": {},
+    "tripod": {"off_mark_mm": "number"},
+    "tubes": {"full": ["no", "yes"], "mixed": ["yes"], "labelled": ["yes"]},
+    "water": {},
+    "wheat": {"stones": ["some", "none"]},
+    "wheel": {},
+    "wire": {},
+    "yeast": {}
+  },
+  "skills": [
+    {
+      "id": "survey-a-plot", "title": "Survey a four-sided plot",
+      "given": {"mark": {}, "tripod": {}, "plumb_bob": {}, "station": {}, "pole": {}, "paper": {}},
+      "makes": {"area": {"err_pct": [0, 0.1]}, "plan": {"err_mm": [0, 0.5]}}
+    },
+    {
+      "id": "sketch-a-plot", "title": "Draw a plot to scale with only a tape",
+      "given": {"mark": {}, "tape": {}, "paper": {}},
+      "makes": {"plan": {"err_mm": [0, 0.5]}}
+    },
+    {
+      "id": "bake-bread", "title": "Bake a loaf from flour",
+      "given": {"flour": {"grain_mm": [0, 0.5]}, "recipe": {}, "water": {}, "yeast": {}, "salt": {}, "scale": {}, "jar": {}, "tin": {}, "oven": {}, "thermometer": {}},
+      "makes": {"loaf": {"centre_c": [93, 99], "weight_g": [740, 800]}}
+    },
+    {
+      "id": "make-dough", "title": "Make a dough from flour",
+      "given": {"flour": {"grain_mm": [0, 0.5]}, "recipe": {}, "water": {}, "yeast": {}, "salt": {}, "scale": {}},
+      "makes": {"dough": {"stretch": "pass"}}
+    },
+    {
+      "id": "wheat-to-bread", "title": "Bake a loaf from wheat",
+      "given": {"wheat": {"stones": "some"}, "mill": {}, "sieve": {}, "recipe": {}, "water": {}, "yeast": {}, "salt": {}, "scale": {}, "jar": {}, "tin": {}, "oven": {}, "thermometer": {}},
+      "makes": {"loaf": {"centre_c": [93, 99], "weight_g": [740, 800]}}
+    },
+    {
+      "id": "draw-blood", "title": "Draw blood from a vein",
+      "given": {"patient": {}, "order": {}, "arm": {"needle": "none", "tourniquet": "off"}, "strap": {}, "soap": {}, "gloves": {}, "alcohol": {}, "needle": {"sterile": "yes"}, "holder": {}, "tubes": {"full": "no"}, "gauze": {}, "sharps_box": {}, "labels": {}},
+      "makes": {"tubes": {"full": "yes", "mixed": "yes", "labelled": "yes"}, "arm": {"needle": "out", "tourniquet": "off", "bleeding": "no"}, "needle": {"place": "sharps box"}}
+    },
+    {
+      "id": "fix-a-circuit", "title": "Find and fix a fault in a lamp circuit",
+      "given": {"board": {"fault": ["break", "short", "loose"], "live": "yes", "locked": "no"}, "diagram": {}, "lock": {}, "tester": {}, "meter": {}, "insulation_tester": {}, "tools": {}, "cable": {}},
+      "makes": {"board": {"fault": "none", "lamp": "lit"}}
+    },
+    {
+      "id": "throw-a-cylinder", "title": "Throw a cylinder on a pottery wheel",
+      "given": {"clay": {"shape": ["lump", "collapsed"], "feel": ["workable", "soft"], "weight_g": [600, 800]}, "plaster": {}, "wheel": {}, "wire": {}},
+      "makes": {"clay": {"height_cm": [15, 17], "wall_mm": [5, 7], "on": "board"}}
+    },
+    {
+      "id": "centre-tripod", "title": "Centre a tripod over a mark",
+      "given": {"tripod": {}, "plumb_bob": {}, "mark": {}},
+      "makes": {"tripod": {"off_mark_mm": [0, 5]}},
+      "costs": {"success": 0.95, "minutes": 3}, "practice_minutes": 60
+    },
+    {
+      "id": "level-station", "title": "Level a total station over a mark",
+      "given": {"station": {}, "tripod": {"off_mark_mm": [0, 5]}},
+      "makes": {"station": {"off_mark_mm": [0, 2], "level": "yes"}},
+      "costs": {"success": 0.95, "minutes": 4}, "practice_minutes": 120,
+      "tips": ["Turn two footscrews together, in opposite directions."]
+    },
+    {
+      "id": "hold-pole", "title": "Hold a pole upright on a mark",
+      "given": {"pole": {}, "mark": {}},
+      "makes": {"pole": {"upright": "yes"}},
+      "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 10
+    },
+    {
+      "id": "read-angles", "title": "Read the corner angles on both faces",
+      "given": {"station": {"off_mark_mm": [0, 3], "level": "yes"}, "pole": {"upright": "yes"}},
+      "makes": {"angles": {"readings": "two faces"}},
+      "costs": {"success": 0.9, "minutes": 20}, "practice_minutes": 180,
+      "tips": ["Focus the crosshairs before the target."]
+    },
+    {
+      "id": "average-angles", "title": "Average two angles in degrees, minutes, and seconds",
+      "given": {"angles": {"readings": "two faces"}},
+      "makes": {"angles": {"err_s": [0, 10]}},
+      "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 60
+    },
+    {
+      "id": "balance-angles", "title": "Infer the unstated angle of a quadrilateral, and share the gap",
+      "given": {"angles": {"err_s": [0, 20]}},
+      "makes": {"angles": {"sum": "360 degrees"}},
+      "costs": {"success": 0.98, "minutes": 3}, "practice_minutes": 30
+    },
+    {
+      "id": "read-distances", "title": "Read the slope distance to a pole",
+      "given": {"station": {"off_mark_mm": [0, 3], "level": "yes"}, "pole": {"upright": "yes"}},
+      "makes": {"sides": {"along": "slope"}},
+      "costs": {"success": 0.98, "minutes": 10}, "practice_minutes": 30
+    },
+    {
+      "id": "flatten-distances", "title": "Find the horizontal leg of a sloped line",
+      "given": {"sides": {"along": "slope"}},
+      "makes": {"sides": {"along": "level", "err_mm": [0, 5]}},
+      "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 60
+    },
+    {
+      "id": "sides-to-steps", "title": "Turn a direction and a length into east and north steps",
+      "given": {"angles": {"sum": "360 degrees"}, "sides": {"along": "level", "err_mm": [0, 10]}},
+      "makes": {"steps": {"err_mm": [0, 15]}},
+      "costs": {"success": 0.95, "minutes": 10}, "practice_minutes": 180
+    },
+    {
+      "id": "share-the-gap", "title": "Share a closing error in proportion to length",
+      "given": {"steps": {"err_mm": [0, 15]}},
+      "makes": {"corners": {"err_mm": [0, 20]}},
+      "costs": {"success": 0.95, "minutes": 10}, "practice_minutes": 90
+    },
+    {
+      "id": "split-into-triangles", "title": "Split a quadrilateral into two triangles",
+      "given": {"corners": {}},
+      "makes": {"corners": {"split": "yes"}},
+      "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 5
+    },
+    {
+      "id": "add-triangle-areas", "title": "Add up triangle areas from their corners",
+      "given": {"corners": {"split": "yes", "err_mm": [0, 20]}},
+      "makes": {"area": {"err_pct": [0, 0.1]}},
+      "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 60
+    },
+    {
+      "id": "tape-sides", "title": "Tape four sides and a diagonal",
+      "given": {"tape": {}, "mark": {}},
+      "makes": {"sides": {"diagonal": "taped", "err_mm": [0, 100]}},
+      "costs": {"success": 0.95, "minutes": 30}, "practice_minutes": 30,
+      "tips": ["Pull the tape tight and hold it level."]
+    },
+    {
+      "id": "swing-arcs", "title": "Find corners by swinging arcs from two known points",
+      "given": {"sides": {"diagonal": "taped", "err_mm": [0, 100]}},
+      "makes": {"corners": {"err_mm": [0, 200]}},
+      "costs": {"success": 0.95, "minutes": 10}, "practice_minutes": 40
+    },
+    {
+      "id": "scale-lengths", "title": "Convert ground lengths to plan lengths",
+      "given": {"corners": {"err_mm": [0, 200]}},
+      "makes": {"corners": {"scaled": "yes"}},
+      "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 20
+    },
+    {
+      "id": "plot-corners", "title": "Plot points from their coordinates",
+      "given": {"corners": {"scaled": "yes", "err_mm": [0, 200]}, "paper": {}},
+      "makes": {"plan": {"err_mm": [0, 0.5]}},
+      "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 20
+    },
+    {
+      "id": "clean-wheat", "title": "Pick the stones out of wheat",
+      "given": {"wheat": {"stones": "some"}},
+      "makes": {"wheat": {"stones": "none"}},
+      "costs": {"success": 0.98, "minutes": 10}, "practice_minutes": 5
+    },
+    {
+      "id": "mill-wheat", "title": "Mill wheat",
+      "given": {"wheat": {"stones": "none"}, "mill": {}},
+      "makes": {"meal": {"ground": "yes"}},
+      "costs": {"success": 0.95, "minutes": 15}, "practice_minutes": 20
+    },
+    {
+      "id": "sift-flour", "title": "Sift flour to a size",
+      "given": {"meal": {"ground": "yes"}, "sieve": {}},
+      "makes": {"flour": {"grain_mm": [0, 0.5]}},
+      "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 5
+    },
+    {
+      "id": "scale-recipe", "title": "Scale a recipe to a weight of flour",
+      "given": {"recipe": {}},
+      "makes": {"recipe": {"scaled": "yes"}},
+      "costs": {"success": 0.98, "minutes": 3}, "practice_minutes": 30
+    },
+    {
+      "id": "weigh-parts", "title": "Weigh the ingredients of a dough",
+      "given": {"recipe": {"scaled": "yes"}, "flour": {"grain_mm": [0, 0.5]}, "water": {}, "yeast": {}, "salt": {}, "scale": {}},
+      "makes": {"parts": {"flour_g": [490, 510], "water_g": [343, 357]}},
+      "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 5
+    },
+    {
+      "id": "mix-dough", "title": "Mix flour and water into a rough dough",
+      "given": {"parts": {"flour_g": [475, 525], "water_g": [330, 370]}},
+      "makes": {"dough": {"dry_flour": "none"}},
+      "costs": {"success": 0.98, "minutes": 3}, "practice_minutes": 10
+    },
+    {
+      "id": "knead-dough", "title": "Knead a dough until it stretches thin",
+      "given": {"dough": {"dry_flour": "none"}},
+      "makes": {"dough": {"stretch": "pass"}},
+      "costs": {"success": 0.9, "minutes": 10}, "practice_minutes": 120,
+      "tips": ["Push with the heel of your hand, fold, and turn."]
+    },
+    {
+      "id": "set-dough-to-rise", "title": "Set a dough to rise",
+      "given": {"dough": {"stretch": "pass"}, "jar": {}},
+      "makes": {"dough": {"place": "jar"}},
+      "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 5
+    },
+    {
+      "id": "stop-the-rise", "title": "Stop a rise when the dough has doubled",
+      "given": {"dough": {"place": "jar", "place_age_min": [50, 90]}},
+      "makes": {"dough": {"volume_x": [1.8, 2.2]}},
+      "costs": {"success": 0.9, "minutes": 1}, "practice_minutes": 30
+    },
+    {
+      "id": "shape-loaf", "title": "Roll a dough into a tight cylinder",
+      "given": {"dough": {"volume_x": [1.7, 2.3]}, "tin": {}},
+      "makes": {"loaf": {"seam": "closed"}},
+      "costs": {"success": 0.9, "minutes": 4}, "practice_minutes": 90
+    },
+    {
+      "id": "judge-proof", "title": "Pick the moment when a loaf is proved",
+      "given": {"loaf": {"seam": "closed", "seam_age_min": [35, 60]}},
+      "makes": {"loaf": {"poke": "slow"}},
+      "costs": {"success": 0.85, "minutes": 1}, "practice_minutes": 120,
+      "tips": ["Poke it. A ready loaf springs back slowly, and only partly."]
+    },
+    {
+      "id": "light-oven", "title": "Set an oven to a temperature",
+      "given": {"oven": {}},
+      "makes": {"oven": {"on": "yes"}},
+      "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 5
+    },
+    {
+      "id": "check-oven", "title": "Check an oven's real temperature",
+      "given": {"oven": {"on": "yes", "on_age_min": [20, 240]}, "thermometer": {}},
+      "makes": {"oven": {"temp_c": [210, 230]}},
+      "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 10
+    },
+    {
+      "id": "load-oven", "title": "Put a proved loaf in the oven",
+      "given": {"loaf": {"poke": "slow", "poke_age_min": [0, 5]}, "oven": {"temp_c": [205, 235]}},
+      "makes": {"loaf": {"place": "oven"}},
+      "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 5
+    },
+    {
+      "id": "unload-oven", "title": "Take a loaf out when its centre is done",
+      "given": {"loaf": {"place": "oven", "place_age_min": [30, 40]}, "thermometer": {}},
+      "makes": {"loaf": {"centre_c": [93, 99], "weight_g": [740, 800]}},
+      "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 15
+    },
+    {
+      "id": "confirm-patient", "title": "Match a patient to an order by two identifiers",
+      "given": {"patient": {}, "order": {}},
+      "makes": {"patient": {"confirmed": "yes"}},
+      "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 30
+    },
+    {
+      "id": "tie-tourniquet", "title": "Tie a quick-release tourniquet",
+      "given": {"arm": {"tourniquet": "off", "needle": "none"}, "strap": {}},
+      "makes": {"arm": {"tourniquet": "on"}},
+      "costs": {"success": 0.98, "minutes": 0.2}, "practice_minutes": 30
+    },
+    {
+      "id": "loosen-tourniquet", "title": "Loosen a tourniquet with one hand",
+      "given": {"arm": {"tourniquet": "on", "needle": "none"}},
+      "makes": {"arm": {"tourniquet": "off"}},
+      "costs": {"success": 0.99, "minutes": 0.1}, "practice_minutes": 5
+    },
+    {
+      "id": "find-vein", "title": "Find a vein by touch",
+      "given": {"patient": {"confirmed": "yes"}, "arm": {"tourniquet": "on", "tourniquet_age_min": [0, 0.7]}},
+      "makes": {"arm": {"site": "marked"}},
+      "costs": {"success": 0.95, "minutes": 0.3}, "practice_minutes": 300,
+      "tips": ["A vein springs back. An artery beats."]
+    },
+    {
+      "id": "glove-hands", "title": "Put on gloves over clean hands",
+      "given": {"soap": {}, "gloves": {}},
+      "makes": {"hands": {"gloved": "yes"}},
+      "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 15
+    },
+    {
+      "id": "clean-site", "title": "Clean a site without touching it again",
+      "given": {"hands": {"gloved": "yes"}, "alcohol": {}, "arm": {"site": "marked"}},
+      "makes": {"arm": {"site": "clean"}},
+      "costs": {"success": 0.98, "minutes": 0.3}, "practice_minutes": 20
+    },
+    {
+      "id": "join-needle", "title": "Join a needle to a tube holder",
+      "given": {"needle": {"sterile": "yes"}, "holder": {}},
+      "makes": {"needle": {"joined": "yes"}},
+      "costs": {"success": 0.98, "minutes": 0.3}, "practice_minutes": 10
+    },
+    {
+      "id": "enter-vein", "title": "Enter a vein within two tries",
+      "given": {"arm": {"site": "clean", "site_age_min": [0.5, 2], "tourniquet": "on", "tourniquet_age_min": [0, 0.4], "needle": "none"}, "needle": {"joined": "yes", "sterile": "yes"}, "hands": {"gloved": "yes"}},
+      "makes": {"arm": {"needle": "in vein"}},
+      "costs": {"success": 0.9, "minutes": 0.3}, "practice_minutes": 600,
+      "tips": ["Anchor the vein with your thumb.", "Bevel up, at 30 degrees or less."]
+    },
+    {
+      "id": "fill-tubes", "title": "Fill tubes in the standard order",
+      "given": {"arm": {"needle": "in vein", "tourniquet": "on", "tourniquet_age_min": [0, 0.6]}, "tubes": {"full": "no"}},
+      "makes": {"tubes": {"full": "yes"}},
+      "costs": {"success": 0.95, "minutes": 0.3}, "practice_minutes": 60
+    },
+    {
+      "id": "end-draw", "title": "Take a needle out and stop the bleeding",
+      "given": {"arm": {"needle": "in vein", "tourniquet": "on", "tourniquet_age_min": [0, 0.9]}, "tubes": {"full": "yes"}, "gauze": {}, "sharps_box": {}},
+      "makes": {"arm": {"needle": "out", "tourniquet": "off", "bleeding": "no"}, "needle": {"place": "sharps box"}},
+      "costs": {"success": 0.98, "minutes": 2}, "practice_minutes": 45,
+      "tips": ["Tourniquet off first, then the needle."]
+    },
+    {
+      "id": "mix-tubes", "title": "Mix a tube without shaking it",
+      "given": {"tubes": {"full": "yes"}, "arm": {"needle": "out"}},
+      "makes": {"tubes": {"mixed": "yes"}},
+      "costs": {"success": 0.99, "minutes": 0.5}, "practice_minutes": 5
+    },
+    {
+      "id": "label-tubes", "title": "Label tubes beside the patient",
+      "given": {"tubes": {"full": "yes"}, "patient": {"confirmed": "yes"}, "arm": {"needle": "out"}, "labels": {}},
+      "makes": {"tubes": {"labelled": "yes"}},
+      "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 10
+    },
+    {
+      "id": "lock-off", "title": "Lock off a breaker",
+      "given": {"board": {"locked": "no"}, "lock": {}},
+      "makes": {"board": {"locked": "yes"}},
+      "costs": {"success": 0.99, "minutes": 3}, "practice_minutes": 20
+    },
+    {
+      "id": "prove-dead", "title": "Prove a circuit dead",
+      "given": {"board": {"locked": "yes"}, "tester": {}},
+      "makes": {"board": {"live": "no"}},
+      "costs": {"success": 0.98, "minutes": 4}, "practice_minutes": 60,
+      "tips": ["Test the tester on a live source before and after."]
+    },
+    {
+      "id": "list-suspects", "title": "List what could stop a lamp",
+      "given": {"board": {}, "diagram": {}},
+      "makes": {"suspects": {"complete": "yes"}},
+      "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 120
+    },
+    {
+      "id": "locate-fault", "title": "Tell which fault a circuit has",
+      "given": {"board": {"live": "no"}, "suspects": {"complete": "yes"}, "meter": {}},
+      "tells": {"board": ["fault"]},
+      "costs": {"success": 0.9, "minutes": 10}, "practice_minutes": 240,
+      "tips": ["Test in the middle: each reading should halve what is left."]
+    },
+    {
+      "id": "retighten-joint", "title": "Tighten a loose wire in its terminal",
+      "given": {"board": {"fault": "loose", "live": "no", "locked": "yes"}, "tools": {}},
+      "makes": {"board": {"fault": "none"}},
+      "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 20
+    },
+    {
+      "id": "splice-wire", "title": "Join a broken wire in a junction box",
+      "given": {"board": {"fault": "break", "live": "no", "locked": "yes"}, "tools": {}},
+      "makes": {"board": {"fault": "none"}},
+      "costs": {"success": 0.9, "minutes": 20}, "practice_minutes": 120
+    },
+    {
+      "id": "replace-cable", "title": "Replace a length of cable",
+      "given": {"board": {"fault": ["break", "short"], "live": "no", "locked": "yes"}, "tools": {}, "cable": {}},
+      "makes": {"board": {"fault": "none"}},
+      "costs": {"success": 0.95, "minutes": 45}, "practice_minutes": 300
+    },
+    {
+      "id": "test-insulation", "title": "Measure insulation resistance",
+      "given": {"board": {"fault": "none", "live": "no"}, "insulation_tester": {}},
+      "makes": {"board": {"insulation_mohm": [1, 1000]}},
+      "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 45
+    },
+    {
+      "id": "power-up", "title": "Unlock a circuit and light its lamp",
+      "given": {"board": {"fault": "none", "locked": "yes", "insulation_mohm": [1, 1000]}},
+      "makes": {"board": {"locked": "no", "live": "yes", "lamp": "lit"}},
+      "costs": {"success": 0.99, "minutes": 2}, "practice_minutes": 10
+    },
+    {
+      "id": "judge-clay", "title": "Tell the state of clay by looking and squeezing",
+      "given": {"clay": {}},
+      "tells": {"clay": ["shape", "feel"]},
+      "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 30
+    },
+    {
+      "id": "scrape-up", "title": "Scrape collapsed clay into a lump",
+      "given": {"clay": {"shape": "collapsed"}},
+      "makes": {"clay": {"shape": "lump"}},
+      "costs": {"success": 0.99, "minutes": 2}, "practice_minutes": 2
+    },
+    {
+      "id": "dry-on-plaster", "title": "Dry soft clay on plaster",
+      "given": {"clay": {"shape": "lump", "feel": "soft"}, "plaster": {}},
+      "makes": {"clay": {"feel": "workable"}},
+      "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 10
+    },
+    {
+      "id": "wedge-clay", "title": "Wedge the air out of clay",
+      "given": {"clay": {"shape": "lump", "feel": "workable"}},
+      "makes": {"clay": {"shape": "ball", "air_pockets": "none"}},
+      "costs": {"success": 0.95, "minutes": 4}, "practice_minutes": 60
+    },
+    {
+      "id": "centre-clay", "title": "Centre clay on a wheel",
+      "given": {"clay": {"shape": "ball", "weight_g": [600, 800], "air_pockets": "none"}, "wheel": {}},
+      "makes": {"clay": {"shape": "centred", "wobble_mm": [0, 1]}},
+      "costs": {"success": 0.8, "minutes": 3}, "practice_minutes": 600,
+      "tips": ["Lock your elbows against your body.", "Keep your hands still and let the clay move.", "Let go slowly."]
+    },
+    {
+      "id": "open-clay", "title": "Open centred clay",
+      "given": {"clay": {"shape": "centred", "wobble_mm": [0, 1.5]}, "wheel": {}},
+      "makes": {"clay": {"shape": "opened", "floor_mm": [6, 9]}},
+      "costs": {"success": 0.9, "minutes": 1}, "practice_minutes": 90
+    },
+    {
+      "id": "pull-walls", "title": "Pull up walls",
+      "given": {"clay": {"shape": "opened", "wobble_mm": [0, 1.5], "floor_mm": [5, 10]}, "wheel": {}},
+      "makes": {"clay": {"shape": "cylinder", "height_cm": [15, 17], "wall_mm": [5, 7]}},
+      "costs": {"success": 0.6, "minutes": 6}, "practice_minutes": 1200,
+      "tips": ["Slow the wheel as the walls thin."]
+    },
+    {
+      "id": "cut-off", "title": "Cut a pot off the wheel",
+      "given": {"clay": {"shape": "cylinder"}, "wire": {}},
+      "makes": {"clay": {"on": "board"}},
+      "costs": {"success": 0.95, "minutes": 1}, "practice_minutes": 20
+    }
+  ]
+}

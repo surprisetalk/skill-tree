@@ -553,47 +553,62 @@ Evidence for each note: `research.md`.
   them, but each pool hash changes and its paid pick asks again, for pairs that
   are mostly not learning order.
 
+### The skill library
+
+`decompose/library.json` holds testable skills, apart from the pipeline above. A
+skill is a function from things to things:
+
+```json
+{
+  "id": "check-oven",
+  "title": "Check an oven's real temperature",
+  "given": {
+    "oven": { "on": "yes", "on_age_min": [20, 240] },
+    "thermometer": {}
+  },
+  "makes": { "oven": { "temp_c": [210, 230] } },
+  "costs": { "success": 0.98, "minutes": 1 },
+  "practice_minutes": 10
+}
+```
+
+- A number is a range, `[lowest, highest]`. An output fits a given that asks for
+  the same or looser. A list of words means any one of them.
+- `<property>_age_min` is the time since a skill set that property.
+- `things` lists each thing, property, and word; no skill uses another.
+- `tells` replaces `makes` in a skill that finds a value out and changes
+  nothing.
+- A skill with no `costs` is whole: `library.ts` finds its steps, and a route
+  for each case of its given.
+- NOTE: A given is out of scope: no skill needs the skill that made it. So flour
+  to bread is harder than flour to dough and than dough to bread. Alternative:
+  need the makers of each given. Then every path runs back to raw materials.
+- NOTE: `tips` say how; the output says what passes. No program reads a tip.
+  Alternative: test the technique. It fails a learner whose result is right.
+
 ## TODO
 
-- TODO: You open "Perform a land survey" and get an ordered checklist of
-  testable steps, each broken down until elementary ones such as "Draw a
-  circle".
-  1. Start here: Taylor's direction for the next session. It comes before every
-     item below, and may replace the graph they improve.
-  2. Curate the library of testable skills first: each one a task that an
-     assessor can pass or fail. The rows of class task in `5d_testable.tsv.gz`
-     are candidates; many are too vague to test.
-  3. Write each skill as "Given X, create Y, which Z". Knowledge becomes a
-     skill: "Infer the unstated angle of a quadrilateral". A given is always out
-     of scope: no skill needs the skill that made it. `decompose/by-hand.md`
-     holds four skills in this form. NOTE: Difficulty is the distance from X to
-     Y, so flour to bread is harder than flour to dough and than dough to bread.
-     Alternative: need the makers of each given. Then bread needs milling, and
-     every path runs back to raw materials.
-  4. Weigh a skill by practice time: hands-on minutes until a learner who
-     already passes its subskills passes 3 of 3 fresh trials the next day. Under
-     10 minutes is elementary. A longer one that no split shortens (whistling,
-     entering a vein) stays whole and keeps its time. A whole has its own time
-     beside its parts: each juggling throw is easy, and the pattern takes days.
-     Open: the floor, since counting to 20 takes a child months.
-  5. Drop "which": a skill is a function from things to things, and each thing
-     carries its tolerances, as in `flour{g: 500±2%} -> dough{stretch: pass}`.
-     An output fits a given that asks for the same or looser. Keep a tolerance
-     only when some skill asks for it. NOTE: The steps are searched, not stored;
-     a trial on the four skills found every route. Rewrite
-     `decompose/by-hand.md`.
-     - A cost that adds up over steps (waste, minutes) sits on the arrow. What a
-       later skill can ask for is an output, and so is what must not go wrong:
-       without `arm{needle: out}` the route stops with the needle in.
-     - A thing has an age, so "boil 18 to 25 minutes" is a tolerance. A wait
-       sits between two skills, never inside one.
-     - A skill that can end in several ways lists them with chances:
-       `customer{angry} -> 80%+ customer{calm} | customer{angry}`.
-     - Split a judgement ("a good essay") into countable defects, each with a
-       limit, plus what must be there, since a blank page has no defects.
-  6. `decompose/decompose.ts` already breaks a boundary survey down to
-     kindergarten, but as unordered prereqs. Read `decompose/runs/` first.
-  7. NOTE: Links between school skills say "usually taught before", not
+- TODO: You look up a skill of any trade and get steps that you can test, down
+  to elementary ones. `decompose/library.json` holds the first ones, and
+  `deno run --allow-read decompose/library.ts` prints their steps.
+  1. This comes before every item below, and may replace the graph they improve.
+  2. Write about 20 atomic skills of one trade without a route in mind, then its
+     whole skills. The routes that fail show what the format lacks.
+  3. The numbers (chance, minutes, practice, tolerances) are Claude's guesses.
+     Someone who knows the trade checks them; blood and wiring come first.
+  4. Practice is hands-on minutes until a learner who already passes its
+     subskills passes 3 of 3 fresh trials the next day. Under 10 minutes is
+     elementary. Open: the floor, since counting to 20 takes a child months.
+  5. A tip that learners get stuck on, and that a test can grade, becomes a
+     skill. A skill that keeps failing after practice has a case that nobody
+     named.
+  6. Split a judgement ("a good essay") into countable defects, each with a
+     limit, plus what must be there, since a blank page has no defects.
+  7. A roast dinner has no route yet: its potatoes must start late, and a wait
+     comes only just before the step that needs it (`route`, `library.ts`).
+  8. The rows of class task in `5d_testable.tsv.gz` are candidates; many are too
+     vague to test.
+  9. NOTE: Links between school skills say "usually taught before", not
      "needed". In a trial without the model-made ones, the median job path fell
      from 287 skills to 71 and unrelated topics from 44 to 4 of 230; needed
      topics fell from 59 to 57 of 70. Keep steps apart from teaching order.

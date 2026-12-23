@@ -21,6 +21,9 @@ section lists the commit that holds each parked source.
   `build/status.json` at the end of the last build; exits 1 when any condition
   scores below 1.0, or when a graded file or the grading code changed since.
   snitch runs it hourly. Regrade with `sh chain.sh status`.
+- `deno run --allow-read decompose/library.ts` prints the steps, chance, and
+  practice time of each whole skill in `decompose/library.json`, and exits 1
+  when the library is untidy (`LIMITS`, `library.ts`). `deno task test` runs it.
 - `deno task audit` serves `audit.ts` on port 8000. Its verdicts append to
   `data/_gold_edges.tsv`.
 - `.githooks/pre-commit` makes no network call and reads only committed files.

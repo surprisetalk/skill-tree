@@ -1,0 +1,181 @@
+import { assert, assertEquals, assertThrows } from "@std/assert";
+import { check, decode } from "./library.ts";
+
+const HERE = new URL(".", import.meta.url).pathname;
+const TEXT = Deno.readTextFileSync(`${HERE}library.json`);
+
+type Json = {
+  things: Record<string, Record<string, string[] | "number">>;
+  // deno-lint-ignore no-explicit-any
+  skills: any[];
+};
+// The real library after one edit.
+const edited = (edit: (l: Json) => void): string => {
+  const l: Json = JSON.parse(TEXT);
+  edit(l);
+  return JSON.stringify(l);
+};
+const skill = (l: Json, id: string) => {
+  const s = l.skills.find((s) => s.id === id);
+  assert(s, `no skill ${id} in library.json`);
+  return s;
+};
+const drop = (l: Json, id: string) => {
+  skill(l, id);
+  l.skills = l.skills.filter((s) => s.id !== id);
+};
+const stepsOf = (text: string, id: string): string[][] => {
+  const p = check(decode(text)).plans.find((p) => p.whole.id === id);
+  assert(p, `no plan for ${id}`);
+  return p.cases.map((c) => [...p.first, ...c.steps].map((s) => s.atom.id));
+};
+
+Deno.test("library: the real one is tidy, and each whole skill has steps", () => {
+  const { stdout, stderr, code } = new Deno.Command(Deno.execPath(), {
+    args: ["run", "--cached-only", "--allow-read", `${HERE}library.ts`],
+  }).outputSync();
+  assertEquals(new TextDecoder().decode(stderr), "");
+  assertEquals(code, 0);
+  assert(new TextDecoder().decode(stdout).includes("Bake a loaf from flour"));
+});
+
+Deno.test("library: a loose goal takes the quick method, and an age forces an order", () => {
+  assertEquals(stepsOf(TEXT, "sketch-a-plot")[0][0], "tape-sides");
+  assert(stepsOf(TEXT, "survey-a-plot")[0].includes("level-station"));
+  // One minute of tourniquet does not last from the vein hunt to the tubes.
+  const blood = stepsOf(TEXT, "draw-blood")[0];
+  assertEquals(blood.filter((s) => s === "tie-tourniquet").length, 2);
+  assert(blood.indexOf("end-draw") < blood.indexOf("label-tubes"));
+  // Flour is a given, so bread needs no mill.
+  assert(!stepsOf(TEXT, "bake-bread")[0].includes("mill-wheat"));
+});
+
+Deno.test("library: the chance is the worst case's, and the practice is every case's", () => {
+  const p = check(decode(TEXT)).plans.find((p) =>
+    p.whole.id === "fix-a-circuit"
+  )!;
+  assertEquals(p.cases.length, 3);
+  const all = [.99, .98, .95, .9, .9, .98, .99].reduce((a, b) => a * b);
+  assertEquals(p.success.toFixed(6), all.toFixed(6));
+  assertEquals(p.practice, 20 + 60 + 120 + 240 + 20 + 120 + 300 + 45 + 10);
+});
+
+const UNTIDY: [string, (l: Json) => void, string][] = [
+  [
+    "a missing step",
+    (l) => drop(l, "knead-dough"),
+    "bake-bread: no route when it starts with",
+  ],
+  [
+    "a case that no skill serves",
+    (l) => {
+      l.things.board.fault = [...l.things.board.fault, "water"];
+      skill(l, "fix-a-circuit").given.board.fault.push("water");
+    },
+    "fix-a-circuit: no route when it starts with board.fault water",
+  ],
+  [
+    "cases that nobody can tell apart",
+    (l) => drop(l, "locate-fault"),
+    "fix-a-circuit: no skill tells its cases apart by board.fault",
+  ],
+  [
+    "a skill on no route",
+    (l) => drop(l, "sketch-a-plot"),
+    "tape-sides: on no route",
+  ],
+  [
+    "a step that other steps already do",
+    (l) =>
+      l.skills.push({
+        id: "meal-to-parts",
+        title: "Make parts from meal",
+        given: skill(l, "wheat-to-bread").given,
+        makes: skill(l, "sift-flour").makes,
+        costs: { success: .9, minutes: 1 },
+        practice_minutes: 5,
+      }),
+    "meal-to-parts: not atomic, since clean-wheat > mill-wheat > sift-flour",
+  ],
+  [
+    "a twin",
+    (l) => l.skills.push({ ...skill(l, "wedge-clay"), id: "knead-clay" }),
+    "knead-clay: the same given and output as wedge-clay",
+  ],
+  [
+    "a tolerance that nobody asks for",
+    (l) => {
+      l.things.clay.shine_pct = "number";
+      skill(l, "cut-off").makes.clay.shine_pct = [0, 5];
+    },
+    "cut-off: makes clay.shine_pct, which no skill asks for",
+  ],
+  [
+    "a word that nobody uses",
+    (l) => (l.things.clay.shape as string[]).push("bowl"),
+    'clay.shape: the word "bowl", which no skill uses',
+  ],
+  [
+    "two names for one thing",
+    (l) => {
+      l.things.tube = {};
+      skill(l, "draw-blood").given.tube = {};
+    },
+    "tube: the same name as tubes",
+  ],
+  [
+    "a given with too many varying properties",
+    (l) => {
+      const clay = skill(l, "throw-a-cylinder").given.clay;
+      for (const p of ["colour", "smell"]) {
+        l.things.clay[p] = ["a", "b"];
+        clay[p] = ["a", "b"];
+      }
+    },
+    "throw-a-cylinder: expected at most 3 properties with several cases in one given, received 4",
+  ],
+  [
+    "a skill that needs too many things",
+    (l) =>
+      Object.assign(skill(l, "power-up").given, {
+        wheel: {},
+        oven: {},
+        tape: {},
+        paper: {},
+        jar: {},
+        tin: {},
+      }),
+    "power-up: expected at most 6 things in the given of an atomic skill, received 7",
+  ],
+];
+for (const [name, edit, want] of UNTIDY) {
+  Deno.test(`library: fails on ${name}`, () => {
+    const { problems } = check(decode(edited(edit)));
+    assert(problems.some((p) => p.startsWith(want)), problems.join("\n"));
+  });
+}
+
+Deno.test("library: a word, a unit, or a key that is not listed stops the read", () => {
+  for (
+    const [edit, want] of [
+      [
+        (l) => skill(l, "cut-off").given.clay.shape = "tube",
+        'cut-off.given.clay.shape: expected one of lump, collapsed, ball, centred, opened, cylinder, received "tube"',
+      ],
+      [
+        (l) => l.things.clay.height = "number",
+        "things.clay.height: expected a name that ends in a unit",
+      ],
+      [
+        (l) => skill(l, "cut-off").chance = .5,
+        "cut-off: expected only the keys",
+      ],
+      [
+        (l) => skill(l, "open-clay").makes.clay.floor_mm = [9, 6],
+        "open-clay.makes.clay.floor_mm: expected [lowest, highest]",
+      ],
+    ] as [(l: Json) => void, string][]
+  ) {
+    assertThrows(() => decode(edited(edit)), Error, want);
+  }
+});
