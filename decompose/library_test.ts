@@ -5,7 +5,8 @@ const HERE = new URL(".", import.meta.url).pathname;
 const TEXT = Deno.readTextFileSync(`${HERE}library.json`);
 
 type Json = {
-  things: Record<string, Record<string, string[] | "number">>;
+  // deno-lint-ignore no-explicit-any
+  things: any;
   // deno-lint-ignore no-explicit-any
   skills: any[];
 };
@@ -24,10 +25,14 @@ const drop = (l: Json, id: string) => {
   skill(l, id);
   l.skills = l.skills.filter((s) => s.id !== id);
 };
+const REAL = check(decode(TEXT)).plans;
 const stepsOf = (text: string, id: string): string[][] => {
-  const p = check(decode(text)).plans.find((p) => p.whole.id === id);
+  const p = (text === TEXT ? REAL : check(decode(text)).plans)
+    .find((p) => p.whole.id === id);
   assert(p, `no plan for ${id}`);
-  return p.cases.map((c) => [...p.first, ...c.steps].map((s) => s.atom.id));
+  return p.cases.map((c) =>
+    [...p.first, ...c.steps].map((s) => s.move.atom.id)
+  );
 };
 
 Deno.test("library: the real one is tidy, and each whole skill has steps", () => {
@@ -51,9 +56,7 @@ Deno.test("library: a loose goal takes the quick method, and an age forces an or
 });
 
 Deno.test("library: the chance is the worst case's, and the practice is every case's", () => {
-  const p = check(decode(TEXT)).plans.find((p) =>
-    p.whole.id === "fix-a-circuit"
-  )!;
+  const p = REAL.find((p) => p.whole.id === "fix-a-circuit")!;
   assertEquals(p.cases.length, 3);
   const all = [.99, .98, .95, .9, .9, .98, .99].reduce((a, b) => a * b);
   assertEquals(p.success.toFixed(6), all.toFixed(6));
@@ -64,7 +67,7 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
   [
     "a missing step",
     (l) => drop(l, "knead-dough"),
-    "bake-bread: no route when it starts with",
+    'bake-bread: no route at {"F":450}',
   ],
   [
     "a case that no skill serves",
@@ -72,7 +75,7 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
       l.things.circuit.fault = [...l.things.circuit.fault, "water"];
       skill(l, "fix-a-circuit").given.circuit.fault.push("water");
     },
-    "fix-a-circuit: no route when it starts with breaker.locked no, circuit.fault water",
+    "fix-a-circuit: no route when it starts with circuit.fault water",
   ],
   [
     "cases that nobody can tell apart",
@@ -86,7 +89,7 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
   ],
   [
     "a skill that tells too late",
-    (l) => skill(l, "locate-fault").given.circuit.fault_age_min = [5, 30],
+    (l) => skill(l, "locate-fault").with.circuit.fault_age_min = [5, 30],
     "fix-a-circuit: no skill that it can reach tells",
   ],
   [
@@ -97,7 +100,7 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
         l.skills.push({
           id: `set-${i}`,
           title: `Set peg ${i}`,
-          given: { paper: {} },
+          with: { paper: {} },
           makes: { [`peg${i}`]: { set: "yes" } },
           costs: { success: .9, minutes: 1 },
           practice_minutes: 5,
@@ -106,7 +109,7 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
       l.skills.push({
         id: "set-all",
         title: "Set each peg",
-        given: { paper: {} },
+        with: { paper: {} },
         makes: Object.fromEntries(
           Array.from({ length: 17 }, (_, i) => [`peg${i}`, { set: "yes" }]),
         ),
@@ -125,7 +128,7 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
       const marks = Array.from({ length: 7 }, (_, i) => `m${i}`);
       l.things.paper.mark = marks;
       skill(l, "locate-fault").tells = { circuit: ["fault"], paper: ["mark"] };
-      skill(l, "locate-fault").given.paper = {};
+      skill(l, "locate-fault").with.paper = {};
       skill(l, "fix-a-circuit").given.paper = { mark: marks };
       skill(l, "fix-a-circuit").makes.paper = { mark: "m0" };
       for (const m of marks.slice(1)) {
@@ -147,8 +150,9 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
       l.skills.push({
         id: "meal-to-parts",
         title: "Make parts from meal",
-        given: skill(l, "wheat-to-bread").given,
-        makes: skill(l, "sift-flour").makes,
+        given: { wheat: { g: 540, stones: [1, null] } },
+        with: { mill: {}, sieve: {} },
+        makes: { flour: { g: 450, grain_mm: [0, .5] } },
         costs: { success: .9, minutes: 1 },
         practice_minutes: 5,
       }),
@@ -194,15 +198,8 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
   [
     "a skill that needs too many things",
     (l) =>
-      Object.assign(skill(l, "power-up").given, {
-        wheel: {},
-        oven: {},
-        tape: {},
-        paper: {},
-        jar: {},
-        tin: {},
-      }),
-    "power-up: expected at most 6 things in the given of an atomic skill, received 8",
+      skill(l, "power-up").with = { wheel: {}, tape: {}, jar: {}, tin: {} },
+    "power-up: expected at most 6 things that an atomic skill needs, received 7",
   ],
 ];
 for (const [name, edit, want] of UNTIDY) {
@@ -212,36 +209,65 @@ for (const [name, edit, want] of UNTIDY) {
   });
 }
 
-Deno.test("library: a step spoils what it does not keep", () => {
+Deno.test("library: a step loses what it does not keep", () => {
   // Planing to a thickness spoils a smooth face, so the smoothing comes after.
   const oil = stepsOf(TEXT, "oil-a-board")[0];
   assert(
     oil.indexOf("plane-to-thickness") < oil.indexOf("smooth-with-plane"),
     oil.join(),
   );
-  const { problems } = check(
-    decode(edited((l) => delete skill(l, "smooth-with-plane").keeps)),
-  );
-  assert(
-    problems.some((p) => p.startsWith("oil-a-board: no route")),
-    problems.join("\n"),
-  );
-});
-
-Deno.test("library: what a step uses up is gone", () => {
-  // One board makes a stool, and the same board cannot also be a panel.
+  // Planing also takes off the line, so sawing to that line has no route.
   const text = edited((l) => {
-    const both = structuredClone(skill(l, "make-a-stool"));
-    both.id = "stool-and-panel";
-    both.makes = { ...both.makes, ...skill(l, "glue-a-panel").makes };
-    Object.assign(both.given, { wood_glue: {}, clamps: {}, scraper: {} });
-    l.skills.push(both);
+    skill(l, "crosscut").given.board.surface = "smooth";
+    skill(l, "knife-line").with.board.surface = "oiled";
   });
   assert(
     check(decode(text)).problems.some((p) =>
-      p.startsWith("stool-and-panel: no route")
+      p.startsWith("cut-to-size: no route")
     ),
   );
+});
+
+Deno.test("library: a given runs out", () => {
+  const { problems } = check(decode(edited((l) => {
+    skill(l, "make-a-stool").given.sandpaper.count = 3;
+    skill(l, "bake-bread").given.flour.g = "F-20";
+  })));
+  // Smoothing takes 3 sheets, and the edges take 1.
+  for (const id of ["make-a-stool", "bake-bread"]) {
+    assert(
+      problems.some((p) => p.startsWith(`${id}: no route`)),
+      problems.join("\n"),
+    );
+  }
+  const uses = REAL.find((p) => p.whole.id === "wheat-to-bread")!.uses;
+  assertEquals(uses.get("wheat g"), 540);
+});
+
+Deno.test("library: two of a kind take twice the time, and the same practice", () => {
+  const p = REAL.find((p) => p.whole.id === "glue-a-panel")!;
+  // 2 × flatten 20, 2 × square 8, match 10, glue 6, wait 45, unclamp 3.
+  assertEquals(p.minutes, 40 + 16 + 10 + 6 + 45 + 3);
+  assertEquals(
+    p.success.toFixed(6),
+    (.85 ** 4 * .8 * .9 * .97).toFixed(6),
+  );
+  assertEquals(p.practice, 600 + 360 + 300 + 60 + 10);
+});
+
+Deno.test("library: a size of the goal sets the size of each step", () => {
+  // A leg cut for another height does not fit.
+  const { problems } = check(decode(edited((l) => {
+    skill(l, "list-cuts").makes.cut_list.leg_mm = "H-30";
+  })));
+  assert(
+    problems.some((p) => p.startsWith("make-a-stool: no route")),
+    problems.join("\n"),
+  );
+  const p = REAL.find((p) => p.whole.id === "cut-to-size")!;
+  const saw = p.cases[0].steps.at(-1)!.move;
+  assertEquals(saw.atom.id, "crosscut");
+  assertEquals(saw.makes[0].props.get("length_mm"), { lo: 349, hi: 351 });
 });
 
 Deno.test("library: a skill that only some cases allow leaves a working plan", () => {
@@ -254,8 +280,6 @@ Deno.test("library: a skill that only some cases allow leaves a working plan", (
       title: "Clip a broken wire that is easy to reach",
       given: {
         circuit: { fault: "break", reach: "easy", live: "no" },
-        breaker: { locked: "yes" },
-        tools: {},
       },
       costs: { success: .9, minutes: 3 },
     });
@@ -284,11 +308,19 @@ Deno.test("library: a word, a unit, or a key that is not listed stops the read",
       ],
       [
         (l) => skill(l, "bake-bread").makes = {},
-        "bake-bread.makes: expected at least one thing",
+        "bake-bread: expected makes with at least one thing",
       ],
       [
         (l) => skill(l, "open-clay").makes.clay.floor_mm = [9, 6],
         "open-clay.makes.clay.floor_mm: expected [lowest, highest]",
+      ],
+      [
+        (l) => skill(l, "crosscut").makes.board.length_mm = "Q±1",
+        'crosscut.makes.board.length_mm: expected a size listed in "for", received "Q"',
+      ],
+      [
+        (l) => skill(l, "crosscut").makes.board.length_mm = "L*L",
+        "crosscut.makes.board.length_mm: expected a sum",
       ],
     ] as [(l: Json) => void, string][]
   ) {

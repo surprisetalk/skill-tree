@@ -560,30 +560,46 @@ skill is a function from things to things:
 
 ```json
 {
-  "id": "check-oven",
-  "title": "Check an oven's real temperature",
+  "id": "crosscut",
+  "title": "Saw a board to a line across the grain",
+  "for": { "L": [50, 1200] },
   "given": {
-    "oven": { "on": "yes", "on_age_min": [20, 240] },
-    "thermometer": {}
+    "board": { "width_mm": [20, 200], "thick_mm": [10, 50] },
+    "round_line": { "on": "board", "at_mm": "L±0.5" }
   },
-  "makes": { "oven": { "temp_c": [210, 230] } },
-  "costs": { "success": 0.98, "minutes": 1 },
-  "practice_minutes": 10
+  "with": { "handsaw": {} },
+  "makes": { "board": { "length_mm": "L±1", "end_gap_mm": [0, 1] } },
+  "keeps": { "board": ["width_mm", "thick_mm", "face_gap_mm", "surface"] },
+  "costs": { "success": 0.9, "minutes": 3 },
+  "practice_minutes": 180
 }
 ```
 
-- A number is a range, `[lowest, highest]`. An output fits a given that asks for
-  the same or looser. A list of words means any one of them.
+- `given` is gone afterwards, and only what `makes` names is there. Flour is not
+  in a dough's `makes`, so it is used up. A sawn board is a new board: `keeps`
+  names the properties that it carries over, and `"rest"` means all of them.
+- `with` is needed and comes back unchanged: a saw, or a board that gets a line.
+- `on` puts a thing on another. It goes when the other does: planing a board
+  takes its line off.
+- `count`, `g`, and `mm` are amounts: a skill takes its share and leaves the
+  rest. On a thing with a count of 2, a skill runs twice.
+- `for` lists sizes, and the skill works for each one in the range. A size can
+  be copied, or sit in a simple sum: `"L"`, `"L±1"`, `"L±2%"`, `"0.7*F+20"`. An
+  examiner picks a new size for each trial. A harder formula is a skill of its
+  own, such as working out a cut list.
+- A number is exact, or a range: `[lowest, highest]`, with `null` for an open
+  end. Use a number for anything that there can be more or less of; "none" is 0.
+  An output fits a given that asks for the same or looser. A list of words means
+  any one of them.
 - `<property>_age_min` is the time since a skill set that property.
 - `things` lists each thing, property, and word; no skill uses another.
+  `"leg": "board"` makes a leg a kind of board, so each skill on a board works
+  on it. A noun of one capital letter is any thing with the named properties:
+  one `unclamp` serves a panel, a frame, and a joint.
 - `tells` replaces `makes` in a skill that finds a value out and changes
   nothing.
-- A skill that changes a thing spoils each property of it that the skill does
-  not name. `keeps` names the ones that survive: sawing an end keeps a smooth
-  face.
-- `uses_up` names the given things that are gone afterwards: flour in a dough.
-- A skill with no `costs` is whole: `library.ts` finds its steps, and a route
-  for each case of its given.
+- A skill with no `costs` is whole: `library.ts` finds its steps, a route for
+  each case of its given, and the amounts that it uses.
 - NOTE: A given is out of scope: no skill needs the skill that made it. So flour
   to bread is harder than flour to dough and than dough to bread. Alternative:
   need the makers of each given. Then every path runs back to raw materials.
@@ -601,10 +617,10 @@ skill is a function from things to things:
      blind: 0 of 5 had a route, then 2 of 5 once one author's words were
      translated and the tools listed. The other 3 lacked skills that nobody had
      written.
-  3. A thing that lies on another thing goes stale unseen: planing a board
-     leaves its knife line in place (`after`, `library.ts`). Fix: let a thing
-     say what it lies on. Two of a kind ("four rails") are one thing with one
-     state.
+  3. `moves`, `library.ts`, aims for the middle of the size that a step needs,
+     and never resizes with one skill twice. So it can report "no route" where
+     an uneven size fits, or miss a quicker one. It never reports a wrong one.
+     Fix it when a real skill needs it.
   4. The numbers (chance, minutes, practice, tolerances) are Claude's guesses.
      Someone who knows the trade checks them; blood and wiring come first.
   5. Practice is hands-on minutes until a learner who already passes its
