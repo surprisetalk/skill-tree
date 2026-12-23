@@ -1601,6 +1601,19 @@ export const CONCEPTS = table({
   key: "concept",
   columns: { concept: filled, ref: REF, code: text },
 });
+// Picks and named prereqs that Claude judged wrong by hand; stage postproc
+// drops them. A seed and a core-concept link stay.
+// NOTE: The list holds the links that lie under the most job skills, read one
+// by one: 40 of them made up a third of the median path. Alternative: ask a
+// model to check every link. On 100 judged links the best of five prompts
+// raised precision from 67% to 73% and lost 45% of the right ones.
+// Alternative: drop the pairs of data/_gold_edges.tsv that carry label 0. That
+// file grades the graph, so the grade would then measure its own list.
+export const WRONG_EDGES = table({
+  path: "data/_wrong_edges.tsv",
+  empty: true,
+  columns: { prereq: SLUG, skill: SLUG },
+});
 // Stage prereq's concept step, one row per job skill: the hash of its prompt,
 // then the refs of the concepts it needs, most needed first, or "none".
 export const CONCEPT_PICKS = table({

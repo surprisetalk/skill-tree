@@ -569,6 +569,7 @@ const goodBuild = (): Fixture => {
     "data/_gold_edges.tsv":
       "prereq\tskill\tlabel\twhy\tsample\naddition\tcalculus\t1\tx\t\ncounting\taddition\t1\tx\t\ncalculus\tcounting\t0\tx\t\nmolecular and cellular immunology\tmultiplication\t0\tx\t\nmultiplication\tfind-the-derivatives-of-sums-products-quotients-and-composite-functions\t1\tx\t\n",
     "data/_famous.tsv": "name\naddition\ncalculus\n",
+    "data/_wrong_edges.tsv": "prereq\tskill\n",
     "data/_concepts.tsv": `concept\tref\tcode\nCalculus\tesco:${ESCO_G}\t\n`,
     "build/5e_concepts.tsv.gz": noConcepts(skills.map(([id]) => id)),
     "data/_job_gold.tsv":
@@ -1480,6 +1481,7 @@ const finalBuild = (): Fixture => {
     "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
     "build/8_prereq_sample.tsv": "id\tsources\naddition\tgold\n",
     // A concept on no row of this build: only stage prereq needs its row.
+    "data/_wrong_edges.tsv": "prereq\tskill\n",
     "data/_concepts.tsv":
       "concept\tref\tcode\nCounting\tlearningcommons:core\t\n",
     "build/5e_concepts.tsv.gz": "",
@@ -2034,7 +2036,10 @@ Deno.test(
     const out = await runIn("postproc", {
       ...b,
       "build/5_prereqs.tsv.gz":
-        "addition\tcounting\nmultiplication\taddition,counting\nsum-coins\tcount-money\nsort-coins\tcount-money\nkeep-tally\tread-scales\nread-scales\tkeep-tally,multiplication\n",
+        "addition\tcounting\nmultiplication\taddition,counting\nsum-coins\tcount-money\nsort-coins\tcount-money\nkeep-tally\tread-scales\nread-scales\tkeep-tally,multiplication,sort-coins\n",
+      // Judged wrong: a pick, which drops, and a seed, which stays.
+      "data/_wrong_edges.tsv":
+        "prereq\tskill\nsort-coins\tread-scales\nread-scales\tmultiplication\n",
       "build/1e_seed_edges.tsv": seedHeader +
         "read-scales\tmultiplication\tlearningcommons\t0\n",
     }, ["build/6_edges.tsv"]);
@@ -4396,7 +4401,7 @@ Deno.test(
     );
     near(
       "The graph is sound: a DAG that keeps its seeds, inside a forest of parents.",
-      8 / 9,
+      9 / 10,
     );
   }),
 );

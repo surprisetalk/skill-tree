@@ -513,6 +513,11 @@ Evidence for each note: `research.md`.
   skill by embedding. In a judged sample 43% of those links were right, against
   67% from the list. The list costs upkeep: each ref must sit on a row, or stage
   `prereq` stops.
+- NOTE: `data/_wrong_edges.tsv` holds model edges that Claude judged wrong by
+  hand, and stage `postproc` drops them. One wrong edge near the root sits under
+  most job skills ("Read engineering drawings" ← "Engineering principles"), so
+  the list covers the edges of most reach, not a random sample. Alternative: a
+  model that checks every edge (NOTE at `WRONG_EDGES`, `lib.ts`).
 - NOTE: The prereq DAG stays the source of truth. Embeddings serve only
   candidate retrieval, dedupe, and interest ranking. Alternative: learned box or
   order embeddings that encode the partial order. They need training labels,
@@ -558,16 +563,20 @@ Evidence for each note: `research.md`.
      old stages that lost.
 - TODO: A median job skill needs at most 60 prereqs. `deno task status` prints
   the median. Most of a path is school rows below one or two core concepts.
-  1. Trace which links bring reading standards ("Interpret figurative language")
-     into a trade skill's path, and ask Claude again about those pairs only.
+  1. List the model edges that lie under the most job skills, by how many
+     prereqs each one alone adds to a path. Judge them by their titles, and add
+     the wrong ones to `data/_wrong_edges.tsv`. After 82 cuts, each edge left
+     adds under 3 skills to a mean path, so expect less from the next round.
   2. NOTE: Do not drop the named prereqs between standards. It halves the path,
      but fewer held-out pairs become paths.
-- TODO: Claude's core-concept links are right 4 times in 5. In a judged sample
-  67 of 100 were: office and planning skills take arithmetic they do not need
-  ("Arrange equipment repairs" took coins and bills).
-  1. Change `CONCEPT_PROMPT` (`prereq.ts`), and test it on the wrong links in
-     `data/_gold_edges.tsv` (sample `concept`, label 0) before the full run.
-  2. A new prompt asks every job skill again, for about $2.40.
+- TODO: Claude's core-concept links are right 4 times in 5. In judged samples 67
+  of 100 and 87 of 121 were: office and planning skills take arithmetic they do
+  not need ("Arrange equipment repairs" took coins and bills).
+  1. NOTE: Two stricter prompts did not clearly win on 90 skills. One was right
+     82% of the time but found 40% of the needed concepts, against 72% and 64%
+     now; the other was no better. A second prompt that checks the first one's
+     links lost 45% of the right ones. Haiku with thinking is untested: it costs
+     about $3 over every job skill.
 - TODO: You look up "video editing", "Python", or "punctuation" and get a skill
   with a path. `deno task status` prints the names of `data/_famous.tsv` that
   match no skill or have no prereq.

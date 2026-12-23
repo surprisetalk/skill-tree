@@ -60,6 +60,7 @@ import {
   writeStats,
   writeTable,
   writeTables,
+  WRONG_EDGES,
 } from "./lib.ts";
 import { readFoundations } from "./sources.ts";
 import type { Top } from "./lib.ts";
@@ -1072,6 +1073,20 @@ export function stagePostproc() {
     if (origin.has(k)) continue;
     origin.set(k, "snap");
     raw.push(k.split("\t") as [string, string]);
+  }
+  {
+    const wrong = new Set(
+      readTable(WRONG_EDGES).map((e) =>
+        `${alias.get(e.skill) ?? e.skill}\t${alias.get(e.prereq) ?? e.prereq}`
+      ),
+    );
+    const before = raw.length;
+    raw = raw.filter(([s, p]) => !wrong.has(`${s}\t${p}`));
+    console.log(
+      `[postproc] dropped ${
+        before - raw.length
+      } edges of the ${wrong.size} in ${WRONG_EDGES.path}`,
+    );
   }
   {
     const kind = new Map(tagged.map((r) => [r.id, kindOf(r)]));

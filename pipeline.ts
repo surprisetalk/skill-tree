@@ -73,6 +73,7 @@ import {
   withRawEmbeddingsMemo,
   writeAtomic,
   writeTable,
+  WRONG_EDGES,
 } from "./lib.ts";
 import {
   conceptHash,
@@ -226,6 +227,7 @@ function statusInputs(): Fingerprint {
       GOLD,
       JOB_GOLD,
       CONCEPTS.path,
+      WRONG_EDGES.path,
       FAMOUS,
       CROSSWALK,
       ESCO_SKILLS,
@@ -695,6 +697,25 @@ async function stageStatus() {
               s.prereqs.some((p) => areaEdge()(s.id, p))
             );
             return grade(bad.length / skills().length, 0, 1);
+          },
+        ],
+        // An id that a rename took away would bring its wrong edge back.
+        [
+          "Each edge of data/_wrong_edges.tsv names two skills.",
+          () => {
+            const ids = new Set(tagged().map((r) => r.id));
+            const rows = readTable(WRONG_EDGES);
+            const gone = rows.filter((e) =>
+              [e.prereq, e.skill].some((x) => !ids.has(aliases().get(x) ?? x))
+            );
+            if (gone.length) {
+              console.error(
+                `${WRONG_EDGES.path}: ${gone.length} rows name no skill, first ${
+                  gone[0].prereq
+                } → ${gone[0].skill}. Give the row the new id, or delete it.`,
+              );
+            }
+            return gone.length ? 0 : 1;
           },
         ],
         ["No language skill has another language as a prereq.", () => {
