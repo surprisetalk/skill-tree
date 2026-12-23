@@ -569,7 +569,7 @@ skill is a function from things to things:
   },
   "with": { "handsaw": {} },
   "makes": { "board": { "length_mm": "L±1", "end_gap_mm": [0, 1] } },
-  "keeps": { "board": ["width_mm", "thick_mm", "face_gap_mm", "surface"] },
+  "keeps": { "board": ["width_mm", "thick_mm", "surface"] },
   "costs": { "success": 0.9, "minutes": 3 },
   "practice_minutes": 180
 }
@@ -579,10 +579,13 @@ skill is a function from things to things:
   in a dough's `makes`, so it is used up. A sawn board is a new board: `keeps`
   names the properties that it carries over, and `"rest"` means all of them.
 - `with` is needed and comes back unchanged: a saw, or a board that gets a line.
+  In a whole skill, it ends with the properties that it started with.
 - `on` puts a thing on another. It goes when the other does: planing a board
   takes its line off.
 - `count`, `g`, and `mm` are amounts: a skill takes its share and leaves the
-  rest. On a thing with a count of 2, a skill runs twice.
+  rest. On a thing with a count of 2, a skill runs twice, and it needs two of
+  each other thing that it uses up, unless that one names an amount. A `count`
+  is a whole number.
 - `for` lists sizes, and the skill works for each one in the range. A size can
   be copied, or sit in a simple sum: `"L"`, `"L±1"`, `"L±2%"`, `"0.7*F+20"`. An
   examiner picks a new size for each trial. A harder formula is a skill of its
@@ -593,9 +596,10 @@ skill is a function from things to things:
   any one of them.
 - `<property>_age_min` is the time since a skill set that property.
 - `things` lists each thing, property, and word; no skill uses another.
-  `"leg": "board"` makes a leg a kind of board, so each skill on a board works
-  on it. A noun of one capital letter is any thing with the named properties:
-  one `unclamp` serves a panel, a frame, and a joint.
+  `"leg": "board"` makes a leg a kind of board, so each skill that needs a board
+  works on a leg, and a skill that makes a board does not make a leg. A noun of
+  one capital letter is any thing with the named properties: one `unclamp`
+  serves a panel, a frame, and a joint.
 - `tells` replaces `makes` in a skill that finds a value out and changes
   nothing.
 - A skill with no `costs` is whole: `library.ts` finds its steps, a route for
@@ -617,10 +621,10 @@ skill is a function from things to things:
      blind: 0 of 5 had a route, then 2 of 5 once one author's words were
      translated and the tools listed. The other 3 lacked skills that nobody had
      written.
-  3. `moves`, `library.ts`, aims for the middle of the size that a step needs,
-     and never resizes with one skill twice. So it can report "no route" where
-     an uneven size fits, or miss a quicker one. It never reports a wrong one.
-     Fix it when a real skill needs it.
+  3. `moves`, `library.ts`, tries the middle of the size that a step needs and
+     the size at the start, and never resizes with one skill twice. So it can
+     report "no route" where an uneven size fits, or miss a quicker one. Fix it
+     when a real skill needs it.
   4. The numbers (chance, minutes, practice, tolerances) are Claude's guesses.
      Someone who knows the trade checks them; blood and wiring come first.
   5. Practice is hands-on minutes until a learner who already passes its

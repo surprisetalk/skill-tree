@@ -826,21 +826,21 @@
       "id": "list-cuts", "title": "Work out the lengths of the parts from a drawing",
       "for": {"H": [150, 400]},
       "with": {"drawing": {"height_mm": "H"}},
-      "makes": {"cut_list": {"leg_mm": "H-20"}},
+      "makes": {"cut_list": {"leg_mm": "H-23.5"}},
       "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 30
     },
     {
       "id": "cut-stool-parts", "title": "Cut a top, two legs, and a rail from smooth stock",
       "for": {"H": [150, 400]},
-      "given": {"board": {"length_mm": ["2*H+650", null], "surface": "smooth", "edge_gap_mm": [0, 0.3]}},
-      "with": {"cut_list": {"leg_mm": "H-20"}, "handsaw": {}, "try_square": {}, "knife": {}},
-      "makes": {"leg": {"count": 2, "length_mm": "H-20±1"}, "top": {"length_mm": [349, 351]}, "rail": {"length_mm": [249, 251]}},
+      "given": {"board": {"length_mm": ["2*H+650", null], "width_mm": [130, 200], "thick_mm": [22, 25], "surface": "smooth", "edge_gap_mm": [0, 0.3]}},
+      "with": {"cut_list": {"leg_mm": "H-23.5"}, "handsaw": {}, "try_square": {}, "knife": {}},
+      "makes": {"leg": {"count": 2, "length_mm": "H-23.5±1"}, "top": {"length_mm": [349, 351], "thick_mm": [22, 25]}, "rail": {"length_mm": [249, 251]}},
       "costs": {"success": 0.85, "minutes": 25}, "practice_minutes": 240
     },
     {
       "id": "screw-stool", "title": "Screw a stool together",
       "for": {"H": [150, 400]},
-      "given": {"leg": {"count": 2, "length_mm": "H-20±1"}, "top": {"length_mm": [349, 351]}, "rail": {"length_mm": [249, 251]}, "screws": {"count": 8}},
+      "given": {"leg": {"count": 2, "length_mm": "H-23.5±1"}, "top": {"length_mm": [349, 351], "thick_mm": [22, 25]}, "rail": {"length_mm": [249, 251]}, "screws": {"count": 8}},
       "with": {"hand_drill": {}, "screwdriver": {}},
       "makes": {"stool": {"height_mm": "H±3", "holds_kg": [120, null], "rock_mm": [0, 4]}},
       "costs": {"success": 0.9, "minutes": 20}, "practice_minutes": 90,
@@ -852,7 +852,7 @@
       "given": {"stool": {"height_mm": "H±3", "rock_mm": [0, 6]}},
       "with": {"handsaw": {}},
       "makes": {"stool": {"height_mm": "H±5", "rock_mm": [0, 1]}},
-      "keeps": {"stool": ["holds_kg", "splinters"]},
+      "keeps": {"stool": ["holds_kg"]},
       "costs": {"success": 0.85, "minutes": 15}, "practice_minutes": 90
     },
     {

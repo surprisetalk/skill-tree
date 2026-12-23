@@ -68,7 +68,8 @@ type Move = {
 };
 type Item = {
   props: Map<string, Val>;
-  ages: Map<string, number>;
+  // The youngest and the oldest: the first of three loaves came out long ago.
+  ages: Map<string, Range>;
   // What lies on it, by noun.
   on: Map<string, Item>;
 };
@@ -115,6 +116,8 @@ const REST = "rest";
 const TOLD = "told";
 const MAX_STATES = 10_000;
 const MAX_MOVES = 1_000;
+const MAX_WANTS = 5_000;
+const MAX_COUNT = 1_000;
 
 // ---------- decode ----------
 
@@ -247,6 +250,13 @@ export function decode(text: string): Library {
     things.set(t, { kind, props: base!.props });
   }
 
+  // The sums are linear, so the corners of the size ranges hold the extremes.
+  const corners = (sizes: Map<string, Range>): Sizes[] =>
+    [...sizes].reduce<Sizes[]>(
+      (all, [k, r]) =>
+        all.flatMap((c) => [{ ...c, [k]: r.lo }, { ...c, [k]: r.hi }]),
+      [{}],
+    );
   // A noun of one capital letter is any thing that has the named properties.
   const wild = (noun: string) => /^[A-Z]$/.test(noun);
   const hasProp = (noun: string, p: string) =>
@@ -286,7 +296,29 @@ export function decode(text: string): Library {
         const types = [...things].filter(([t]) => wild(noun) || t === noun)
           .flatMap(([, t]) => t.props.get(p) ?? []);
         if (types.includes("number") || types.includes("count")) {
-          props.set(p, range(here, x, sizes));
+          const { lo, hi } = range(here, x, sizes);
+          const exact = JSON.stringify(lo) === JSON.stringify(hi);
+          if (
+            p === "count" &&
+            !(typeof x === "number" && Number.isInteger(x) && x > 0)
+          ) fail(here, "a whole number above 0", x);
+          if (AMOUNTS.includes(p) && side === "need" && !exact) {
+            fail(here, "one amount, since a skill takes a fixed share", x);
+          }
+          for (const c of corners(sizes)) {
+            const [a, b] = [total(lo, c), total(hi, c)];
+            if (a > b) {
+              fail(
+                here,
+                `a lowest below its highest at ${JSON.stringify(c)}`,
+                x,
+              );
+            }
+            if (AMOUNTS.includes(p) && a <= 0) {
+              fail(here, `an amount above 0 at ${JSON.stringify(c)}`, x);
+            }
+          }
+          props.set(p, { lo, hi });
           continue;
         }
         const words = typeof x === "string" ? [x] : strings(here, x);
@@ -333,12 +365,29 @@ export function decode(text: string): Library {
       sizes,
       given: patterns(`${id}.given`, r.given ?? {}, sizes, "need"),
       with: patterns(`${id}.with`, r.with ?? {}, sizes, "need"),
-      makes: patterns(`${id}.makes`, r.makes ?? {}, sizes, "makes"),
+      // A thing comes before what lies on it.
+      makes: patterns(`${id}.makes`, r.makes ?? {}, sizes, "makes")
+        .sort((a, b) => Number(a.on !== null) - Number(b.on !== null)),
     };
     const needs = [...skill.given, ...skill.with];
     const nouns = needs.map((p) => p.noun);
     if (new Set(nouns).size !== nouns.length) {
       fail(id, "each thing in given or in with, not both", nouns);
+    }
+    if (nouns.filter(wild).length > 1) {
+      fail(id, "at most one noun of one letter", nouns.filter(wild));
+    }
+    for (const { noun } of skill.makes) {
+      if (skill.with.some((p) => p.noun === noun)) {
+        fail(`${id}.makes`, "a thing that `with` does not name", noun);
+      }
+      if (wild(noun) && (whole || !skill.given.some((p) => p.noun === noun))) {
+        fail(
+          `${id}.makes`,
+          "a one-letter noun that an atomic given names",
+          noun,
+        );
+      }
     }
     for (const p of [...needs, ...skill.makes]) {
       if (p.on && ![...needs, ...skill.makes].some((q) => q.noun === p.on)) {
@@ -450,7 +499,7 @@ const sayVal = (v: Val): string =>
     : v.hi === Infinity
     ? `${v.lo} or more`
     : `${v.lo} to ${v.hi}`;
-const say = (ps: Pattern<Val>[]): string =>
+const sayAll = (ps: Pattern<Val>[]): string =>
   ps.flatMap((p) =>
     p.props.size
       ? [...p.props].map(([k, v]) => `${p.noun}.${k} ${sayVal(v)}`)
@@ -475,7 +524,7 @@ function moves(
   // NOTE: A skill never asks for itself at another size. Alternative: let it. A
   // cut asks for a longer board, so for a longer cut, without end.
   const targets = new Map<string, Map<string, { v: Val; via: string[][] }>>();
-  let grew = true;
+  let grew = true, wants = 0;
   const want = (ps: Pattern<Val>[], via: string[]) => {
     for (const p of ps) {
       if (!nouns.has(p.noun)) grew = true;
@@ -488,6 +537,15 @@ function moves(
         const rest = old?.via.filter((o) => !via.every((x) => o.includes(x)));
         targets.get(at)!.set(say, { v, via: [...rest ?? [], via] });
         grew = true;
+        if (++wants > MAX_WANTS) {
+          throw new Error(
+            `expected at most ${MAX_WANTS} needs on the way to ${
+              sayAll(goal)
+            }, received more, the last ${at} ${
+              sayVal(v)
+            }. Too many sized skills change one property; delete some, or split the whole skill.`,
+          );
+        }
       }
     }
   };
@@ -496,6 +554,9 @@ function moves(
   // anything with the named properties.
   const readings = atoms.flatMap((atom) => {
     const all = [...atom.given, ...atom.with, ...atom.makes];
+    const needed = new Set(
+      [...atom.given, ...atom.with].map((p) => p.noun),
+    );
     let maps: Map<string, string>[] = [new Map()];
     for (const n of new Set(all.map((p) => p.noun))) {
       const props = all.filter((p) => p.noun === n).flatMap((
@@ -504,7 +565,9 @@ function moves(
       const as = [...lib.things].filter(([t, { kind, props: has }]) =>
         /^[A-Z]$/.test(n)
           ? props.every((p) => has.has(p))
-          : t === n || kind === n
+          // Only a thing that is there can be a kind of another: a skill that
+          // makes a board does not make a leg.
+          : t === n || (kind === n && needed.has(n))
       ).map(([t]) => t);
       maps = maps.flatMap((m) =>
         (n === TOLD ? [TOLD] : as)
@@ -587,7 +650,7 @@ function moves(
         if (out.size > MAX_MOVES) {
           throw new Error(
             `expected at most ${MAX_MOVES} skills with their sizes filled in on the way to ${
-              say(goal)
+              sayAll(goal)
             }, received more, the last ${atom.id} at ${
               JSON.stringify(s)
             }. Split the whole skill, or give its atomic skills fewer sizes.`,
@@ -606,6 +669,25 @@ const countOf = (i: Item): number => {
   return c && "lo" in c ? c.lo : 1;
 };
 
+// The highest age that a skill asks of each property, on any thing.
+const highest = (atoms: Atom[]): Map<string, number> => {
+  const out = new Map<string, number>();
+  for (const a of atoms) {
+    for (const p of [...a.given, ...a.with]) {
+      for (const [k, r] of p.ages) {
+        const top = Number.isFinite(r.hi) ? r.hi : r.lo;
+        out.set(k, Math.max(out.get(k) ?? 0, top));
+      }
+    }
+  }
+  return out;
+};
+
+const lies = (state: State, p: Pattern<Val>): Item | undefined =>
+  (p.on ? state.get(p.on)?.on : state)?.get(p.noun);
+const holds = (item: Item, k: string): Val | undefined =>
+  item.props.get(k) ?? (k === "count" ? { lo: 1, hi: 1 } : undefined);
+
 // The state after a move, or null when the move does not fit.
 function apply(
   state: State,
@@ -614,37 +696,24 @@ function apply(
 ): { state: State; wait: number; times: number } | null {
   const needs = [...move.given, ...move.with];
   const found = new Map<string, Item>();
-  const at = (p: Pattern<Val>) =>
-    (p.on ? state.get(p.on)?.on : state)?.get(p.noun);
   for (const p of needs) {
-    const item = at(p);
+    const item = lies(state, p);
     if (!item) return null;
     found.set(p.noun, item);
   }
-  // A skill does one thing at a time: on two legs, it runs twice.
-  let times = 1;
-  const each = [
-    ...move.given.filter((p) => !p.props.has("count") && !p.on),
+  // A skill does one thing at a time: on two legs, it runs twice. Each thing
+  // that it uses up has to be there as often, unless it names an amount.
+  const counts = new Set([
+    ...move.given.filter((p) => !AMOUNTS.some((k) => p.props.has(k))),
     ...move.with.filter((p) => move.makes.some((m) => m.on === p.noun)),
-  ];
-  for (const p of each) {
-    const n = countOf(found.get(p.noun)!);
-    if (n > 1 && times > 1 && n !== times) return null;
-    times = Math.max(times, n);
-  }
-  if (each.some((p) => countOf(found.get(p.noun)!) !== times)) {
-    // One tube of glue serves many joints, but one leg does not become two.
-    const short = each.filter((p) => countOf(found.get(p.noun)!) !== times);
-    if (short.some((p) => move.makes.some((m) => m.noun === p.noun))) {
-      return null;
-    }
-  }
+  ].map((p) => countOf(p.on ? state.get(p.on)! : found.get(p.noun)!)));
+  if (counts.size > 1) return null;
+  const times = [...counts][0] ?? 1;
   let wait = 0;
   for (const p of needs) {
     const item = found.get(p.noun)!;
     for (const [k, v] of p.props) {
-      const h = item.props.get(k) ??
-        (k === "count" ? { lo: 1, hi: 1 } : undefined);
+      const h = holds(item, k);
       if (!h) return null;
       if (AMOUNTS.includes(k)) {
         const need = "lo" in v ? v.lo * times : 0;
@@ -655,34 +724,39 @@ function apply(
     for (const [k, r] of p.ages) {
       const age = item.ages.get(k);
       if (age === undefined) return null;
-      wait = Math.max(wait, r.lo - age);
+      wait = Math.max(wait, r.lo - age.lo);
     }
   }
   wait = round(wait);
+  // The last run starts after the others.
+  const runs = move.atom.minutes * (times - 1);
   for (const p of needs) {
     for (const [k, r] of p.ages) {
-      if (found.get(p.noun)!.ages.get(k)! + wait > r.hi + 1e-6) return null;
+      const oldest = found.get(p.noun)!.ages.get(k)!.hi;
+      if (oldest + wait + runs > r.hi + near(r.hi)) return null;
     }
   }
 
   const pass = wait + move.atom.minutes * times;
-  const older = (noun: string, i: Item): Item => ({
+  // Past the highest age that a skill accepts, it is just "too old".
+  const cap = (k: string, n: number) =>
+    Math.min(round(n), (tracked.get(k) ?? 0) + 1);
+  const older = (i: Item): Item => ({
     props: i.props,
-    // Past the highest age that a skill accepts, it is just "too old".
     ages: new Map([...i.ages].map(([k, a]) => [
       k,
-      Math.min(round(a + pass), (tracked.get(`${noun}.${k}`) ?? 0) + 1),
+      { lo: cap(k, a.lo + pass), hi: cap(k, a.hi + pass) },
     ])),
-    on: new Map([...i.on].map(([n, c]) => [n, older(n, c)])),
+    on: new Map([...i.on].map(([n, c]) => [n, older(c)])),
   });
-  const next: State = new Map([...state].map(([n, i]) => [n, older(n, i)]));
+  const next: State = new Map([...state].map(([n, i]) => [n, older(i)]));
   for (const p of move.given) {
     const place = p.on ? next.get(p.on)?.on : next;
     // Gone already, with the thing that it lay on.
     if (!place) continue;
     const item = place.get(p.noun)!;
     const left = [...p.props].flatMap(([k, v]): [string, Range][] => {
-      const h = item.props.get(k) ?? { lo: 1, hi: 1 };
+      const h = holds(item, k)!;
       return AMOUNTS.includes(k) && "lo" in v && "lo" in h
         ? [[k, {
           lo: round(h.lo - v.lo * times),
@@ -698,25 +772,28 @@ function apply(
     const place = p.on ? next.get(p.on)?.on : next;
     if (!place || place.has(p.noun)) return null;
     const old = found.get(p.noun);
-    const props = new Map<string, Val>(), ages = new Map<string, number>();
+    const props = new Map<string, Val>(), ages: Item["ages"] = new Map();
     const keep = move.keeps.get(p.noun) ?? [];
-    for (const [k, v] of old?.props ?? []) {
-      if (!keep.includes(k) && !(keep[0] === REST)) continue;
+    const kept = old && older(old);
+    for (const [k, v] of kept?.props ?? []) {
+      if (k === "count" || !(keep.includes(k) || keep[0] === REST)) continue;
       props.set(k, v);
-      const age = old!.ages.get(k);
-      if (age !== undefined) {
-        ages.set(
-          k,
-          Math.min(round(age + pass), tracked.get(`${p.noun}.${k}`)! + 1),
-        );
-      }
+      const age = kept!.ages.get(k);
+      if (age) ages.set(k, age);
     }
-    if (times > 1 && !p.on) props.set("count", { lo: times, hi: times });
     for (const [k, v] of p.props) {
       props.set(k, v);
-      if (tracked.has(`${p.noun}.${k}`)) ages.set(k, 0);
+      if (tracked.has(k)) ages.set(k, { lo: 0, hi: cap(k, runs) });
       else ages.delete(k);
     }
+    const count = p.props.get("count");
+    const made = (count && "lo" in count ? count.lo : 1) * (p.on ? 1 : times);
+    if (made > MAX_COUNT) {
+      throw new Error(
+        `expected at most ${MAX_COUNT} of one thing, received ${made} of ${p.noun} from ${move.atom.id}. Look for a skill that turns a thing into more of the same.`,
+      );
+    }
+    if (made > 1) props.set("count", { lo: made, hi: made });
     place.set(p.noun, { props, ages, on: new Map() });
   }
   return { state: next, wait, times };
@@ -738,19 +815,28 @@ const key = (state: State, ages: boolean): string =>
   [...state].map(([n, i]) =>
     `${n}{${write(i.props)}}${
       ages && i.ages.size
-        ? [...i.ages].map(([k, a]) => `${k}@${a}`).sort().join()
+        ? [...i.ages].map(([k, a]) => `${k}@${a.lo}:${a.hi}`).sort().join()
         : ""
     }${i.on.size ? `[${key(i.on, ages)}]` : ""}`
   ).sort().join(";");
 
 const meets = (state: State, goal: Pattern<Val>[]): boolean =>
   goal.every((p) => {
-    const item = state.get(p.noun);
+    const item = lies(state, p);
     return item !== undefined && [...p.props].every(([k, v]) => {
-      const h = item.props.get(k) ??
-        (k === "count" ? { lo: 1, hi: 1 } : undefined);
+      const h = holds(item, k);
       return h !== undefined && within(h, v);
     });
+  });
+// Whether each thing that was only borrowed has the properties that it had.
+const returned = (state: State, back: State): boolean =>
+  [...back].every(([n, was]) => {
+    const props = state.get(n)?.props;
+    return props?.size === was.props.size &&
+      [...props].every(([k, v]) => {
+        const h = was.props.get(k);
+        return h !== undefined && within(v, h);
+      });
   });
 
 // The quickest route from a state to a goal, or null.
@@ -764,20 +850,11 @@ function route(
   atoms: Atom[],
   start: State,
   goal: Pattern<Val>[],
+  back: State,
 ): { steps: Step[]; end: State } | null {
   const can = moves(lib, atoms, start, goal);
-  const tracked = new Map<string, number>();
-  for (const m of can) {
-    for (const p of [...m.given, ...m.with]) {
-      for (const [k, r] of p.ages) {
-        const at = `${p.noun}.${k}`;
-        tracked.set(
-          at,
-          Math.max(tracked.get(at) ?? 0, r.lo, isFinite(r.hi) ? r.hi : 0),
-        );
-      }
-    }
-  }
+  // Each skill of the library counts: a later route may ask for the age.
+  const tracked = highest(lib.atoms);
   type Node = { time: number; state: State; steps: Step[] };
   // A binary heap: the quickest node first, then the shortest.
   const queue: Node[] = [];
@@ -813,11 +890,13 @@ function route(
     if (seen.size > MAX_STATES) {
       throw new Error(
         `expected a route to ${
-          say(goal)
+          sayAll(goal)
         } within ${MAX_STATES} states, received none after ${seen.size}. The skills around it leave too many orders open; split the whole skill in two.`,
       );
     }
-    if (meets(node.state, goal)) return { steps: node.steps, end: node.state };
+    if (meets(node.state, goal) && returned(node.state, back)) {
+      return { steps: node.steps, end: node.state };
+    }
     const plain = key(node.state, false);
     for (const move of can) {
       const r = apply(node.state, move, tracked);
@@ -834,10 +913,14 @@ function route(
   return null;
 }
 
-const asState = (ps: Pattern<Val>[]): State =>
-  new Map(
-    ps.map((p) => [p.noun, { props: p.props, ages: new Map(), on: new Map() }]),
-  );
+const asState = (ps: Pattern<Val>[]): State => {
+  const out: State = new Map();
+  for (const p of ps.toSorted((a, b) => Number(!!a.on) - Number(!!b.on))) {
+    (p.on ? out.get(p.on)!.on : out)
+      .set(p.noun, { props: p.props, ages: new Map(), on: new Map() });
+  }
+  return out;
+};
 
 const chance = (steps: Step[]) =>
   steps.reduce((p, s) => p * s.move.atom.success ** s.times, 1);
@@ -855,18 +938,27 @@ export function plan(lib: Library, whole: Skill, sizes: Sizes): Plan | string {
   );
   // What comes `with` a whole skill comes back as it was.
   const goal = [...whole.makes, ...whole.with].map((p) => fill(p, sizes, same));
+  const back = asState(whole.with.map((p) => fill(p, sizes, same)));
   const makers = lib.atoms.filter((a) => !a.tells.length);
   const done = (first: Step[], cases: Case[]): Plan => {
     const slow = cases.toSorted((a, b) => minutes(b.steps) - minutes(a.steps));
     const uses = new Map<string, number>();
+    // Cleaned wheat is still the start's, and sifted flour is new.
+    const own = new Set(whole.given.map((p) => p.noun));
     for (const s of [...first, ...slow[0].steps]) {
       for (const p of s.move.given) {
-        if (!whole.given.some((g) => g.noun === p.noun)) continue;
+        if (!own.has(p.noun)) continue;
         for (const [k, v] of p.props) {
           if (!AMOUNTS.includes(k) || !("lo" in v)) continue;
           const at = `${p.noun} ${k}`;
           uses.set(at, round((uses.get(at) ?? 0) + v.lo * s.times));
         }
+      }
+      const amount = (p?: Pattern<Val>) =>
+        !p || AMOUNTS.some((k) => p.props.has(k));
+      for (const p of s.move.makes) {
+        const was = s.move.given.find((g) => g.noun === p.noun);
+        if (amount(p) || amount(was)) own.delete(p.noun);
       }
     }
     return {
@@ -909,7 +1001,7 @@ export function plan(lib: Library, whole: Skill, sizes: Sizes): Plan | string {
     return out;
   };
 
-  const straight = route(lib, makers, start, goal);
+  const straight = route(lib, makers, start, goal, back);
   if (straight) return done([], [{ when: "", steps: straight.steps }]);
   const tellers = lib.atoms.filter((a) => a.tells.length)
     .sort((a, b) => a.minutes - b.minutes);
@@ -925,19 +1017,22 @@ export function plan(lib: Library, whole: Skill, sizes: Sizes): Plan | string {
   for (const teller of tellers) {
     const way = route(lib, [...makers, { ...teller, makes: [told] }], start, [
       told,
-    ]);
+    ], new Map());
     if (!way) continue;
     way.end.delete(TOLD);
+    // Of two lamps, each can have its own fault.
+    const tells = way.steps.at(-1)!.move.tells;
+    if (tells.some(([n]) => countOf(way.end.get(n)!) > 1)) continue;
     const cases: Case[] = [];
-    for (const c of split(way.end, way.steps.at(-1)!.move.tells)) {
-      const r = route(lib, makers, c.state, goal);
+    for (const c of split(way.end, tells)) {
+      const r = route(lib, makers, c.state, goal, back);
       if (!r) break;
       cases.push({ when: c.when, steps: r.steps });
       if (cases.length > LIMITS["cases in one skill"]) break;
     }
     if (
       cases.length > LIMITS["cases in one skill"] ||
-      cases.length === split(way.end, way.steps.at(-1)!.move.tells).length
+      cases.length === split(way.end, tells).length
     ) return done(way.steps, cases);
   }
   // Nothing works: say which case fails, or what nobody can tell apart.
@@ -947,7 +1042,7 @@ export function plan(lib: Library, whole: Skill, sizes: Sizes): Plan | string {
     )
   );
   const bad = split(start, open).find((c) =>
-    !route(lib, makers, c.state, goal)
+    !route(lib, makers, c.state, goal, back)
   );
   return bad
     ? `no route${bad.when && ` when it starts with ${bad.when}`}${
@@ -1031,13 +1126,15 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
       ).length,
     );
     limit("things made by one skill", s.id, s.makes.length);
-    const twin = JSON.stringify(
+    const twin = JSON.stringify([
       [s.given, s.with, s.makes].map((ps) =>
         ps.map((p) => [p.noun, p.on, [...p.props].sort(), [...p.ages].sort()])
           .sort()
       ),
-    );
-    if (same.has(twin) && !("tells" in s && (s as Atom).tells.length)) {
+      [...s.sizes],
+      "tells" in s ? s.tells : [],
+    ]);
+    if (same.has(twin)) {
       problems.push(`${s.id}: the same given and output as ${same.get(twin)}`);
     }
     same.set(twin, s.id);
@@ -1065,7 +1162,7 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
         }
       }
     }
-    if (a.tells.length || needs.some((p) => p.on || /^[A-Z]$/.test(p.noun))) {
+    if (a.tells.length || needs.some((p) => /^[A-Z]$/.test(p.noun))) {
       continue;
     }
     const sizes = samples(a.sizes)[0];
@@ -1074,8 +1171,12 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
         lib,
         lib.atoms.filter((b) => b !== a && !b.tells.length),
         asState(needs.map((p) => fill(p, sizes, (n) => n))),
-        a.makes.filter((p) => !p.on).map((p) => fill(p, sizes, (n) => n)),
+        a.makes.map((p) => fill(p, sizes, (n) => n)),
+        new Map(),
       ));
+    if (r && !r.steps.length) {
+      problems.push(`${a.id}: makes nothing that its given does not hold`);
+    }
     // One step that does more is another method, such as a tape beside a guess.
     if (r && r.steps.length > 1) {
       problems.push(
@@ -1089,29 +1190,30 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
   // The word list: skills join only where they use the same words.
   const kindOf = (n: string) => lib.things.get(n)?.kind ?? n;
   const asked = new Set<string>(), used = new Map<string, Set<string>>();
-  const wild = new Set<string>();
   for (const s of all) {
     const atom = "tips" in s;
     for (const p of [...s.given, ...s.with, ...s.makes]) {
-      const n = kindOf(p.noun);
-      if (!used.has(n)) used.set(n, new Set());
       if (p.on) used.set(kindOf(p.on), used.get(kindOf(p.on)) ?? new Set());
-      const wants = !atom || !s.makes.includes(p);
-      for (const k of [...p.props.keys(), ...p.ages.keys()]) {
-        used.get(n)!.add(k);
-        if (wants) asked.add(`${n}.${k}`);
-        if (/^[A-Z]$/.test(n)) wild.add(k);
-      }
-      for (const [k, v] of p.props) {
-        if ("words" in v) v.words.forEach((w) => used.get(n)!.add(`${k} ${w}`));
+      const words = [...p.props].flatMap(([k, v]) =>
+        "words" in v ? v.words.map((w) => `${k} ${w}`) : []
+      );
+      const props = [...p.props.keys(), ...p.ages.keys()];
+      const nouns = /^[A-Z]$/.test(p.noun)
+        ? [...lib.things].filter(([t, { kind, props: has }]) =>
+          t === kind && props.every((k) => has.has(k))
+        ).map(([t]) => t)
+        : [kindOf(p.noun)];
+      for (const n of nouns) {
+        used.set(n, new Set([...used.get(n) ?? [], ...props, ...words]));
+        const wants = atom ? !s.makes.includes(p) : !s.given.includes(p);
+        if (wants) props.forEach((k) => asked.add(`${n}.${k}`));
       }
     }
   }
   for (const a of lib.atoms) {
-    for (const p of a.makes) {
+    for (const p of a.makes.filter((p) => !/^[A-Z]$/.test(p.noun))) {
       for (const k of p.props.keys()) {
-        if (k === "count" || wild.has(k)) continue;
-        if (!asked.has(`${kindOf(p.noun)}.${k}`)) {
+        if (k !== "count" && !asked.has(`${kindOf(p.noun)}.${k}`)) {
           problems.push(
             `${a.id}: makes ${p.noun}.${k}, which no skill asks for`,
           );
@@ -1144,7 +1246,7 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
       if (!Array.isArray(type)) continue;
       limit("words for one property", `${t}.${p}`, type.length);
       for (const w of type) {
-        if (!used.get(t)?.has(`${p} ${w}`) && !wild.has(p)) {
+        if (!used.get(t)?.has(`${p} ${w}`)) {
           problems.push(`${t}.${p}: the word "${w}", which no skill uses`);
         }
       }

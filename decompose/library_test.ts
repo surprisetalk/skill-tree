@@ -270,6 +270,120 @@ Deno.test("library: a size of the goal sets the size of each step", () => {
   assertEquals(saw.makes[0].props.get("length_mm"), { lo: 349, hi: 351 });
 });
 
+// A small library: [id, minutes, skill], and a whole skill has 0 minutes.
+// deno-lint-ignore no-explicit-any
+type Small = [string, number, any][];
+const small = (things: Json["things"], skills: Small) =>
+  check(decode(JSON.stringify({
+    things,
+    skills: skills.map(([id, minutes, s]) => ({
+      id,
+      title: id,
+      ...s,
+      ...minutes
+        ? { costs: { success: .9, minutes }, practice_minutes: 1 }
+        : {},
+    })),
+  })));
+const LAMP = { lamp: { fault: ["a", "b"], lit: ["yes"] } };
+const FIX: Small = [
+  ["look", 1, { with: { lamp: {} }, tells: { lamp: ["fault"] } }],
+  ["fix-a", 1, {
+    given: { lamp: { fault: "a" } },
+    makes: { lamp: { lit: "yes" } },
+  }],
+  ["fix-b", 1, {
+    given: { lamp: { fault: "b" } },
+    makes: { lamp: { lit: "yes" } },
+  }],
+];
+const NO_ROUTE: [string, Json["things"], Small][] = [
+  ["one wheel makes one cart", { body: {}, wheel: {}, cart: {} }, [
+    ["w", 0, {
+      given: { body: { count: 2 }, wheel: {} },
+      makes: { cart: { count: 2 } },
+    }],
+    ["build", 1, { given: { body: {}, wheel: {} }, makes: { cart: {} } }],
+  ]],
+  ["the last of three loaves waits too long", {
+    dough: {},
+    loaf: { poke: ["slow"], place: ["oven"] },
+  }, [
+    ["w", 0, {
+      given: { dough: { count: 3 } },
+      makes: { loaf: { count: 3, place: "oven" } },
+    }],
+    ["proof", 1, {
+      given: { dough: {} },
+      makes: { loaf: { poke: "slow" } },
+    }],
+    ["load", 4, {
+      given: { loaf: { poke: "slow", poke_age_min: [0, 5] } },
+      makes: { loaf: { place: "oven" } },
+    }],
+  ]],
+  ["each of two lamps has its own fault", LAMP, [
+    ["w", 0, {
+      given: { lamp: { count: 2, fault: ["a", "b"] } },
+      makes: { lamp: { count: 2, lit: "yes" } },
+    }],
+    ...FIX,
+  ]],
+  ["a board is not a leg", {
+    tree: {},
+    board: { len_mm: "number" },
+    leg: "board",
+  }, [
+    ["w", 0, { given: { tree: {} }, makes: { leg: { len_mm: 300 } } }],
+    ["mill", 1, { given: { tree: {} }, makes: { board: { len_mm: 300 } } }],
+  ]],
+  ["a loose line is not on the board", { board: {}, pen: {}, line: {} }, [
+    ["w", 0, {
+      given: { board: {} },
+      with: { pen: {} },
+      makes: { board: {}, line: { on: "board" } },
+    }],
+    ["draw", 1, { with: { pen: {} }, makes: { line: {} } }],
+  ]],
+  ["a borrowed strap comes back untied", {
+    strap: { tied: ["yes"] },
+    vein: {},
+  }, [
+    ["w", 0, { with: { strap: {} }, makes: { vein: {} } }],
+    ["tie", 1, { given: { strap: {} }, makes: { strap: { tied: "yes" } } }],
+    ["find", 1, { with: { strap: { tied: "yes" } }, makes: { vein: {} } }],
+  ]],
+];
+for (const [name, things, skills] of NO_ROUTE) {
+  Deno.test(`library: ${name}`, () => {
+    const { plans, problems } = small(things, skills);
+    assertEquals(plans.length, 0);
+    assert(problems.some((p) => p.startsWith("w: no ")), problems.join("\n"));
+  });
+}
+
+Deno.test("library: glue that is too old stays too old after a look at the lamp", () => {
+  const lib = (hi: number) =>
+    small({ ...LAMP, glue: { mixed: ["yes"] }, jig: {} }, [
+      ["w", 0, {
+        given: { lamp: { fault: ["a", "b"] } },
+        makes: { lamp: { lit: "yes" } },
+      }],
+      ["mix", 1, { makes: { glue: { mixed: "yes" } } }],
+      ["set", 100, {
+        with: { glue: { mixed: "yes", mixed_age_min: [0, 5] } },
+        makes: { jig: {} },
+      }],
+      ["look", 1, { with: { lamp: {}, jig: {} }, tells: { lamp: ["fault"] } }],
+      ...["a", "b"].map((f): Small[0] => [`fix-${f}`, 1, {
+        given: { lamp: { fault: f } },
+        with: { glue: { mixed: "yes", mixed_age_min: [0, hi] } },
+        makes: { lamp: { lit: "yes" } },
+      }]),
+    ]).plans.length;
+  assertEquals([lib(50), lib(200)], [0, 1]);
+});
+
 Deno.test("library: a skill that only some cases allow leaves a working plan", () => {
   const text = edited((l) => {
     l.things.circuit.reach = ["easy", "hard"];
@@ -313,6 +427,22 @@ Deno.test("library: a word, a unit, or a key that is not listed stops the read",
       [
         (l) => skill(l, "open-clay").makes.clay.floor_mm = [9, 6],
         "open-clay.makes.clay.floor_mm: expected [lowest, highest]",
+      ],
+      [
+        (l) => skill(l, "mill-wheat").given.wheat.g = "M-400",
+        'mill-wheat.given.wheat.g: expected an amount above 0 at {"M":250}',
+      ],
+      [
+        (l) => skill(l, "crosscut").makes.board.length_mm = ["2*L", "L+90"],
+        'crosscut.makes.board.length_mm: expected a lowest below its highest at {"L":1200}',
+      ],
+      [
+        (l) => skill(l, "unclamp").given = { panel: {} },
+        "unclamp.makes: expected a one-letter noun",
+      ],
+      [
+        (l) => skill(l, "judge-clay").with.clay.count = 1.5,
+        "judge-clay.with.clay.count: expected a whole number above 0",
       ],
       [
         (l) => skill(l, "crosscut").makes.board.length_mm = "Q±1",
