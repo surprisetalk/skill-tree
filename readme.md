@@ -563,16 +563,18 @@ Evidence for each note: `research.md`.
   2. Curate the library of testable skills first: each one a task that an
      assessor can pass or fail. The rows of class task in `5d_testable.tsv.gz`
      are candidates; many are too vague to test.
-  3. Write each skill as "Given X, create Y, which Z". Each X and Z can name the
-     subskill whose output supplies or proves it. Knowledge becomes a skill:
-     "Infer the unstated angle of a quadrilateral". `decompose/by-hand.md` holds
-     four skills in this form, two levels deep. NOTE: The order of steps follows
-     from the links, so no checklist is stored. Alternative: a numbered list. It
-     hides why a step comes first. Open: what makes a step elementary, and
-     whether a given that a learner can buy (flour) still needs its subskill.
-  4. `decompose/decompose.ts` already breaks a boundary survey down to
+  3. Write each skill as "Given X, create Y, which Z". Knowledge becomes a
+     skill: "Infer the unstated angle of a quadrilateral". A given is always out
+     of scope: no skill needs the skill that made it. `decompose/by-hand.md`
+     holds four skills in this form. NOTE: Difficulty is the distance from X to
+     Y, so flour to bread is harder than flour to dough and than dough to bread.
+     Alternative: need the makers of each given. Then bread needs milling, and
+     every path runs back to raw materials.
+  4. Open: what makes a step elementary; and how to weigh a step, since a count
+     of steps ranks only skills that contain each other.
+  5. `decompose/decompose.ts` already breaks a boundary survey down to
      kindergarten, but as unordered prereqs. Read `decompose/runs/` first.
-  5. NOTE: Links between school skills say "usually taught before", not
+  6. NOTE: Links between school skills say "usually taught before", not
      "needed". In a trial without the model-made ones, the median job path fell
      from 287 skills to 71 and unrelated topics from 44 to 4 of 230; needed
      topics fell from 59 to 57 of 70. Keep steps apart from teaching order.
