@@ -69,24 +69,24 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
   [
     "a case that no skill serves",
     (l) => {
-      l.things.board.fault = [...l.things.board.fault, "water"];
-      skill(l, "fix-a-circuit").given.board.fault.push("water");
+      l.things.circuit.fault = [...l.things.circuit.fault, "water"];
+      skill(l, "fix-a-circuit").given.circuit.fault.push("water");
     },
-    "fix-a-circuit: no route when it starts with board.fault water",
+    "fix-a-circuit: no route when it starts with breaker.locked no, circuit.fault water",
   ],
   [
     "cases that nobody can tell apart",
     (l) => drop(l, "locate-fault"),
-    "fix-a-circuit: no skill that it can reach tells its cases apart by board.fault",
+    "fix-a-circuit: no skill that it can reach tells its cases apart by circuit.fault",
   ],
   [
     "a skill that tells the wrong property",
-    (l) => skill(l, "locate-fault").tells = { board: ["live"] },
-    "fix-a-circuit: no skill that it can reach tells its cases apart by board.fault",
+    (l) => skill(l, "locate-fault").tells = { circuit: ["live"] },
+    "fix-a-circuit: no skill that it can reach tells its cases apart by circuit.fault",
   ],
   [
     "a skill that tells too late",
-    (l) => skill(l, "locate-fault").given.board.fault_age_min = [5, 30],
+    (l) => skill(l, "locate-fault").given.circuit.fault_age_min = [5, 30],
     "fix-a-circuit: no skill that it can reach tells",
   ],
   [
@@ -124,7 +124,7 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
     (l) => {
       const marks = Array.from({ length: 7 }, (_, i) => `m${i}`);
       l.things.paper.mark = marks;
-      skill(l, "locate-fault").tells = { board: ["fault"], paper: ["mark"] };
+      skill(l, "locate-fault").tells = { circuit: ["fault"], paper: ["mark"] };
       skill(l, "locate-fault").given.paper = {};
       skill(l, "fix-a-circuit").given.paper = { mark: marks };
       skill(l, "fix-a-circuit").makes.paper = { mark: "m0" };
@@ -202,7 +202,7 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
         jar: {},
         tin: {},
       }),
-    "power-up: expected at most 6 things in the given of an atomic skill, received 7",
+    "power-up: expected at most 6 things in the given of an atomic skill, received 8",
   ],
 ];
 for (const [name, edit, want] of UNTIDY) {
@@ -212,16 +212,49 @@ for (const [name, edit, want] of UNTIDY) {
   });
 }
 
+Deno.test("library: a step spoils what it does not keep", () => {
+  // Planing to a thickness spoils a smooth face, so the smoothing comes after.
+  const oil = stepsOf(TEXT, "oil-a-board")[0];
+  assert(
+    oil.indexOf("plane-to-thickness") < oil.indexOf("smooth-with-plane"),
+    oil.join(),
+  );
+  const { problems } = check(
+    decode(edited((l) => delete skill(l, "smooth-with-plane").keeps)),
+  );
+  assert(
+    problems.some((p) => p.startsWith("oil-a-board: no route")),
+    problems.join("\n"),
+  );
+});
+
+Deno.test("library: what a step uses up is gone", () => {
+  // One board makes a stool, and the same board cannot also be a panel.
+  const text = edited((l) => {
+    const both = structuredClone(skill(l, "make-a-stool"));
+    both.id = "stool-and-panel";
+    both.makes = { ...both.makes, ...skill(l, "glue-a-panel").makes };
+    Object.assign(both.given, { wood_glue: {}, clamps: {}, scraper: {} });
+    l.skills.push(both);
+  });
+  assert(
+    check(decode(text)).problems.some((p) =>
+      p.startsWith("stool-and-panel: no route")
+    ),
+  );
+});
+
 Deno.test("library: a skill that only some cases allow leaves a working plan", () => {
   const text = edited((l) => {
-    l.things.board.reach = ["easy", "hard"];
-    skill(l, "fix-a-circuit").given.board.reach = ["easy", "hard"];
+    l.things.circuit.reach = ["easy", "hard"];
+    skill(l, "fix-a-circuit").given.circuit.reach = ["easy", "hard"];
     l.skills.push({
       ...skill(l, "splice-wire"),
       id: "clip-wire",
       title: "Clip a broken wire that is easy to reach",
       given: {
-        board: { fault: "break", reach: "easy", live: "no", locked: "yes" },
+        circuit: { fault: "break", reach: "easy", live: "no" },
+        breaker: { locked: "yes" },
         tools: {},
       },
       costs: { success: .9, minutes: 3 },

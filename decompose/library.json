@@ -3,59 +3,101 @@
     "alcohol": {},
     "angles": {"readings": ["two faces"], "err_s": "number", "sum": ["360 degrees"]},
     "area": {"err_pct": "number"},
-    "arm": {"needle": ["none", "out", "in vein"], "tourniquet": ["off", "on"], "bleeding": ["no"], "site": ["marked", "clean"]},
-    "board": {"fault": ["break", "short", "loose", "none"], "live": ["yes", "no"], "locked": ["no", "yes"], "lamp": ["lit"], "insulation_mohm": "number"},
+    "arm": {"needle": ["none", "in the sharps box", "in vein"], "bleeding": ["no"], "site": ["marked", "clean"]},
+    "bench_plane": {},
+    "blade": {"nicks": ["none"], "edge": ["slices end grain"]},
+    "board": {"length_cm": "number", "width_mm": "number", "thick_mm": "number", "face_gap_mm": "number", "edge_gap_mm": "number", "end_off_line_mm": "number", "end_off_square_mm": "number", "surface": ["oiled", "smooth"], "thick_err_mm": "number"},
+    "board_pair": {"gap_mm": "number"},
+    "breaker": {"locked": ["no", "yes"]},
     "cable": {},
+    "circuit": {"fault": ["break", "short", "loose", "none"], "live": ["yes", "no"], "insulation_mohm": "number"},
+    "clamps": {},
     "clay": {"shape": ["lump", "collapsed", "ball", "centred", "opened", "cylinder"], "feel": ["workable", "soft"], "weight_g": "number", "height_cm": "number", "wall_mm": "number", "on": ["board"], "air_pockets": ["none"], "wobble_mm": "number", "floor_mm": "number"},
-    "corners": {"err_mm": "number", "split": ["yes"], "scaled": ["yes"]},
+    "corners": {"err_mm": "number"},
     "diagram": {},
     "dough": {"stretch": ["pass"], "dry_flour": ["none"], "place": ["jar"], "volume_x": "number"},
+    "edge_line": {"off_place_mm": "number"},
     "flour": {"grain_mm": "number"},
+    "frame": {"corner_gap_mm": "number", "diagonal_err_mm": "number", "clamped": ["no", "yes"]},
     "gauze": {},
     "gloves": {},
+    "hand_drill": {},
     "hands": {"gloved": ["yes"]},
+    "handsaw": {},
     "holder": {},
+    "honing_guide": {},
     "insulation_tester": {},
     "jar": {},
+    "joint": {"shoulder_gap_mm": "number", "clamped": ["no", "yes"], "fit": ["hand push"]},
+    "knife": {},
     "labels": {},
+    "lamp": {"lit": ["yes"]},
     "loaf": {"centre_c": "number", "weight_g": "number", "seam": ["closed"], "poke": ["slow"], "place": ["oven"]},
     "lock": {},
+    "mallet": {},
     "mark": {},
+    "marking_gauge": {},
     "meal": {"ground": ["yes"]},
     "meter": {},
     "mill": {},
-    "needle": {"sterile": ["yes"], "place": ["sharps box"], "joined": ["yes"]},
+    "mitre_box": {},
+    "mortise": {"state": ["laid out", "cut"], "width_err_mm": "number"},
+    "mortise_chisel": {},
+    "moulding": {},
+    "needle": {"sterile": ["yes"], "joined": ["yes"]},
+    "oil": {},
     "order": {},
     "oven": {"on": ["yes"], "temp_c": "number"},
+    "panel": {"step_mm": "number", "clamped": ["no", "yes"]},
     "paper": {},
     "parts": {"flour_g": "number", "water_g": "number"},
     "patient": {"confirmed": ["yes"]},
     "plan": {"err_mm": "number"},
+    "plan_points": {"err_mm": "number"},
     "plaster": {},
     "plumb_bob": {},
     "pole": {"upright": ["yes"]},
+    "rags": {},
+    "rails": {"mismatch_mm": "number"},
     "recipe": {"scaled": ["yes"]},
+    "round_line": {"mismatch_mm": "number"},
     "salt": {},
+    "sandpaper": {},
     "scale": {},
+    "scraper": {},
+    "screwdriver": {},
+    "screws": {},
     "sharps_box": {},
+    "shooting_board": {},
+    "shoulder_plane": {},
     "sides": {"along": ["slope", "level"], "err_mm": "number", "diagonal": ["taped"]},
     "sieve": {},
+    "smoothing_plane": {},
     "soap": {},
     "station": {"off_mark_mm": "number", "level": ["yes"]},
     "steps": {"err_mm": "number"},
-    "strap": {},
+    "stones": {},
+    "stool": {"holds_kg": "number", "rock_mm": "number", "splinters": ["none"]},
+    "stool_parts": {"mismatch_mm": "number"},
+    "strap": {"on": ["no", "yes"]},
     "suspects": {"complete": ["yes"]},
     "tape": {},
+    "tenon": {"state": ["laid out", "cut"], "cheek_over_mm": "number"},
+    "tenon_saw": {},
     "tester": {},
     "thermometer": {},
     "tin": {},
     "tools": {},
+    "triangles": {"err_mm": "number"},
     "tripod": {"off_mark_mm": "number"},
+    "try_square": {},
     "tubes": {"full": ["no", "yes"], "mixed": ["yes"], "labelled": ["yes"]},
     "water": {},
     "wheat": {"stones": ["some", "none"]},
     "wheel": {},
+    "winding_sticks": {},
     "wire": {},
+    "wood_glue": {},
     "yeast": {}
   },
   "skills": [
@@ -86,18 +128,53 @@
     },
     {
       "id": "draw-blood", "title": "Draw blood from a vein",
-      "given": {"patient": {}, "order": {}, "arm": {"needle": "none", "tourniquet": "off"}, "strap": {}, "soap": {}, "gloves": {}, "alcohol": {}, "needle": {"sterile": "yes"}, "holder": {}, "tubes": {"full": "no"}, "gauze": {}, "sharps_box": {}, "labels": {}},
-      "makes": {"tubes": {"full": "yes", "mixed": "yes", "labelled": "yes"}, "arm": {"needle": "out", "tourniquet": "off", "bleeding": "no"}, "needle": {"place": "sharps box"}}
+      "given": {"patient": {}, "order": {}, "arm": {"needle": "none"}, "strap": {"on": "no"}, "soap": {}, "gloves": {}, "alcohol": {}, "needle": {"sterile": "yes"}, "holder": {}, "tubes": {"full": "no"}, "gauze": {}, "sharps_box": {}, "labels": {}},
+      "makes": {"tubes": {"full": "yes", "mixed": "yes", "labelled": "yes"}, "arm": {"needle": "in the sharps box", "bleeding": "no"}, "strap": {"on": "no"}}
     },
     {
       "id": "fix-a-circuit", "title": "Find and fix a fault in a lamp circuit",
-      "given": {"board": {"fault": ["break", "short", "loose"], "live": "yes", "locked": "no"}, "diagram": {}, "lock": {}, "tester": {}, "meter": {}, "insulation_tester": {}, "tools": {}, "cable": {}},
-      "makes": {"board": {"fault": "none", "lamp": "lit"}}
+      "given": {"breaker": {"locked": "no"}, "circuit": {"fault": ["break", "short", "loose"], "live": "yes"}, "diagram": {}, "lock": {}, "tester": {}, "meter": {}, "insulation_tester": {}, "tools": {}, "cable": {}},
+      "makes": {"circuit": {"fault": "none"}, "lamp": {"lit": "yes"}}
     },
     {
       "id": "throw-a-cylinder", "title": "Throw a cylinder on a pottery wheel",
       "given": {"clay": {"shape": ["lump", "collapsed"], "feel": ["workable", "soft"], "weight_g": [600, 800]}, "plaster": {}, "wheel": {}, "wire": {}},
       "makes": {"clay": {"height_cm": [15, 17], "wall_mm": [5, 7], "on": "board"}}
+    },
+    {
+      "id": "square-a-board", "title": "Square a rough board by hand",
+      "given": {"board": {"length_cm": [60, 60], "width_mm": [140, 140], "thick_mm": [25, 25]}, "bench_plane": {}, "winding_sticks": {}, "try_square": {}},
+      "makes": {"board": {"face_gap_mm": [0, 0.5], "edge_gap_mm": [0, 0.5]}}
+    },
+    {
+      "id": "cut-to-size", "title": "Cut a square board to a length",
+      "given": {"board": {"length_cm": [60, 60], "width_mm": [140, 140], "thick_mm": [25, 25], "face_gap_mm": [0, 0.5], "edge_gap_mm": [0, 0.3]}, "knife": {}, "try_square": {}, "handsaw": {}},
+      "makes": {"board": {"end_off_line_mm": [0, 1], "end_off_square_mm": [0, 1]}}
+    },
+    {
+      "id": "glue-a-panel", "title": "Glue two rough boards into a wide panel",
+      "given": {"board": {"length_cm": [60, 60], "width_mm": [140, 140], "thick_mm": [25, 25]}, "bench_plane": {}, "winding_sticks": {}, "try_square": {}, "wood_glue": {}, "clamps": {}, "scraper": {}},
+      "makes": {"panel": {"step_mm": [0, 0.5], "clamped": "no"}}
+    },
+    {
+      "id": "make-a-picture-frame", "title": "Make a picture frame with mitred corners",
+      "given": {"moulding": {}, "mitre_box": {}, "handsaw": {}, "shooting_board": {}, "bench_plane": {}, "blade": {"nicks": "none"}, "stones": {}, "wood_glue": {}, "clamps": {}, "tape": {}},
+      "makes": {"frame": {"corner_gap_mm": [0, 0.3], "diagonal_err_mm": [0, 1], "clamped": "no"}}
+    },
+    {
+      "id": "make-a-stool", "title": "Make a step stool from rough boards",
+      "given": {"board": {"length_cm": [60, 60], "width_mm": [140, 140], "thick_mm": [25, 25]}, "bench_plane": {}, "winding_sticks": {}, "try_square": {}, "knife": {}, "handsaw": {}, "hand_drill": {}, "screws": {}, "screwdriver": {}, "sandpaper": {}},
+      "makes": {"stool": {"holds_kg": [120, 200], "rock_mm": [0, 1], "splinters": "none"}}
+    },
+    {
+      "id": "join-two-rails", "title": "Join two square rails with a mortise and tenon",
+      "given": {"board": {"length_cm": [60, 60], "width_mm": [140, 140], "thick_mm": [25, 25], "face_gap_mm": [0, 0.3], "edge_gap_mm": [0, 0.3]}, "marking_gauge": {}, "knife": {}, "mortise_chisel": {}, "mallet": {}, "tenon_saw": {}, "shoulder_plane": {}, "blade": {"nicks": "none"}, "stones": {}, "honing_guide": {}, "wood_glue": {}, "clamps": {}, "scraper": {}},
+      "makes": {"joint": {"shoulder_gap_mm": [0, 0.2], "clamped": "no"}}
+    },
+    {
+      "id": "oil-a-board", "title": "Oil a rough board of a set thickness",
+      "given": {"board": {"length_cm": [60, 60], "width_mm": [140, 140], "thick_mm": [25, 25]}, "bench_plane": {}, "winding_sticks": {}, "try_square": {}, "marking_gauge": {}, "smoothing_plane": {}, "blade": {"nicks": "none"}, "stones": {}, "oil": {}, "rags": {}},
+      "makes": {"board": {"surface": "oiled", "thick_err_mm": [0, 0.5]}}
     },
     {
       "id": "centre-tripod", "title": "Centre a tripod over a mark",
@@ -163,13 +240,13 @@
     },
     {
       "id": "split-into-triangles", "title": "Split a quadrilateral into two triangles",
-      "given": {"corners": {}},
-      "makes": {"corners": {"split": "yes"}},
+      "given": {"corners": {"err_mm": [0, 20]}},
+      "makes": {"triangles": {"err_mm": [0, 20]}},
       "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 5
     },
     {
       "id": "add-triangle-areas", "title": "Add up triangle areas from their corners",
-      "given": {"corners": {"split": "yes", "err_mm": [0, 20]}},
+      "given": {"triangles": {"err_mm": [0, 20]}},
       "makes": {"area": {"err_pct": [0, 0.1]}},
       "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 60
     },
@@ -189,12 +266,12 @@
     {
       "id": "scale-lengths", "title": "Convert ground lengths to plan lengths",
       "given": {"corners": {"err_mm": [0, 200]}},
-      "makes": {"corners": {"scaled": "yes"}},
+      "makes": {"plan_points": {"err_mm": [0, 200]}},
       "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 20
     },
     {
       "id": "plot-corners", "title": "Plot points from their coordinates",
-      "given": {"corners": {"scaled": "yes", "err_mm": [0, 200]}, "paper": {}},
+      "given": {"plan_points": {"err_mm": [0, 200]}, "paper": {}},
       "makes": {"plan": {"err_mm": [0, 0.5]}},
       "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 20
     },
@@ -208,12 +285,14 @@
       "id": "mill-wheat", "title": "Mill wheat",
       "given": {"wheat": {"stones": "none"}, "mill": {}},
       "makes": {"meal": {"ground": "yes"}},
+      "uses_up": ["wheat"],
       "costs": {"success": 0.95, "minutes": 15}, "practice_minutes": 20
     },
     {
       "id": "sift-flour", "title": "Sift flour to a size",
       "given": {"meal": {"ground": "yes"}, "sieve": {}},
       "makes": {"flour": {"grain_mm": [0, 0.5]}},
+      "uses_up": ["meal"],
       "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 5
     },
     {
@@ -226,12 +305,14 @@
       "id": "weigh-parts", "title": "Weigh the ingredients of a dough",
       "given": {"recipe": {"scaled": "yes"}, "flour": {"grain_mm": [0, 0.5]}, "water": {}, "yeast": {}, "salt": {}, "scale": {}},
       "makes": {"parts": {"flour_g": [490, 510], "water_g": [343, 357]}},
+      "uses_up": ["flour", "water", "yeast", "salt"],
       "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 5
     },
     {
       "id": "mix-dough", "title": "Mix flour and water into a rough dough",
       "given": {"parts": {"flour_g": [475, 525], "water_g": [330, 370]}},
       "makes": {"dough": {"dry_flour": "none"}},
+      "uses_up": ["parts"],
       "costs": {"success": 0.98, "minutes": 3}, "practice_minutes": 10
     },
     {
@@ -257,6 +338,7 @@
       "id": "shape-loaf", "title": "Roll a dough into a tight cylinder",
       "given": {"dough": {"volume_x": [1.7, 2.3]}, "tin": {}},
       "makes": {"loaf": {"seam": "closed"}},
+      "uses_up": ["dough"],
       "costs": {"success": 0.9, "minutes": 4}, "practice_minutes": 90
     },
     {
@@ -298,19 +380,19 @@
     },
     {
       "id": "tie-tourniquet", "title": "Tie a quick-release tourniquet",
-      "given": {"arm": {"tourniquet": "off", "needle": "none"}, "strap": {}},
-      "makes": {"arm": {"tourniquet": "on"}},
+      "given": {"arm": {"needle": "none"}, "strap": {"on": "no"}},
+      "makes": {"strap": {"on": "yes"}},
       "costs": {"success": 0.98, "minutes": 0.2}, "practice_minutes": 30
     },
     {
       "id": "loosen-tourniquet", "title": "Loosen a tourniquet with one hand",
-      "given": {"arm": {"tourniquet": "on", "needle": "none"}},
-      "makes": {"arm": {"tourniquet": "off"}},
+      "given": {"arm": {"needle": "none"}, "strap": {"on": "yes"}},
+      "makes": {"strap": {"on": "no"}},
       "costs": {"success": 0.99, "minutes": 0.1}, "practice_minutes": 5
     },
     {
       "id": "find-vein", "title": "Find a vein by touch",
-      "given": {"patient": {"confirmed": "yes"}, "arm": {"tourniquet": "on", "tourniquet_age_min": [0, 0.7]}},
+      "given": {"patient": {"confirmed": "yes"}, "arm": {"needle": "none"}, "strap": {"on": "yes", "on_age_min": [0, 0.7]}},
       "makes": {"arm": {"site": "marked"}},
       "costs": {"success": 0.95, "minutes": 0.3}, "practice_minutes": 300,
       "tips": ["A vein springs back. An artery beats."]
@@ -323,7 +405,7 @@
     },
     {
       "id": "clean-site", "title": "Clean a site without touching it again",
-      "given": {"hands": {"gloved": "yes"}, "alcohol": {}, "arm": {"site": "marked"}},
+      "given": {"hands": {"gloved": "yes"}, "alcohol": {}, "arm": {"site": "marked", "needle": "none"}},
       "makes": {"arm": {"site": "clean"}},
       "costs": {"success": 0.98, "minutes": 0.3}, "practice_minutes": 20
     },
@@ -335,90 +417,91 @@
     },
     {
       "id": "enter-vein", "title": "Enter a vein within two tries",
-      "given": {"arm": {"site": "clean", "site_age_min": [0.5, 2], "tourniquet": "on", "tourniquet_age_min": [0, 0.4], "needle": "none"}, "needle": {"joined": "yes", "sterile": "yes"}, "hands": {"gloved": "yes"}},
+      "given": {"arm": {"site": "clean", "site_age_min": [0.5, 2], "needle": "none"}, "strap": {"on": "yes", "on_age_min": [0, 0.4]}, "needle": {"joined": "yes", "sterile": "yes"}, "hands": {"gloved": "yes"}},
       "makes": {"arm": {"needle": "in vein"}},
       "costs": {"success": 0.9, "minutes": 0.3}, "practice_minutes": 600,
       "tips": ["Anchor the vein with your thumb.", "Bevel up, at 30 degrees or less."]
     },
     {
       "id": "fill-tubes", "title": "Fill tubes in the standard order",
-      "given": {"arm": {"needle": "in vein", "tourniquet": "on", "tourniquet_age_min": [0, 0.6]}, "tubes": {"full": "no"}},
+      "given": {"arm": {"needle": "in vein"}, "strap": {"on": "yes", "on_age_min": [0, 0.6]}, "tubes": {"full": "no"}},
       "makes": {"tubes": {"full": "yes"}},
       "costs": {"success": 0.95, "minutes": 0.3}, "practice_minutes": 60
     },
     {
       "id": "end-draw", "title": "Take a needle out and stop the bleeding",
-      "given": {"arm": {"needle": "in vein", "tourniquet": "on", "tourniquet_age_min": [0, 0.9]}, "tubes": {"full": "yes"}, "gauze": {}, "sharps_box": {}},
-      "makes": {"arm": {"needle": "out", "tourniquet": "off", "bleeding": "no"}, "needle": {"place": "sharps box"}},
+      "given": {"arm": {"needle": "in vein"}, "strap": {"on": "yes", "on_age_min": [0, 0.9]}, "tubes": {"full": "yes"}, "gauze": {}, "sharps_box": {}},
+      "makes": {"arm": {"needle": "in the sharps box", "bleeding": "no"}, "strap": {"on": "no"}},
       "costs": {"success": 0.98, "minutes": 2}, "practice_minutes": 45,
       "tips": ["Tourniquet off first, then the needle."]
     },
     {
       "id": "mix-tubes", "title": "Mix a tube without shaking it",
-      "given": {"tubes": {"full": "yes"}, "arm": {"needle": "out"}},
+      "given": {"tubes": {"full": "yes"}, "arm": {"needle": "in the sharps box"}},
       "makes": {"tubes": {"mixed": "yes"}},
       "costs": {"success": 0.99, "minutes": 0.5}, "practice_minutes": 5
     },
     {
       "id": "label-tubes", "title": "Label tubes beside the patient",
-      "given": {"tubes": {"full": "yes"}, "patient": {"confirmed": "yes"}, "arm": {"needle": "out"}, "labels": {}},
+      "given": {"tubes": {"full": "yes", "mixed": "yes"}, "patient": {"confirmed": "yes"}, "arm": {"needle": "in the sharps box"}, "labels": {}},
       "makes": {"tubes": {"labelled": "yes"}},
       "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 10
     },
     {
       "id": "lock-off", "title": "Lock off a breaker",
-      "given": {"board": {"locked": "no"}, "lock": {}},
-      "makes": {"board": {"locked": "yes"}},
+      "given": {"breaker": {"locked": "no"}, "lock": {}},
+      "makes": {"breaker": {"locked": "yes"}},
       "costs": {"success": 0.99, "minutes": 3}, "practice_minutes": 20
     },
     {
       "id": "prove-dead", "title": "Prove a circuit dead",
-      "given": {"board": {"locked": "yes"}, "tester": {}},
-      "makes": {"board": {"live": "no"}},
+      "given": {"breaker": {"locked": "yes"}, "circuit": {}, "tester": {}},
+      "makes": {"circuit": {"live": "no"}},
+      "keeps": {"circuit": ["fault"]},
       "costs": {"success": 0.98, "minutes": 4}, "practice_minutes": 60,
       "tips": ["Test the tester on a live source before and after."]
     },
     {
       "id": "list-suspects", "title": "List what could stop a lamp",
-      "given": {"board": {}, "diagram": {}},
+      "given": {"circuit": {}, "diagram": {}},
       "makes": {"suspects": {"complete": "yes"}},
       "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 120
     },
     {
       "id": "locate-fault", "title": "Tell which fault a circuit has",
-      "given": {"board": {"live": "no"}, "suspects": {"complete": "yes"}, "meter": {}},
-      "tells": {"board": ["fault"]},
+      "given": {"circuit": {"live": "no"}, "suspects": {"complete": "yes"}, "meter": {}},
+      "tells": {"circuit": ["fault"]},
       "costs": {"success": 0.9, "minutes": 10}, "practice_minutes": 240,
       "tips": ["Test in the middle: each reading should halve what is left."]
     },
     {
       "id": "retighten-joint", "title": "Tighten a loose wire in its terminal",
-      "given": {"board": {"fault": "loose", "live": "no", "locked": "yes"}, "tools": {}},
-      "makes": {"board": {"fault": "none"}},
+      "given": {"circuit": {"fault": "loose", "live": "no"}, "breaker": {"locked": "yes"}, "tools": {}},
+      "makes": {"circuit": {"fault": "none"}},
       "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 20
     },
     {
       "id": "splice-wire", "title": "Join a broken wire in a junction box",
-      "given": {"board": {"fault": "break", "live": "no", "locked": "yes"}, "tools": {}},
-      "makes": {"board": {"fault": "none"}},
+      "given": {"circuit": {"fault": "break", "live": "no"}, "breaker": {"locked": "yes"}, "tools": {}},
+      "makes": {"circuit": {"fault": "none"}},
       "costs": {"success": 0.9, "minutes": 20}, "practice_minutes": 120
     },
     {
       "id": "replace-cable", "title": "Replace a length of cable",
-      "given": {"board": {"fault": ["break", "short"], "live": "no", "locked": "yes"}, "tools": {}, "cable": {}},
-      "makes": {"board": {"fault": "none"}},
+      "given": {"circuit": {"fault": ["break", "short"], "live": "no"}, "breaker": {"locked": "yes"}, "tools": {}, "cable": {}},
+      "makes": {"circuit": {"fault": "none"}},
       "costs": {"success": 0.95, "minutes": 45}, "practice_minutes": 300
     },
     {
       "id": "test-insulation", "title": "Measure insulation resistance",
-      "given": {"board": {"fault": "none", "live": "no"}, "insulation_tester": {}},
-      "makes": {"board": {"insulation_mohm": [1, 1000]}},
+      "given": {"circuit": {"fault": "none", "live": "no"}, "insulation_tester": {}},
+      "makes": {"circuit": {"insulation_mohm": [1, 1000]}},
       "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 45
     },
     {
       "id": "power-up", "title": "Unlock a circuit and light its lamp",
-      "given": {"board": {"fault": "none", "locked": "yes", "insulation_mohm": [1, 1000]}},
-      "makes": {"board": {"locked": "no", "live": "yes", "lamp": "lit"}},
+      "given": {"circuit": {"fault": "none", "insulation_mohm": [1, 1000]}, "breaker": {"locked": "yes"}},
+      "makes": {"breaker": {"locked": "no"}, "circuit": {"live": "yes"}, "lamp": {"lit": "yes"}},
       "costs": {"success": 0.99, "minutes": 2}, "practice_minutes": 10
     },
     {
@@ -431,18 +514,21 @@
       "id": "scrape-up", "title": "Scrape collapsed clay into a lump",
       "given": {"clay": {"shape": "collapsed"}},
       "makes": {"clay": {"shape": "lump"}},
+      "keeps": {"clay": ["feel", "weight_g"]},
       "costs": {"success": 0.99, "minutes": 2}, "practice_minutes": 2
     },
     {
       "id": "dry-on-plaster", "title": "Dry soft clay on plaster",
       "given": {"clay": {"shape": "lump", "feel": "soft"}, "plaster": {}},
       "makes": {"clay": {"feel": "workable"}},
+      "keeps": {"clay": ["weight_g"]},
       "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 10
     },
     {
       "id": "wedge-clay", "title": "Wedge the air out of clay",
       "given": {"clay": {"shape": "lump", "feel": "workable"}},
       "makes": {"clay": {"shape": "ball", "air_pockets": "none"}},
+      "keeps": {"clay": ["weight_g"]},
       "costs": {"success": 0.95, "minutes": 4}, "practice_minutes": 60
     },
     {
@@ -469,7 +555,199 @@
       "id": "cut-off", "title": "Cut a pot off the wheel",
       "given": {"clay": {"shape": "cylinder"}, "wire": {}},
       "makes": {"clay": {"on": "board"}},
+      "keeps": {"clay": ["height_cm", "wall_mm"]},
       "costs": {"success": 0.95, "minutes": 1}, "practice_minutes": 20
+    },
+    {
+      "id": "flatten-face", "title": "Plane a face flat and free of twist",
+      "given": {"board": {"length_cm": [20, 100], "width_mm": [50, 200], "thick_mm": [18, 60]}, "bench_plane": {}, "winding_sticks": {}},
+      "makes": {"board": {"face_gap_mm": [0, 0.3]}},
+      "costs": {"success": 0.85, "minutes": 20}, "practice_minutes": 600,
+      "tips": ["Mark the high spots, and plane only those."]
+    },
+    {
+      "id": "square-edge", "title": "Plane an edge straight and square",
+      "given": {"board": {"face_gap_mm": [0, 0.5], "length_cm": [20, 100]}, "bench_plane": {}, "try_square": {}},
+      "makes": {"board": {"edge_gap_mm": [0, 0.2]}},
+      "keeps": {"board": ["width_mm", "thick_mm", "surface", "thick_err_mm"]},
+      "costs": {"success": 0.85, "minutes": 8}, "practice_minutes": 360
+    },
+    {
+      "id": "gauge-line", "title": "Gauge a line along an edge",
+      "given": {"board": {"edge_gap_mm": [0, 0.5]}, "marking_gauge": {}},
+      "makes": {"edge_line": {"off_place_mm": [0, 0.3]}},
+      "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 30
+    },
+    {
+      "id": "knife-line", "title": "Knife a line around a board",
+      "given": {"board": {"face_gap_mm": [0, 0.5], "edge_gap_mm": [0, 0.3]}, "knife": {}, "try_square": {}},
+      "makes": {"round_line": {"mismatch_mm": [0, 0.3]}},
+      "costs": {"success": 0.92, "minutes": 3}, "practice_minutes": 60
+    },
+    {
+      "id": "plane-to-thickness", "title": "Plane a board down to a gauged line",
+      "given": {"board": {"face_gap_mm": [0, 0.3], "edge_gap_mm": [0, 0.5], "width_mm": [50, 200], "length_cm": [20, 100]}, "edge_line": {"off_place_mm": [0, 0.3]}, "bench_plane": {}},
+      "makes": {"board": {"thick_err_mm": [0, 0.5]}},
+      "costs": {"success": 0.85, "minutes": 20}, "practice_minutes": 300
+    },
+    {
+      "id": "crosscut", "title": "Saw a board to a line across the grain",
+      "given": {"board": {"width_mm": [20, 200], "thick_mm": [10, 50]}, "round_line": {"mismatch_mm": [0, 1]}, "handsaw": {}},
+      "makes": {"board": {"end_off_line_mm": [0, 1], "end_off_square_mm": [0, 1]}},
+      "keeps": {"board": ["face_gap_mm", "edge_gap_mm", "surface"]},
+      "costs": {"success": 0.9, "minutes": 3}, "practice_minutes": 180,
+      "tips": ["Start on the far corner, with light strokes."]
+    },
+    {
+      "id": "sharpen-freehand", "title": "Sharpen a blade by eye",
+      "given": {"blade": {"nicks": "none"}, "stones": {}},
+      "makes": {"blade": {"edge": "slices end grain"}},
+      "costs": {"success": 0.9, "minutes": 8}, "practice_minutes": 300
+    },
+    {
+      "id": "sharpen-with-guide", "title": "Sharpen a blade in a honing guide",
+      "given": {"blade": {"nicks": "none"}, "stones": {}, "honing_guide": {}},
+      "makes": {"blade": {"edge": "slices end grain"}},
+      "costs": {"success": 0.96, "minutes": 7}, "practice_minutes": 60
+    },
+    {
+      "id": "smooth-with-plane", "title": "Smooth a face with a plane",
+      "given": {"board": {"face_gap_mm": [0, 0.5]}, "smoothing_plane": {}, "blade": {"edge": "slices end grain"}},
+      "makes": {"board": {"surface": "smooth"}},
+      "keeps": {"board": ["thick_err_mm", "edge_gap_mm"]},
+      "costs": {"success": 0.85, "minutes": 8}, "practice_minutes": 360,
+      "tips": ["Plane with the grain; a rough patch means turn the board."]
+    },
+    {
+      "id": "smooth-with-sandpaper", "title": "Smooth a face with sandpaper",
+      "given": {"board": {"face_gap_mm": [0, 1]}, "sandpaper": {}},
+      "makes": {"board": {"surface": "smooth"}},
+      "keeps": {"board": ["edge_gap_mm", "width_mm", "thick_mm", "end_off_line_mm", "end_off_square_mm"]},
+      "costs": {"success": 0.95, "minutes": 20}, "practice_minutes": 30
+    },
+    {
+      "id": "wipe-on-oil", "title": "Oil a smooth board",
+      "given": {"board": {"surface": "smooth"}, "oil": {}, "rags": {}},
+      "makes": {"board": {"surface": "oiled"}},
+      "keeps": {"board": ["thick_err_mm"]},
+      "costs": {"success": 0.95, "minutes": 15}, "practice_minutes": 20,
+      "tips": ["Wipe off what has not soaked in after 10 minutes."]
+    },
+    {
+      "id": "match-edges", "title": "Plane two boards until their edges meet",
+      "given": {"board": {"face_gap_mm": [0, 0.5], "edge_gap_mm": [0, 0.3]}, "bench_plane": {}},
+      "makes": {"board_pair": {"gap_mm": [0, 0.1]}},
+      "uses_up": ["board"],
+      "costs": {"success": 0.8, "minutes": 10}, "practice_minutes": 300
+    },
+    {
+      "id": "glue-edges", "title": "Glue and clamp two boards edge to edge",
+      "given": {"board_pair": {"gap_mm": [0, 0.1]}, "wood_glue": {}, "clamps": {}},
+      "makes": {"panel": {"step_mm": [0, 0.5], "clamped": "yes"}},
+      "uses_up": ["board_pair"],
+      "costs": {"success": 0.9, "minutes": 6}, "practice_minutes": 60
+    },
+    {
+      "id": "unclamp-panel", "title": "Take a panel out of its clamps and scrape it",
+      "given": {"panel": {"step_mm": [0, 0.5], "clamped": "yes", "clamped_age_min": [45, 1440]}, "scraper": {}},
+      "makes": {"panel": {"clamped": "no"}},
+      "costs": {"success": 0.97, "minutes": 5}, "practice_minutes": 15
+    },
+    {
+      "id": "saw-mitres", "title": "Saw four rails in a mitre box",
+      "given": {"moulding": {}, "mitre_box": {}, "handsaw": {}, "tape": {}},
+      "makes": {"rails": {"mismatch_mm": [0, 1.5]}},
+      "uses_up": ["moulding"],
+      "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 60
+    },
+    {
+      "id": "shoot-mitres", "title": "Trim mitred rails to matching lengths",
+      "given": {"rails": {"mismatch_mm": [0, 2]}, "shooting_board": {}, "bench_plane": {}, "blade": {"edge": "slices end grain"}},
+      "makes": {"rails": {"mismatch_mm": [0, 0.3]}},
+      "costs": {"success": 0.85, "minutes": 15}, "practice_minutes": 120
+    },
+    {
+      "id": "glue-corners", "title": "Glue and clamp a mitred frame",
+      "given": {"rails": {"mismatch_mm": [0, 0.3]}, "wood_glue": {}, "clamps": {}, "tape": {}},
+      "makes": {"frame": {"corner_gap_mm": [0, 0.3], "diagonal_err_mm": [0, 1], "clamped": "yes"}},
+      "uses_up": ["rails"],
+      "costs": {"success": 0.85, "minutes": 10}, "practice_minutes": 120,
+      "tips": ["Measure both diagonals before the glue sets."]
+    },
+    {
+      "id": "unclamp-frame", "title": "Take a frame out of its clamps",
+      "given": {"frame": {"clamped": "yes", "clamped_age_min": [45, 1440]}},
+      "makes": {"frame": {"clamped": "no"}},
+      "keeps": {"frame": ["corner_gap_mm", "diagonal_err_mm"]},
+      "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 5
+    },
+    {
+      "id": "lay-out-mortise", "title": "Mark out a mortise and its tenon",
+      "given": {"board": {"face_gap_mm": [0, 0.3], "edge_gap_mm": [0, 0.3]}, "marking_gauge": {}, "knife": {}},
+      "makes": {"mortise": {"state": "laid out"}, "tenon": {"state": "laid out"}},
+      "uses_up": ["board"],
+      "costs": {"success": 0.92, "minutes": 10}, "practice_minutes": 120
+    },
+    {
+      "id": "chop-mortise", "title": "Chop a mortise",
+      "given": {"mortise": {"state": "laid out"}, "mortise_chisel": {}, "blade": {"edge": "slices end grain"}, "mallet": {}},
+      "makes": {"mortise": {"state": "cut", "width_err_mm": [0, 0.3]}},
+      "costs": {"success": 0.8, "minutes": 20}, "practice_minutes": 480
+    },
+    {
+      "id": "saw-tenon", "title": "Saw a tenon",
+      "given": {"tenon": {"state": "laid out"}, "tenon_saw": {}},
+      "makes": {"tenon": {"state": "cut", "cheek_over_mm": [0, 0.5]}},
+      "costs": {"success": 0.8, "minutes": 15}, "practice_minutes": 420,
+      "tips": ["Leave the line."]
+    },
+    {
+      "id": "fit-tenon", "title": "Fit a tenon to a hand push",
+      "given": {"tenon": {"state": "cut", "cheek_over_mm": [0, 1]}, "mortise": {"state": "cut", "width_err_mm": [0, 0.5]}, "shoulder_plane": {}},
+      "makes": {"joint": {"fit": "hand push", "shoulder_gap_mm": [0, 0.2]}},
+      "uses_up": ["tenon", "mortise"],
+      "costs": {"success": 0.85, "minutes": 12}, "practice_minutes": 300
+    },
+    {
+      "id": "glue-joint", "title": "Glue and clamp a joint",
+      "given": {"joint": {"fit": "hand push", "shoulder_gap_mm": [0, 0.3]}, "wood_glue": {}, "clamps": {}},
+      "makes": {"joint": {"clamped": "yes", "shoulder_gap_mm": [0, 0.2]}},
+      "costs": {"success": 0.93, "minutes": 6}, "practice_minutes": 45
+    },
+    {
+      "id": "unclamp-joint", "title": "Take a joint out of its clamps and scrape it",
+      "given": {"joint": {"clamped": "yes", "clamped_age_min": [45, 1440], "shoulder_gap_mm": [0, 0.2]}, "scraper": {}},
+      "makes": {"joint": {"clamped": "no"}},
+      "costs": {"success": 0.96, "minutes": 4}, "practice_minutes": 15
+    },
+    {
+      "id": "cut-stool-parts", "title": "Cut a top, two legs, and a rail from smooth stock",
+      "given": {"board": {"surface": "smooth", "end_off_square_mm": [0, 1]}, "handsaw": {}, "try_square": {}, "knife": {}},
+      "makes": {"stool_parts": {"mismatch_mm": [0, 1]}},
+      "uses_up": ["board"],
+      "costs": {"success": 0.85, "minutes": 25}, "practice_minutes": 240
+    },
+    {
+      "id": "screw-stool", "title": "Screw a stool together",
+      "given": {"stool_parts": {"mismatch_mm": [0, 1]}, "hand_drill": {}, "screws": {}, "screwdriver": {}},
+      "makes": {"stool": {"holds_kg": [120, 200], "rock_mm": [0, 4]}},
+      "uses_up": ["stool_parts"],
+      "costs": {"success": 0.9, "minutes": 20}, "practice_minutes": 90,
+      "tips": ["Drill a pilot hole, or the end splits."]
+    },
+    {
+      "id": "level-feet", "title": "Trim the feet of a stool until it stands still",
+      "given": {"stool": {"rock_mm": [0, 6]}, "handsaw": {}},
+      "makes": {"stool": {"rock_mm": [0, 1]}},
+      "keeps": {"stool": ["holds_kg"]},
+      "costs": {"success": 0.85, "minutes": 15}, "practice_minutes": 90
+    },
+    {
+      "id": "ease-edges", "title": "Sand every edge that a hand can touch",
+      "given": {"stool": {}, "sandpaper": {}},
+      "makes": {"stool": {"splinters": "none"}},
+      "keeps": {"stool": ["holds_kg", "rock_mm"]},
+      "costs": {"success": 0.97, "minutes": 10}, "practice_minutes": 10
     }
   ]
 }

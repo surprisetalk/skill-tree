@@ -18,6 +18,10 @@ type Atom = Whole & {
   ages: Map<string, { lo: number; hi: number }>;
   // The properties whose value the skill finds out, and does not change.
   tells: string[];
+  // The properties that it leaves alone on a thing that it changes.
+  keeps: string[];
+  // The given things that are gone afterwards: flour in a dough.
+  usesUp: string[];
   success: number;
   minutes: number;
   practice: number;
@@ -56,7 +60,7 @@ const LIMITS = {
   "words for one property": 8,
   "tips on one skill": 4,
 };
-const UNITS = ["mm", "cm", "g", "c", "s", "pct", "x", "mohm"];
+const UNITS = ["mm", "cm", "g", "c", "s", "pct", "x", "mohm", "kg"];
 const MAX_STATES = 50_000;
 const AGE = "_age_min";
 
@@ -162,6 +166,18 @@ export function decode(text: string): Library {
     return out.size ? out : fail(at, "at least one thing", v);
   };
 
+  // "arm.site" for each property in { "arm": ["site"] }.
+  const listed = (at: string, v: unknown, among: object): string[] => {
+    const out = Object.entries(record(at, v)).flatMap(([t, ps]) =>
+      strings(`${at}.${t}`, ps).map((p) =>
+        things.get(t)?.has(p) && Object.hasOwn(among, t)
+          ? `${t}.${p}`
+          : fail(at, "a listed property of a thing in the skill", `${t}.${p}`)
+      )
+    );
+    return out.length ? out : fail(at, "at least one thing", v);
+  };
+
   const wholes: Whole[] = [], atoms: Atom[] = [];
   const ids = new Set<string>();
   if (!Array.isArray(root.skills)) fail("skills", "a list", root.skills);
@@ -189,6 +205,8 @@ export function decode(text: string): Library {
       "given",
       "makes",
       "tells",
+      "keeps",
+      "uses_up",
       "costs",
       "practice_minutes",
       "tips",
@@ -207,21 +225,20 @@ export function decode(text: string): Library {
       makes: r.makes === undefined
         ? new Map()
         : box(`${id}.makes`, r.makes, null),
-      tells: r.tells === undefined ? [] : Object.entries(
-        Object.keys(record(`${id}.tells`, r.tells)).length
-          ? r.tells as Record<string, unknown>
-          : fail(`${id}.tells`, "at least one thing", r.tells),
-      ).flatMap(([t, ps]) =>
-        strings(`${id}.tells.${t}`, ps).map((p) =>
-          things.get(t)?.has(p) && Object.hasOwn(r.given as object, t)
-            ? `${t}.${p}`
-            : fail(
-              `${id}.tells`,
-              "a listed property of a thing in its given",
-              `${t}.${p}`,
-            )
-        )
-      ),
+      tells: r.tells === undefined
+        ? []
+        : listed(`${id}.tells`, r.tells, r.given as object),
+      keeps: r.keeps === undefined
+        ? []
+        : listed(`${id}.keeps`, r.keeps, r.makes as object ?? {}),
+      usesUp: r.uses_up === undefined
+        ? []
+        : strings(`${id}.uses_up`, r.uses_up).map((t) =>
+          Object.hasOwn(r.given as object, t) &&
+            !Object.hasOwn(r.makes as object ?? {}, t)
+            ? t
+            : fail(`${id}.uses_up`, "a given thing that it does not make", t)
+        ),
       success: number(`${id}.costs.success`, costs.success, 0.01, 1),
       minutes: number(`${id}.costs.minutes`, costs.minutes, 0.01, 1440),
       practice: number(
@@ -296,6 +313,21 @@ function after(state: State, { atom, wait }: Step): State {
   const pass = wait + atom.minutes;
   const ages = new Map([...state.ages].map(([k, a]) => [k, round(a + pass)]));
   const box = new Map(state.box);
+  // NOTE: A skill that changes a thing forgets each property of it that its
+  // given, makes, and keeps do not name: planing to a thickness spoils a smooth
+  // face. Alternative: let a skill list what it spoils. An author who forgets
+  // one then gets a wrong route; here they get no route.
+  for (const k of box.keys()) {
+    const thing = k.split(".")[0];
+    if (
+      atom.usesUp.includes(thing) ||
+      (k !== thing && atom.makes.has(thing) && !atom.given.has(k) &&
+        !atom.keeps.includes(k))
+    ) {
+      box.delete(k);
+      ages.delete(k);
+    }
+  }
   for (const [k, v] of atom.makes) {
     box.set(k, v);
     ages.set(k, 0);
@@ -506,7 +538,7 @@ export function plan(atoms: Atom[], whole: Whole): Plan | string {
   if (gap) {
     return `no route when it starts with ${
       say(gap)
-    }. Add the missing skill, or narrow the given. A property that is there from the start has an unknown age`;
+    }. Add the missing skill, or narrow the given. A step forgets what it does not keep, and a property that is there from the start has an unknown age`;
   }
   const parts = [...whole.given].filter(([k, v]) =>
     cases.some((c) => !within(v, c.when.get(k)!))
@@ -592,6 +624,8 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
       [...a.ages].sort(),
       [...a.makes].sort(),
       a.tells.toSorted(),
+      a.keeps.toSorted(),
+      a.usesUp.toSorted(),
     ]);
     const twin = same.get(k);
     if (twin) problems.push(`${a.id}: the same given and output as ${twin}`);
@@ -616,6 +650,14 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
           steps.map((s) => s.atom.id).join(" > ")
         } does the same. Delete its costs, or delete it`,
       );
+    }
+  }
+
+  for (const a of lib.atoms) {
+    for (const k of a.keeps) {
+      if (a.given.has(k) || a.makes.has(k)) {
+        problems.push(`${a.id}: keeps ${k}, which its given or makes names`);
+      }
     }
   }
 

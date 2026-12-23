@@ -578,6 +578,10 @@ skill is a function from things to things:
 - `things` lists each thing, property, and word; no skill uses another.
 - `tells` replaces `makes` in a skill that finds a value out and changes
   nothing.
+- A skill that changes a thing spoils each property of it that the skill does
+  not name. `keeps` names the ones that survive: sawing an end keeps a smooth
+  face.
+- `uses_up` names the given things that are gone afterwards: flour in a dough.
 - A skill with no `costs` is whole: `library.ts` finds its steps, and a route
   for each case of its given.
 - NOTE: A given is out of scope: no skill needs the skill that made it. So flour
@@ -592,26 +596,33 @@ skill is a function from things to things:
   to elementary ones. `decompose/library.json` holds the first ones, and
   `deno run --allow-read decompose/library.ts` prints their steps.
   1. This comes before every item below, and may replace the graph they improve.
-  2. Write about 20 atomic skills of one trade without a route in mind, then its
-     whole skills. The routes that fail show what the format lacks.
-  3. The numbers (chance, minutes, practice, tolerances) are Claude's guesses.
+  2. Agree on the words of a trade before anyone writes its skills. In a trial,
+     one author wrote 5 whole carpentry skills and another 26 atomic ones,
+     blind: 0 of 5 had a route, then 2 of 5 once one author's words were
+     translated and the tools listed. The other 3 lacked skills that nobody had
+     written.
+  3. A thing that lies on another thing goes stale unseen: planing a board
+     leaves its knife line in place (`after`, `library.ts`). Fix: let a thing
+     say what it lies on. Two of a kind ("four rails") are one thing with one
+     state.
+  4. The numbers (chance, minutes, practice, tolerances) are Claude's guesses.
      Someone who knows the trade checks them; blood and wiring come first.
-  4. Practice is hands-on minutes until a learner who already passes its
+  5. Practice is hands-on minutes until a learner who already passes its
      subskills passes 3 of 3 fresh trials the next day. Under 10 minutes is
      elementary. Open: the floor, since counting to 20 takes a child months.
-  5. A tip that learners get stuck on, and that a test can grade, becomes a
+  6. A tip that learners get stuck on, and that a test can grade, becomes a
      skill. A skill that keeps failing after practice has a case that nobody
      named.
-  6. Split a judgement ("a good essay") into countable defects, each with a
+  7. Split a judgement ("a good essay") into countable defects, each with a
      limit, plus what must be there, since a blank page has no defects.
-  7. A roast dinner has no route yet: its potatoes must start late, and a wait
+  8. A roast dinner has no route yet: its potatoes must start late, and a wait
      comes only just before the step that needs it (`route`, `library.ts`).
-  8. The rows of class task in `5d_testable.tsv.gz` are candidates; many are too
+  9. The rows of class task in `5d_testable.tsv.gz` are candidates; many are too
      vague to test.
-  9. NOTE: Links between school skills say "usually taught before", not
-     "needed". In a trial without the model-made ones, the median job path fell
-     from 287 skills to 71 and unrelated topics from 44 to 4 of 230; needed
-     topics fell from 59 to 57 of 70. Keep steps apart from teaching order.
+  10. NOTE: Links between school skills say "usually taught before", not
+      "needed". In a trial without the model-made ones, the median job path fell
+      from 287 skills to 71 and unrelated topics from 44 to 4 of 230; needed
+      topics fell from 59 to 57 of 70. Keep steps apart from teaching order.
 - TODO: You build skill-tree from an ESCO spine: O\*NET maps onto it, and the
   education sources hang below it. Evals come first.
   1. NOTE: Rebuild in place, one stage at a time, and delete each old stage when
