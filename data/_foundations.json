@@ -38,7 +38,11 @@
     {"title": "Geology", "description": "", "codes": "^(HS-ESS1-[56]|MS-ESS1-4|(HS|MS)-ESS2-[123])$"},
     {"title": "Economics", "description": "", "codes": "^D2\\.Eco\\..*9-12"},
     {"title": "Geography", "description": "", "codes": "^D2\\.Geo\\..*9-12"},
-    {"title": "History", "description": "", "codes": "^D2\\.His\\..*9-12"}
+    {"title": "History", "description": "", "codes": "^D2\\.His\\..*9-12"},
+    {"title": "Civics", "description": "How governments, laws, and citizens work together.", "codes": "^D2\\.Civ\\."},
+    {"title": "Personal finance", "description": "Budgets, saving, credit, loans, and investing.", "codes": "^MA\\.912\\.FL\\."},
+    {"title": "Creative writing", "description": "Stories and narratives: events, characters, and detail.", "codes": "^W\\.[K\\d-]+\\.3"},
+    {"title": "Public speaking", "description": "Speaking to an audience: clear order, voice, and visuals.", "codes": "^SL\\.[K\\d-]+\\.[456]"}
   ],
   "seed_edges": [
     {"prereq": "counting", "dependent": "addition"},

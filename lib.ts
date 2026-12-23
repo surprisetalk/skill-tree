@@ -1339,6 +1339,8 @@ const SKILLS_COLUMNS = {
   sources: sourceList,
   parent: maybeSlug,
   refs: refList,
+  // Other names of the skill, joined by "|": a label can hold a comma.
+  aliases: text,
 };
 
 export const SKILL_LIST = table({

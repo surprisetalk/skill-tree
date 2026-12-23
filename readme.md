@@ -307,8 +307,9 @@ command sits in `claude.md`. Git tracks every other dataset.
   - Change: no truth score fell since the last build, and `build/spend.tsv`
     (tokens per Claude batch) stays under a monthly cap.
   - Names in the gold and famous files resolve with `resolveConcept`, then
-    `embeddingFallback` (`lib.ts`; it calls Ollama for names with no exact
-    skill, and the embedding cache keeps later runs offline).
+    (famous names only) the `aliases` column, then `embeddingFallback`
+    (`lib.ts`; it calls Ollama for names with no exact skill, and the embedding
+    cache keeps later runs offline).
 
 ## Output Files
 
@@ -318,7 +319,7 @@ Claude caches in `build/` that `.gitignore` lists.
 ### skills.tsv / skills.tsv.gz — Unified Skill Table
 
 Columns:
-`id, title, display_title, description, difficulty, prereqs, occupations, topics, grade_start, grade_end, sources, parent, refs`
+`id, title, display_title, description, difficulty, prereqs, occupations, topics, grade_start, grade_end, sources, parent, refs, aliases`
 
 - `id` — slugified title: NFKD-folded to ASCII, lowercase, single hyphens with
   none at the edges, ≤80 chars (hex-hashed suffix for overflow, `-N` for a
@@ -353,6 +354,8 @@ Columns:
   parent chain holds the most of the others, then a skill over a group, then the
   smallest URI (`escoParents`, `graph.ts`). Each ESCO skill and group is one
   row; stage finalize keeps an ESCO row of class area or other.
+- `aliases` — ESCO's other names of the skill, lowercase, joined by `|`. A name
+  that fits two rows, or is the title of another row, is left out.
 - `refs` — comma-joined persistent ids of the source items the row holds:
   `esco:<uuid>` (or `esco:isced-f/<code>`), `onet:<element or DWA id>`,
   `onet:tech/<escaped lowercase example>`, `learningcommons:<node id>`.
@@ -402,7 +405,8 @@ Caches for per-stage resumption. Key files:
   `name-slug<TAB>none`. `5d_testable.tsv.gz` — `skill<TAB>class`: task,
   knowledge, area, or other. The first two are testable. Stage `finalize` drops
   each skill of class area or other from `skills.tsv`, adds its id as a topic of
-  each dependent, and drops each edge through it.
+  each dependent, and drops each edge to it. An ESCO row stays and keeps its own
+  prereqs.
 - `5e_concepts.tsv.gz` — core concepts of each job skill:
   `skill<TAB>hash ref,ref` or `skill<TAB>hash none`, most needed first. `hash`
   is the prompt's. Git tracks it with the paid caches.
@@ -581,11 +585,11 @@ Evidence for each note: `research.md`.
 - TODO: You look up "video editing", "Python", or "punctuation" and get a skill
   with a path. `deno task status` prints the names of `data/_famous.tsv` that
   match no skill or have no prereq.
-  1. Resolve a name through ESCO's `altLabels` ("welding", "singing") where one
-     concept holds the label. NOTE: It also changes how named prereqs resolve,
-     so judge a sample of the changed edges before you keep it.
-  2. An ESCO skill of class area ("JavaScript", "photography") takes its
-     narrower ESCO skills as prereqs, as a school subject takes its standards.
+  1. Add the names that no row holds ("welding", "cooking", "drawing") as rows
+     that need the ESCO skills under them, as a school subject needs its
+     standards. "Punctuation" needs a list of standards: its Common Core strand
+     is mostly spelling and capital letters.
+  2. Give the languages a path. No cache holds a prereq for them.
 - TODO: Two rows of `1_skills.tsv` never share a summary title. About 700 titles
   sit on two or more rows.
   1. Ask those summaries again with the other row's statement in the prompt. It

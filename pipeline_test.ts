@@ -441,7 +441,7 @@ const goodBuild = (): Fixture => {
   // status grades a skills.tsv older than 3b_tagged_deduped.tsv as stale.
   const tables: Fixture = {
     "skills.tsv": [
-      "id\ttitle\tdisplay_title\tdescription\tdifficulty\tprereqs\toccupations\ttopics\tgrade_start\tgrade_end\tsources\tparent\trefs",
+      "id\ttitle\tdisplay_title\tdescription\tdifficulty\tprereqs\toccupations\ttopics\tgrade_start\tgrade_end\tsources\tparent\trefs\taliases",
       ...skills.map(([id, band, pre, occ, top]) => {
         const [o, gs, ge] = out[id] ?? ["", "", ""];
         const [parent, refs] = spine[id] ?? ["", ""];
@@ -460,6 +460,7 @@ const goodBuild = (): Fixture => {
           "foundation",
           parent,
           refs,
+          "",
         ].join("\t");
       }),
     ].join("\n") + "\n",
@@ -602,7 +603,7 @@ const judged = (right = 100): Fixture => {
   const sourceOf = (k: number) =>
     ["learningcommons", "snap", "pick", "concept"][k % 4];
   const row = (id: string, band: number, pre: string) =>
-    `${id}\t${id}\t${id}\t\t${band}\t${pre}\t\tnumeracy\t\t\tfoundation\t\t\n`;
+    `${id}\t${id}\t${id}\t\t${band}\t${pre}\t\tnumeracy\t\t\tfoundation\t\t\t\n`;
   build["build/3b_tagged_deduped.tsv"] += taggedRows([...bases, ...leaves]);
   build["build/5e_concepts.tsv.gz"] += noConcepts([...bases, ...leaves]);
   build["build/6_edges.tsv"] += leaves.flatMap((l, j) =>
@@ -879,8 +880,8 @@ Deno.test(
     // no prereq;
     // addition (B) holds a Learning Commons standard.
     build["skills.tsv"] = (build["skills.tsv"] as string).replace(
-      ",learningcommons:n6\n",
-      "\n",
+      ",learningcommons:n6\t\n",
+      "\t\n",
     );
     // The concept answer of multiplication is stale. The path of javascript holds counting, not geometry:
     // 2 of 3 needs hit, and 1 of 10 unrelated topics.
@@ -1241,6 +1242,7 @@ Deno.test(
         "foundation",
         "",
         "",
+        "",
       ].join("\t") + "\n";
       build["build/3b_tagged_deduped.tsv"] += taggedRows(["keep-records"]);
       const { score } = await runIn("status", build);
@@ -1269,9 +1271,10 @@ Deno.test(
       ["self", 6, "self,ghost"],
     ];
     build["skills.tsv"] += defects.map(([id, band, pre]) =>
-      [id, id, id, "", band, pre, "", "", "", "", "foundation", "", ""].join(
-        "\t",
-      )
+      [id, id, id, "", band, pre, "", "", "", "", "foundation", "", "", ""]
+        .join(
+          "\t",
+        )
     ).join("\n") + "\n";
     build["build/3b_tagged_deduped.tsv"] += taggedRows(defects.map(([id]) =>
       id as string
@@ -1296,6 +1299,7 @@ Deno.test(
         "onet",
         "",
         `esco:${ESCO_H}`,
+        "",
       ]
         .join("\t"),
       ...body,
@@ -1478,6 +1482,7 @@ const finalBuild = (): Fixture => {
     "build/1e_seed_edges.tsv": seedHeader,
     "build/5d_testable.tsv.gz": ids.map((id) => `${id}\ttask\n`).join(""),
     "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
+    "data/esco/skills_en.csv": "conceptUri,altLabels\n",
     "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
     "build/8_prereq_sample.tsv": "id\tsources\naddition\tgold\n",
     // A concept on no row of this build: only stage prereq needs its row.
@@ -1580,6 +1585,9 @@ Deno.test(
       "numeracy\t1\nliteracy\t1\naccounting-records\t1\nlone-skill\t1\nmaintain-records\t1\nmathematics\t1\nratios\t1\nunit-rates\t1\nphysics-2\t1\nphysics\t1\nodds-2\t1\nodds\t1\n";
     build["build/5d_testable.tsv.gz"] =
       "counting\ttask\naddition\tarea\nmultiplication\ttask\naccounting-records\tother\nlone-skill\ttask\nmaintain-records\ttask\nmathematics\tarea\nratios\tother\nunit-rates\ttask\nphysics\ttask\nodds-2\ttask\nodds\ttask\n";
+    // "tally" names one row; "sum" names two, and "Multiplication" is a title.
+    build["data/esco/skills_en.csv"] =
+      `conceptUri,altLabels\n${ESCO}${ESCO_A},"Tally\nsum\nmultiplication"\n${ESCO}${ESCO_B},sum\n`;
     const { code, stderr, files } = await runIn("finalize", build, [
       "skills.tsv",
       "build/7_rejected.tsv",
@@ -1593,7 +1601,7 @@ Deno.test(
       ),
       [
         `counting [] [mathematics] [esco,learningcommons] [numeracy] [esco:${ESCO_A},learningcommons:KC1]`,
-        `addition [] [] [esco] [counting] [esco:${ESCO_B}]`,
+        `addition [counting] [] [esco] [counting] [esco:${ESCO_B}]`,
         `multiplication [] [addition,literacy] [esco] [counting] [esco:${ESCO_D}]`,
         `numeracy [] [] [esco] [] [esco:${ESCO_G}]`,
         `literacy [] [] [esco] [] [esco:${ESCO_H}]`,
@@ -1607,6 +1615,12 @@ Deno.test(
         "odds-2 [] [] [esco,learningcommons] [] [learningcommons:o1]",
         "odds [] [] [esco,learningcommons] [odds-2] [learningcommons:o2]",
       ],
+    );
+    assertEquals(
+      files["skills.tsv"].split("\n").slice(1).flatMap((l) =>
+        l.split("\t")[13] || []
+      ),
+      ["tally"],
     );
     assertEquals(
       files["skills.tsv"].split("\n").filter((l) => l.startsWith("physics"))
@@ -2738,7 +2752,7 @@ Deno.test(
         "skills.tsv",
         withFiles(goodBuild(), {
           "skills.tsv": goodBuild()["skills.tsv"] +
-            "late\tlate\tlate\t\t0\t\t\t\t\t\tfoundation\t\t\n",
+            "late\tlate\tlate\t\t0\t\t\t\t\t\tfoundation\t\t\t\n",
         }),
         'skills.tsv:12: expected difficulty as an integer 1–20, received "0". Run: deno run -A pipeline.ts finalize',
       ],
@@ -4339,6 +4353,7 @@ Deno.test(
         "foundation",
         "",
         "",
+        "",
       ].join("\t") + "\n"
     ).join("") + body.join("\n");
     build["build/3b_tagged_deduped.tsv"] += taggedRows(chain);
@@ -4682,10 +4697,10 @@ Deno.test(
     Deno.mkdirSync(`${dir}/build`);
     Deno.mkdirSync(`${dir}/data`);
     const row = (id: string, band: number, prereqs: string, topics = "") =>
-      `${id}\t${id}\t${id}\tAbout ${id}.\t${band}\t${prereqs}\t\t${topics}\t\t\tesco\t\t\n`;
+      `${id}\t${id}\t${id}\tAbout ${id}.\t${band}\t${prereqs}\t\t${topics}\t\t\tesco\t\t\t\n`;
     Deno.writeTextFileSync(
       `${dir}/skills.tsv`,
-      "id\ttitle\tdisplay_title\tdescription\tdifficulty\tprereqs\toccupations\ttopics\tgrade_start\tgrade_end\tsources\tparent\trefs\n" +
+      "id\ttitle\tdisplay_title\tdescription\tdifficulty\tprereqs\toccupations\ttopics\tgrade_start\tgrade_end\tsources\tparent\trefs\taliases\n" +
         row("alpha", 1, "") + row("beta", 2, "alpha", "sums") +
         row("gamma", 3, "beta", "sums") +
         // Ten skills make the topic "sums" a badge; alpha sits outside it.

@@ -2,6 +2,7 @@ import {
   appendRows,
   areaByTag,
   BUILD,
+  col,
   CONCEPT_PICKS,
   CONCEPTS,
   depths,
@@ -11,6 +12,7 @@ import {
   EMBED_DIM,
   embedBatch,
   ESCO_GROUP,
+  escoRef,
   EXPAND,
   FINAL_REJECTED,
   gradeLabel,
@@ -34,6 +36,7 @@ import {
   PREREQS,
   prune,
   pushTop,
+  readCsv,
   readSeeds,
   readTable,
   readTree,
@@ -1663,10 +1666,11 @@ export function stageFinalize() {
   const skills = readTable(TAGGED_DEDUPED);
   const skillIdSet = new Set<string>(skills.map((s) => s.id));
 
-  // NOTE: A skill of class "area" or "other" leaves skills.tsv, and its id
-  // becomes a topic of each dependent. Each edge through it drops; its prereqs
-  // do not reconnect to its dependents. Alternative: reconnect them. A broad
-  // skill then hands its many loose prereqs to each dependent.
+  // NOTE: Nothing needs a skill of class "area" or "other": its id becomes a
+  // topic of each dependent, and that edge drops. Its own prereqs stay, so a
+  // learner who looks up "JavaScript" gets a path. Alternative: let its
+  // dependents need it, or reconnect them to its prereqs. A broad skill then
+  // hands its many loose prereqs to each dependent.
   const topicIds = topicClassIds(skills);
   const testable = readTable(TESTABLE);
   testable.forEach(({ skill }, i) => {
@@ -1722,7 +1726,7 @@ export function stageFinalize() {
   const topicsOf = new Map<string, string[]>();
   let topicEdges = 0;
   const edgesPath = EDGES.path;
-  readTable(EDGES).forEach(({ skill_id: s, prereq_id: p, source }, i) => {
+  readTable(EDGES).forEach(({ skill_id: s, prereq_id: p }, i) => {
     for (const id of [s, p]) {
       if (!skillIdSet.has(id)) {
         throw new Error(
@@ -1732,7 +1736,7 @@ export function stageFinalize() {
         );
       }
     }
-    if (topicIds.has(p) || (topicIds.has(s) && source !== "subject")) {
+    if (topicIds.has(p)) {
       topicEdges++;
       if (!topicIds.has(s)) {
         const ts = topicsOf.get(s) ?? [];
@@ -1765,7 +1769,7 @@ export function stageFinalize() {
   console.log(
     `[finalize] ${
       skills.length - nodes.length
-    } skills of class area or other become topics; ${topicEdges} edges through them drop; ${unclassified.length} skills have no class${
+    } skills of class area or other become topics; ${topicEdges} edges to them drop; ${unclassified.length} skills have no class${
       firstIds ? ` (${firstIds})` : ""
     }`,
   );
@@ -2084,6 +2088,44 @@ export function stageFinalize() {
       );
     }
   }
+  // NOTE: The aliases are ESCO's alternative labels, each on the one row that
+  // holds it. A label of two rows, or one that is another row's title, names
+  // neither. Alternative: resolve named prereqs through them too. It changes
+  // edges, and no sample has judged those.
+  const aliasesOf = new Map<string, string[]>();
+  {
+    const path = "data/esco/skills_en.csv";
+    const csv = readCsv(path);
+    const iUri = col(csv, "conceptUri", path),
+      iAlt = col(csv, "altLabels", path);
+    const rowOf = new Map(
+      pending.flatMap((r) => r.refs.map((x) => [x, r.id])),
+    );
+    const titles = new Set(pending.map((r) => r.title.toLowerCase()));
+    const holders = new Map<string, Set<string>>();
+    csv.slice(1).forEach((r, k) => {
+      const id = rowOf.get(escoRef(r[iUri], `${path}:${k + 2}`));
+      if (id === undefined) return;
+      for (const raw of r[iAlt].split("\n")) {
+        const label = raw.replace(/\s+/g, " ").trim().toLowerCase();
+        if (!label || titles.has(label)) continue;
+        if (label.includes("|")) {
+          throw new Error(
+            `${path}:${
+              k + 2
+            }: expected an alternative label without "|", which joins the aliases of ${SKILLS_OUT.path}, received "${label}". Pick another joiner in stageFinalize (prereq.ts).`,
+          );
+        }
+        (holders.get(label) ?? holders.set(label, new Set()).get(label)!)
+          .add(id);
+      }
+    });
+    for (const [label, ids] of holders) {
+      if (ids.size > 1) continue;
+      const [id] = ids;
+      (aliasesOf.get(id) ?? aliasesOf.set(id, []).get(id)!).push(label);
+    }
+  }
   const rows: string[][] = [];
   for (const r of pending) {
     const topics = [...new Set([...r.topics, ...r.spineTopics])];
@@ -2118,6 +2160,7 @@ export function stageFinalize() {
       sources.join(","),
       r.parent,
       r.refs.join(","),
+      (aliasesOf.get(r.id) ?? []).sort().join("|"),
     ]);
   }
   // A held-out seed pair may come out reversed: the eval grades it. A training

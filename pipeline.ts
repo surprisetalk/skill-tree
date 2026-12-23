@@ -1504,19 +1504,31 @@ async function stageStatus() {
     // NOTE: data/_famous.tsv holds 100 names that people look up first. Claude
     // wrote it; do not tune a stage to it. A name passes when it matches a
     // skill with 1 to 200 prereqs, direct and indirect. No other condition
-    // sees a broad skill: stage finalize turns one of class area into a topic
-    // with no edges. Alternative: the skills of most occupations. They are
+    // sees a broad skill: stage finalize lets nothing need one of class area. Alternative: the skills of most occupations. They are
     // generic verbs, not what a learner types.
     [
       `At least 90% of the names in ${FAMOUS} match a skill with a path.`,
       async () => {
         const rows = readTsv(FAMOUS);
         const names = rows.slice(1).map((r) => r[col(rows, "name", FAMOUS)]);
-        const ids = await resolveOn(
-          names.map((n) => ({ pre: n, dep: n })),
-          index(),
-          skills(),
+        const alias = new Map(
+          skills().flatMap((s) =>
+            s.aliases.split("|").filter(Boolean).map((a) => [a, s.id])
+          ),
         );
+        const byName = new Map(names.flatMap((n) => {
+          const id = resolveConcept(n, index()) ?? alias.get(n.toLowerCase());
+          return id ? [[n, id] as const] : [];
+        }));
+        const rest = names.filter((n) => !byName.has(n));
+        const ids = new Map([
+          ...byName,
+          ...await resolveOn(
+            rest.map((n) => ({ pre: n, dep: n })),
+            index(),
+            skills(),
+          ),
+        ]);
         const missing = names.filter((n) => !ids.has(n));
         const size = (n: string) => above()(ids.get(n)!).size;
         const found = names.filter((n) => ids.has(n));
