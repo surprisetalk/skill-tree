@@ -1604,7 +1604,8 @@ export const CONCEPTS = table({
 // Picks and named prereqs that Claude judged wrong by hand; stage postproc
 // drops them. A seed and a core-concept link stay.
 // NOTE: The list holds the links that lie under the most job skills, read one
-// by one: 40 of them made up a third of the median path. Alternative: ask a
+// by one, and a second judge who saw them mixed with kept links called none of
+// them right. Alternative: ask a
 // model to check every link. On 100 judged links the best of five prompts
 // raised precision from 67% to 73% and lost 45% of the right ones.
 // Alternative: drop the pairs of data/_gold_edges.tsv that carry label 0. That

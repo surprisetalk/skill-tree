@@ -565,8 +565,9 @@ Evidence for each note: `research.md`.
   the median. Most of a path is school rows below one or two core concepts.
   1. List the model edges that lie under the most job skills, by how many
      prereqs each one alone adds to a path. Judge them by their titles, and add
-     the wrong ones to `data/_wrong_edges.tsv`. After 82 cuts, each edge left
-     adds under 3 skills to a mean path, so expect less from the next round.
+     the wrong ones to `data/_wrong_edges.tsv`. Expect less from the next round:
+     the largest edges are judged. A cut stands only when a second, blind judge
+     does not call the edge right.
   2. NOTE: Do not drop the named prereqs between standards. It halves the path,
      but fewer held-out pairs become paths.
 - TODO: Claude's core-concept links are right 4 times in 5. In judged samples 67
