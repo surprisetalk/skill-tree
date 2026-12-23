@@ -651,6 +651,12 @@ skill is a function from things to things:
   the two steps that it links: the pasta is fresh when it is served, however
   long the sauce took. A route does not check for a third hand; how well a
   learner overlaps the steps is part of the whole skill, and its trials test it.
+- A whole skill is also one step of a bigger one below it in the file, where its
+  given and output fit; nobody declares that. The first thing in `makes` is what
+  it is for. So a roast dinner is a chicken, a tray of potatoes, a pan of
+  carrots, and the few steps between them. Its small steps count only where the
+  big one does not fit. The bigger skill knows when each thing comes free: an
+  oven is free when the pie is out, before it is cut.
 - NOTE: A given is out of scope: no skill needs the skill that made it. So flour
   to bread is harder than flour to dough and than dough to bread. Alternative:
   need the makers of each given. Then every path runs back to raw materials.
@@ -688,12 +694,15 @@ skill is a function from things to things:
      when learners fail a whole skill whose steps they all pass.
   9. The chance of a stretch assumes that nobody tires. Holding a plank for 2
      minutes is far harder than twice 1 minute. Find numbers before a curve.
-  10. The roast dinner is one step below the limit of 18, and a dozen steps in
-      any order reach `MAX_STATES`. Before it gets peas, let a whole skill use
-      another whole skill as one step.
-  11. The rows of class task in `5d_testable.tsv.gz` are candidates; many are
+  10. A step that is a whole skill needs all its things from its first minute,
+      so nobody seasons the chicken while the oven warms. State when it first
+      needs each one, as `outs` states when it is free.
+  11. A whole skill whose size is only in its given is never a step, since a
+      size comes from what a step makes. Solve it from the start too, in
+      `moves`.
+  12. The rows of class task in `5d_testable.tsv.gz` are candidates; many are
       too vague to test.
-  12. NOTE: Links between school skills say "usually taught before", not
+  13. NOTE: Links between school skills say "usually taught before", not
       "needed". In a trial without the model-made ones, the median job path fell
       from 287 skills to 71 and unrelated topics from 44 to 4 of 230; needed
       topics fell from 59 to 57 of 70. Keep steps apart from teaching order.

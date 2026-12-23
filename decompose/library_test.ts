@@ -16,6 +16,12 @@ type Json = {
 };
 // The real library after one edit, less the whole skills that it cannot touch:
 // solving each of them again would slow every test with each new trade.
+const touches = (p: Plan): string[] => [
+  p.whole.id,
+  ...[...p.first, ...p.cases.flatMap((c) => c.steps)].flatMap(({ move }) =>
+    move.plan ? touches(move.plan) : [move.atom.id]
+  ),
+];
 const edited = (edit: (l: Json) => void): string => {
   const l: Json = JSON.parse(TEXT);
   const was = new Map(l.skills.map((s) => [s.id, JSON.stringify(s)]));
@@ -23,9 +29,7 @@ const edited = (edit: (l: Json) => void): string => {
   const now = new Map(l.skills.map((s) => [s.id, JSON.stringify(s)]));
   const changed = (id: string) => was.get(id) !== now.get(id);
   const far = new Set(
-    REAL.filter((p) => ![p.whole.id, ...routeOf(p).flat()].some(changed)).map((
-      p,
-    ) => p.whole.id),
+    REAL.filter((p) => !touches(p).some(changed)).map((p) => p.whole.id),
   );
   l.skills = l.skills.filter((s) => !far.has(s.id));
   return JSON.stringify(l);
@@ -717,12 +721,14 @@ Deno.test("library: one skill serves several sizes and kinds of thing in one rou
     .steps.filter((s) => s.move.atom.id === "hold-lane")
     .map((s) => s.move.makes[0].props.get("speed_kmh"));
   assert(new Set(speeds.map((v) => JSON.stringify(v))).size > 1);
-  const matched = (id: string) =>
+  const lent = (id: string, step: string) =>
     REAL.find((p) => p.whole.id === id)!.cases[0].steps
-      .find((s) => s.move.atom.id === "match-lines")!.move.with
+      .find((s) => s.move.atom.id === step)!.move.with
       .map((p) => p.noun);
-  assert(matched("reconcile-cash").includes("statement"));
-  assert(matched("reconcile-receivables").includes("subledger"));
+  assert(lent("reconcile-account", "match-lines").includes("statement"));
+  assert(
+    lent("reconcile-receivables", "reconcile-account").includes("subledger"),
+  );
   // Nobody starts a mower on a lawn with stones, or trims beside a running one.
   for (const steps of stepsOf(TEXT, "mow-a-lawn")) {
     assert(steps.indexOf("clear-lawn") < steps.indexOf("start-mower"));
@@ -925,10 +931,153 @@ Deno.test("library: steps overlap when neither needs the other", () => {
   assert(pasta.least < pasta.minutes);
   const steps = pasta.cases[0].steps;
   const place = (id: string) => steps.findIndex((s) => s.move.atom.id === id);
-  assert(!steps[place("drain-pasta")].after.includes(place("mind-a-sauce")));
-  assert(steps[place("plate-pasta")].after.includes(place("mind-a-sauce")));
-  // Potatoes that are done with the chicken would be cold when it has rested.
-  assert(at("serve-a-roast-dinner").cases[0].steps.length > 15);
+  assert(!steps[place("drain-pasta")].after.has(place("mind-a-sauce")));
+  assert(steps[place("plate-pasta")].after.has(place("mind-a-sauce")));
+});
+
+Deno.test("library: a whole skill is one step of a bigger one", () => {
+  const dinner = REAL.find((p) => p.whole.id === "serve-a-roast-dinner")!;
+  const steps = dinner.cases[0].steps.map((s) => s.move.atom.id);
+  for (const id of ["roast-a-chicken", "roast-potatoes", "cook-carrots"]) {
+    assert(steps.includes(id));
+  }
+  // Nobody has apples here, so a pie is no way to a hot oven.
+  assert(steps.includes("light-oven"));
+
+  const last = (things: Json["things"], skills: Small) => {
+    const { plans, problems } = small(things, skills);
+    return plans.at(-1) ?? problems.join("\n");
+  };
+  const things = {
+    oven: { off: ["yes"] },
+    dough: {},
+    pie: { hot: ["yes"], cut: ["yes"] },
+    pan: { clean: ["yes"] },
+  };
+  const bake: Small = [
+    ["bake", 0, {
+      given: { dough: {}, oven: {} },
+      makes: { pie: { cut: "yes" }, oven: { off: "yes" } },
+    }],
+    ["heat", 5, {
+      given: { dough: {}, oven: {} },
+      makes: { pie: { hot: "yes" }, oven: { off: "yes" } },
+    }],
+    ["cut", 20, {
+      given: { pie: { hot: "yes" } },
+      makes: { pie: { cut: "yes" } },
+      keeps: { pie: ["hot"] },
+    }],
+  ];
+  const meal = (age: [number, number | null]): Small => [
+    bake[0],
+    ["meal", 0, {
+      given: { dough: {}, oven: {} },
+      makes: { pan: { clean: "yes" }, pie: { cut: "yes" } },
+    }],
+    ...bake.slice(1),
+    ["wash", 15, {
+      given: { oven: { off: "yes", off_age_min: age } },
+      makes: { pan: { clean: "yes" } },
+    }],
+  ];
+  // The oven is free 20 minutes before the pie is cut.
+  const p = last(things, meal([0, 2]));
+  assert(typeof p !== "string", String(p));
+  assertEquals(p.cases[0].steps.map((s) => s.move.atom.id), ["bake", "wash"]);
+  assertEquals([p.minutes, p.least], [40, 25]);
+  const old = last(things, meal([30, null]));
+  assert(typeof old !== "string" && old.least === 50);
+
+  // A whole skill draws its own line, so a board with a line on it is no start.
+  const drawn = last({ board: {}, line: {}, y: {}, z: {} }, [
+    ["mark-y", 0, { with: { board: {} }, makes: { y: {} } }],
+    ["w", 0, { with: { board: {} }, makes: { y: {}, z: {} } }],
+    ["draw", 1, { with: { board: {} }, makes: { line: { on: "board" } } }],
+    ["cut-y", 10, {
+      given: { line: { on: "board" } },
+      with: { board: {} },
+      makes: { y: {} },
+    }],
+    ["cut-z", 10, {
+      given: { line: { on: "board" } },
+      with: { board: {} },
+      makes: { z: {} },
+    }],
+  ]);
+  assert(typeof drawn !== "string" && drawn.least === 22);
+
+  const names = (p: ReturnType<typeof last>) =>
+    typeof p === "string" ? p : p.cases[0].steps.map((s) => s.move.atom.id);
+  // Nobody bakes a pie to heat an oven for toast.
+  const hot = { oven: { hot: ["yes"] }, dough: {}, bread: {}, toast: {} };
+  assertEquals(
+    names(last({ ...hot, pie: {} }, [
+      ["pie", 0, {
+        given: { dough: {}, oven: {} },
+        makes: { pie: {}, oven: { hot: "yes" } },
+      }],
+      ["toast", 0, {
+        given: { dough: {}, bread: {}, oven: {} },
+        makes: { toast: {} },
+      }],
+      ["light", 2, { given: { oven: {} }, makes: { oven: { hot: "yes" } } }],
+      ["bake", 60, {
+        given: { dough: {} },
+        with: { oven: { hot: "yes" } },
+        makes: { pie: {} },
+      }],
+      ["toast-it", 3, {
+        given: { bread: {} },
+        with: { oven: { hot: "yes" } },
+        makes: { toast: {} },
+      }],
+    ])),
+    ["light", "toast-it"],
+  );
+
+  // Two toddlers are not one toddler, for a whole skill too.
+  const watch = { min: 10, missed_calls: 0 };
+  const two = last(
+    { toddler: {}, watch: { min: "number", missed_calls: "count" } },
+    [
+      ["one", 0, { with: { toddler: {} }, makes: { watch } }],
+      ["two", 0, { with: { toddler: { count: 2 } }, makes: { watch } }],
+      ["mind", 10, { with: { toddler: {} }, makes: { watch } }],
+    ],
+  );
+  assert(typeof two !== "string" && two.whole.id === "one");
+
+  // A search that gives up is a problem of its own skill, and of no other.
+  const n = 14;
+  const all = Array.from({ length: n }, (_, i) => `t${i}`);
+  const many = small(
+    {
+      m: {},
+      never: {},
+      ...Object.fromEntries(all.map((t) => [t, { done: ["yes"] }])),
+    },
+    [
+      ["bad", 0, {
+        given: Object.fromEntries(all.map((t) => [t, {}])),
+        makes: { m: {}, never: {} },
+      }],
+      ["good", 0, { makes: { m: {} } }],
+      ["quick", 1, { makes: { m: {} } }],
+      ...all.map((t): Small[0] => [`do-${t}`, 1, {
+        given: { [t]: {} },
+        makes: { [t]: { done: "yes" } },
+      }]),
+      ["finish", 1, {
+        given: Object.fromEntries(all.map((t) => [t, { done: "yes" }])),
+        with: { m: {} },
+        makes: { never: {} },
+      }],
+    ],
+  );
+  assert(many.plans.some((p) => p.whole.id === "good"));
+  assert(many.problems.some((p) => /^bad: .*states/.test(p)));
+  assert(!many.problems.some((p) => p.startsWith("good:")));
 });
 
 Deno.test("library: steps that share one thing wait for each other", () => {
