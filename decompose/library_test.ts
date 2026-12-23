@@ -417,6 +417,68 @@ for (const [name, things, skills] of NO_ROUTE) {
   });
 }
 
+Deno.test("library: a borrowed thing can be read, marked, and cut to size", () => {
+  const steps = (things: Json["things"], skills: Small) => {
+    const { plans, problems } = small(things, skills);
+    assertEquals(plans.length, 1, problems.join("\n"));
+    return plans[0].cases.map((c) =>
+      [...plans[0].first, ...c.steps].map((s) => s.move.atom.id).join()
+    );
+  };
+  // Examine someone, and write it down.
+  assertEquals(
+    steps({ patient: { fever: ["yes", "no"] }, chart: { ok: ["yes"] } }, [
+      ["w", 0, {
+        with: { patient: { fever: ["yes", "no"] } },
+        makes: { chart: { ok: "yes" } },
+      }],
+      ["look", 1, { with: { patient: {} }, tells: { patient: ["fever"] } }],
+      ...["yes", "no"].map((f): Small[0] => [`note-${f}`, 1, {
+        with: { patient: { fever: f } },
+        makes: { chart: { ok: "yes" } },
+      }]),
+    ]),
+    ["look,note-yes", "look,note-no"],
+  );
+  const line = {
+    with: { board: {} },
+    makes: { line: { on: "board", at_mm: 600 } },
+  };
+  assertEquals(
+    steps({ board: {}, line: { at_mm: "number" } }, [
+      ["w", 0, line],
+      ["draw", 1, line],
+    ]),
+    ["draw"],
+  );
+  assertEquals(
+    steps({ rod: { mm: "number" }, line: { at_mm: "number" }, peg: {} }, [
+      ["w", 0, { given: { rod: { mm: 1000 } }, makes: { peg: {} } }],
+      ["draw", 1, {
+        with: { rod: {} },
+        makes: { line: { on: "rod", at_mm: 600 } },
+      }],
+      ["cut", 1, {
+        given: { rod: { mm: 600 }, line: { on: "rod", at_mm: 600 } },
+        makes: { peg: {} },
+      }],
+    ]),
+    ["draw,cut"],
+  );
+  // A board of 500 to 600 mm does not come back as one of 520.
+  const { plans } = small({ board: { len_mm: "number" }, chip: {} }, [
+    ["w", 0, {
+      with: { board: { len_mm: [500, 600] } },
+      makes: { chip: {} },
+    }],
+    ["saw", 1, {
+      given: { board: { len_mm: [500, 600] } },
+      makes: { board: { len_mm: 520 }, chip: {} },
+    }],
+  ]);
+  assertEquals(plans.length, 0);
+});
+
 Deno.test("library: glue that is too old stays too old after a look at the lamp", () => {
   const lib = (hi: number) =>
     small({ ...LAMP, glue: { mixed: ["yes"] }, jig: {} }, [
@@ -492,8 +554,8 @@ Deno.test("library: a word, a unit, or a key that is not listed stops the read",
         "mill-wheat.makes: expected a thing that `with` does not name",
       ],
       [
-        (l) => skill(l, "flatten-face").makes.board.count = 2,
-        "flatten-face.keeps: expected no thing that it turns into several",
+        (l) => skill(l, "unclamp").makes.X.count = 2,
+        'unclamp.keeps: expected no "rest" and no amount',
       ],
       [
         (l) => skill(l, "wipe-on-oil").keeps.oil = ["g"],
@@ -510,10 +572,6 @@ Deno.test("library: a word, a unit, or a key that is not listed stops the read",
           delete s.keeps;
         },
         "crosscut.round_line.on: expected a thing that is there and lies on nothing",
-      ],
-      [
-        (l) => skill(l, "make-a-stool").with.drawing.height_mm = [180, 300],
-        "make-a-stool.with.drawing.height_mm: expected one word or one number",
       ],
       [
         (l) => skill(l, "mill-wheat").given.wheat.g = "M-400",

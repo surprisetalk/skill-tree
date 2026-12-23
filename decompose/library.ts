@@ -240,6 +240,9 @@ export function decode(text: string): Library {
     // What is left of a rod is no longer as long as the rod.
     for (
       const [amount, whole] of [["mm", "length_mm"], ["mm", "len_mm"], [
+        "mm",
+        "long_mm",
+      ], [
         "g",
         "weight_g",
       ]]
@@ -424,21 +427,6 @@ export function decode(text: string): Library {
       if (needs.some((p) => p.ages.size || p.on)) {
         fail(id, "no age and no `on` in the start of a whole skill", nouns);
       }
-      for (const p of skill.with) {
-        for (const [k, v] of p.props) {
-          if (
-            "words" in v
-              ? v.words.length > 1
-              : JSON.stringify(v.lo) !== JSON.stringify(v.hi)
-          ) {
-            fail(
-              `${id}.with.${p.noun}.${k}`,
-              "one word or one number, since it comes back as it was",
-              "words" in v ? v.words : "a range",
-            );
-          }
-        }
-      }
       wholes.push(skill);
       continue;
     }
@@ -485,11 +473,16 @@ export function decode(text: string): Library {
             .get("count");
           const was = skill.given.find((p) => p.noun === t)!.props;
           if (
-            count &&
+            count && "lo" in count && count.lo.c > 1 &&
             JSON.stringify(count) !== JSON.stringify(was.get("count")) &&
-            "lo" in count && count.lo.c > 1
+            (ps === REST ||
+              AMOUNTS.some((k) => (ps as string[]).includes(k)))
           ) {
-            fail(`${id}.keeps`, "no thing that it turns into several", t);
+            fail(
+              `${id}.keeps`,
+              'no "rest" and no amount of a thing that it turns into several',
+              t,
+            );
           }
           if (ps === REST) return [t, [REST]];
           for (const p of strings(`${id}.keeps.${t}`, ps)) {
@@ -808,7 +801,7 @@ function apply(
   for (const p of move.given) {
     const place = p.on ? next.get(p.on)?.on : next;
     // Gone already, with the thing that it lay on.
-    if (!place) continue;
+    if (!place?.has(p.noun)) continue;
     const item = place.get(p.noun)!;
     const left = [...p.props].flatMap(([k, v]): [string, Range][] => {
       const h = holds(item, k)!;
@@ -890,15 +883,20 @@ const meets = (state: State, goal: Pattern<Val>[]): boolean =>
       return h !== undefined && within(h, v);
     });
   });
-// Whether each thing that was only borrowed is as it was, with nothing on it.
-const returned = (state: State, back: State): boolean =>
+// Whether each thing that was only borrowed is as it was, and holds only what
+// the goal puts there. A range is the same only while no step remakes the thing.
+const returned = (state: State, back: State, goal: Pattern<Val>[]): boolean =>
   [...back].every(([n, was]) => {
-    const { props, on } = state.get(n) ?? {};
-    return on?.size === 0 && props?.size === was.props.size &&
-      [...props].every(([k, v]) => {
-        const h = was.props.get(k);
-        return h !== undefined && within(v, h);
-      });
+    const now = state.get(n);
+    return now !== undefined &&
+      [...now.on.keys()].every((k) =>
+        goal.some((p) => p.noun === k && p.on === n)
+      ) &&
+      (now.props === was.props ||
+        (write(now.props) === write(was.props) &&
+          [...now.props.values()].every((v) =>
+            "words" in v ? v.words.length === 1 : v.lo === v.hi
+          )));
   });
 
 // The quickest route from a state to a goal, or null.
@@ -956,7 +954,7 @@ function route(
         } within ${MAX_STATES} states, received none after ${seen.size}. The skills around it leave too many orders open; split the whole skill in two.`,
       );
     }
-    if (meets(node.state, goal) && returned(node.state, back)) {
+    if (meets(node.state, goal) && returned(node.state, back, goal)) {
       return { steps: node.steps, end: node.state };
     }
     const plain = key(node.state, false);
@@ -1000,7 +998,15 @@ export function plan(lib: Library, whole: Skill, sizes: Sizes): Plan | string {
   );
   // What comes `with` a whole skill comes back as it was.
   const goal = [...whole.makes, ...whole.with].map((p) => fill(p, sizes, same));
-  const back = asState(whole.with.map((p) => fill(p, sizes, same)));
+  // The borrowed things as a case knows them, unless a step remade them.
+  const back = (end: State, now: State): State =>
+    new Map(whole.with.map(({ noun }) => {
+      const was = start.get(noun)!;
+      return [
+        noun,
+        end.get(noun)?.props === was.props ? now.get(noun)! : was,
+      ];
+    }));
   const makers = lib.atoms.filter((a) => !a.tells.length);
   const done = (first: Step[], cases: Case[]): Plan => {
     const slow = cases.toSorted((a, b) => minutes(b.steps) - minutes(a.steps));
@@ -1063,7 +1069,7 @@ export function plan(lib: Library, whole: Skill, sizes: Sizes): Plan | string {
     return out;
   };
 
-  const straight = route(lib, makers, start, goal, back);
+  const straight = route(lib, makers, start, goal, back(start, start));
   if (straight) return done([], [{ when: "", steps: straight.steps }]);
   const tellers = lib.atoms.filter((a) => a.tells.length)
     .sort((a, b) => a.minutes - b.minutes);
@@ -1087,7 +1093,7 @@ export function plan(lib: Library, whole: Skill, sizes: Sizes): Plan | string {
     if (tells.some(([n]) => countOf(way.end.get(n)!) > 1)) continue;
     const cases: Case[] = [];
     for (const c of split(way.end, tells)) {
-      const r = route(lib, makers, c.state, goal, back);
+      const r = route(lib, makers, c.state, goal, back(way.end, c.state));
       if (!r) break;
       cases.push({ when: c.when, steps: r.steps });
       if (cases.length > LIMITS["cases in one skill"]) break;
@@ -1104,7 +1110,7 @@ export function plan(lib: Library, whole: Skill, sizes: Sizes): Plan | string {
     )
   );
   const bad = split(start, open).find((c) =>
-    !route(lib, makers, c.state, goal, back)
+    !route(lib, makers, c.state, goal, back(start, c.state))
   );
   return bad
     ? `no route${bad.when && ` when it starts with ${bad.when}`}${
