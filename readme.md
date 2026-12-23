@@ -555,6 +555,22 @@ Evidence for each note: `research.md`.
 
 ## TODO
 
+- TODO: You open "Perform a land survey" and get an ordered checklist of
+  testable steps, each broken down until elementary ones such as "Draw a
+  circle".
+  1. Start here: Taylor's direction for the next session. It comes before every
+     item below, and may replace the graph they improve.
+  2. Curate the library of testable skills first: each one a task that an
+     assessor can pass or fail. The rows of class task in `5d_testable.tsv.gz`
+     are candidates; many are too vague to test.
+  3. Open: is a breakdown an ordered checklist, and what makes a step
+     elementary? Settle both on a few skills by hand before any paid run.
+  4. `decompose/decompose.ts` already breaks a boundary survey down to
+     kindergarten, but as unordered prereqs. Read `decompose/runs/` first.
+  5. NOTE: Links between school skills say "usually taught before", not
+     "needed". In a trial without the model-made ones, the median job path fell
+     from 287 skills to 71 and unrelated topics from 44 to 4 of 230; needed
+     topics fell from 59 to 57 of 70. Keep steps apart from teaching order.
 - TODO: You build skill-tree from an ESCO spine: O\*NET maps onto it, and the
   education sources hang below it. Evals come first.
   1. NOTE: Rebuild in place, one stage at a time, and delete each old stage when
