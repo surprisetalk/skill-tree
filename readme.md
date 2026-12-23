@@ -563,8 +563,13 @@ Evidence for each note: `research.md`.
   2. Curate the library of testable skills first: each one a task that an
      assessor can pass or fail. The rows of class task in `5d_testable.tsv.gz`
      are candidates; many are too vague to test.
-  3. Open: is a breakdown an ordered checklist, and what makes a step
-     elementary? Settle both on a few skills by hand before any paid run.
+  3. Write each skill as "Given X, create Y, which Z". Each X and Z can name the
+     subskill whose output supplies or proves it. Knowledge becomes a skill:
+     "Infer the unstated angle of a quadrilateral". `decompose/by-hand.md` holds
+     four skills in this form, two levels deep. NOTE: The order of steps follows
+     from the links, so no checklist is stored. Alternative: a numbered list. It
+     hides why a step comes first. Open: what makes a step elementary, and
+     whether a given that a learner can buy (flour) still needs its subskill.
   4. `decompose/decompose.ts` already breaks a boundary survey down to
      kindergarten, but as unordered prereqs. Read `decompose/runs/` first.
   5. NOTE: Links between school skills say "usually taught before", not
