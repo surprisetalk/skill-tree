@@ -20,10 +20,14 @@
     "cable": {"mm": "number"},
     "car": {"place": ["kerb", "space", "street", "main road", "far street", "left lane", "beside space"], "engine": ["off", "on"], "conflicts": "count", "kerb_gap_mm": "number", "speed_kmh": "number", "offset_cm": "number", "stop_m": "number", "line_gap_cm": "number", "side_gap_cm": "number"},
     "carried_items": {"missed": "count"},
+    "carrots": {"g": "number", "thick_mm": "number", "fork_g": "number"},
+    "chicken": {"g": "number", "salted": ["yes"], "place": ["oven"], "thigh_c": "number", "left_on_pct": "number"},
     "child": {"seen": ["no", "yes"], "seen_s": "number"},
     "circuit": {"fault": ["break", "short", "loose"], "live": ["yes", "no"], "faults": "count", "insulation_mohm": "number"},
     "clamps": {},
     "clay": {"shape": ["lump", "collapsed", "ball", "centred", "opened", "cylinder"], "feel": ["workable", "soft"], "weight_g": "number", "height_cm": "number", "wall_mm": "number", "place": ["board"], "air_pockets": "count", "wobble_mm": "number", "floor_mm": "number"},
+    "colander": {},
+    "cooking_oil": {"g": "number"},
     "corners": {"err_mm": "number"},
     "cpr": {"min": "number", "presses": "count", "off_rate_s": "number", "off_depth_presses": "count"},
     "crumbs": {"lump_mm": "number"},
@@ -35,6 +39,7 @@
     "dependencies": {"missed": "count", "extra": "count"},
     "design": {"partial": "count", "transitive": "count"},
     "diagram": {},
+    "dinner": {"coldest_c": "number", "raw_pct": "number", "burnt_pct": "number", "lumps": "count"},
     "dish": {},
     "dough": {"stretch": ["pass"], "weight_g": "number", "dry_spots": "count", "place": ["jar"], "volume_x": "number"},
     "drawing": {"height_mm": "number"},
@@ -50,6 +55,7 @@
     "gap": {"length_s": "number"},
     "gauze": {},
     "gloves": {},
+    "gravy": {"lumps": "count", "run_off_s": "number"},
     "hand_drill": {},
     "handbrake": {"set": ["yes"]},
     "hands": {"gloved": ["yes"]},
@@ -62,6 +68,7 @@
     "iron": {"lit": ["no", "yes"], "tip": ["tinned"]},
     "jar": {},
     "joint": {"tenon_mm": "number", "shoulder_gap_mm": "number", "clamped": ["no", "yes"], "fit": ["hand push"]},
+    "juices": {},
     "keyboard": {},
     "knife": {},
     "labels": {},
@@ -98,6 +105,7 @@
     "panel": {"width_mm": "number", "step_mm": "number", "clamped": ["no", "yes"]},
     "paper": {},
     "parts": {"flour_g": "number", "water_g": "number"},
+    "pasta": {"g": "number", "place": ["pot"], "raw_core_mm": "number"},
     "pastry": {"dry_crumbs": "count", "place": ["fridge"], "thick_mm": "number", "width_mm": "number", "cracks": "count"},
     "path": {"covered_pct": "number"},
     "patient": {"confirmed": ["yes"]},
@@ -107,9 +115,13 @@
     "plan": {"err_mm": "number"},
     "plan_points": {"err_mm": "number"},
     "plaster": {},
+    "plate": {"temp_c": "number", "bare_pct": "number", "raw_core_mm": "number", "watery_mm": "number"},
     "pliers": {},
     "plumb_bob": {},
     "pole": {"lean_deg": "number"},
+    "pot": {},
+    "pot_water": {"temp_c": "number"},
+    "potatoes": {"g": "number", "peel": ["on", "off"], "thick_mm": "number", "soft_edge_mm": "number", "place": ["oven"], "pale_pct": "number", "burnt_pct": "number"},
     "rags": {},
     "rail": "board",
     "receipts": {},
@@ -146,6 +158,7 @@
     "statement": {"missed": "count", "foot_gap_usd": "number"},
     "station": {"off_mark_mm": "number", "tilt_deg": "number"},
     "steps": {"err_mm": "number"},
+    "stock": {"g": "number"},
     "stones": {},
     "stool": {"height_mm": "number", "holds_kg": "number", "rock_mm": "number", "splinters": "count"},
     "strap": {"tied": ["no", "yes"]},
@@ -1603,7 +1616,6 @@
     {
       "id": "turn-hob-off", "title": "Turn a hob off",
       "given": {"hob": {"lit": "yes"}},
-      "with": {"sauce": {"reduced_pct": [1, null]}},
       "makes": {"hob": {"lit": "no"}},
       "costs": {"success": 0.99, "minutes": 0.1}, "practice_minutes": 1
     },
@@ -1714,6 +1726,149 @@
       "with": {"notes": {}},
       "makes": {"typed_notes": {"differences": 0}},
       "costs": {"success": 0.9, "minutes": 5}, "practice_minutes": 60
+    },
+    {
+      "id": "serve-pasta", "title": "Serve pasta with a tomato sauce",
+      "given": {"sauce": {"temp_c": [5, 25]}, "pasta": {"g": 200}, "water": {"g": 3000}, "salt": {"g": 25}, "hob": {"lit": "no"}},
+      "with": {"pan": {}, "pot": {}, "spoon": {}, "colander": {}},
+      "makes": {"plate": {"temp_c": [60, 85], "bare_pct": [0, 5], "raw_core_mm": [0.1, 1], "watery_mm": [0, 5]}, "hob": {"lit": "no"}}
+    },
+    {
+      "id": "boil-water", "title": "Bring a big pot of salted water to a rolling boil",
+      "given": {"water": {"g": 3000}, "salt": {"g": 25}},
+      "with": {"hob": {"lit": "yes"}, "pot": {}},
+      "makes": {"pot_water": {"temp_c": [98, 100]}},
+      "costs": {"success": 0.99, "minutes": 12}, "practice_minutes": 2
+    },
+    {
+      "id": "put-pasta-in", "title": "Put pasta in boiling water so that it does not stick",
+      "given": {"pasta": {"g": 200}, "pot_water": {"temp_c": [98, 100]}},
+      "with": {"hob": {"lit": "yes"}, "spoon": {}, "pot": {}},
+      "makes": {"pasta": {"place": "pot"}},
+      "costs": {"success": 0.97, "minutes": 1}, "practice_minutes": 2
+    },
+    {
+      "id": "drain-pasta", "title": "Drain pasta when it still has some bite",
+      "given": {"pasta": {"place": "pot", "place_age_min": [8, 10]}},
+      "with": {"colander": {}, "pot": {}, "hob": {"lit": "yes"}},
+      "makes": {"pasta": {"raw_core_mm": [0.2, 1]}},
+      "costs": {"success": 0.92, "minutes": 1}, "practice_minutes": 10,
+      "tips": ["Bite a piece a minute early."]
+    },
+    {
+      "id": "plate-pasta", "title": "Toss pasta in its sauce and serve it",
+      "given": {"pasta": {"raw_core_mm": [0.2, 1], "raw_core_mm_age_min": [0, 2]}, "sauce": {"reduced_pct": [25, 35], "reduced_pct_age_min": [0, 10]}},
+      "with": {"spoon": {}},
+      "makes": {"plate": {"temp_c": [60, 85], "bare_pct": [0, 5], "raw_core_mm": [0.1, 1], "watery_mm": [0, 5]}},
+      "costs": {"success": 0.97, "minutes": 1}, "practice_minutes": 3
+    },
+    {
+      "id": "serve-a-roast-dinner", "title": "Serve a roast chicken with potatoes, carrots, and gravy, all hot",
+      "given": {"chicken": {"g": 1500}, "potatoes": {"g": 1000, "peel": "on"}, "carrots": {"g": 500}, "flour": {"g": 20}, "stock": {"g": 400}, "cooking_oil": {"g": 75}, "salt": {"g": 10}, "oven": {}, "hob": {"lit": "no"}},
+      "with": {"thermometer": {}, "knife": {}, "pot": {}, "pan": {}, "soap": {}},
+      "makes": {"dinner": {"coldest_c": [55, 90], "raw_pct": 0, "burnt_pct": [0, 5], "lumps": 0}, "oven": {"lit": "no"}, "hob": {"lit": "no"}}
+    },
+    {
+      "id": "season-chicken", "title": "Dry, oil, and salt a chicken",
+      "given": {"chicken": {"g": 1500}, "cooking_oil": {"g": 15}, "salt": {"g": 10}},
+      "with": {"soap": {}},
+      "makes": {"chicken": {"salted": "yes"}},
+      "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 3,
+      "tips": ["Wash your hands and the board after you touch raw chicken."]
+    },
+    {
+      "id": "put-chicken-in", "title": "Put a chicken in a hot oven",
+      "given": {"chicken": {"salted": "yes", "salted_age_min": [0, 60]}},
+      "with": {"oven": {"temp_c": [205, 235]}},
+      "makes": {"chicken": {"place": "oven"}},
+      "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 1
+    },
+    {
+      "id": "take-chicken-out", "title": "Take a chicken out when its thigh is safe to eat",
+      "given": {"chicken": {"place": "oven", "place_age_min": [65, 85]}},
+      "with": {"oven": {"temp_c": [205, 235]}, "thermometer": {}},
+      "makes": {"chicken": {"thigh_c": [75, 88]}, "juices": {}},
+      "costs": {"success": 0.93, "minutes": 2}, "practice_minutes": 15,
+      "tips": ["Miss the bone with the probe; it reads too hot."]
+    },
+    {
+      "id": "carve-chicken", "title": "Carve a rested chicken",
+      "given": {"chicken": {"thigh_c": [75, 88], "thigh_c_age_min": [10, 20]}},
+      "with": {"knife": {}},
+      "makes": {"chicken": {"left_on_pct": [0, 10]}},
+      "keeps": {"chicken": ["thigh_c"]},
+      "costs": {"success": 0.9, "minutes": 5}, "practice_minutes": 45,
+      "tips": ["Cut through the joints, not the bones."]
+    },
+    {
+      "id": "peel-potatoes", "title": "Peel potatoes and cut them to one size",
+      "given": {"potatoes": {"g": 1000, "peel": "on"}},
+      "with": {"knife": {}},
+      "makes": {"potatoes": {"peel": "off", "thick_mm": [40, 60]}},
+      "costs": {"success": 0.97, "minutes": 10}, "practice_minutes": 10
+    },
+    {
+      "id": "light-hob", "title": "Light a hob",
+      "given": {"hob": {"lit": "no"}},
+      "makes": {"hob": {"lit": "yes"}},
+      "costs": {"success": 0.99, "minutes": 0.2}, "practice_minutes": 1
+    },
+    {
+      "id": "parboil-potatoes", "title": "Boil potatoes until their edges are soft, and shake them rough",
+      "given": {"potatoes": {"peel": "off", "thick_mm": [40, 60]}},
+      "with": {"hob": {"lit": "yes"}, "pot": {}},
+      "makes": {"potatoes": {"soft_edge_mm": [2, 5]}},
+      "costs": {"success": 0.94, "minutes": 18}, "practice_minutes": 10
+    },
+    {
+      "id": "put-potatoes-in", "title": "Spread potatoes in hot fat in an oven",
+      "given": {"potatoes": {"soft_edge_mm": [2, 5]}, "cooking_oil": {"g": 60}},
+      "with": {"oven": {"temp_c": [205, 235]}},
+      "makes": {"potatoes": {"place": "oven"}},
+      "costs": {"success": 0.97, "minutes": 2}, "practice_minutes": 5,
+      "tips": ["Leave gaps; crowded potatoes steam."]
+    },
+    {
+      "id": "take-potatoes-out", "title": "Take potatoes out when they are crisp",
+      "given": {"potatoes": {"place": "oven", "place_age_min": [45, 60]}},
+      "with": {"oven": {"temp_c": [205, 235]}},
+      "makes": {"potatoes": {"pale_pct": [0, 15], "burnt_pct": [0, 5]}},
+      "costs": {"success": 0.92, "minutes": 1}, "practice_minutes": 10
+    },
+    {
+      "id": "cut-carrots", "title": "Peel and slice carrots evenly",
+      "given": {"carrots": {"g": 500}},
+      "with": {"knife": {}},
+      "makes": {"carrots": {"thick_mm": [8, 12]}},
+      "costs": {"success": 0.96, "minutes": 7}, "practice_minutes": 20
+    },
+    {
+      "id": "boil-carrots", "title": "Boil carrots until a fork goes in",
+      "given": {"carrots": {"thick_mm": [8, 12]}},
+      "with": {"hob": {"lit": "yes"}, "pot": {}},
+      "makes": {"carrots": {"fork_g": [100, 300]}},
+      "costs": {"success": 0.95, "minutes": 12}, "practice_minutes": 5
+    },
+    {
+      "id": "make-gravy", "title": "Make a gravy with no lumps from roasting juices",
+      "given": {"juices": {}, "flour": {"g": 20}, "stock": {"g": 400}},
+      "with": {"hob": {"lit": "yes"}, "pan": {}},
+      "makes": {"gravy": {"lumps": 0, "run_off_s": [2, 6]}},
+      "costs": {"success": 0.88, "minutes": 8}, "practice_minutes": 30,
+      "tips": ["Cook the flour in the fat first, then add the stock a little at a time."]
+    },
+    {
+      "id": "turn-oven-off", "title": "Turn an oven off",
+      "given": {"oven": {}},
+      "makes": {"oven": {"lit": "no"}},
+      "costs": {"success": 0.99, "minutes": 0.1}, "practice_minutes": 1
+    },
+    {
+      "id": "plate-roast", "title": "Plate a roast dinner while each part is hot",
+      "given": {"chicken": {"left_on_pct": [0, 10], "left_on_pct_age_min": [0, 3], "thigh_c": [75, 88]}, "potatoes": {"pale_pct": [0, 15], "pale_pct_age_min": [0, 10], "burnt_pct": [0, 5]}, "carrots": {"fork_g": [100, 300], "fork_g_age_min": [0, 5]}, "gravy": {"lumps": 0, "lumps_age_min": [0, 10], "run_off_s": [1, 8]}},
+      "makes": {"dinner": {"coldest_c": [55, 90], "raw_pct": 0, "burnt_pct": [0, 5], "lumps": 0}},
+      "costs": {"success": 0.9, "minutes": 3}, "practice_minutes": 15,
+      "tips": ["Warm the plates."]
     }
   ]
 }

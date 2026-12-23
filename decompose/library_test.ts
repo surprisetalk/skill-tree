@@ -258,7 +258,8 @@ Deno.test("library: a given runs out", () => {
 Deno.test("library: two of a kind take twice the time, and the same practice", () => {
   const p = REAL.find((p) => p.whole.id === "glue-a-panel")!;
   // 2 × flatten 20, 2 × square 8, match 10, glue 6, wait 45, unclamp 3.
-  assertEquals(p.minutes, 40 + 16 + 10 + 6 + 45 + 3);
+  assertEquals(p.minutes, 40 + 16 + 10 + 6 + 3);
+  assertEquals(p.least, p.minutes + 45);
   assertEquals(
     p.success.toFixed(6),
     (.85 ** 4 * .8 * .9 * .97).toFixed(6),
@@ -341,6 +342,93 @@ const NO_ROUTE: [string, Json["things"], Small][] = [
     ["load", 4, {
       given: { loaf: { poke: "slow", poke_age_min: [0, 5] } },
       makes: { loaf: { place: "oven" } },
+    }],
+  ]],
+  // The dip is made 1 minute after the sauce, so it is 4 minutes old when the
+  // sauce is ready, and it keeps for 2.
+  ["a dip made early goes off while its sauce cools", {
+    sauce: { hot: ["yes"] },
+    dip: { fresh: ["yes"] },
+    plate: {},
+  }, [
+    ["w", 0, { makes: { plate: {} } }],
+    ["cook", 3, { makes: { sauce: { hot: "yes" } } }],
+    ["mix", 1, {
+      with: { sauce: { hot: "yes", hot_age_min: [1, 1] } },
+      makes: { dip: { fresh: "yes" } },
+    }],
+    ["serve", 1, {
+      given: {
+        sauce: { hot: "yes", hot_age_min: [6, 8] },
+        dip: { fresh: "yes", fresh_age_min: [0, 2] },
+      },
+      makes: { plate: {} },
+    }],
+  ]],
+  // The look needs both, so case a needs an old f and case b an old h.
+  ["one time before the look has to serve each case", {
+    ...LAMP,
+    f: { f: ["yes"] },
+    h: { h: ["yes"] },
+  }, [
+    ["w", 0, {
+      given: { lamp: { fault: ["a", "b"] } },
+      makes: { lamp: { lit: "yes" } },
+    }],
+    ["make-f", 1, { makes: { f: { f: "yes" } } }],
+    ["make-h", 1, { makes: { h: { h: "yes" } } }],
+    ["look", 1, {
+      with: { lamp: {}, f: {}, h: {} },
+      tells: { lamp: ["fault"] },
+    }],
+    ["fix-a", 1, {
+      given: { lamp: { fault: "a" } },
+      with: {
+        f: { f: "yes", f_age_min: [10, null] },
+        h: { h: "yes", h_age_min: [0, 2] },
+      },
+      makes: { lamp: { lit: "yes" } },
+    }],
+    ["fix-b", 1, {
+      given: { lamp: { fault: "b" } },
+      with: {
+        f: { f: "yes", f_age_min: [0, 2] },
+        h: { h: "yes", h_age_min: [10, null] },
+      },
+      makes: { lamp: { lit: "yes" } },
+    }],
+  ]],
+  // Each step makes the other's output fresh, and the iron never gets old.
+  ["two steps that renew each other come to an end", {
+    iron: { hot: ["yes"], clean: ["yes"] },
+    pad: { warm: ["yes"] },
+    joint: {},
+  }, [
+    ["w", 0, { given: { iron: {} }, makes: { joint: {} } }],
+    ["heat", 3, {
+      given: { iron: {} },
+      makes: { iron: { hot: "yes" }, pad: { warm: "yes" } },
+    }],
+    ["wipe", 1, {
+      given: { iron: { hot: "yes", hot_age_min: [0, 4] } },
+      makes: { iron: { clean: "yes" } },
+      keeps: { iron: ["hot"] },
+    }],
+    ["reheat", 2, {
+      given: { iron: { clean: "yes", clean_age_min: [0, 4] } },
+      makes: { iron: { hot: "yes" } },
+    }],
+    ["solder", 1, {
+      given: {
+        iron: {
+          hot: "yes",
+          clean: "yes",
+          hot_age_min: [20, null],
+          clean_age_min: [0, 4],
+        },
+        pad: { warm: "yes" },
+      },
+      makes: { joint: {} },
     }],
   ]],
   ["each of two lamps has its own fault", LAMP, [
@@ -814,4 +902,88 @@ Deno.test("library: a stretch that a cheat could pass stops the read", () => {
       ],
     ] as [() => void, string][]
   ) assertThrows(run, Error, want);
+});
+
+Deno.test("library: steps overlap when neither needs the other", () => {
+  // A feeds C and E, B feeds C, and D feeds E.
+  const { plans: [p] } = small(
+    { a: {}, b: {}, d: {}, c: {}, e: {} },
+    [
+      ["w", 0, { makes: { c: {}, e: {} } }],
+      ["make-a", 10, { makes: { a: {} } }],
+      ["make-b", 7, { makes: { b: {} } }],
+      ["make-d", 6, { makes: { d: {} } }],
+      ["join-c", 1, { with: { a: {} }, given: { b: {} }, makes: { c: {} } }],
+      ["join-e", 1, { with: { a: {} }, given: { d: {} }, makes: { e: {} } }],
+    ],
+  );
+  assertEquals([p.minutes, p.least], [25, 11]);
+
+  const at = (id: string) => REAL.find((p) => p.whole.id === id)!;
+  const pasta = at("serve-pasta");
+  // The sauce takes 40 of these minutes, and the pasta cooks meanwhile.
+  assert(pasta.least < pasta.minutes);
+  const steps = pasta.cases[0].steps;
+  const place = (id: string) => steps.findIndex((s) => s.move.atom.id === id);
+  assert(!steps[place("drain-pasta")].after.includes(place("mind-a-sauce")));
+  assert(steps[place("plate-pasta")].after.includes(place("mind-a-sauce")));
+  // Potatoes that are done with the chicken would be cold when it has rested.
+  assert(at("serve-a-roast-dinner").cases[0].steps.length > 15);
+});
+
+Deno.test("library: steps that share one thing wait for each other", () => {
+  const least = (things: Json["things"], skills: Small) => {
+    const { plans: [p], problems } = small(things, skills);
+    assert(p, problems.join("\n"));
+    return p.least;
+  };
+  // Both cuts need a line in the same place, so the second is drawn later.
+  assertEquals(
+    least({ board: {}, line: { at_mm: "number" }, y: {}, z: {} }, [
+      ["w", 0, { with: { board: {} }, makes: { y: {}, z: {} } }],
+      ["draw", 1, {
+        for: { N: [1, 8] },
+        with: { board: {} },
+        makes: { line: { on: "board", at_mm: "N" } },
+      }],
+      ["cut-y", 10, {
+        given: { line: { on: "board", at_mm: 3 } },
+        with: { board: {} },
+        makes: { y: {} },
+      }],
+      ["cut-z", 10, {
+        given: { line: { on: "board", at_mm: 5 } },
+        with: { board: {} },
+        makes: { z: {} },
+      }],
+    ]),
+    22,
+  );
+  // Nobody shaves rods that are melted; two cooks do share their flour.
+  const two = (one: Json["things"], other: Json["things"]) =>
+    least({ rod: { g: "number" }, y: {}, z: {} }, [
+      ["w", 0, {
+        given: { rod: { count: 2, g: 6 } },
+        makes: { y: {}, z: {} },
+      }],
+      ["shave", 5, { given: { rod: one }, makes: { y: {} } }],
+      ["melt", 5, { given: { rod: other }, makes: { z: {} } }],
+    ]);
+  assertEquals([two({ g: 1 }, { count: 2 }), two({ g: 1 }, { g: 2 })], [10, 5]);
+  // The tip dries out during the first joint.
+  assertEquals(
+    least({ tip: { wet: ["yes"] }, y: {}, z: {} }, [
+      ["w", 0, { makes: { y: {}, z: {} } }],
+      ["tin", 1, { makes: { tip: { wet: "yes" } } }],
+      ["re-tin", 1, { given: { tip: {} }, makes: { tip: { wet: "yes" } } }],
+      ...["y", "z"].map((n, i): Small[0] => [`solder-${n}`, 5, {
+        with: {
+          tip: { wet: "yes", wet_age_min: [0, 2] },
+          ...i ? { y: {} } : {},
+        },
+        makes: { [n]: {} },
+      }]),
+    ]),
+    12,
+  );
 });

@@ -73,16 +73,49 @@ type Move = {
 };
 type Item = {
   props: Map<string, Val>;
-  // The youngest and the oldest: the first of three loaves came out long ago.
-  ages: Map<string, Range>;
+  // When each property was set. `spread` is how much sooner that was for the
+  // first of three loaves than for the last.
+  ages: Map<string, { step: number; end: Moment; spread: number }>;
   // What lies on it, by noun.
   on: Map<string, Item>;
+  // When it was made, when nobody needs it any more, and when the last share of
+  // it was taken.
+  made: Moment;
+  used: Moment;
+  took: Moment;
+  // The unit of every share so far, or null for none or several.
+  unit: string | null;
+};
+// The soonest that some steps can be over.
+type Moment = {
+  // From the start.
+  at: number;
+  // From the end of each step whose output goes off.
+  since: Map<number, number>;
+  by: number[];
 };
 // NOTE: One item per noun, so a second leg is `count: 2`, and a top beside a leg
 // is a noun of its own kind. Alternative: a bag of items. The search then tries
 // each pairing.
 type State = Map<string, Item>;
-type Step = { move: Move; wait: number; times: number };
+type Run = {
+  state: State;
+  // When a thing that is not there now went, by noun, or "board/line".
+  gone: Map<string, Moment>;
+  // Nothing starts before it: the look that tells the cases apart.
+  floor: Moment;
+  end: Moment;
+  work: number;
+  steps: Step[];
+};
+type Step = {
+  move: Move;
+  times: number;
+  // The steps that it needs, by their place in the route.
+  after: number[];
+  // How long after another step it starts.
+  waits: { step: number; lo: number; hi: number }[];
+};
 type Case = { when: string; steps: Step[] };
 export type Plan = {
   whole: Skill;
@@ -91,7 +124,9 @@ export type Plan = {
   first: Step[];
   cases: Case[];
   success: number;
+  // The work, and the soonest that it can be over when steps overlap.
   minutes: number;
+  least: number;
   practice: number;
   // What the longest case takes from the given, by noun and unit.
   uses: Map<string, number>;
@@ -122,6 +157,8 @@ const AGE = "_age_min";
 const REST = "rest";
 const TOLD = "told";
 const MAX_STATES = 10_000;
+// Above the limit on a tidy route, so that a longer one still gets its count.
+const MAX_STEPS = 24;
 const MAX_MOVES = 1_000;
 const MAX_WANTS = 5_000;
 const MAX_COUNT = 1_000;
@@ -887,18 +924,80 @@ const countOf = (i: Item): number => {
   return c && "lo" in c ? c.lo : 1;
 };
 
-// The highest age that a skill asks of each property, on any thing.
-const highest = (atoms: Atom[]): Map<string, number> => {
-  const out = new Map<string, number>();
-  for (const a of atoms) {
+// What the timing of a route depends on, on any thing.
+type Scope = {
+  // The highest age that a skill accepts of each property, and the properties
+  // whose age some skill asks.
+  most: Map<string, number>;
+  aged: Set<string>;
+  // The nouns that some skill uses up, and that some skill makes.
+  spent: Set<string>;
+  made: Set<string>;
+};
+const scopes = new WeakMap<Library, Scope>();
+function scopeOf(lib: Library): Scope {
+  const old = scopes.get(lib);
+  if (old) return old;
+  const out: Scope = {
+    most: new Map(),
+    aged: new Set(),
+    spent: new Set(),
+    made: new Set(),
+  };
+  // Each skill of the library counts: a later route may ask for the age.
+  for (const a of lib.atoms) {
     for (const p of [...a.given, ...a.with]) {
       for (const [k, r] of p.ages) {
-        const top = Number.isFinite(r.hi) ? r.hi : r.lo;
-        out.set(k, Math.max(out.get(k) ?? 0, top));
+        out.aged.add(k);
+        if (r.hi === Infinity) continue;
+        out.most.set(k, Math.max(out.most.get(k) ?? 0, r.hi));
       }
     }
+    for (const { m } of readingsOf(lib, a)) {
+      for (const p of a.given) out.spent.add(m.get(p.noun)!);
+      for (const p of a.makes) out.made.add(m.get(p.noun)!);
+    }
   }
+  scopes.set(lib, out);
   return out;
+}
+
+const START: Moment = { at: 0, since: new Map(), by: [] };
+// The later of two moments. Each one stays a lower bound from each step.
+const later = (a: Moment, b: Moment): Moment => {
+  if (a === b || b === START) return a;
+  if (a === START) return b;
+  const since = new Map(a.since);
+  for (const [k, n] of b.since) since.set(k, Math.max(since.get(k) ?? n, n));
+  return {
+    at: Math.max(a.at, b.at),
+    since,
+    by: [...new Set([...a.by, ...b.by])],
+  };
+};
+const plus = (m: Moment, n: number): Moment =>
+  n === 0 ? m : {
+    at: round(m.at + n),
+    since: new Map([...m.since].map(([k, x]) => [k, round(x + n)])),
+    by: m.by,
+  };
+const moments = (run: Run, f: (m: Moment) => Moment): Run => {
+  const item = (i: Item): Item => ({
+    props: i.props,
+    ages: new Map([...i.ages].map(([k, a]) => [k, { ...a, end: f(a.end) }])),
+    on: new Map([...i.on].map(([n, c]) => [n, item(c)])),
+    made: f(i.made),
+    used: f(i.used),
+    took: f(i.took),
+    unit: i.unit,
+  });
+  return {
+    ...run,
+    state: new Map([...run.state].map(([n, i]) => [n, item(i)])),
+    gone: new Map([...run.gone].map(([n, m]) => [n, f(m)])),
+    floor: f(run.floor),
+    end: f(run.end),
+  };
 };
 
 const lies = (state: State, p: Pattern<Val>): Item | undefined =>
@@ -906,12 +1005,15 @@ const lies = (state: State, p: Pattern<Val>): Item | undefined =>
 const holds = (item: Item, k: string): Val | undefined =>
   item.props.get(k) ?? (k === "count" ? { lo: 1, hi: 1 } : undefined);
 
-// The state after a move, or null when the move does not fit.
-function apply(
-  state: State,
-  move: Move,
-  tracked: Map<string, number>,
-): { state: State; wait: number; times: number } | null {
+// What is there after a move, or null when the move does not fit.
+// NOTE: A step starts after the steps that it needs, and not after the ones that
+// happen to stand before it. So pasta stays fresh while a sauce simmers.
+// Alternative: one clock for the route. Then each pair of dishes needs a rule on
+// who can leave which pan. How well a cook overlaps them is part of the whole
+// skill, and its trials test it; nothing here checks for a third hand.
+function apply(run: Run, move: Move, scope: Scope): Run | null {
+  const { state } = run;
+  const at = (p: Pattern<Val>) => p.on ? `${p.on}/${p.noun}` : p.noun;
   const needs = [...move.given, ...move.with];
   const found = new Map<string, Item>();
   for (const p of needs) {
@@ -921,9 +1023,15 @@ function apply(
   }
   // A skill does one thing at a time: on two legs, it runs twice. Each thing
   // that it uses up has to be there as often, unless it names an amount.
+  const share = (p: Pattern<Val>) => AMOUNTS.some((k) => p.props.has(k));
+  const unitOf = (p: Pattern<Val>): string | null => {
+    const units = AMOUNTS.filter((k) => p.props.has(k));
+    return units.length === 1 ? units[0] : null;
+  };
+  const holder = (p: Pattern<Val>) => move.makes.some((m) => m.on === p.noun);
   const counts = new Set([
-    ...move.given.filter((p) => !AMOUNTS.some((k) => p.props.has(k))),
-    ...move.with.filter((p) => move.makes.some((m) => m.on === p.noun)),
+    ...move.given.filter((p) => !share(p)),
+    ...move.with.filter(holder),
   ].map((p) => countOf(p.on ? state.get(p.on)! : found.get(p.noun)!)));
   if (counts.size > 1) return null;
   // To mind two toddlers is not to mind one of them, nor each in turn.
@@ -932,7 +1040,6 @@ function apply(
     move.with.some((p) => countOf(found.get(p.noun)!) > 1)
   ) return null;
   const times = [...counts][0] ?? 1;
-  let wait = 0;
   for (const p of needs) {
     const item = found.get(p.noun)!;
     for (const [k, v] of p.props) {
@@ -944,37 +1051,107 @@ function apply(
       } else if (!within(h, v)) return null;
     }
     // An age that nobody knows fits nothing.
-    for (const [k, r] of p.ages) {
-      const age = item.ages.get(k);
-      if (age === undefined) return null;
-      wait = Math.max(wait, r.lo - age.lo);
-    }
+    if ([...p.ages.keys()].some((k) => !item.ages.has(k))) return null;
   }
-  wait = round(wait);
-  // The last run starts after the others.
-  const runs = move.minutes * (times - 1);
-  for (const p of needs) {
-    for (const [k, r] of p.ages) {
-      const oldest = found.get(p.noun)!.ages.get(k)!.hi;
-      if (oldest + wait + runs > r.hi + near(r.hi)) return null;
-    }
+  for (const p of move.makes) {
+    const place = p.on ? state.get(p.on)?.on : state;
+    if (
+      place?.has(p.noun) && !move.given.some((g) => g.noun === p.noun)
+    ) return null;
   }
 
-  const pass = wait + move.minutes * times;
-  // Past the highest age that a skill accepts, it is just "too old".
-  const cap = (k: string, n: number) =>
-    Math.min(round(n), (tracked.get(k) ?? 0) + 1);
-  const older = (i: Item): Item => ({
-    props: i.props,
-    ages: new Map([...i.ages].map(([k, a]) => [
-      k,
-      { lo: cap(k, a.lo + pass), hi: cap(k, a.hi + pass) },
-    ])),
-    on: new Map([...i.on].map(([n, c]) => [n, older(c)])),
-  });
-  const next: State = new Map([...state].map(([n, i]) => [n, older(i)]));
+  let start = run.floor;
+  const need = (m: Moment, lo = 0) => start = later(start, plus(m, lo));
   for (const p of move.given) {
-    const place = p.on ? next.get(p.on)?.on : next;
+    const item = found.get(p.noun)!;
+    need(item.made);
+    need(item.used);
+    // Two cooks can take their grams of flour in any order, but the one who
+    // turns the rest into something else comes last.
+    if (
+      unitOf(p) === null || unitOf(p) !== item.unit ||
+      move.makes.some((m) => m.noun === p.noun)
+    ) need(item.took);
+    for (const c of item.on.values()) {
+      [c.made, c.used, c.took].forEach((m) => need(m));
+    }
+  }
+  for (const p of move.with) {
+    need(found.get(p.noun)!.made);
+    need(found.get(p.noun)!.took);
+  }
+  for (const p of move.makes) {
+    const gone = run.gone.get(at(p));
+    if (gone) need(gone);
+  }
+  // The last run starts after the others.
+  const runs = move.minutes * (times - 1);
+  const waits: Step["waits"] = [];
+  const ends: { step: number; end: Moment; most: number }[] = [];
+  for (const p of needs) {
+    for (const [k, r] of p.ages) {
+      const { step, end, spread } = found.get(p.noun)!.ages.get(k)!;
+      need(end, r.lo);
+      waits.push({ step, lo: r.lo, hi: r.hi });
+      if (r.hi < Infinity) ends.push({ step, end, most: r.hi - spread - runs });
+    }
+  }
+  if (
+    ends.some(({ step, most }) =>
+      (start.since.get(step) ?? 0) > most + near(most)
+    )
+  ) return null;
+  // What goes off is made late enough, and so is all that follows from it.
+  const me = run.steps.length;
+  const goesOff = move.makes.some((p) =>
+    [...p.props.keys()].some((k) => scope.most.has(k))
+  );
+  const lasts = move.minutes * times;
+  // Seen from the end of this step, its start is some minutes ago.
+  const seenFrom: Moment = goesOff
+    ? { ...start, since: new Map(start.since).set(me, -lasts) }
+    : start;
+  let now = run;
+  for (const { step, end, most } of ends) {
+    const from = plus(seenFrom, -most);
+    if (
+      from.at <= end.at &&
+      [...from.since].every(([k, n]) => n <= (end.since.get(k) ?? -Infinity))
+    ) continue;
+    now = moments(now, (m) => {
+      const n = m.since.get(step);
+      return n === undefined ? m : { ...later(m, plus(from, n)), by: m.by };
+    });
+  }
+
+  const own = { ...plus(start, lasts), by: [me] };
+  const end: Moment = goesOff
+    ? { ...own, since: new Map(own.since).set(me, 0) }
+    : own;
+  const next: State = new Map(now.state);
+  const gone = new Map(now.gone);
+  // The things of a place, as a copy that this step can edit.
+  const placeOf = (on: string | null): Map<string, Item> | undefined => {
+    const under = on === null ? undefined : next.get(on);
+    if (on === null || !under) return on === null ? next : undefined;
+    const copy = { ...under, on: new Map(under.on) };
+    next.set(on, copy);
+    return copy.on;
+  };
+  const touch = (noun: string, on: string | null) => {
+    const place = placeOf(on), item = place?.get(noun);
+    if (item) place!.set(noun, { ...item, used: later(item.used, end) });
+  };
+  for (const p of needs) {
+    // A line that is used up leaves its board; the board waits for that.
+    if (p.on) touch(p.on, null);
+  }
+  for (const p of move.with) touch(p.noun, p.on);
+  const was = new Map(
+    move.given.map((p) => [p.noun, lies(now.state, p)!]),
+  );
+  for (const p of move.given) {
+    const place = placeOf(p.on);
     // Gone already, with the thing that it lay on.
     if (!place?.has(p.noun)) continue;
     const item = place.get(p.noun)!;
@@ -993,27 +1170,35 @@ function apply(
         props: new Map([...item.props, ...left]),
         // Two boards of three keep their lines; the rest of a rod may not.
         on: left.every(([k]) => k === "count") ? item.on : new Map(),
+        took: later(item.took, end),
+        unit: item.took === START || item.unit === unitOf(p) ? unitOf(p) : null,
       });
-    } else place.delete(p.noun);
+    } else {
+      place.delete(p.noun);
+      gone.set(at(p), later(later(item.used, item.took), end));
+      // What lay on it can lie on the next one.
+      for (const k of gone.keys()) {
+        if (k.startsWith(`${p.noun}/`) && !p.on) gone.delete(k);
+      }
+    }
   }
   for (const p of move.makes) {
-    const place = p.on ? next.get(p.on)?.on : next;
+    const place = placeOf(p.on);
     if (!place || place.has(p.noun)) return null;
-    const old = found.get(p.noun);
+    const old = was.get(p.noun);
     const props = new Map<string, Val>(), ages: Item["ages"] = new Map();
     const keep = move.keeps.get(p.noun) ?? [];
     const used = move.given.find((g) => g.noun === p.noun)?.props;
-    const kept = old && older(old);
-    for (const [k, v] of kept?.props ?? []) {
+    for (const [k, v] of old?.props ?? []) {
       if (k === "count" || !(keep.includes(k) || keep[0] === REST)) continue;
       if (AMOUNTS.includes(k) && used?.has(k)) continue;
       props.set(k, v);
-      const age = kept!.ages.get(k);
+      const age = old!.ages.get(k);
       if (age) ages.set(k, age);
     }
     for (const [k, v] of p.props) {
       props.set(k, v);
-      if (tracked.has(k)) ages.set(k, { lo: 0, hi: cap(k, runs) });
+      if (scope.aged.has(k)) ages.set(k, { step: me, end, spread: runs });
       else ages.delete(k);
     }
     const count = p.props.get("count");
@@ -1024,9 +1209,26 @@ function apply(
       );
     }
     if (made > 1) props.set("count", { lo: made, hi: made });
-    place.set(p.noun, { props, ages, on: new Map() });
+    gone.delete(at(p));
+    place.set(p.noun, {
+      props,
+      ages,
+      on: new Map(),
+      made: end,
+      used: START,
+      took: START,
+      unit: null,
+    });
+    if (p.on) touch(p.on, null);
   }
-  return { state: next, wait, times };
+  return {
+    state: next,
+    gone,
+    floor: now.floor,
+    end: later(now.end, end),
+    work: round(run.work + move.minutes * times),
+    steps: [...run.steps, { move, times, after: start.by, waits }],
+  };
 }
 
 // No step edits a map of properties, so each one is written out once.
@@ -1041,14 +1243,64 @@ const write = (props: Map<string, Val>): string => {
   }
   return out;
 };
-const key = (state: State, ages: boolean): string =>
+const key = (state: State): string =>
   [...state].map(([n, i]) =>
-    `${n}{${write(i.props)}}${
-      ages && i.ages.size
-        ? [...i.ages].map(([k, a]) => `${k}@${a.lo}:${a.hi}`).sort().join()
-        : ""
-    }${i.on.size ? `[${key(i.on, ages)}]` : ""}`
+    `${n}{${write(i.props)}}${i.on.size ? `[${key(i.on)}]` : ""}`
   ).sort().join(";");
+// What a later step can tell apart, and each number that it wants low: of two
+// ways to the same things, one that is no later on any of them is enough.
+function sign(run: Run, scope: Scope): { same: string; low: number[] } {
+  const items: [string, Item][] = [];
+  const walk = (state: State, at: string) => {
+    for (const [n, i] of [...state].sort(([a], [b]) => a < b ? -1 : 1)) {
+      items.push([`${at}${n}`, i]);
+      walk(i.on, `${at}${n}/`);
+    }
+  };
+  walk(run.state, "");
+  const ages = items.flatMap(([n, i]) =>
+    [...i.ages].sort(([a], [b]) => a < b ? -1 : 1)
+      .map(([k, a]) => ({ at: `${n}.${k}`, k, ...a }))
+  );
+  const off = ages.filter((a) => scope.most.has(a.k));
+  const low = [run.work];
+  const add = (m: Moment) => {
+    low.push(m.at);
+    // Past the highest age that a skill accepts, it is just "too old".
+    for (const a of off) {
+      low.push(
+        Math.min(m.since.get(a.step) ?? -1e6, scope.most.get(a.k)! + 1),
+      );
+    }
+  };
+  add(run.end);
+  add(run.floor);
+  for (const [n, i] of items) {
+    add(i.made);
+    if (!scope.spent.has(n.split("/").at(-1)!)) continue;
+    add(i.used);
+    add(i.took);
+  }
+  for (const a of ages) {
+    add(a.end);
+    low.push(a.spread);
+  }
+  const gone = [...run.gone]
+    .filter(([n]) => scope.made.has(n.split("/").at(-1)!))
+    .sort(([a], [b]) => a < b ? -1 : 1);
+  for (const [, m] of gone) add(m);
+  return {
+    same: [
+      key(run.state),
+      ages.map((a) => a.at),
+      gone.map(([n]) => n),
+      items.map(([, i]) => i.unit),
+    ].join(
+      "|",
+    ),
+    low,
+  };
+}
 
 const meets = (state: State, goal: Pattern<Val>[]): boolean =>
   goal.every((p) => {
@@ -1075,21 +1327,20 @@ const returned = (state: State, back: State, goal: Pattern<Val>[]): boolean =>
   });
 
 // The quickest route from a state to a goal, or null.
-// NOTE: A wait comes just before the step that needs it. Alternative: a wait at
-// any minute. It finds a roast dinner, whose potatoes must start late, but it
-// has a state per minute. This one reports "no route" there, never a bad one.
-// NOTE: Quickest wins. Alternative: the best chance. It picks the slow method
-// each time that a quick one is good enough.
+// NOTE: Quickest is the lowest of the larger of two times: all the work, and the
+// longest chain of steps with its waits. One person can do no better.
+// Alternative: the best chance. It picks the slow method each time that a quick
+// one is good enough.
 function route(
   lib: Library,
   atoms: Atom[],
-  start: State,
+  begin: Run,
   goal: Pattern<Val>[],
   back: State,
-): { steps: Step[]; end: State } | null {
+): Run | null {
+  const start = begin.state;
   const can = moves(lib, atoms, start, goal);
-  // Each skill of the library counts: a later route may ask for the age.
-  const tracked = highest(lib.atoms);
+  const scope = scopeOf(lib);
   // Nothing makes this part of the goal, so no order of steps will.
   const from = (noun: string, k: string): (Val | undefined)[] => [
     start.get(noun)?.props.get(k),
@@ -1112,13 +1363,17 @@ function route(
       (n, p) => n + (state.has(p.noun) ? 0 : lasting([p]) ?? 0),
       0,
     );
-  // `time` holds what has passed; `least`, the soonest that the goal can be met.
-  type Node = { time: number; least: number; state: State; steps: Step[] };
-  // A binary heap: the quickest node first, then the shortest.
+  type Node = { least: number; run: Run };
+  const node = (run: Run): Node => ({
+    least: Math.max(round(run.work + ahead(run.state)), run.end.at),
+    run,
+  });
+  // A binary heap: the quickest node first, then the least work, then the
+  // shortest.
   const queue: Node[] = [];
   const before = (a: Node, b: Node) =>
-    a.least < b.least ||
-    (a.least === b.least && a.steps.length < b.steps.length);
+    (a.least - b.least || a.run.work - b.run.work ||
+      a.run.steps.length - b.run.steps.length) < 0;
   const push = (n: Node) => {
     let i = queue.push(n) - 1;
     for (let up = (i - 1) >> 1; i && before(n, queue[up]); up = (i - 1) >> 1) {
@@ -1140,45 +1395,61 @@ function route(
     queue[i] = last;
     return top;
   };
-  push({ time: 0, least: ahead(start), state: start, steps: [] });
-  const seen = new Set<string>();
-  for (let node = pop(); node; node = pop()) {
-    const k = key(node.state, true);
-    if (seen.has(k)) continue;
-    seen.add(k);
-    if (seen.size > MAX_STATES) {
+  push(node(begin));
+  const seen = new Map<string, number[][]>();
+  let states = 0;
+  for (let top = pop(); top; top = pop()) {
+    const { run } = top;
+    const { same, low } = sign(run, scope);
+    const others = seen.get(same) ?? [];
+    if (others.some((o) => o.every((n, i) => n <= low[i] + near(low[i])))) {
+      continue;
+    }
+    seen.set(same, [...others, low]);
+    if (++states > MAX_STATES) {
       throw new Error(
         `expected a route to ${
           sayAll(goal)
-        } within ${MAX_STATES} states, received none after ${seen.size}. The skills around it leave too many orders open; split the whole skill in two.`,
+        } within ${MAX_STATES} states, received none after ${states}. The skills around it leave too many orders open; split the whole skill in two.`,
       );
     }
-    if (meets(node.state, goal) && returned(node.state, back, goal)) {
-      return { steps: node.steps, end: node.state };
-    }
-    const plain = key(node.state, false);
+    if (meets(run.state, goal) && returned(run.state, back, goal)) return run;
+    if (run.steps.length === MAX_STEPS) continue;
+    const plain = key(run.state);
     for (const move of can) {
-      const r = apply(node.state, move, tracked);
-      // A step changes something: a pole that stands is not stood up again.
-      if (!r || key(r.state, false) === plain) continue;
-      if (seen.has(key(r.state, true))) continue;
-      const time = round(node.time + r.wait + move.minutes * r.times);
-      push({
-        time,
-        least: round(time + ahead(r.state)),
-        state: r.state,
-        steps: [...node.steps, { move, wait: r.wait, times: r.times }],
-      });
+      const r = apply(run, move, scope);
+      // A step changes something: a pole that stands is not stood up again. A tip
+      // that dries out is tinned again.
+      const fresh = move.makes.some((p) =>
+        [...p.props.keys()].some((k) => scope.aged.has(k))
+      );
+      if (r && (fresh || key(r.state) !== plain)) push(node(r));
     }
   }
   return null;
 }
 
+const asRun = (state: State): Run => ({
+  state,
+  gone: new Map(),
+  floor: START,
+  end: START,
+  work: 0,
+  steps: [],
+});
 const asState = (ps: Pattern<Val>[]): State => {
   const out: State = new Map();
   for (const p of ps.toSorted((a, b) => Number(!!a.on) - Number(!!b.on))) {
     (p.on ? out.get(p.on)!.on : out)
-      .set(p.noun, { props: p.props, ages: new Map(), on: new Map() });
+      .set(p.noun, {
+        props: p.props,
+        ages: new Map(),
+        on: new Map(),
+        made: START,
+        used: START,
+        took: START,
+        unit: null,
+      });
   }
   return out;
 };
@@ -1186,7 +1457,51 @@ const asState = (ps: Pattern<Val>[]): State => {
 const chance = (steps: Step[]) =>
   steps.reduce((p, s) => p * s.move.success ** s.times, 1);
 const minutes = (steps: Step[]) =>
-  steps.reduce((m, s) => m + s.wait + s.move.minutes * s.times, 0);
+  steps.reduce((m, s) => m + s.move.minutes * s.times, 0);
+
+// The soonest end of the longest case, when each case follows the same steps at
+// the same times up to the look, or null when no times serve them all.
+// NOTE: Each case finds its steps alone, and then all share one timetable.
+// Alternative: search the cases together. It has the states of each one times
+// those of the others; this can report "no route" where a slower one would fit.
+function together(first: Step[], cases: Step[][]): number | null {
+  const all: { s: Step; at: (i: number) => number; told: boolean }[] = [
+    ...first.map((s) => ({ s, at: (i: number) => i, told: false })),
+  ];
+  for (const c of cases) {
+    const from = all.length - first.length;
+    const at = (i: number) => i < first.length ? i : i + from;
+    all.push(...c.map((s) => ({ s, at, told: first.length > 0 })));
+  }
+  const starts = all.map(() => 0);
+  const lasts = (s: Step) => s.move.minutes * s.times;
+  const runs = (s: Step) => s.move.minutes * (s.times - 1);
+  // Each round settles one more step of a chain; a loop never settles.
+  for (let turn = 0; turn <= all.length; turn++) {
+    let moved = false;
+    const least = (i: number, n: number) => {
+      if (n <= starts[i] + near(n)) return;
+      starts[i] = n;
+      moved = true;
+    };
+    for (const [j, { s, at, told }] of all.entries()) {
+      const after = (i: number, lo: number) =>
+        least(j, starts[i] + lasts(all[i].s) + lo);
+      if (told) after(first.length - 1, 0);
+      for (const i of s.after) after(at(i), 0);
+      for (const w of s.waits) {
+        const i = at(w.step), maker = all[i].s;
+        after(i, w.lo);
+        if (w.hi === Infinity) continue;
+        least(i, starts[j] + runs(s) + runs(maker) - w.hi - lasts(maker));
+      }
+    }
+    if (!moved) {
+      return Math.max(0, ...all.map(({ s }, i) => starts[i] + lasts(s)));
+    }
+  }
+  return null;
+}
 
 // The steps of a whole skill at one set of sizes, or the reason that it has none.
 // NOTE: The chance is the worst case's, never the average: an average of 50%
@@ -1209,7 +1524,7 @@ export function plan(lib: Library, whole: Skill, sizes: Sizes): Plan | string {
       ];
     }));
   const makers = lib.atoms.filter((a) => !a.tells.length);
-  const done = (first: Step[], cases: Case[]): Plan => {
+  const done = (first: Step[], cases: Case[], least: number): Plan => {
     const slow = cases.toSorted((a, b) => minutes(b.steps) - minutes(a.steps));
     const uses = new Map<string, number>();
     // Cleaned wheat is still the start's, and sifted flour is new.
@@ -1237,6 +1552,7 @@ export function plan(lib: Library, whole: Skill, sizes: Sizes): Plan | string {
       cases,
       success: chance(first) * Math.min(...cases.map((c) => chance(c.steps))),
       minutes: minutes(first) + minutes(slow[0].steps),
+      least,
       practice: [
         ...withParts(
           lib,
@@ -1271,8 +1587,10 @@ export function plan(lib: Library, whole: Skill, sizes: Sizes): Plan | string {
     return out;
   };
 
-  const straight = route(lib, makers, start, goal, back(start, start));
-  if (straight) return done([], [{ when: "", steps: straight.steps }]);
+  const straight = route(lib, makers, asRun(start), goal, back(start, start));
+  if (straight) {
+    return done([], [{ when: "", steps: straight.steps }], straight.end.at);
+  }
   const tellers = lib.atoms.filter((a) => a.tells.length)
     .sort((a, b) => a.minutes! - b.minutes!);
   // NOTE: One teller, as early as its needs allow. Alternative: a teller at each
@@ -1284,26 +1602,47 @@ export function plan(lib: Library, whole: Skill, sizes: Sizes): Plan | string {
     ages: new Map(),
     on: null,
   };
+  let clash = "";
   for (const teller of tellers) {
-    const way = route(lib, [...makers, { ...teller, makes: [told] }], start, [
-      told,
-    ], new Map());
+    const way = route(
+      lib,
+      [...makers, { ...teller, makes: [told] }],
+      asRun(start),
+      [
+        told,
+      ],
+      new Map(),
+    );
     if (!way) continue;
-    way.end.delete(TOLD);
+    way.state.delete(TOLD);
+    // Nobody acts on a case before the look that tells it.
+    way.floor = way.end;
     // Of two lamps, each can have its own fault.
     const tells = way.steps.at(-1)!.move.tells;
-    if (tells.some(([n]) => countOf(way.end.get(n)!) > 1)) continue;
+    if (tells.some(([n]) => countOf(way.state.get(n)!) > 1)) continue;
     const cases: Case[] = [];
-    for (const c of split(way.end, tells)) {
-      const r = route(lib, makers, c.state, goal, back(way.end, c.state));
+    for (const c of split(way.state, tells)) {
+      const r = route(
+        lib,
+        makers,
+        { ...way, state: c.state },
+        goal,
+        back(way.state, c.state),
+      );
       if (!r) break;
-      cases.push({ when: c.when, steps: r.steps });
+      cases.push({ when: c.when, steps: r.steps.slice(way.steps.length) });
       if (cases.length > LIMITS["cases in one skill"]) break;
     }
     if (
-      cases.length > LIMITS["cases in one skill"] ||
-      cases.length === split(way.end, tells).length
-    ) return done(way.steps, cases);
+      cases.length <= LIMITS["cases in one skill"] &&
+      cases.length < split(way.state, tells).length
+    ) continue;
+    const least = together(way.steps, cases.map((c) => c.steps));
+    if (least !== null) return done(way.steps, cases, least);
+    clash = teller.id;
+  }
+  if (clash) {
+    return `no route: no times for the steps before ${clash} serve each case that it tells. Loosen an age, or make the thing that goes off after the look`;
   }
   // Nothing works: say which case fails, or what nobody can tell apart.
   const open = [...start].flatMap(([n, i]) =>
@@ -1312,12 +1651,12 @@ export function plan(lib: Library, whole: Skill, sizes: Sizes): Plan | string {
     )
   );
   const bad = split(start, open).find((c) =>
-    !route(lib, makers, c.state, goal, back(start, c.state))
+    !route(lib, makers, asRun(c.state), goal, back(start, c.state))
   );
   return bad
     ? `no route${bad.when && ` when it starts with ${bad.when}`}${
       whole.sizes.size ? ` at ${JSON.stringify(sizes)}` : ""
-    }. Add the missing skill, or narrow the given. A step loses each property that it does not keep`
+    }. Add the missing skill, or narrow the given. A step loses each property that it does not keep, and a route ends at ${MAX_STEPS} steps`
     : `no skill that it can reach tells its cases apart by ${
       open.map((o) => o.join(".")).join(", ")
     }. Add one with "tells", or give it what that skill needs`;
@@ -1460,7 +1799,7 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
           b !== a && !b.tells.length &&
           !partsOf(lib, b).includes(a)
         ),
-        asState(needs.map((p) => fill(p, sizes, (n) => n))),
+        asRun(asState(needs.map((p) => fill(p, sizes, (n) => n)))),
         a.makes.map((p) => fill(p, sizes, (n) => n)),
         new Map(),
       ));
@@ -1548,8 +1887,32 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
 if (import.meta.main) {
   const lib = decode(Deno.readTextFileSync(PATH));
   const { plans, problems } = check(lib);
-  const line = (steps: Step[]) =>
-    steps.map(({ move, wait, times }) => {
+  // One line for each chain of steps. `all` are the steps from the start, and the
+  // ones before `from` are printed already.
+  const lines = (all: Step[], from: number): string[] => {
+    const name = (i: number) => {
+      const { move: { atom } } = all[i];
+      const twins = all.map((s, j) => s.move.atom === atom ? j : -1)
+        .filter((j) => j >= 0);
+      return twins.length > 1 ? `${atom.id} ${twins.indexOf(i) + 1}` : atom.id;
+    };
+    const needs = all.map(() => new Set<number>());
+    const ends = all.map(() => 0);
+    const chains: number[][] = [];
+    const text = all.map(({ move, times, after, waits }, i) => {
+      for (const j of after) for (const k of [j, ...needs[j]]) needs[i].add(k);
+      const wait = Math.max(0, ...waits.map((w) => ends[w.step] + w.lo));
+      ends[i] = Math.max(wait, ...after.map((j) => ends[j])) +
+        move.minutes * times;
+      if (i < from) return "";
+      const direct = after.filter((j) =>
+        j >= from && !after.some((k) => needs[k].has(j))
+      ).sort((a, b) => ends[b] - ends[a]);
+      const chain = direct.map((j) => chains.find((c) => c.at(-1) === j))
+        .find((c) => c);
+      const last = chain?.at(-1);
+      if (chain) chain.push(i);
+      else chains.push([i]);
       const kinds = move.given.concat(move.with, move.makes).map((p) => p.noun)
         .filter((n) =>
           !move.atom.given.concat(move.atom.with, move.atom.makes).some((p) =>
@@ -1560,10 +1923,28 @@ if (import.meta.main) {
         ...new Set(kinds),
         ...times > 1 ? [`×${times}`] : [],
       ].join(" ");
-      return `${wait ? `(wait ${wait} min) ` : ""}${move.atom.id}${
-        what && ` [${what}]`
+      const notes = [
+        ...waits.filter((w) => w.lo > 0 || w.hi < Infinity).map((w) =>
+          `${
+            w.hi === Infinity
+              ? `at least ${w.lo}`
+              : w.lo > 0
+              ? `${w.lo} to ${w.hi}`
+              : `within ${w.hi}`
+          } min after ${name(w.step)}`
+        ),
+        ...direct.filter((j) =>
+          j !== last &&
+          !waits.some((w) => w.step === j && (w.lo > 0 || w.hi < Infinity))
+        )
+          .map((j) => `after ${name(j)}`),
+      ];
+      return `${name(i)}${what && ` [${what}]`}${
+        notes.length ? ` (${notes.join(", ")})` : ""
       }`;
-    }).join(" > ");
+    });
+    return chains.map((c) => c.map((i) => text[i]).join(" > "));
+  };
   for (const p of plans) {
     const at = Object.entries(p.sizes).map(([k, n]) => {
       const r = p.whole.sizes.get(k)!;
@@ -1572,7 +1953,9 @@ if (import.meta.main) {
     console.log(
       `\n${p.whole.title}${at && `, at ${at}`}\n  chance ${
         Math.round(p.success * 100)
-      }%, ${Math.round(p.minutes)} min, ${p.practice} min of practice`,
+      }%, ${Math.round(p.minutes)} min of work, at least ${
+        Math.round(p.least)
+      } min from start to end, ${p.practice} min of practice`,
     );
     if (p.uses.size) {
       console.log(
@@ -1582,7 +1965,7 @@ if (import.meta.main) {
         }`,
       );
     }
-    if (p.first.length) console.log(`  ${line(p.first)}`);
+    for (const l of lines(p.first, 0)) console.log(`  ${l}`);
     const atoms = [...p.first, ...p.cases.flatMap((c) => c.steps)]
       .map((s) => s.move.atom);
     for (const a of new Set(atoms)) {
@@ -1590,7 +1973,10 @@ if (import.meta.main) {
       if (parts.length) console.log(`  ${a.id}: first ${parts.join(", ")}`);
     }
     for (const c of p.cases) {
-      console.log(`  ${c.when && `${c.when}: `}${line(c.steps)}`);
+      if (c.when) console.log(`  ${c.when}:`);
+      for (const l of lines([...p.first, ...c.steps], p.first.length)) {
+        console.log(`  ${c.when && "  "}${l}`);
+      }
     }
   }
   if (problems.length) {
