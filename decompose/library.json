@@ -25,6 +25,7 @@
     "clamps": {},
     "clay": {"shape": ["lump", "collapsed", "ball", "centred", "opened", "cylinder"], "feel": ["workable", "soft"], "weight_g": "number", "height_cm": "number", "wall_mm": "number", "place": ["board"], "air_pockets": "count", "wobble_mm": "number", "floor_mm": "number"},
     "corners": {"err_mm": "number"},
+    "cpr": {"min": "number", "presses": "count", "off_rate_s": "number", "off_depth_presses": "count"},
     "crumbs": {"lump_mm": "number"},
     "crust": {"tears": "count"},
     "cut_list": {"leg_mm": "number"},
@@ -37,6 +38,7 @@
     "dish": {},
     "dough": {"stretch": ["pass"], "weight_g": "number", "dry_spots": "count", "place": ["jar"], "volume_x": "number"},
     "drawing": {"height_mm": "number"},
+    "drive": {"min": "number", "driven_m": "number", "hazards_met": "count", "hazards_missed": "count", "hazards_false": "count", "conflicts": "count", "lane_touches": "count", "too_close_s": "number", "speeding_s": "number"},
     "edge_line": {"at_mm": "number"},
     "engine_oil": {"g": "number"},
     "entries": {"missed": "count", "wrong": "count", "gap_usd": "number"},
@@ -52,6 +54,7 @@
     "handbrake": {"set": ["yes"]},
     "hands": {"gloved": ["yes"]},
     "handsaw": {},
+    "hob": {"lit": ["no", "yes"]},
     "holder": {},
     "honing_guide": {},
     "insulation_tester": {},
@@ -59,6 +62,7 @@
     "iron": {"lit": ["no", "yes"], "tip": ["tinned"]},
     "jar": {},
     "joint": {"tenon_mm": "number", "shoulder_gap_mm": "number", "clamped": ["no", "yes"], "fit": ["hand push"]},
+    "keyboard": {},
     "knife": {},
     "labels": {},
     "lamp": {"lit": ["yes"]},
@@ -70,7 +74,9 @@
     "lock": {},
     "magnifier": {},
     "mallet": {},
+    "manikin": {"checked": ["yes"], "help": ["called"]},
     "mark": {},
+    "marked_course": {},
     "marking_gauge": {},
     "meal": {"g": "number"},
     "meter": {},
@@ -83,10 +89,12 @@
     "moulding": {"mm": "number"},
     "mower": {"oil": ["low", "full"], "engine_c": "number", "running": ["no", "yes"], "fuel": ["full"], "deck_mm": "number"},
     "needle": {"sterile": ["yes"], "place": ["sharps box"], "joined": ["yes"]},
+    "notes": {},
     "oil": {"g": "number"},
     "open_items": {"missed": "count", "missorted": "count", "untraced": "count"},
     "order": {},
     "oven": {"lit": ["no", "yes"], "temp_c": "number"},
+    "pan": {},
     "panel": {"width_mm": "number", "step_mm": "number", "clamped": ["no", "yes"]},
     "paper": {},
     "parts": {"flour_g": "number", "water_g": "number"},
@@ -110,11 +118,14 @@
     "rejoined": {"wrong_rows": "count"},
     "resistor": {"part_ohm": "number", "span_mm": "number"},
     "resistor_box": {},
+    "road_film": {},
     "rolling_pin": {},
+    "room": {"loose_dangers": "count"},
     "round_line": {"at_mm": "number"},
     "row_keys": {"missed": "count"},
     "salt": {"g": "number"},
     "sandpaper": {},
+    "sauce": {"temp_c": "number", "reduced_pct": "number"},
     "scale": {},
     "screwdriver": {},
     "screws": {},
@@ -123,12 +134,14 @@
     "shoulder_plane": {},
     "sides": {"along": ["slope", "level"], "err_mm": "number", "diagonal": ["taped"]},
     "sieve": {},
+    "simmer": {"min": "number", "off_simmer_s": "number", "unstirred": "count"},
     "slice": {"slump_mm": "number"},
     "smoothing_plane": {},
     "soap": {},
     "solder": {"mm": "number"},
     "space": {"length_m": "number"},
     "sponge": {},
+    "spoon": {},
     "starch": {"g": "number"},
     "statement": {"missed": "count", "foot_gap_usd": "number"},
     "station": {"off_mark_mm": "number", "tilt_deg": "number"},
@@ -146,6 +159,8 @@
     "tester": {},
     "thermometer": {},
     "tin": {},
+    "toddler": {"place": ["playpen", "room"]},
+    "toddler_film": {},
     "tools": {},
     "top": "board",
     "traffic": {},
@@ -154,7 +169,10 @@
     "tripod": {"off_mark_mm": "number"},
     "try_square": {},
     "tubes": {"full": ["no", "yes"], "mixed": ["yes"], "labelled": ["yes"]},
+    "typed_notes": {"differences": "count"},
+    "typing": {"min": "number", "words": "count", "wrong_words": "count"},
     "vouchers": {},
+    "watch": {"min": "number", "dangers_met": "count", "dangers_missed": "count", "dangers_false": "count", "out_of_sight_s": "number"},
     "water": {"g": "number", "temp_c": "number"},
     "wheat": {"g": "number", "stones": "count"},
     "wheel": {},
@@ -1493,6 +1511,209 @@
       "with": {"pie": {"core_c": [90, 105], "core_c_age_min": [240, 1440]}, "knife": {}},
       "makes": {"slice": {"slump_mm": [0, 20]}},
       "costs": {"success": 0.95, "minutes": 1}, "practice_minutes": 5
+    },
+    {
+      "id": "drive-in-traffic", "title": "Set off and drive in town traffic for a while",
+      "for": {"T": [10, 60]},
+      "given": {"car": {"place": "kerb", "engine": "off", "conflicts": 0}, "mirrors": {}},
+      "with": {"traffic": {}},
+      "makes": {"drive": {"min": "T", "driven_m": ["200*T", null], "hazards_met": ["0.5*T", null], "hazards_missed": 0, "hazards_false": [0, "0.1*T"], "conflicts": 0, "lane_touches": [0, "0.1*T"], "too_close_s": [0, "0.5*T"], "speeding_s": [0, "T"]}}
+    },
+    {
+      "id": "keep-driving", "title": "Drive in town traffic, and react to each hazard within a second",
+      "for": {"T": [10, 60]},
+      "with": {"car": {"place": "street", "engine": "on"}, "traffic": {}},
+      "makes": {"drive": {"min": "T", "driven_m": ["200*T", null], "hazards_met": ["0.5*T", null], "hazards_missed": 0, "hazards_false": [0, "0.1*T"], "conflicts": 0, "lane_touches": [0, "0.1*T"], "too_close_s": [0, "0.5*T"], "speeding_s": [0, "T"]}},
+      "costs": {"success": 0.85, "per_min": 10}, "practice_minutes": 600
+    },
+    {
+      "id": "keep-in-lane", "title": "Keep a car in its lane",
+      "for": {"T": [10, 60]},
+      "with": {"car": {"place": "street", "engine": "on"}},
+      "makes": {"drive": {"min": "T", "driven_m": ["200*T", null], "lane_touches": [0, "0.1*T"]}},
+      "costs": {"success": 0.95, "per_min": 10}, "practice_minutes": 240,
+      "tips": ["Look far down the road."]
+    },
+    {
+      "id": "keep-to-limit", "title": "Keep to the speed limit as it changes",
+      "for": {"T": [10, 60]},
+      "with": {"car": {"place": "street", "engine": "on"}},
+      "makes": {"drive": {"min": "T", "driven_m": ["200*T", null], "speeding_s": [0, "T"]}},
+      "costs": {"success": 0.93, "per_min": 10}, "practice_minutes": 60
+    },
+    {
+      "id": "keep-distance", "title": "Keep two seconds behind the car in front",
+      "for": {"T": [10, 60]},
+      "with": {"car": {"place": "street", "engine": "on"}, "traffic": {}},
+      "makes": {"drive": {"min": "T", "driven_m": ["200*T", null], "too_close_s": [0, "0.5*T"]}},
+      "costs": {"success": 0.93, "per_min": 10}, "practice_minutes": 90,
+      "tips": ["Start to count when it passes a sign."]
+    },
+    {
+      "id": "obey-signs", "title": "Obey each light, sign, and right of way on a marked course",
+      "for": {"T": [10, 60]},
+      "with": {"car": {"place": "street", "engine": "on"}, "marked_course": {}},
+      "makes": {"drive": {"min": "T", "driven_m": ["200*T", null], "conflicts": 0}},
+      "costs": {"success": 0.9, "per_min": 10}, "practice_minutes": 120
+    },
+    {
+      "id": "spot-hazards", "title": "Press a button within a second of each hazard in a film of a road",
+      "for": {"T": [10, 60]},
+      "with": {"road_film": {}},
+      "makes": {"drive": {"min": "T", "hazards_met": ["0.5*T", null], "hazards_missed": 0, "hazards_false": [0, "0.1*T"]}},
+      "costs": {"success": 0.88, "per_min": 10}, "practice_minutes": 240
+    },
+    {
+      "id": "simmer-a-sauce", "title": "Simmer a tomato sauce until it is thick",
+      "for": {"T": [20, 60]},
+      "given": {"sauce": {"temp_c": [5, 25]}, "hob": {"lit": "no"}},
+      "with": {"pan": {}, "spoon": {}},
+      "makes": {"simmer": {"min": "T", "off_simmer_s": [0, "2*T"], "unstirred": 0}, "sauce": {"reduced_pct": "0.75*T±6"}, "hob": {"lit": "no"}}
+    },
+    {
+      "id": "bring-to-simmer", "title": "Bring a sauce to a simmer",
+      "given": {"sauce": {"temp_c": [5, 25]}, "hob": {"lit": "no"}},
+      "with": {"pan": {}, "spoon": {}},
+      "makes": {"sauce": {"temp_c": [88, 96]}, "hob": {"lit": "yes"}},
+      "costs": {"success": 0.96, "minutes": 8}, "practice_minutes": 10
+    },
+    {
+      "id": "mind-a-sauce", "title": "Hold a sauce at a simmer, and stir it at least each 5 minutes",
+      "for": {"T": [20, 60]},
+      "given": {"sauce": {"temp_c": [85, 98]}},
+      "with": {"hob": {"lit": "yes"}, "spoon": {}},
+      "makes": {"simmer": {"min": "T", "off_simmer_s": [0, "2*T"], "unstirred": 0}, "sauce": {"reduced_pct": "0.75*T±5"}},
+      "costs": {"success": 0.95, "per_min": 20}, "practice_minutes": 30,
+      "tips": ["Scrape the whole bottom of the pan."]
+    },
+    {
+      "id": "hold-a-simmer", "title": "Hold a pan of water at a simmer",
+      "for": {"T": [20, 60]},
+      "with": {"hob": {"lit": "yes"}, "pan": {}},
+      "makes": {"simmer": {"min": "T", "off_simmer_s": [0, "2*T"]}},
+      "costs": {"success": 0.96, "per_min": 20}, "practice_minutes": 20
+    },
+    {
+      "id": "stir-on-time", "title": "Stir a pan at least each 5 minutes while you do something else",
+      "for": {"T": [20, 60]},
+      "with": {"pan": {}, "spoon": {}},
+      "makes": {"simmer": {"min": "T", "unstirred": 0}},
+      "costs": {"success": 0.97, "per_min": 20}, "practice_minutes": 5
+    },
+    {
+      "id": "turn-hob-off", "title": "Turn a hob off",
+      "given": {"hob": {"lit": "yes"}},
+      "with": {"sauce": {"reduced_pct": [1, null]}},
+      "makes": {"hob": {"lit": "no"}},
+      "costs": {"success": 0.99, "minutes": 0.1}, "practice_minutes": 1
+    },
+    {
+      "id": "mind-a-toddler", "title": "Make a room safe, and mind a toddler in it",
+      "for": {"T": [20, 60]},
+      "given": {"room": {"loose_dangers": [1, null]}, "toddler": {"place": "playpen"}},
+      "with": {},
+      "makes": {"watch": {"min": "T", "dangers_met": ["0.1*T", null], "dangers_missed": 0, "dangers_false": [0, "0.1*T"], "out_of_sight_s": [0, "0.2*T"]}, "room": {"loose_dangers": 0}, "toddler": {"place": "room"}}
+    },
+    {
+      "id": "clear-room", "title": "Find and move what could hurt a toddler in a room",
+      "given": {"room": {"loose_dangers": [1, null]}},
+      "makes": {"room": {"loose_dangers": 0}},
+      "costs": {"success": 0.9, "minutes": 10}, "practice_minutes": 30,
+      "tips": ["Look from the height of the child."]
+    },
+    {
+      "id": "let-toddler-in", "title": "Let a toddler out of a playpen into a safe room",
+      "given": {"toddler": {"place": "playpen"}},
+      "with": {"room": {"loose_dangers": 0}},
+      "makes": {"toddler": {"place": "room"}},
+      "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 1
+    },
+    {
+      "id": "watch-toddler", "title": "Watch a toddler, and step in before each climb, fall, or thing in the mouth",
+      "for": {"T": [20, 60]},
+      "with": {"room": {"loose_dangers": 0}, "toddler": {"place": "room"}},
+      "makes": {"watch": {"min": "T", "dangers_met": ["0.1*T", null], "dangers_missed": 0, "dangers_false": [0, "0.1*T"], "out_of_sight_s": [0, "0.2*T"]}},
+      "costs": {"success": 0.93, "per_min": 20}, "practice_minutes": 120
+    },
+    {
+      "id": "keep-in-sight", "title": "Keep a toddler in sight",
+      "for": {"T": [20, 60]},
+      "with": {"toddler": {}},
+      "makes": {"watch": {"min": "T", "out_of_sight_s": [0, "0.2*T"]}},
+      "costs": {"success": 0.97, "per_min": 20}, "practice_minutes": 10
+    },
+    {
+      "id": "spot-dangers", "title": "Point out each danger in a film of a toddler at play",
+      "for": {"T": [20, 60]},
+      "with": {"toddler_film": {}},
+      "makes": {"watch": {"min": "T", "dangers_met": ["0.1*T", null], "dangers_missed": 0, "dangers_false": [0, "0.1*T"]}},
+      "costs": {"success": 0.92, "per_min": 20}, "practice_minutes": 60
+    },
+    {
+      "id": "give-hand-only-cpr", "title": "Give hand-only CPR to a training manikin",
+      "for": {"T": [1, 2]},
+      "given": {"manikin": {}},
+      "with": {},
+      "makes": {"manikin": {"checked": "yes", "help": "called"}, "cpr": {"min": "T", "presses": ["90*T", null], "off_rate_s": [0, "5*T"], "off_depth_presses": [0, "5*T"]}}
+    },
+    {
+      "id": "check-response", "title": "Check a person for a response and normal breathing",
+      "given": {"manikin": {}},
+      "makes": {"manikin": {"checked": "yes"}},
+      "costs": {"success": 0.97, "minutes": 0.15}, "practice_minutes": 10,
+      "tips": ["Take no more than 10 seconds."]
+    },
+    {
+      "id": "call-for-help", "title": "Call an ambulance and send for a defibrillator",
+      "given": {"manikin": {"checked": "yes"}},
+      "makes": {"manikin": {"help": "called"}},
+      "keeps": {"manikin": ["checked"]},
+      "costs": {"success": 0.98, "minutes": 0.5}, "practice_minutes": 5
+    },
+    {
+      "id": "press-chest", "title": "Press a chest at 100 to 120 a minute and 5 to 6 cm deep",
+      "for": {"T": [1, 2]},
+      "with": {"manikin": {"checked": "yes", "help": "called", "help_age_min": [0, 0.5]}},
+      "makes": {"cpr": {"min": "T", "presses": ["90*T", null], "off_rate_s": [0, "5*T"], "off_depth_presses": [0, "5*T"]}},
+      "costs": {"success": 0.85, "per_min": 2}, "practice_minutes": 45,
+      "tips": ["Lock your elbows, and press with your weight.", "Let the chest come all the way up."]
+    },
+    {
+      "id": "press-in-rhythm", "title": "Press at 100 to 120 a minute with no pause",
+      "for": {"T": [1, 2]},
+      "with": {"manikin": {}},
+      "makes": {"cpr": {"min": "T", "presses": ["90*T", null], "off_rate_s": [0, "5*T"]}},
+      "costs": {"success": 0.92, "per_min": 2}, "practice_minutes": 15,
+      "tips": ["Hum a song of 110 beats a minute."]
+    },
+    {
+      "id": "press-deep", "title": "Press a chest 5 to 6 cm deep each time",
+      "for": {"T": [1, 2]},
+      "with": {"manikin": {}},
+      "makes": {"cpr": {"min": "T", "presses": ["90*T", null], "off_depth_presses": [0, "5*T"]}},
+      "costs": {"success": 0.9, "per_min": 2}, "practice_minutes": 15
+    },
+    {
+      "id": "type-up-notes", "title": "Type up notes at 40 words a minute, with no difference left",
+      "for": {"T": [3, 15]},
+      "given": {"notes": {}},
+      "with": {"keyboard": {}},
+      "makes": {"typing": {"min": "T", "words": ["40*T", null], "wrong_words": [0, "T"]}, "typed_notes": {"differences": 0}}
+    },
+    {
+      "id": "type-by-touch", "title": "Type from a page at 40 words a minute",
+      "for": {"T": [3, 15]},
+      "with": {"notes": {}, "keyboard": {}},
+      "makes": {"typing": {"min": "T", "words": ["40*T", null], "wrong_words": [0, "T"]}, "typed_notes": {"differences": [0, "T"]}},
+      "costs": {"success": 0.9, "per_min": 5}, "practice_minutes": 2400,
+      "tips": ["Look at the page, not at the keys."]
+    },
+    {
+      "id": "proofread", "title": "Find and fix each difference between typed notes and the page",
+      "given": {"typed_notes": {"differences": [0, null]}},
+      "with": {"notes": {}},
+      "makes": {"typed_notes": {"differences": 0}},
+      "costs": {"success": 0.9, "minutes": 5}, "practice_minutes": 60
     }
   ]
 }

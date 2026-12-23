@@ -292,7 +292,17 @@ const small = (things: Json["things"], skills: Small) =>
       title: id,
       ...s,
       ...minutes
-        ? { costs: { success: .9, minutes }, practice_minutes: 1 }
+        ? {
+          costs: {
+            success: .9,
+            [
+              Object.keys(s.makes ?? {}).some((n) => things[n]?.min)
+                ? "per_min"
+                : "minutes"
+            ]: minutes,
+          },
+          practice_minutes: 1,
+        }
         : {},
     })),
   })));
@@ -634,4 +644,174 @@ Deno.test("library: one skill serves several sizes and kinds of thing in one rou
     stepsOf(TEXT, "bake-bread")[0].filter((s) => s === "light-oven").length,
     1,
   );
+});
+
+const DRIVE = {
+  road: {},
+  drive: {
+    min: "number",
+    touches: "count",
+    fast_s: "number",
+    cars_met: "count",
+    cars_missed: "count",
+    cars_false: "count",
+  },
+};
+const T = { T: [10, 60] };
+const steer: Small[0] = ["steer", 10, {
+  for: T,
+  with: { road: {} },
+  makes: { drive: { min: "T", touches: [0, "0.1*T"] } },
+}];
+const pace: Small[0] = ["pace", 10, {
+  for: T,
+  with: { road: {} },
+  makes: { drive: { min: "T", fast_s: [0, "T"] } },
+}];
+const both = { min: "T", touches: [0, "0.1*T"], fast_s: [0, "T"] };
+const drive = (makes: Json["things"]): Small[0] => [
+  "w",
+  0,
+  { for: T, with: { road: {} }, makes: { drive: makes } },
+];
+const BOTH: Small[0] = ["both", 10, {
+  for: T,
+  with: { road: {} },
+  makes: { drive: both },
+}];
+
+Deno.test("library: mistakes of two stretches never add up to one", () => {
+  // Ten minutes of steering, then ten of watching the speed.
+  const apart = small(DRIVE, [drive(both), steer, pace]);
+  assertEquals(apart.plans, []);
+  assert(apart.problems.some((p) => p.startsWith("w: no route")));
+
+  const { plans: [p], problems } = small(DRIVE, [
+    drive(both),
+    steer,
+    pace,
+    BOTH,
+  ]);
+  // Neither part is a stray skill, nor "both" with extra steps.
+  assert(!problems.some((p) => /no smaller|on no route|not atomic/.test(p)));
+  assertEquals(routeOf(p), [["both"]]);
+  // Each part is practice, and no step: 35 minutes are 3.5 times 10.
+  assertEquals([p.minutes, p.practice], [35, 3]);
+  assertEquals(p.success.toFixed(6), (.9 ** 3.5).toFixed(6));
+});
+
+Deno.test("library: each mistake of a list is avoided alone first", () => {
+  const without = (edit: (s: Small[0][2]) => void) => {
+    const part = structuredClone(pace);
+    edit(part[2]);
+    return small(DRIVE, [drive(both), steer, part, BOTH]).problems;
+  };
+  const want = "both: no smaller skill, as long and as strict, avoids fast_s";
+  for (
+    const problems of [
+      small(DRIVE, [drive(both), steer, BOTH]).problems,
+      // Looser than the whole, and too short for it.
+      without((s) => s.makes.drive.fast_s = [0, "2*T"]),
+      without((s) => s.for = { T: [1, 5] }),
+      without((s) => s.for = { T: [10, 11] }),
+    ]
+  ) assert(problems.some((p) => p.startsWith(want)), problems.join("\n"));
+});
+
+Deno.test("library: a stretch of one fixed length has parts, and no lump of steps", () => {
+  const fixed = (id: string, makes: Json["things"], n = 10): Small[0] => [
+    id,
+    10,
+    { with: { road: {} }, makes: { drive: { min: n, ...makes } } },
+  ];
+  const lib = (n: number) =>
+    small(DRIVE, [
+      ["w", 0, fixed("", { touches: 0, fast_s: 0 })[2]],
+      fixed("steer", { touches: 0 }),
+      fixed("pace", { fast_s: 0 }, n),
+      fixed("both", { touches: 0, fast_s: 0 }),
+    ]).problems.filter((p) => p.includes("no smaller skill")).length;
+  assertEquals([lib(10), lib(5)], [0, 1]);
+
+  const lump = small({ ...DRIVE, car: { place: ["kerb", "street"] } }, [
+    ["w", 0, {
+      given: { car: { place: "kerb" } },
+      makes: { drive: { min: 10, touches: 0 } },
+    }],
+    ["start", 1, {
+      given: { car: { place: "kerb" } },
+      makes: { car: { place: "street" } },
+    }],
+    ["go", 10, {
+      with: { car: { place: "street" } },
+      makes: { drive: { min: 10, touches: 0 } },
+    }],
+    ["lump", 10, {
+      given: { car: { place: "kerb" } },
+      makes: { drive: { min: 10, touches: [0, 1] } },
+    }],
+  ]).problems;
+  assert(lump.some((p) => p.startsWith("lump: not atomic, since start > go")));
+});
+
+Deno.test("library: one watch does not mind two toddlers", () => {
+  const { problems } = check(decode(edited((l) => {
+    skill(l, "mind-a-toddler").given.toddler.count = 2;
+  })));
+  assert(
+    problems.some((p) => p.startsWith("mind-a-toddler: no route")),
+    problems.join("\n"),
+  );
+});
+
+Deno.test("library: a practice drive meets as many hazards as the real one", () => {
+  const { problems } = check(decode(edited((l) => {
+    skill(l, "spot-hazards").makes.drive.hazards_met = ["0.01*T", null];
+  })));
+  assert(
+    problems.some((p) => p.includes("as strict, avoids hazards")),
+    problems.join("\n"),
+  );
+});
+
+Deno.test("library: a stretch that a cheat could pass stops the read", () => {
+  const event = {
+    min: "T",
+    cars_met: ["0.5*T", null],
+    cars_missed: 0,
+    cars_false: [0, "0.1*T"],
+  };
+  const read = (makes: Json["things"], more: Json["things"] = {}) => () =>
+    small(DRIVE, [["w", 10, {
+      for: T,
+      with: { road: {} },
+      makes: { drive: makes },
+      ...more,
+    }]]);
+  read(event)();
+  for (
+    const [run, want] of [
+      [read({ touches: 0 }), "drive.min: expected one number of minutes"],
+      [read({ min: "T" }), "expected at least one mistake"],
+      // A quiet road, and a driver who brakes for each shadow.
+      [read({ min: "T", cars_missed: 0 }), "cars_met as [least, null]"],
+      [read({ ...event, cars_missed: [0, "T"] }), "cars_missed below that"],
+      [read({ min: "T", cars_false: 0 }), "cars_missed below that"],
+      // Fast for each second of the way.
+      [read({ min: "T", fast_s: [0, "60*T"] }), "below the whole stretch"],
+      [read({ ...event, cars_met: [0, null] }), "expected a mistake, as 0"],
+      [
+        read({ min: "T", cars_met: ["T", null], cars_missed: 0 }),
+        "cars_missed below that",
+      ],
+      // One slip in 10 minutes is not one slip in an hour.
+      [read({ min: "T", touches: [0, 1] }), "a limit that grows with min"],
+      [read({ min: "T", touches: [1, "T"] }), "expected a mistake, as 0"],
+      // A stretch that a later step carries over would add up after all.
+      [
+        read(event, { with: { drive: { touches: 0 } }, makes: { road: {} } }),
+        "a stretch of time only in makes",
+      ],
+    ] as [() => void, string][]
+  ) assertThrows(run, Error, want);
 });

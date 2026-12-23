@@ -610,7 +610,39 @@ skill is a function from things to things:
 - A goal states each result that a bad attempt could miss, since a list that is
   empty has no wrong lines: `"missed": 0` beside `"wrong": 0`. A title adds no
   test. On a car, `conflicts` counts each time that another road user has to
-  brake or swerve, or that the driver breaks a traffic law.
+  brake or swerve, or that the driver breaks a traffic law, other than speed and
+  distance, which have limits of their own. A `marked_course` has a light, sign,
+  or junction for each minute.
+- A skill that lasts, such as watching the road, makes a stretch of time: a
+  thing with `min` minutes, what has to be there, and a limit on each mistake.
+  Nobody interrupts a route: a hazard that the driver misses is one mistake.
+
+  ```json
+  "makes": {
+    "drive": {
+      "min": "T",
+      "hazards_met": ["0.5*T", null],
+      "hazards_missed": 0,
+      "hazards_false": [0, "0.1*T"],
+      "lane_touches": [0, "0.1*T"]
+    }
+  },
+  "costs": { "success": 0.85, "per_min": 10 }
+  ```
+
+  - `_met`, `_missed`, and `_false` go together: nobody misses a hazard on an
+    empty road, and a driver who brakes for each shadow misses none. A hazard is
+    missed after 1 second with no reaction, and a pan is `unstirred` after 5
+    minutes. A danger is what a child does, such as a climb.
+  - State the work too when a learner could sit still: a parked car touches no
+    line, so a drive has `driven_m`. No check finds this one.
+  - Each limit grows with `min`, and the chance is for each `per_min` minutes:
+    an hour is six stretches of 10 in a row. Where people tire, `for` ends.
+  - A stretch is only ever a result. Ten minutes in the lane and then ten at the
+    right speed are two stretches, and do not make one with both.
+  - A skill with several mistakes to avoid needs smaller ones that avoid some of
+    them, for as long and as well. `library.ts` finds these parts by their words
+    and adds their practice. They are no steps of a route.
 - A skill with no `costs` is whole: `library.ts` finds its steps, a route for
   each case of its given, and the amounts that it uses.
 - NOTE: A given is out of scope: no skill needs the skill that made it. So flour
@@ -645,11 +677,13 @@ skill is a function from things to things:
      named.
   7. Split a judgement ("a good essay") into countable defects, each with a
      limit, plus what must be there, since a blank page has no defects.
-  8. A roast dinner has no route yet: its potatoes must start late, and a wait
-     comes only just before the step that needs it (`route`, `library.ts`).
-  9. Driving has a fixed route here. A hazard can come at any moment of a real
-     drive, and the driver steers while looking for it; a route is one line of
-     steps, so `stop-for-a-child` is a whole skill of its own.
+  8. A route does one thing at a time. So a roast dinner has no route (its
+     potatoes must start late, and a wait comes only just before the step that
+     needs it), nor has fresh pasta with a sauce that simmers meanwhile. A
+     stretch that leaves the hands free has to run beside other steps (`route`,
+     `library.ts`).
+  9. The chance of a stretch assumes that nobody tires. Holding a plank for 2
+     minutes is far harder than twice 1 minute. Find numbers before a curve.
   10. The rows of class task in `5d_testable.tsv.gz` are candidates; many are
       too vague to test.
   11. NOTE: Links between school skills say "usually taught before", not

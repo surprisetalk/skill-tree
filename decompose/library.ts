@@ -43,8 +43,11 @@ type Atom = Skill & {
   keeps: Map<string, string[]>;
   // The properties whose value the skill finds out: [noun, property].
   tells: [string, string][];
+  // The chance and the minutes of one run. A stretch has the minutes that it
+  // states, and its chance is for each `per` of them.
   success: number;
-  minutes: number;
+  minutes: number | null;
+  per: number;
   practice: number;
   tips: string[];
 };
@@ -60,6 +63,8 @@ export type Library = {
 // An atom with its nouns and sizes filled in.
 type Move = {
   atom: Atom;
+  success: number;
+  minutes: number;
   given: Pattern<Val>[];
   with: Pattern<Val>[];
   makes: Pattern<Val>[];
@@ -111,6 +116,8 @@ const LIMITS = {
 const UNITS = "mm cm m g kg c s pct x deg ohm mohm kmh usd".split(" ");
 // A given takes these away from what is there. "weight_g" only describes.
 const AMOUNTS = ["count", "g", "mm"];
+// A thing with this property is a stretch of time, such as 10 minutes of driving.
+const MIN = "min";
 const AGE = "_age_min";
 const REST = "rest";
 const TOLD = "told";
@@ -232,7 +239,7 @@ export function decode(text: string): Library {
         fail(at, `a name other than "on" and "…${AGE}"`, p);
       }
       if (
-        v === "number" && !AMOUNTS.includes(p) &&
+        v === "number" && !AMOUNTS.includes(p) && p !== MIN &&
         !UNITS.includes(p.split("_").slice(1).at(-1)!)
       ) fail(at, `a name that ends in a unit (${UNITS.join(", ")})`, p);
       props.set(p, v === "number" || v === "count" ? v : strings(at, v));
@@ -309,6 +316,9 @@ export function decode(text: string): Library {
         }
         const types = [...things].filter(([t]) => wild(noun) || t === noun)
           .flatMap(([, t]) => t.props.get(p) ?? []);
+        if (p === MIN && side === "need") {
+          fail(here, "a stretch of time only in makes, as a result", p);
+        }
         if (types.includes("number") || types.includes("count")) {
           const { lo, hi } = range(here, x, sizes);
           const exact = JSON.stringify(lo) === JSON.stringify(hi);
@@ -348,6 +358,73 @@ export function decode(text: string): Library {
       }
       return { noun, props, ages, on };
     });
+
+  // NOTE: A skill that lasts, such as watching the road, is a stretch of minutes
+  // with what has to be there and a limit on each mistake. Alternative: let a
+  // hazard interrupt a route. Then each step has a branch for each hazard.
+  const checkStretch = (
+    at: string,
+    p: Pattern<RawVal>,
+    sizes: Map<string, Range>,
+  ) => {
+    const min = p.props.get(MIN);
+    if (p.on || p.props.has("count")) fail(at, "no `on` and no count", p.noun);
+    if (
+      !min || !("lo" in min) ||
+      JSON.stringify(min.lo) !== JSON.stringify(min.hi)
+    ) return fail(`${at}.${MIN}`, "one number of minutes", [...p.props.keys()]);
+    const all = corners(sizes);
+    if (all.some((c) => total(min.lo, c) <= 0)) {
+      fail(`${at}.${MIN}`, "minutes above 0", "0 or less");
+    }
+    let mistakes = 0;
+    for (const [k, v] of p.props) {
+      if (k === MIN) continue;
+      const here = `${at}.${k}`;
+      const want = "a mistake, as 0 or [0, most], or what must be there, as " +
+        "[least, null] above 0";
+      if (!("lo" in v)) return fail(here, want, v.words);
+      const floor = v.hi.c === Infinity;
+      if (
+        all.some((c) => floor ? total(v.lo, c) <= 0 : total(v.lo, c) !== 0)
+      ) fail(here, want, "another range");
+      if (!floor) mistakes++;
+      // Ten clean minutes six times over is an hour with six times the slips.
+      const rates = all.map((c) =>
+        total(floor ? v.lo : v.hi, c) / total(min.lo, c)
+      );
+      if (Math.max(...rates) - Math.min(...rates) > near(rates[0])) {
+        fail(
+          here,
+          `a limit that grows with ${MIN}, such as "0.1*T"`,
+          `${rates.map((x) => round(x)).join(" and ")} a minute`,
+        );
+      }
+      // An hour has 3600 seconds to be wrong in, and no more.
+      if (!floor && k.endsWith("_s") && rates.some((x) => x >= 60)) {
+        fail(here, "a limit below the whole stretch", "60 s or more a minute");
+      }
+      // Nobody misses a hazard that never came, or brakes for each shadow.
+      const event = k.match(/^(.+)_(met|missed|false)$/)?.[1];
+      if (event === undefined) continue;
+      const [met, missed, wrong] = ["met", "missed", "false"].map((x) => {
+        const v = p.props.get(`${event}_${x}`);
+        return v && "lo" in v ? v : undefined;
+      });
+      if (
+        !met || !missed || !wrong || met.hi.c !== Infinity ||
+        [missed, wrong].some((v) => v.hi.c === Infinity) ||
+        all.some((c) => total(missed.hi, c) >= total(met.lo, c))
+      ) {
+        fail(
+          here,
+          `${event}_met as [least, null], ${event}_missed below that, and ${event}_false as [0, most]`,
+          [...p.props.keys()],
+        );
+      }
+    }
+    if (!mistakes) fail(at, "at least one mistake", [...p.props.keys()]);
+  };
 
   const wholes: Skill[] = [], atoms: Atom[] = [];
   const ids = new Set<string>();
@@ -420,6 +497,16 @@ export function decode(text: string): Library {
         }
       }
     }
+    if (needs.some((p) => things.get(p.noun)?.props.has(MIN))) {
+      fail(id, "a stretch of time only in makes, as a result", nouns);
+    }
+    const stretches = skill.makes.filter((p) =>
+      things.get(p.noun)?.props.has(MIN)
+    );
+    if (!whole && stretches.length > 1) {
+      fail(id, "one stretch of time", stretches.map((p) => p.noun));
+    }
+    for (const p of stretches) checkStretch(`${id}.makes.${p.noun}`, p, sizes);
     if (r.tells === undefined && !skill.makes.length) {
       fail(id, "makes with at least one thing, or tells", Object.keys(r));
     }
@@ -460,7 +547,8 @@ export function decode(text: string): Library {
       }
     }
     const costs = record(`${id}.costs`, r.costs);
-    keys(`${id}.costs`, costs, ["success", "minutes"]);
+    const lasts = stretches.length > 0;
+    keys(`${id}.costs`, costs, ["success", lasts ? "per_min" : "minutes"]);
     atoms.push({
       ...skill,
       keeps: new Map(
@@ -496,7 +584,10 @@ export function decode(text: string): Library {
       ),
       tells,
       success: number(`${id}.costs.success`, costs.success, 0.01, 1),
-      minutes: number(`${id}.costs.minutes`, costs.minutes, 0.01, 1440),
+      minutes: lasts
+        ? null
+        : number(`${id}.costs.minutes`, costs.minutes, 0.01, 1440),
+      per: lasts ? number(`${id}.costs.per_min`, costs.per_min, 0.01, 1440) : 1,
       practice: number(
         `${id}.practice_minutes`,
         r.practice_minutes,
@@ -554,6 +645,71 @@ const sayAll = (ps: Pattern<Val>[]): string =>
       : [p.noun]
   ).join(", ");
 
+// ---------- stretches ----------
+
+const lasting = (makes: Pattern<Val>[]): number | undefined => {
+  const v = makes.map((p) => p.props.get(MIN)).find((v) => v);
+  return v && "lo" in v ? v.lo : undefined;
+};
+const stretchOf = (a: Atom) => a.makes.find((p) => p.props.has(MIN));
+// The fewest and the most minutes of a stretch.
+const span = (a: Atom): [number, number] => {
+  const all = samples(a.sizes).map((s) =>
+    lasting([fill(stretchOf(a)!, s, (n) => n)])!
+  );
+  return [Math.min(...all), Math.max(...all)];
+};
+// The mistakes of a stretch. Misses and false alarms are one: a learner trades
+// one for the other.
+const mistakes = (p: Pattern<RawVal>): Set<string> =>
+  new Set(
+    [...p.props].flatMap(([k, v]) =>
+      k !== MIN && "lo" in v && v.hi.c !== Infinity
+        ? [k.replace(/_(missed|false)$/, "")]
+        : []
+    ),
+  );
+// The skills that avoid only some of the mistakes of a longer list, for as long
+// and as well. A learner passes each one before all of them at once.
+// NOTE: The words find the parts. Alternative: a list of parts in each skill. It
+// goes stale when a mistake is added.
+function partsOf(lib: Library, atom: Atom): Atom[] {
+  const all = stretchOf(atom);
+  if (!all) return [];
+  const whole = fill(all, samples(atom.sizes)[0], (n) => n);
+  const min = lasting([whole])!;
+  const wide = mistakes(all);
+  return lib.atoms.filter((b) => {
+    const p = stretchOf(b);
+    if (!p || p.noun !== all.noun) return false;
+    const some = mistakes(p);
+    if (some.size >= wide.size || [...some].some((m) => !wide.has(m))) {
+      return false;
+    }
+    // Limits grow with the minutes, so one length stands for each.
+    const own = fill(p, samples(b.sizes)[0], (n) => n);
+    const scale = min / lasting([own])!;
+    const [least, most] = span(b), [low, high] = span(atom);
+    return least <= low + near(low) && high <= most + near(most) &&
+      [...own.props].every(([k, v]) => {
+        const limit = whole.props.get(k);
+        if (!("lo" in v) || k === MIN) return true;
+        if (v.hi === Infinity) {
+          return !limit || !("lo" in limit) ||
+            v.lo * scale >= limit.lo - near(limit.lo);
+        }
+        return limit !== undefined && "lo" in limit &&
+          v.hi * scale <= limit.hi + near(limit.hi);
+      });
+  });
+}
+const withParts = (lib: Library, atoms: Atom[]): Set<Atom> => {
+  const out = new Set(atoms);
+  // A set walks over what is added on the way.
+  for (const a of out) for (const b of partsOf(lib, a)) out.add(b);
+  return out;
+};
+
 // ---------- moves ----------
 
 // Each way to read the nouns: a skill on a board works on a leg, and X is
@@ -573,7 +729,7 @@ function readingsOf(lib: Library, atom: Atom) {
     ) => [...p.props.keys()]);
     const as = [...lib.things].filter(([t, { kind, props: has }]) =>
       /^[A-Z]$/.test(n)
-        ? props.every((p) => has.has(p))
+        ? !has.has(MIN) && props.every((p) => has.has(p))
         // Only a thing that is there can be a kind of another: a skill that
         // makes a board does not make a leg.
         : t === n || (kind === n && needed.has(n))
@@ -692,11 +848,18 @@ function moves(
       }
       for (const { s, via } of sizes) {
         const key = JSON.stringify([atom.id, [...m], s]);
-        const move = out.get(key) ?? {
+        const makes = atom.makes.map((p) => fill(p, s, noun));
+        const min = atom.minutes ?? lasting(makes)!;
+        const move: Move = out.get(key) ?? {
           atom,
+          // NOTE: An hour is six stretches of 10 minutes in a row, so its chance
+          // is multiplied six times. Alternative: a curve for tiredness. Nobody
+          // has the numbers; end `for` where people tire.
+          success: atom.success ** (atom.minutes === null ? min / atom.per : 1),
+          minutes: min,
           given: atom.given.map((p) => fill(p, s, noun)),
           with: atom.with.map((p) => fill(p, s, noun)),
-          makes: atom.makes.map((p) => fill(p, s, noun)),
+          makes,
           keeps: new Map([...atom.keeps].map(([n, ps]) => [noun(n), ps])),
           tells: atom.tells.map(([n, p]) => [noun(n), p]),
         };
@@ -763,6 +926,11 @@ function apply(
     ...move.with.filter((p) => move.makes.some((m) => m.on === p.noun)),
   ].map((p) => countOf(p.on ? state.get(p.on)! : found.get(p.noun)!)));
   if (counts.size > 1) return null;
+  // To mind two toddlers is not to mind one of them, nor each in turn.
+  if (
+    move.atom.minutes === null &&
+    move.with.some((p) => countOf(found.get(p.noun)!) > 1)
+  ) return null;
   const times = [...counts][0] ?? 1;
   let wait = 0;
   for (const p of needs) {
@@ -784,7 +952,7 @@ function apply(
   }
   wait = round(wait);
   // The last run starts after the others.
-  const runs = move.atom.minutes * (times - 1);
+  const runs = move.minutes * (times - 1);
   for (const p of needs) {
     for (const [k, r] of p.ages) {
       const oldest = found.get(p.noun)!.ages.get(k)!.hi;
@@ -792,7 +960,7 @@ function apply(
     }
   }
 
-  const pass = wait + move.atom.minutes * times;
+  const pass = wait + move.minutes * times;
   // Past the highest age that a skill accepts, it is just "too old".
   const cap = (k: string, n: number) =>
     Math.min(round(n), (tracked.get(k) ?? 0) + 1);
@@ -922,11 +1090,35 @@ function route(
   const can = moves(lib, atoms, start, goal);
   // Each skill of the library counts: a later route may ask for the age.
   const tracked = highest(lib.atoms);
-  type Node = { time: number; state: State; steps: Step[] };
+  // Nothing makes this part of the goal, so no order of steps will.
+  const from = (noun: string, k: string): (Val | undefined)[] => [
+    start.get(noun)?.props.get(k),
+    ...[...start.values()].map((i) => i.on.get(noun)?.props.get(k)),
+    ...can.flatMap((m) =>
+      m.makes.filter((p) => p.noun === noun).map((p) => p.props.get(k))
+    ),
+  ];
+  if (
+    goal.some((p) =>
+      [...p.props].some(([k, v]) =>
+        !AMOUNTS.includes(k) && !from(p.noun, k).some((x) => x && within(x, v))
+      )
+    )
+  ) return null;
+  // The minutes of each stretch that the goal still lacks. Without them, the
+  // search tries each thing that is quicker than a drive before the drive.
+  const ahead = (state: State): number =>
+    goal.reduce(
+      (n, p) => n + (state.has(p.noun) ? 0 : lasting([p]) ?? 0),
+      0,
+    );
+  // `time` holds what has passed; `least`, the soonest that the goal can be met.
+  type Node = { time: number; least: number; state: State; steps: Step[] };
   // A binary heap: the quickest node first, then the shortest.
   const queue: Node[] = [];
   const before = (a: Node, b: Node) =>
-    a.time < b.time || (a.time === b.time && a.steps.length < b.steps.length);
+    a.least < b.least ||
+    (a.least === b.least && a.steps.length < b.steps.length);
   const push = (n: Node) => {
     let i = queue.push(n) - 1;
     for (let up = (i - 1) >> 1; i && before(n, queue[up]); up = (i - 1) >> 1) {
@@ -948,7 +1140,7 @@ function route(
     queue[i] = last;
     return top;
   };
-  push({ time: 0, state: start, steps: [] });
+  push({ time: 0, least: ahead(start), state: start, steps: [] });
   const seen = new Set<string>();
   for (let node = pop(); node; node = pop()) {
     const k = key(node.state, true);
@@ -970,8 +1162,10 @@ function route(
       // A step changes something: a pole that stands is not stood up again.
       if (!r || key(r.state, false) === plain) continue;
       if (seen.has(key(r.state, true))) continue;
+      const time = round(node.time + r.wait + move.minutes * r.times);
       push({
-        time: round(node.time + r.wait + move.atom.minutes * r.times),
+        time,
+        least: round(time + ahead(r.state)),
         state: r.state,
         steps: [...node.steps, { move, wait: r.wait, times: r.times }],
       });
@@ -990,9 +1184,9 @@ const asState = (ps: Pattern<Val>[]): State => {
 };
 
 const chance = (steps: Step[]) =>
-  steps.reduce((p, s) => p * s.move.atom.success ** s.times, 1);
+  steps.reduce((p, s) => p * s.move.success ** s.times, 1);
 const minutes = (steps: Step[]) =>
-  steps.reduce((m, s) => m + s.wait + s.move.atom.minutes * s.times, 0);
+  steps.reduce((m, s) => m + s.wait + s.move.minutes * s.times, 0);
 
 // The steps of a whole skill at one set of sizes, or the reason that it has none.
 // NOTE: The chance is the worst case's, never the average: an average of 50%
@@ -1044,7 +1238,8 @@ export function plan(lib: Library, whole: Skill, sizes: Sizes): Plan | string {
       success: chance(first) * Math.min(...cases.map((c) => chance(c.steps))),
       minutes: minutes(first) + minutes(slow[0].steps),
       practice: [
-        ...new Set(
+        ...withParts(
+          lib,
           [...first, ...cases.flatMap((c) => c.steps)].map((s) => s.move.atom),
         ),
       ].reduce((n, a) => n + a.practice, 0),
@@ -1079,7 +1274,7 @@ export function plan(lib: Library, whole: Skill, sizes: Sizes): Plan | string {
   const straight = route(lib, makers, start, goal, back(start, start));
   if (straight) return done([], [{ when: "", steps: straight.steps }]);
   const tellers = lib.atoms.filter((a) => a.tells.length)
-    .sort((a, b) => a.minutes - b.minutes);
+    .sort((a, b) => a.minutes! - b.minutes!);
   // NOTE: One teller, as early as its needs allow. Alternative: a teller at each
   // point of a route. It serves a step whose output varies, and no skill has
   // one yet; "no route" reports it.
@@ -1174,7 +1369,9 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
       }
       if (!i) plans.push(p);
       const steps = p.cases.map((c) => [...p.first, ...c.steps]);
-      for (const s of steps.flat()) onRoute.add(s.move.atom.id);
+      for (
+        const a of withParts(lib, steps.flat().map((s) => s.move.atom))
+      ) onRoute.add(a.id);
       if (!i) {
         limit("cases in one skill", w.id, p.cases.length);
         limit(
@@ -1223,6 +1420,20 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
       needs.reduce((n, p) => n + p.props.size, 0),
     );
     limit("tips on one skill", a.id, a.tips.length);
+    const all = stretchOf(a) && mistakes(stretchOf(a)!);
+    if (all && all.size > 1) {
+      const alone = new Set(
+        partsOf(lib, a).flatMap((b) => [...mistakes(stretchOf(b)!)]),
+      );
+      const never = [...all].filter((m) => !alone.has(m));
+      if (never.length) {
+        problems.push(
+          `${a.id}: no smaller skill, as long and as strict, avoids ${
+            never.join(", ")
+          } with fewer mistakes to watch. Add one`,
+        );
+      }
+    }
     // A whole skill with no plan would put each of its steps here.
     if (!failed && !onRoute.has(a.id)) {
       problems.push(
@@ -1244,7 +1455,11 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
     const r = attempt(a.id, () =>
       route(
         lib,
-        lib.atoms.filter((b) => b !== a && !b.tells.length),
+        // To drive well is also to stay in the lane, so a part is no shortcut.
+        lib.atoms.filter((b) =>
+          b !== a && !b.tells.length &&
+          !partsOf(lib, b).includes(a)
+        ),
         asState(needs.map((p) => fill(p, sizes, (n) => n))),
         a.makes.map((p) => fill(p, sizes, (n) => n)),
         new Map(),
@@ -1331,7 +1546,8 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
 }
 
 if (import.meta.main) {
-  const { plans, problems } = check(decode(Deno.readTextFileSync(PATH)));
+  const lib = decode(Deno.readTextFileSync(PATH));
+  const { plans, problems } = check(lib);
   const line = (steps: Step[]) =>
     steps.map(({ move, wait, times }) => {
       const kinds = move.given.concat(move.with, move.makes).map((p) => p.noun)
@@ -1367,6 +1583,12 @@ if (import.meta.main) {
       );
     }
     if (p.first.length) console.log(`  ${line(p.first)}`);
+    const atoms = [...p.first, ...p.cases.flatMap((c) => c.steps)]
+      .map((s) => s.move.atom);
+    for (const a of new Set(atoms)) {
+      const parts = partsOf(lib, a).map((b) => b.id);
+      if (parts.length) console.log(`  ${a.id}: first ${parts.join(", ")}`);
+    }
     for (const c of p.cases) {
       console.log(`  ${c.when && `${c.when}: `}${line(c.steps)}`);
     }
