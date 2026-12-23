@@ -353,6 +353,61 @@ const NO_ROUTE: [string, Json["things"], Small][] = [
     ["tie", 1, { given: { strap: {} }, makes: { strap: { tied: "yes" } } }],
     ["find", 1, { with: { strap: { tied: "yes" } }, makes: { vein: {} } }],
   ]],
+  ["what is left of a rod has lost its line", {
+    rod: { mm: "number" },
+    pen: {},
+    peg: {},
+    line: {},
+    shelf: {},
+  }, [
+    ["w", 0, {
+      given: { rod: { mm: 1000 }, pen: {} },
+      makes: { peg: {}, shelf: {} },
+    }],
+    ["draw", 1, {
+      given: { pen: {} },
+      with: { rod: { mm: 1000 } },
+      makes: { line: { on: "rod" } },
+    }],
+    ["cut", 1, { given: { rod: { mm: 600 } }, makes: { peg: {} } }],
+    ["mount", 1, {
+      given: { rod: { mm: 400 }, line: { on: "rod" } },
+      with: { peg: {} },
+      makes: { shelf: {} },
+    }],
+  ]],
+  ["hot oil is not new oil", {
+    oil: { g: "number", hot: ["yes"], clear: ["yes"] },
+    chips: {},
+    soup: {},
+  }, [
+    ["w", 0, {
+      given: { oil: { g: 20, clear: "yes" } },
+      makes: { chips: {}, soup: {} },
+    }],
+    ["fry", 1, {
+      given: { oil: { g: 20 } },
+      makes: { oil: { hot: "yes" }, chips: {} },
+      keeps: { oil: "rest" },
+    }],
+    ["boil", 1, {
+      given: { oil: { g: 20, clear: "yes" } },
+      with: { chips: {} },
+      makes: { soup: {} },
+    }],
+  ]],
+  ["a borrowed board comes back with no line on it", {
+    board: {},
+    line: {},
+    note: {},
+  }, [
+    ["w", 0, { with: { board: {} }, makes: { note: {} } }],
+    ["draw", 1, { with: { board: {} }, makes: { line: { on: "board" } } }],
+    ["read", 1, {
+      with: { board: {}, line: { on: "board" } },
+      makes: { note: {} },
+    }],
+  ]],
 ];
 for (const [name, things, skills] of NO_ROUTE) {
   Deno.test(`library: ${name}`, () => {
@@ -427,6 +482,38 @@ Deno.test("library: a word, a unit, or a key that is not listed stops the read",
       [
         (l) => skill(l, "open-clay").makes.clay.floor_mm = [9, 6],
         "open-clay.makes.clay.floor_mm: expected [lowest, highest]",
+      ],
+      [
+        (l) => l.things.wheat.weight_g = "number",
+        "things.wheat: expected either g or weight_g",
+      ],
+      [
+        (l) => skill(l, "mill-wheat").with.meal = {},
+        "mill-wheat.makes: expected a thing that `with` does not name",
+      ],
+      [
+        (l) => skill(l, "flatten-face").makes.board.count = 2,
+        "flatten-face.keeps: expected no thing that it turns into several",
+      ],
+      [
+        (l) => skill(l, "wipe-on-oil").keeps.oil = ["g"],
+        "wipe-on-oil.keeps: expected a thing in both given and makes",
+      ],
+      [
+        (l) => skill(l, "knife-line").with.board.count = 2,
+        "knife-line.round_line.on: expected one thing, and not several at once",
+      ],
+      [
+        (l) => {
+          const s = skill(l, "crosscut");
+          s.makes = { round_line: { on: "board", at_mm: "L±0.5" } };
+          delete s.keeps;
+        },
+        "crosscut.round_line.on: expected a thing that is there and lies on nothing",
+      ],
+      [
+        (l) => skill(l, "make-a-stool").with.drawing.height_mm = [180, 300],
+        "make-a-stool.with.drawing.height_mm: expected one word or one number",
       ],
       [
         (l) => skill(l, "mill-wheat").given.wheat.g = "M-400",

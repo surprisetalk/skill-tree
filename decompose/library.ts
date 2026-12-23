@@ -237,6 +237,17 @@ export function decode(text: string): Library {
       ) fail(at, `a name that ends in a unit (${UNITS.join(", ")})`, p);
       props.set(p, v === "number" || v === "count" ? v : strings(at, v));
     }
+    // What is left of a rod is no longer as long as the rod.
+    for (
+      const [amount, whole] of [["mm", "length_mm"], ["mm", "len_mm"], [
+        "g",
+        "weight_g",
+      ]]
+    ) {
+      if (props.has(amount) && props.has(whole)) {
+        fail(`things.${t}`, `either ${amount} or ${whole}`, [amount, whole]);
+      }
+    }
     // Several of a kind is a property that anything can have.
     if (!props.has("count")) props.set("count", "count");
     things.set(t, { kind: t, props });
@@ -389,9 +400,21 @@ export function decode(text: string): Library {
         );
       }
     }
+    // A thing lies on one thing, which lies on nothing.
     for (const p of [...needs, ...skill.makes]) {
-      if (p.on && ![...needs, ...skill.makes].some((q) => q.noun === p.on)) {
-        fail(`${id}.${p.noun}.on`, "a thing of the same skill", p.on);
+      if (!p.on) continue;
+      const under = skill.makes.includes(p)
+        ? [...skill.with, ...skill.makes]
+        : needs;
+      const at = `${id}.${p.noun}.on`;
+      if (!under.some((q) => q.noun === p.on && !q.on)) {
+        fail(at, "a thing that is there and lies on nothing", p.on);
+      }
+      for (const q of [...needs, ...skill.makes]) {
+        const count = q.noun === p.on && q.props.get("count");
+        if (count && "lo" in count && count.lo.c > 1) {
+          fail(at, "one thing, and not several at once", p.on);
+        }
       }
     }
     if (r.tells === undefined && !skill.makes.length) {
@@ -400,6 +423,21 @@ export function decode(text: string): Library {
     if (whole) {
       if (needs.some((p) => p.ages.size || p.on)) {
         fail(id, "no age and no `on` in the start of a whole skill", nouns);
+      }
+      for (const p of skill.with) {
+        for (const [k, v] of p.props) {
+          if (
+            "words" in v
+              ? v.words.length > 1
+              : JSON.stringify(v.lo) !== JSON.stringify(v.hi)
+          ) {
+            fail(
+              `${id}.with.${p.noun}.${k}`,
+              "one word or one number, since it comes back as it was",
+              "words" in v ? v.words : "a range",
+            );
+          }
+        }
       }
       wholes.push(skill);
       continue;
@@ -419,9 +457,13 @@ export function decode(text: string): Library {
       ([t, ps]) =>
         strings(`${id}.tells.${t}`, ps).map((p): [string, string] =>
           Array.isArray(things.get(t)?.props.get(p)) &&
-            skill.with.some((q) => q.noun === t)
+            skill.with.some((q) => q.noun === t && !q.on)
             ? [t, p]
-            : fail(`${id}.tells`, "a property in words of a thing in with", p)
+            : fail(
+              `${id}.tells`,
+              "a property in words of a thing in with that lies on nothing",
+              p,
+            )
         ),
     );
     if (r.tells !== undefined) {
@@ -439,9 +481,22 @@ export function decode(text: string): Library {
             !skill.given.some((p) => p.noun === t) ||
             !skill.makes.some((p) => p.noun === t)
           ) fail(`${id}.keeps`, "a thing in both given and makes", t);
+          const count = skill.makes.find((p) => p.noun === t)!.props
+            .get("count");
+          const was = skill.given.find((p) => p.noun === t)!.props;
+          if (
+            count &&
+            JSON.stringify(count) !== JSON.stringify(was.get("count")) &&
+            "lo" in count && count.lo.c > 1
+          ) {
+            fail(`${id}.keeps`, "no thing that it turns into several", t);
+          }
           if (ps === REST) return [t, [REST]];
           for (const p of strings(`${id}.keeps.${t}`, ps)) {
             if (!hasProp(t, p)) fail(`${id}.keeps.${t}`, "its property", p);
+            if (AMOUNTS.includes(p) && was.has(p)) {
+              fail(`${id}.keeps.${t}`, "no amount that it uses up", p);
+            }
           }
           return [t, ps as string[]];
         }),
@@ -765,7 +820,12 @@ function apply(
         : [];
     });
     if (left.length && left.every(([, r]) => r.lo > near(r.lo))) {
-      place.set(p.noun, { ...item, props: new Map([...item.props, ...left]) });
+      place.set(p.noun, {
+        ...item,
+        props: new Map([...item.props, ...left]),
+        // Two boards of three keep their lines; the rest of a rod may not.
+        on: left.every(([k]) => k === "count") ? item.on : new Map(),
+      });
     } else place.delete(p.noun);
   }
   for (const p of move.makes) {
@@ -774,9 +834,11 @@ function apply(
     const old = found.get(p.noun);
     const props = new Map<string, Val>(), ages: Item["ages"] = new Map();
     const keep = move.keeps.get(p.noun) ?? [];
+    const used = move.given.find((g) => g.noun === p.noun)?.props;
     const kept = old && older(old);
     for (const [k, v] of kept?.props ?? []) {
       if (k === "count" || !(keep.includes(k) || keep[0] === REST)) continue;
+      if (AMOUNTS.includes(k) && used?.has(k)) continue;
       props.set(k, v);
       const age = kept!.ages.get(k);
       if (age) ages.set(k, age);
@@ -790,7 +852,7 @@ function apply(
     const made = (count && "lo" in count ? count.lo : 1) * (p.on ? 1 : times);
     if (made > MAX_COUNT) {
       throw new Error(
-        `expected at most ${MAX_COUNT} of one thing, received ${made} of ${p.noun} from ${move.atom.id}. Look for a skill that turns a thing into more of the same.`,
+        `expected at most ${MAX_COUNT} of one thing, received ${made} of ${p.noun} from ${move.atom.id}. No quicker route was found; look for a skill that turns a thing into more of the same.`,
       );
     }
     if (made > 1) props.set("count", { lo: made, hi: made });
@@ -828,11 +890,11 @@ const meets = (state: State, goal: Pattern<Val>[]): boolean =>
       return h !== undefined && within(h, v);
     });
   });
-// Whether each thing that was only borrowed has the properties that it had.
+// Whether each thing that was only borrowed is as it was, with nothing on it.
 const returned = (state: State, back: State): boolean =>
   [...back].every(([n, was]) => {
-    const props = state.get(n)?.props;
-    return props?.size === was.props.size &&
+    const { props, on } = state.get(n) ?? {};
+    return on?.size === 0 && props?.size === was.props.size &&
       [...props].every(([k, v]) => {
         const h = was.props.get(k);
         return h !== undefined && within(v, h);

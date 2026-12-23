@@ -569,7 +569,9 @@ skill is a function from things to things:
   },
   "with": { "handsaw": {} },
   "makes": { "board": { "length_mm": "L±1", "end_gap_mm": [0, 1] } },
-  "keeps": { "board": ["width_mm", "thick_mm", "surface"] },
+  "keeps": {
+    "board": ["width_mm", "thick_mm", "face_gap_mm", "edge_gap_mm", "surface"]
+  },
   "costs": { "success": 0.9, "minutes": 3 },
   "practice_minutes": 180
 }
@@ -579,13 +581,14 @@ skill is a function from things to things:
   in a dough's `makes`, so it is used up. A sawn board is a new board: `keeps`
   names the properties that it carries over, and `"rest"` means all of them.
 - `with` is needed and comes back unchanged: a saw, or a board that gets a line.
-  In a whole skill, it ends with the properties that it started with.
+  In a whole skill, it ends with the properties that it started with, and
+  nothing on it.
 - `on` puts a thing on another. It goes when the other does: planing a board
   takes its line off.
 - `count`, `g`, and `mm` are amounts: a skill takes its share and leaves the
   rest. On a thing with a count of 2, a skill runs twice, and it needs two of
   each other thing that it uses up, unless that one names an amount. A `count`
-  is a whole number.
+  is a whole number, and `g` and `mm` are for each piece.
 - `for` lists sizes, and the skill works for each one in the range. A size can
   be copied, or sit in a simple sum: `"L"`, `"L±1"`, `"L±2%"`, `"0.7*F+20"`. An
   examiner picks a new size for each trial. A harder formula is a skill of its
