@@ -759,7 +759,7 @@ async function stageStatus() {
         // A transitively reduced DAG drops a seed edge that a path implies: the
         // path keeps the seed's order, so the seed counts as kept.
         // Stage postproc drops a subject area's edges on purpose, seeds included,
-        // and stage finalize each edge through a skill of class area or other.
+        // and stage finalize each edge to a skill of class area or other.
         ["At least 80% of seed edges survive into skills.tsv.", () => {
           const graded = seeds().filter((e) => !areaEdge()(e.dep, e.pre));
           const all = graded.filter((e) =>
@@ -1504,31 +1504,21 @@ async function stageStatus() {
     // NOTE: data/_famous.tsv holds 100 names that people look up first. Claude
     // wrote it; do not tune a stage to it. A name passes when it matches a
     // skill with 1 to 200 prereqs, direct and indirect. No other condition
-    // sees a broad skill: stage finalize lets nothing need one of class area. Alternative: the skills of most occupations. They are
-    // generic verbs, not what a learner types.
+    // sees a broad skill: stage finalize lets nothing need one of class area.
+    // Alternative: the skills of most occupations. They are generic verbs, not
+    // what a learner types. Three subjects of data/_foundations.json carry a
+    // name of this file (Creative writing, Public speaking, Personal finance),
+    // so those three prove nothing.
     [
       `At least 90% of the names in ${FAMOUS} match a skill with a path.`,
       async () => {
         const rows = readTsv(FAMOUS);
         const names = rows.slice(1).map((r) => r[col(rows, "name", FAMOUS)]);
-        const alias = new Map(
-          skills().flatMap((s) =>
-            s.aliases.split("|").filter(Boolean).map((a) => [a, s.id])
-          ),
+        const ids = await resolveOn(
+          names.map((n) => ({ pre: n, dep: n })),
+          index(),
+          skills(),
         );
-        const byName = new Map(names.flatMap((n) => {
-          const id = resolveConcept(n, index()) ?? alias.get(n.toLowerCase());
-          return id ? [[n, id] as const] : [];
-        }));
-        const rest = names.filter((n) => !byName.has(n));
-        const ids = new Map([
-          ...byName,
-          ...await resolveOn(
-            rest.map((n) => ({ pre: n, dep: n })),
-            index(),
-            skills(),
-          ),
-        ]);
         const missing = names.filter((n) => !ids.has(n));
         const size = (n: string) => above()(ids.get(n)!).size;
         const found = names.filter((n) => ids.has(n));

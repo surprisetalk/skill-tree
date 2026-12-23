@@ -227,11 +227,12 @@ export function candidateShare(
     }
   }
   // NOTE: A skill of class "area" or "other" is neither a candidate nor a
-  // dependent: stage finalize drops each edge through it, so a pick of it, or
-  // a prompt for its prereqs, buys no edge. A skill with no class stays in, as
+  // dependent: stage finalize drops each edge to it, so a pick of it buys no
+  // edge. A skill with no class stays in, as
   // in finalize. Its cached rows stay in PREREQS: finalize makes an area
-  // prereq a topic of its dependent. Alternative: prompt it as a dependent. It costs a
-  // prompt for each of its 43,677 cached rows, for edges that finalize drops.
+  // prereq a topic of its dependent. Alternative: prompt it as a dependent. It pays
+  // for picks of rows that no other skill needs; the ones cached before this
+  // rule still give it a path.
   const topicClass = topicClassIds(skills);
   // NOTE: Claude Haiku 5.5 picks the prereqs. Alternative: Cloudflare
   // clef-flash, one yes/no question per candidate, free up to 10k neurons a
@@ -1670,7 +1671,17 @@ export function stageFinalize() {
   // topic of each dependent, and that edge drops. Its own prereqs stay, so a
   // learner who looks up "JavaScript" gets a path. Alternative: let its
   // dependents need it, or reconnect them to its prereqs. A broad skill then
-  // hands its many loose prereqs to each dependent.
+  // hands its many loose prereqs to each dependent. A broad dependent takes no
+  // topic from the drop. The cost: on 100 random kept edges, a blind judge
+  // called 72 right and 17 wrong.
+  // NOTE: An ESCO skill group keeps only its subject edges: it is a shelf of
+  // the hierarchy. Alternative: keep its picks. "Services" then needs "Solve
+  // problems".
+  const groupIds = new Set(
+    skills.filter((s) => s.tags.split(",").includes("esco:group")).map((s) =>
+      s.id
+    ),
+  );
   const topicIds = topicClassIds(skills);
   const testable = readTable(TESTABLE);
   testable.forEach(({ skill }, i) => {
@@ -1726,7 +1737,7 @@ export function stageFinalize() {
   const topicsOf = new Map<string, string[]>();
   let topicEdges = 0;
   const edgesPath = EDGES.path;
-  readTable(EDGES).forEach(({ skill_id: s, prereq_id: p }, i) => {
+  readTable(EDGES).forEach(({ skill_id: s, prereq_id: p, source }, i) => {
     for (const id of [s, p]) {
       if (!skillIdSet.has(id)) {
         throw new Error(
@@ -1736,7 +1747,7 @@ export function stageFinalize() {
         );
       }
     }
-    if (topicIds.has(p)) {
+    if (topicIds.has(p) || (groupIds.has(s) && source !== "subject")) {
       topicEdges++;
       if (!topicIds.has(s)) {
         const ts = topicsOf.get(s) ?? [];
@@ -2088,8 +2099,9 @@ export function stageFinalize() {
       );
     }
   }
-  // NOTE: The aliases are ESCO's alternative labels, each on the one row that
-  // holds it. A label of two rows, or one that is another row's title, names
+  // NOTE: The aliases are ESCO's preferred and alternative labels, each on the
+  // one row that holds it. ESCO lists narrower things too: "fortran" is an
+  // alias of "Computer programming". A label of two rows, or one that is another row's title, names
   // neither. Alternative: resolve named prereqs through them too. It changes
   // edges, and no sample has judged those.
   const aliasesOf = new Map<string, string[]>();
@@ -2097,6 +2109,7 @@ export function stageFinalize() {
     const path = "data/esco/skills_en.csv";
     const csv = readCsv(path);
     const iUri = col(csv, "conceptUri", path),
+      iName = col(csv, "preferredLabel", path),
       iAlt = col(csv, "altLabels", path);
     const rowOf = new Map(
       pending.flatMap((r) => r.refs.map((x) => [x, r.id])),
@@ -2106,14 +2119,14 @@ export function stageFinalize() {
     csv.slice(1).forEach((r, k) => {
       const id = rowOf.get(escoRef(r[iUri], `${path}:${k + 2}`));
       if (id === undefined) return;
-      for (const raw of r[iAlt].split("\n")) {
+      for (const raw of [r[iName], ...r[iAlt].split("\n")]) {
         const label = raw.replace(/\s+/g, " ").trim().toLowerCase();
         if (!label || titles.has(label)) continue;
         if (label.includes("|")) {
           throw new Error(
             `${path}:${
               k + 2
-            }: expected an alternative label without "|", which joins the aliases of ${SKILLS_OUT.path}, received "${label}". Pick another joiner in stageFinalize (prereq.ts).`,
+            }: expected a label without "|", which joins the aliases of ${SKILLS_OUT.path}, received "${label}". Pick another joiner in stageFinalize (prereq.ts).`,
           );
         }
         (holders.get(label) ?? holders.set(label, new Set()).get(label)!)
@@ -2193,7 +2206,7 @@ export function stageFinalize() {
   }
   console.log(
     `[finalize] emitted ${rows.length} skills, ${
-      [...prereqs.values()].reduce((s, a) => s + a.length, 0)
+      pending.reduce((n, r) => n + (r.ps ? r.ps.split(",").length : 0), 0)
     } edges`,
   );
 }
@@ -2201,7 +2214,7 @@ export function stageFinalize() {
 // The rows that stage finalize keeps whatever their class: the spine.
 // NOTE: An ESCO row of class area or other (each skill group, by
 // construction) stays a row, so that the spine keeps every ESCO concept and
-// its `parent` chain. Its edges drop and its id becomes a topic of each
+// its `parent` chain. Nothing needs it: its id becomes a topic of each
 // dependent, as for any area skill. Alternative: drop it as any area skill.
 // Then the children of 640 groups and of each area skill lose their parent.
 // NOTE: An O*NET element row stays too, as the ESCO rows do: it is a topic of

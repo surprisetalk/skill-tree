@@ -1482,7 +1482,7 @@ const finalBuild = (): Fixture => {
     "build/1e_seed_edges.tsv": seedHeader,
     "build/5d_testable.tsv.gz": ids.map((id) => `${id}\ttask\n`).join(""),
     "data/esco/broaderRelationsSkillPillar_en.csv": escoBroaderCsv([]),
-    "data/esco/skills_en.csv": "conceptUri,altLabels\n",
+    "data/esco/skills_en.csv": "conceptUri,preferredLabel,altLabels\n",
     "build/3d_onet_links.tsv": "ref\tlink\ttarget\n",
     "build/8_prereq_sample.tsv": "id\tsources\naddition\tgold\n",
     // A concept on no row of this build: only stage prereq needs its row.
@@ -1585,9 +1585,9 @@ Deno.test(
       "numeracy\t1\nliteracy\t1\naccounting-records\t1\nlone-skill\t1\nmaintain-records\t1\nmathematics\t1\nratios\t1\nunit-rates\t1\nphysics-2\t1\nphysics\t1\nodds-2\t1\nodds\t1\n";
     build["build/5d_testable.tsv.gz"] =
       "counting\ttask\naddition\tarea\nmultiplication\ttask\naccounting-records\tother\nlone-skill\ttask\nmaintain-records\ttask\nmathematics\tarea\nratios\tother\nunit-rates\ttask\nphysics\ttask\nodds-2\ttask\nodds\ttask\n";
-    // "tally" names one row; "sum" names two, and "Multiplication" is a title.
+    // "count things" and "tally" name one row; "sum" names two, and "Multiplication" is a title.
     build["data/esco/skills_en.csv"] =
-      `conceptUri,altLabels\n${ESCO}${ESCO_A},"Tally\nsum\nmultiplication"\n${ESCO}${ESCO_B},sum\n`;
+      `conceptUri,preferredLabel,altLabels\n${ESCO}${ESCO_A},count things,"Tally\nsum\nmultiplication"\n${ESCO}${ESCO_B},addition,sum\n`;
     const { code, stderr, files } = await runIn("finalize", build, [
       "skills.tsv",
       "build/7_rejected.tsv",
@@ -1620,7 +1620,7 @@ Deno.test(
       files["skills.tsv"].split("\n").slice(1).flatMap((l) =>
         l.split("\t")[13] || []
       ),
-      ["tally"],
+      ["count things|tally"],
     );
     assertEquals(
       files["skills.tsv"].split("\n").filter((l) => l.startsWith("physics"))

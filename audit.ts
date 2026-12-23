@@ -42,7 +42,7 @@ for (const s of skills) {
   if (s.parent) children.set(s.parent, [...children.get(s.parent) ?? [], s.id]);
 }
 // Every edge of skills.tsv with the step that wrote it. finalize drops edges
-// through area and other skills, so each edge here has a 6_edges.tsv row.
+// to area and other skills, so each edge here has a 6_edges.tsv row.
 const edges = skills.flatMap((s) =>
   s.prereqs.map((p) => {
     const source = edgeSource.get(pair(p, s.id));
