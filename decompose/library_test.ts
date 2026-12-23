@@ -77,12 +77,69 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
   [
     "cases that nobody can tell apart",
     (l) => drop(l, "locate-fault"),
-    "fix-a-circuit: no skill tells its cases apart by board.fault",
+    "fix-a-circuit: no skill that it can reach tells its cases apart by board.fault",
+  ],
+  [
+    "a skill that tells the wrong property",
+    (l) => skill(l, "locate-fault").tells = { board: ["live"] },
+    "fix-a-circuit: no skill that it can reach tells its cases apart by board.fault",
+  ],
+  [
+    "a skill that tells too late",
+    (l) => skill(l, "locate-fault").given.board.fault_age_min = [5, 30],
+    "fix-a-circuit: no skill that it can reach tells",
+  ],
+  [
+    "a search with too many orders",
+    (l) => {
+      for (let i = 0; i < 17; i++) {
+        l.things[`peg${i}`] = { set: ["yes"] };
+        l.skills.push({
+          id: `set-${i}`,
+          title: `Set peg ${i}`,
+          given: { paper: {} },
+          makes: { [`peg${i}`]: { set: "yes" } },
+          costs: { success: .9, minutes: 1 },
+          practice_minutes: 5,
+        });
+      }
+      l.skills.push({
+        id: "set-all",
+        title: "Set each peg",
+        given: { paper: {} },
+        makes: Object.fromEntries(
+          Array.from({ length: 17 }, (_, i) => [`peg${i}`, { set: "yes" }]),
+        ),
+      });
+    },
+    "set-all: expected a route to",
   ],
   [
     "a skill on no route",
     (l) => drop(l, "sketch-a-plot"),
     "tape-sides: on no route",
+  ],
+  [
+    "too many cases",
+    (l) => {
+      const marks = Array.from({ length: 7 }, (_, i) => `m${i}`);
+      l.things.paper.mark = marks;
+      skill(l, "locate-fault").tells = { board: ["fault"], paper: ["mark"] };
+      skill(l, "locate-fault").given.paper = {};
+      skill(l, "fix-a-circuit").given.paper = { mark: marks };
+      skill(l, "fix-a-circuit").makes.paper = { mark: "m0" };
+      for (const m of marks.slice(1)) {
+        l.skills.push({
+          id: `rub-${m}`,
+          title: `Rub out ${m}`,
+          given: { paper: { mark: m } },
+          makes: { paper: { mark: "m0" } },
+          costs: { success: .9, minutes: 1 },
+          practice_minutes: 5,
+        });
+      }
+    },
+    "fix-a-circuit: expected at most 6 cases in one skill",
   ],
   [
     "a step that other steps already do",
@@ -155,6 +212,28 @@ for (const [name, edit, want] of UNTIDY) {
   });
 }
 
+Deno.test("library: a skill that only some cases allow leaves a working plan", () => {
+  const text = edited((l) => {
+    l.things.board.reach = ["easy", "hard"];
+    skill(l, "fix-a-circuit").given.board.reach = ["easy", "hard"];
+    l.skills.push({
+      ...skill(l, "splice-wire"),
+      id: "clip-wire",
+      title: "Clip a broken wire that is easy to reach",
+      given: {
+        board: { fault: "break", reach: "easy", live: "no", locked: "yes" },
+        tools: {},
+      },
+      costs: { success: .9, minutes: 3 },
+    });
+  });
+  // Nobody tells how easy the reach is, so the plan works for both.
+  assertEquals(
+    stepsOf(text, "fix-a-circuit"),
+    stepsOf(TEXT, "fix-a-circuit"),
+  );
+});
+
 Deno.test("library: a word, a unit, or a key that is not listed stops the read", () => {
   for (
     const [edit, want] of [
@@ -169,6 +248,10 @@ Deno.test("library: a word, a unit, or a key that is not listed stops the read",
       [
         (l) => skill(l, "cut-off").chance = .5,
         "cut-off: expected only the keys",
+      ],
+      [
+        (l) => skill(l, "bake-bread").makes = {},
+        "bake-bread.makes: expected at least one thing",
       ],
       [
         (l) => skill(l, "open-clay").makes.clay.floor_mm = [9, 6],

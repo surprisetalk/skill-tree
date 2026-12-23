@@ -100,13 +100,28 @@ export function decode(text: string): Library {
     }
   };
 
-  const root = record("the file", JSON.parse(text));
+  const name = (at: string, v: string): string =>
+    /^[a-z][a-z0-9_]*$/.test(v) ? v : fail(at, "a name in lowercase_words", v);
+  const json = (): unknown => {
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      return fail(
+        "the file",
+        `JSON (${(e as Error).message})`,
+        "a syntax error",
+      );
+    }
+  };
+  const root = record("the file", json());
   keys("the file", root, ["things", "skills"]);
   const things: Library["things"] = new Map();
   for (const [t, ps] of Object.entries(record("things", root.things))) {
+    name("things", t);
     const props = new Map<string, string[] | "number">();
     for (const [p, v] of Object.entries(record(t, ps))) {
       const at = `things.${t}.${p}`;
+      name(at, p);
       if (p.endsWith(AGE)) fail(at, `no ${AGE}: each property has an age`, p);
       if (v === "number" && !UNITS.includes(p.split("_").at(-1)!)) {
         fail(at, `a name that ends in a unit (${UNITS.join(", ")})`, p);
@@ -140,10 +155,11 @@ export function decode(text: string): Library {
         for (const w of words) {
           if (!type.includes(w)) fail(here, `one of ${type.join(", ")}`, w);
         }
-        out.set(`${t}.${p}`, { words });
+        // In the order of the list, so that twins look alike.
+        out.set(`${t}.${p}`, { words: type.filter((w) => words.includes(w)) });
       }
     }
-    return out;
+    return out.size ? out : fail(at, "at least one thing", v);
   };
 
   const wholes: Whole[] = [], atoms: Atom[] = [];
@@ -191,15 +207,21 @@ export function decode(text: string): Library {
       makes: r.makes === undefined
         ? new Map()
         : box(`${id}.makes`, r.makes, null),
-      tells: r.tells === undefined
-        ? []
-        : Object.entries(record(`${id}.tells`, r.tells)).flatMap(([t, ps]) =>
-          strings(`${id}.tells.${t}`, ps).map((p) =>
-            things.get(t)?.has(p)
-              ? `${t}.${p}`
-              : fail(`${id}.tells`, "a listed property", `${t}.${p}`)
-          )
-        ),
+      tells: r.tells === undefined ? [] : Object.entries(
+        Object.keys(record(`${id}.tells`, r.tells)).length
+          ? r.tells as Record<string, unknown>
+          : fail(`${id}.tells`, "at least one thing", r.tells),
+      ).flatMap(([t, ps]) =>
+        strings(`${id}.tells.${t}`, ps).map((p) =>
+          things.get(t)?.has(p) && Object.hasOwn(r.given as object, t)
+            ? `${t}.${p}`
+            : fail(
+              `${id}.tells`,
+              "a listed property of a thing in its given",
+              `${t}.${p}`,
+            )
+        )
+      ),
       success: number(`${id}.costs.success`, costs.success, 0.01, 1),
       minutes: number(`${id}.costs.minutes`, costs.minutes, 0.01, 1440),
       practice: number(
@@ -252,9 +274,10 @@ function cut(box: Box, by: Box): { hit: Box; rest: Box[] } {
   return { hit, rest };
 }
 
-// One case from inside a box.
-const sample = (box: Box): Box =>
+// One case from inside a box, by the properties that `keys` holds.
+const sample = (box: Box, keys: string[]): Box =>
   new Map([...box].map(([k, v]): [string, Val] => {
+    if (!keys.includes(k)) return [k, v];
     if ("words" in v) return [k, { words: [v.words[0]] }];
     const mid = (v.lo + v.hi) / 2;
     return [k, { lo: mid, hi: mid }];
@@ -284,6 +307,9 @@ function after(state: State, { atom, wait }: Step): State {
 // NOTE: A wait comes just before the step that needs it. Alternative: a wait at
 // any minute. It finds a roast dinner, whose potatoes must start late, but it
 // has a state per minute. This one reports "no route" there, never a bad one.
+// NOTE: No step runs only to restart an age, so an oven that starts on, for a
+// time that nobody knows, gives no route. Alternative: allow it. The bread
+// search then passes MAX_STATES.
 // NOTE: Quickest wins. Alternative: the best chance. It picks the slow method
 // each time that a quick one is good enough.
 function route(atoms: Atom[], start: State, goal: Box): Step[] | null {
@@ -322,13 +348,37 @@ function route(atoms: Atom[], start: State, goal: Box): Step[] | null {
   type Node = { time: number; state: State; steps: Step[] };
   const queue: Node[] = [{ time: 0, state: tidy(start), steps: [] }];
   const seen = new Set<string>();
-  for (let node = queue.pop(); node; node = queue.pop()) {
+  // A binary heap: the quickest node first, then the shortest.
+  const before = (a: Node, b: Node) =>
+    a.time < b.time || (a.time === b.time && a.steps.length < b.steps.length);
+  const push = (n: Node) => {
+    let i = queue.push(n) - 1;
+    for (let up = (i - 1) >> 1; i && before(n, queue[up]); up = (i - 1) >> 1) {
+      queue[i] = queue[up];
+      i = up;
+    }
+    queue[i] = n;
+  };
+  const pop = (): Node | undefined => {
+    const top = queue[0], last = queue.pop();
+    if (!last || !queue.length) return last;
+    let i = 0;
+    for (let kid = 1; kid < queue.length; kid = 2 * i + 1) {
+      if (kid + 1 < queue.length && before(queue[kid + 1], queue[kid])) kid++;
+      if (!before(queue[kid], last)) break;
+      queue[i] = queue[kid];
+      i = kid;
+    }
+    queue[i] = last;
+    return top;
+  };
+  for (let node = pop(); node; node = pop()) {
     const k = key(node.state);
     if (seen.has(k)) continue;
     seen.add(k);
     if (seen.size > MAX_STATES) {
       throw new Error(
-        `${PATH}: expected a route to ${
+        `expected a route to ${
           say(goal)
         } within ${MAX_STATES} states, received none after ${seen.size}. The skills around it leave too many orders open; split the whole skill in two.`,
       );
@@ -356,18 +406,7 @@ function route(atoms: Atom[], start: State, goal: Box): Step[] | null {
         steps: [...node.steps, step],
       };
       if (seen.has(key(next.state))) continue;
-      // Sorted from last to first: pop takes the quickest, then the shortest.
-      let lo = 0, hi = queue.length;
-      while (lo < hi) {
-        const mid = (lo + hi) >> 1;
-        const q = queue[mid];
-        if (
-          q.time > next.time ||
-          (q.time === next.time && q.steps.length > next.steps.length)
-        ) lo = mid + 1;
-        else hi = mid;
-      }
-      queue.splice(lo, 0, next);
+      push(next);
     }
   }
   return null;
@@ -389,18 +428,20 @@ function accepts(steps: Step[], goal: Box): Box {
   return need;
 }
 
-// A route for each case of a state. `gap` is a case that no route serves.
+// A route for each case of a state, where someone can tell only `told` apart.
+// `gap` is a case that no route serves.
 function cover(
   atoms: Atom[],
   state: State,
   goal: Box,
+  told: string[],
 ): { cases: Case[]; gap: Box | null } {
   const cases: Case[] = [];
   const pieces = [state.box];
   for (let piece = pieces.pop(); piece; piece = pieces.pop()) {
     let steps = route(atoms, { ...state, box: piece }, goal);
     if (!steps) {
-      const one = sample(piece);
+      const one = sample(piece, told);
       steps = route(atoms, { ...state, box: one }, goal);
       if (!steps) return { cases, gap: one };
     }
@@ -435,33 +476,44 @@ export function plan(atoms: Atom[], whole: Whole): Plan | string {
       ),
     ].reduce((n, a) => n + a.practice, 0),
   });
-  const parts = (from: Box, cases: Case[]) =>
-    [...from.keys()].filter((k) =>
-      cases.some((c) => !within(from.get(k)!, c.when.get(k)!))
-    );
-  const blind = cover(makers, start, whole.makes);
-  if (!blind.gap && blind.cases.length === 1) return done([], blind.cases);
+  const steps = route(makers, start, whole.makes);
+  if (steps) return done([], [{ when: whole.given, steps }]);
   const tellers = atoms.filter((a) => a.tells.length)
     .sort((a, b) => a.minutes - b.minutes);
+  // NOTE: One teller, as early as its given allows. Alternative: a teller at
+  // each point of a route. It serves a step whose output varies, and no skill
+  // has one yet; "no route" reports it.
+  const told: Box = new Map([["told", { words: ["yes"] }]]);
   for (const teller of tellers) {
-    const way = route(makers, start, teller.given);
+    const way = route(
+      [...makers, { ...teller, makes: told }],
+      start,
+      told,
+    );
     if (!way) continue;
-    const first = [...way, { atom: teller, wait: 0 }];
+    const first = [
+      ...way.slice(0, -1),
+      { atom: teller, wait: way.at(-1)!.wait },
+    ];
     const state = first.reduce(after, start);
-    const { cases, gap } = cover(makers, state, whole.makes);
-    if (
-      !gap && parts(state.box, cases).every((k) => teller.tells.includes(k))
-    ) {
-      return done(first, cases);
-    }
+    const { cases, gap } = cover(makers, state, whole.makes, teller.tells);
+    if (!gap) return done(first, cases);
   }
-  return blind.gap
-    ? `no route when it starts with ${
-      say(blind.gap)
-    }. Add the missing skill, or narrow the given`
-    : `no skill tells its cases apart by ${
-      parts(whole.given, blind.cases).join(", ")
-    }. Add one with "tells"`;
+  // Nothing works: say which case fails, or what nobody can tell apart.
+  const { cases, gap } = cover(makers, start, whole.makes, [
+    ...whole.given.keys(),
+  ]);
+  if (gap) {
+    return `no route when it starts with ${
+      say(gap)
+    }. Add the missing skill, or narrow the given. A property that is there from the start has an unknown age`;
+  }
+  const parts = [...whole.given].filter(([k, v]) =>
+    cases.some((c) => !within(v, c.when.get(k)!))
+  ).map(([k]) => k);
+  return `no skill that it can reach tells its cases apart by ${
+    parts.join(", ")
+  }. Add one with "tells", or give it what that skill needs`;
 }
 
 // ---------- tidiness ----------
@@ -479,9 +531,20 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
   const count = (b: Box, dot: boolean) =>
     [...b.keys()].filter((k) => k.includes(".") === dot).length;
 
+  // A search that gives up is one more problem, so the others still show.
+  const attempt = <T>(at: string, search: () => T): T | null => {
+    try {
+      return search();
+    } catch (e) {
+      problems.push(`${at}: ${(e as Error).message}`);
+      return null;
+    }
+  };
+
   const plans: Plan[] = [];
   for (const w of lib.wholes) {
-    const p = plan(lib.atoms, w);
+    const p = attempt(w.id, () => plan(lib.atoms, w));
+    if (p === null) continue;
     if (typeof p === "string") {
       problems.push(`${w.id}: ${p}`);
       continue;
@@ -533,18 +596,21 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
     const twin = same.get(k);
     if (twin) problems.push(`${a.id}: the same given and output as ${twin}`);
     same.set(k, a.id);
-    if (!onRoute.has(a)) {
+    // A whole skill with no plan would put each of its steps here.
+    if (plans.length === lib.wholes.length && !onRoute.has(a)) {
       problems.push(
         `${a.id}: on no route. Add a whole skill that needs it, or delete it`,
       );
     }
     if (a.tells.length) continue;
-    const steps = route(
-      lib.atoms.filter((b) => b !== a && !b.tells.length),
-      { box: a.given, ages: new Map() },
-      a.makes,
-    );
-    if (steps?.length) {
+    const steps = attempt(a.id, () =>
+      route(
+        lib.atoms.filter((b) => b !== a && !b.tells.length),
+        { box: a.given, ages: new Map() },
+        a.makes,
+      ));
+    // One step that does more is another method, such as a tape beside a guess.
+    if (steps && steps.length > 1) {
       problems.push(
         `${a.id}: not atomic, since ${
           steps.map((s) => s.atom.id).join(" > ")
