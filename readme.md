@@ -576,10 +576,21 @@ Evidence for each note: `research.md`.
      entering a vein) stays whole and keeps its time. A whole has its own time
      beside its parts: each juggling throw is easy, and the pattern takes days.
      Open: the floor, since counting to 20 takes a child months.
-  5. State tolerances on givens and outputs: "350 g of flour ±2%". An output
-     fits a given that asks for the same or looser. Tightening ±2% to ±0.1% is a
-     skill of its own. Keep a tolerance only when some skill asks for it. Open:
-     Taylor proposed it on 2026-12-23; rewrite `decompose/by-hand.md` to try it.
+  5. Drop "which": a skill is a function from things to things, and each thing
+     carries its tolerances, as in `flour{g: 500±2%} -> dough{stretch: pass}`.
+     An output fits a given that asks for the same or looser. Keep a tolerance
+     only when some skill asks for it. NOTE: The steps are searched, not stored;
+     a trial on the four skills found every route. Rewrite
+     `decompose/by-hand.md`.
+     - A cost that adds up over steps (waste, minutes) sits on the arrow. What a
+       later skill can ask for is an output, and so is what must not go wrong:
+       without `arm{needle: out}` the route stops with the needle in.
+     - A thing has an age, so "boil 18 to 25 minutes" is a tolerance. A wait
+       sits between two skills, never inside one.
+     - A skill that can end in several ways lists them with chances:
+       `customer{angry} -> 80%+ customer{calm} | customer{angry}`.
+     - Split a judgement ("a good essay") into countable defects, each with a
+       limit, plus what must be there, since a blank page has no defects.
   6. `decompose/decompose.ts` already breaks a boundary survey down to
      kindergarten, but as unordered prereqs. Read `decompose/runs/` first.
   7. NOTE: Links between school skills say "usually taught before", not
