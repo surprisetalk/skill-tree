@@ -607,6 +607,10 @@ skill is a function from things to things:
   serves a panel, a frame, and a joint.
 - `tells` replaces `makes` in a skill that finds a value out and changes
   nothing.
+- A goal states each result that a bad attempt could miss, since a list that is
+  empty has no wrong lines: `"missed": 0` beside `"wrong": 0`. A title adds no
+  test. On a car, `conflicts` counts each time that another road user has to
+  brake or swerve, or that the driver breaks a traffic law.
 - A skill with no `costs` is whole: `library.ts` finds its steps, a route for
   each case of its given, and the amounts that it uses.
 - NOTE: A given is out of scope: no skill needs the skill that made it. So flour
@@ -631,7 +635,8 @@ skill is a function from things to things:
      report "no route" where an uneven size fits, or miss a quicker one. Fix it
      when a real skill needs it.
   4. The numbers (chance, minutes, practice, tolerances) are Claude's guesses.
-     Someone who knows the trade checks them; blood and wiring come first.
+     Someone who knows the trade checks them; blood, wiring, and driving come
+     first.
   5. Practice is hands-on minutes until a learner who already passes its
      subskills passes 3 of 3 fresh trials the next day. Under 10 minutes is
      elementary. Open: the floor, since counting to 20 takes a child months.
@@ -642,9 +647,12 @@ skill is a function from things to things:
      limit, plus what must be there, since a blank page has no defects.
   8. A roast dinner has no route yet: its potatoes must start late, and a wait
      comes only just before the step that needs it (`route`, `library.ts`).
-  9. The rows of class task in `5d_testable.tsv.gz` are candidates; many are too
-     vague to test.
-  10. NOTE: Links between school skills say "usually taught before", not
+  9. Driving has a fixed route here. A hazard can come at any moment of a real
+     drive, and the driver steers while looking for it; a route is one line of
+     steps, so `stop-for-a-child` is a whole skill of its own.
+  10. The rows of class task in `5d_testable.tsv.gz` are candidates; many are
+      too vague to test.
+  11. NOTE: Links between school skills say "usually taught before", not
       "needed". In a trial without the model-made ones, the median job path fell
       from 287 skills to 71 and unrelated topics from 44 to 4 of 230; needed
       topics fell from 59 to 57 of 70. Keep steps apart from teaching order.

@@ -108,7 +108,7 @@ const LIMITS = {
   "words for one property": 8,
   "tips on one skill": 4,
 };
-const UNITS = ["mm", "cm", "g", "c", "s", "pct", "x", "mohm", "kg", "deg"];
+const UNITS = "mm cm m g kg c s pct x deg ohm mohm kmh usd".split(" ");
 // A given takes these away from what is there. "weight_g" only describes.
 const AMOUNTS = ["count", "g", "mm"];
 const AGE = "_age_min";
@@ -556,6 +556,39 @@ const sayAll = (ps: Pattern<Val>[]): string =>
 
 // ---------- moves ----------
 
+// Each way to read the nouns: a skill on a board works on a leg, and X is
+// anything with the named properties. Each search asks again, so it is kept.
+const read = new WeakMap<Atom, { atom: Atom; m: Map<string, string> }[]>();
+function readingsOf(lib: Library, atom: Atom) {
+  const old = read.get(atom);
+  if (old) return old;
+  const all = [...atom.given, ...atom.with, ...atom.makes];
+  const needed = new Set(
+    [...atom.given, ...atom.with].map((p) => p.noun),
+  );
+  let maps: Map<string, string>[] = [new Map()];
+  for (const n of new Set(all.map((p) => p.noun))) {
+    const props = all.filter((p) => p.noun === n).flatMap((
+      p,
+    ) => [...p.props.keys()]);
+    const as = [...lib.things].filter(([t, { kind, props: has }]) =>
+      /^[A-Z]$/.test(n)
+        ? props.every((p) => has.has(p))
+        // Only a thing that is there can be a kind of another: a skill that
+        // makes a board does not make a leg.
+        : t === n || (kind === n && needed.has(n))
+    ).map(([t]) => t);
+    maps = maps.flatMap((m) =>
+      (n === TOLD ? [TOLD] : as)
+        .filter((t) => ![...m.values()].includes(t))
+        .map((t) => new Map(m).set(n, t))
+    );
+  }
+  const out = maps.map((m) => ({ atom, m }));
+  read.set(atom, out);
+  return out;
+}
+
 // Each atom that leads to the goal, with its nouns and sizes filled in.
 // NOTE: The sizes come from the goal backward: a leg of 300 mm asks for a line at
 // 300 mm. Alternative: carry the letters through the search, as a type checker
@@ -598,33 +631,7 @@ function moves(
     }
   };
   want(goal, []);
-  // Each way to read the nouns: a skill on a board works on a leg, and X is
-  // anything with the named properties.
-  const readings = atoms.flatMap((atom) => {
-    const all = [...atom.given, ...atom.with, ...atom.makes];
-    const needed = new Set(
-      [...atom.given, ...atom.with].map((p) => p.noun),
-    );
-    let maps: Map<string, string>[] = [new Map()];
-    for (const n of new Set(all.map((p) => p.noun))) {
-      const props = all.filter((p) => p.noun === n).flatMap((
-        p,
-      ) => [...p.props.keys()]);
-      const as = [...lib.things].filter(([t, { kind, props: has }]) =>
-        /^[A-Z]$/.test(n)
-          ? props.every((p) => has.has(p))
-          // Only a thing that is there can be a kind of another: a skill that
-          // makes a board does not make a leg.
-          : t === n || (kind === n && needed.has(n))
-      ).map(([t]) => t);
-      maps = maps.flatMap((m) =>
-        (n === TOLD ? [TOLD] : as)
-          .filter((t) => ![...m.values()].includes(t))
-          .map((t) => new Map(m).set(n, t))
-      );
-    }
-    return maps.map((m) => ({ atom, m }));
-  });
+  const readings = atoms.flatMap((atom) => readingsOf(lib, atom));
   const out = new Map<string, Move>();
   while (grew) {
     grew = false;

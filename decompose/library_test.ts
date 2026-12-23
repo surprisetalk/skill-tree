@@ -1,8 +1,12 @@
 import { assert, assertEquals, assertThrows } from "@std/assert";
-import { check, decode } from "./library.ts";
+import { check, decode, type Plan } from "./library.ts";
 
 const HERE = new URL(".", import.meta.url).pathname;
 const TEXT = Deno.readTextFileSync(`${HERE}library.json`);
+
+const REAL = check(decode(TEXT)).plans;
+const routeOf = (p: Plan): string[][] =>
+  p.cases.map((c) => [...p.first, ...c.steps].map((s) => s.move.atom.id));
 
 type Json = {
   // deno-lint-ignore no-explicit-any
@@ -10,10 +14,20 @@ type Json = {
   // deno-lint-ignore no-explicit-any
   skills: any[];
 };
-// The real library after one edit.
+// The real library after one edit, less the whole skills that it cannot touch:
+// solving each of them again would slow every test with each new trade.
 const edited = (edit: (l: Json) => void): string => {
   const l: Json = JSON.parse(TEXT);
+  const was = new Map(l.skills.map((s) => [s.id, JSON.stringify(s)]));
   edit(l);
+  const now = new Map(l.skills.map((s) => [s.id, JSON.stringify(s)]));
+  const changed = (id: string) => was.get(id) !== now.get(id);
+  const far = new Set(
+    REAL.filter((p) => ![p.whole.id, ...routeOf(p).flat()].some(changed)).map((
+      p,
+    ) => p.whole.id),
+  );
+  l.skills = l.skills.filter((s) => !far.has(s.id));
   return JSON.stringify(l);
 };
 const skill = (l: Json, id: string) => {
@@ -25,14 +39,11 @@ const drop = (l: Json, id: string) => {
   skill(l, id);
   l.skills = l.skills.filter((s) => s.id !== id);
 };
-const REAL = check(decode(TEXT)).plans;
 const stepsOf = (text: string, id: string): string[][] => {
   const p = (text === TEXT ? REAL : check(decode(text)).plans)
     .find((p) => p.whole.id === id);
   assert(p, `no plan for ${id}`);
-  return p.cases.map((c) =>
-    [...p.first, ...c.steps].map((s) => s.move.atom.id)
-  );
+  return routeOf(p);
 };
 
 Deno.test("library: the real one is tidy, and each whole skill has steps", () => {
@@ -601,4 +612,26 @@ Deno.test("library: a word, a unit, or a key that is not listed stops the read",
   ) {
     assertThrows(() => decode(edited(edit)), Error, want);
   }
+});
+
+Deno.test("library: one skill serves several sizes and kinds of thing in one route", () => {
+  const speeds = REAL.find((p) => p.whole.id === "drive-across-town")!.cases[0]
+    .steps.filter((s) => s.move.atom.id === "hold-lane")
+    .map((s) => s.move.makes[0].props.get("speed_kmh"));
+  assert(new Set(speeds.map((v) => JSON.stringify(v))).size > 1);
+  const matched = (id: string) =>
+    REAL.find((p) => p.whole.id === id)!.cases[0].steps
+      .find((s) => s.move.atom.id === "match-lines")!.move.with
+      .map((p) => p.noun);
+  assert(matched("reconcile-cash").includes("statement"));
+  assert(matched("reconcile-receivables").includes("subledger"));
+  // Nobody starts a mower on a lawn with stones, or trims beside a running one.
+  for (const steps of stepsOf(TEXT, "mow-a-lawn")) {
+    assert(steps.indexOf("clear-lawn") < steps.indexOf("start-mower"));
+    assert(steps.indexOf("stop-mower") < steps.indexOf("trim-fringe"));
+  }
+  assertEquals(
+    stepsOf(TEXT, "bake-bread")[0].filter((s) => s === "light-oven").length,
+    1,
+  );
 });

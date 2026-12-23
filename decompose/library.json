@@ -1,71 +1,118 @@
 {
   "things": {
+    "account_list": {},
     "alcohol": {},
     "amounts": {"flour_g": "number"},
     "angles": {"faces": "count", "err_s": "number", "sum_err_s": "number"},
+    "apple_slices": {"thick_mm": "number"},
+    "apples": {"g": "number", "peel": ["on", "off"]},
     "area": {"err_pct": "number"},
     "arm": {"needles_in": "count", "drops": "count", "site": ["marked", "clean"]},
+    "bands": {"code_ohm": "number"},
     "bench_plane": {},
     "blade": {"nicks": "count", "edge": ["slices end grain"]},
     "board": {"length_mm": "number", "width_mm": "number", "thick_mm": "number", "face_gap_mm": "number", "edge_gap_mm": "number", "end_gap_mm": "number", "surface": ["oiled", "smooth"]},
     "board_pair": {"gap_mm": "number", "width_mm": "number"},
+    "braid": {"mm": "number"},
     "breaker": {"locked": ["no", "yes"]},
+    "broom": {},
+    "butter": {"g": "number", "temp_c": "number"},
     "cable": {"mm": "number"},
+    "car": {"place": ["kerb", "space", "street", "main road", "far street", "left lane", "beside space"], "engine": ["off", "on"], "conflicts": "count", "kerb_gap_mm": "number", "speed_kmh": "number", "offset_cm": "number", "stop_m": "number", "line_gap_cm": "number", "side_gap_cm": "number"},
+    "carried_items": {"missed": "count"},
+    "child": {"seen": ["no", "yes"], "seen_s": "number"},
     "circuit": {"fault": ["break", "short", "loose"], "live": ["yes", "no"], "faults": "count", "insulation_mohm": "number"},
     "clamps": {},
     "clay": {"shape": ["lump", "collapsed", "ball", "centred", "opened", "cylinder"], "feel": ["workable", "soft"], "weight_g": "number", "height_cm": "number", "wall_mm": "number", "place": ["board"], "air_pockets": "count", "wobble_mm": "number", "floor_mm": "number"},
     "corners": {"err_mm": "number"},
+    "crumbs": {"lump_mm": "number"},
+    "crust": {"tears": "count"},
     "cut_list": {"leg_mm": "number"},
+    "cutters": {},
+    "data_rules": {},
+    "database": {"partial": "count", "transitive": "count", "missing_keys": "count", "rows_lost": "count"},
+    "dependencies": {"missed": "count", "extra": "count"},
+    "design": {"partial": "count", "transitive": "count"},
     "diagram": {},
+    "dish": {},
     "dough": {"stretch": ["pass"], "weight_g": "number", "dry_spots": "count", "place": ["jar"], "volume_x": "number"},
     "drawing": {"height_mm": "number"},
     "edge_line": {"at_mm": "number"},
+    "engine_oil": {"g": "number"},
+    "entries": {"missed": "count", "wrong": "count", "gap_usd": "number"},
+    "filling": {"coated_pct": "number"},
     "flour": {"g": "number", "grain_mm": "number"},
+    "flux": {"g": "number"},
     "frame": {"long_mm": "number", "short_mm": "number", "corner_gap_mm": "number", "diagonal_err_mm": "number", "clamped": ["no", "yes"]},
+    "fridge": {},
+    "gap": {"length_s": "number"},
     "gauze": {},
     "gloves": {},
     "hand_drill": {},
+    "handbrake": {"set": ["yes"]},
     "hands": {"gloved": ["yes"]},
     "handsaw": {},
     "holder": {},
     "honing_guide": {},
     "insulation_tester": {},
+    "invoices": {},
+    "iron": {"lit": ["no", "yes"], "tip": ["tinned"]},
     "jar": {},
     "joint": {"tenon_mm": "number", "shoulder_gap_mm": "number", "clamped": ["no", "yes"], "fit": ["hand push"]},
     "knife": {},
     "labels": {},
     "lamp": {"lit": ["yes"]},
+    "last_reconciliation": {},
+    "lawn": {"grass_mm": "number", "stones": "count", "missed": "count", "fringe_mm": "number", "border_mm": "number"},
+    "ledger": {"wrong_lines": "count", "missing_lines": "count"},
     "leg": "board",
     "loaf": {"centre_c": "number", "weight_g": "number", "seam": ["closed"], "poke": ["slow"], "place": ["oven"]},
     "lock": {},
+    "magnifier": {},
     "mallet": {},
     "mark": {},
     "marking_gauge": {},
     "meal": {"g": "number"},
     "meter": {},
     "mill": {},
+    "mirrors": {"set": ["yes"]},
     "mitre_box": {},
     "mitred_rails": {"long_mm": "number", "short_mm": "number", "mismatch_mm": "number"},
     "mortise": {"state": ["laid out", "cut"], "width_mm": "number"},
     "mortise_chisel": {},
     "moulding": {"mm": "number"},
+    "mower": {"oil": ["low", "full"], "engine_c": "number", "running": ["no", "yes"], "fuel": ["full"], "deck_mm": "number"},
     "needle": {"sterile": ["yes"], "place": ["sharps box"], "joined": ["yes"]},
     "oil": {"g": "number"},
+    "open_items": {"missed": "count", "missorted": "count", "untraced": "count"},
     "order": {},
-    "oven": {"lit": ["yes"], "temp_c": "number"},
+    "oven": {"lit": ["no", "yes"], "temp_c": "number"},
     "panel": {"width_mm": "number", "step_mm": "number", "clamped": ["no", "yes"]},
     "paper": {},
     "parts": {"flour_g": "number", "water_g": "number"},
+    "pastry": {"dry_crumbs": "count", "place": ["fridge"], "thick_mm": "number", "width_mm": "number", "cracks": "count"},
+    "path": {"covered_pct": "number"},
     "patient": {"confirmed": ["yes"]},
+    "pcb": {"span_mm": "number", "part_ohm": "number", "fill_pct": "number", "defects": "count", "lead_mm": "number", "defect": ["cold", "bridge", "starved"], "lift_mm": "number"},
+    "petrol": {"g": "number"},
+    "pie": {"pale_pct": "number", "burnt_pct": "number", "core_c": "number", "gaps": "count", "vents_mm": "number", "place": ["oven"]},
     "plan": {"err_mm": "number"},
     "plan_points": {"err_mm": "number"},
     "plaster": {},
+    "pliers": {},
     "plumb_bob": {},
     "pole": {"lean_deg": "number"},
     "rags": {},
     "rail": "board",
+    "receipts": {},
     "recipe": {},
+    "reconciliation": {"gap_usd": "number", "unsupported": "count"},
+    "rejoined": {"wrong_rows": "count"},
+    "resistor": {"part_ohm": "number", "span_mm": "number"},
+    "resistor_box": {},
+    "rolling_pin": {},
     "round_line": {"at_mm": "number"},
+    "row_keys": {"missed": "count"},
     "salt": {"g": "number"},
     "sandpaper": {},
     "scale": {},
@@ -76,14 +123,23 @@
     "shoulder_plane": {},
     "sides": {"along": ["slope", "level"], "err_mm": "number", "diagonal": ["taped"]},
     "sieve": {},
+    "slice": {"slump_mm": "number"},
     "smoothing_plane": {},
     "soap": {},
+    "solder": {"mm": "number"},
+    "space": {"length_m": "number"},
+    "sponge": {},
+    "starch": {"g": "number"},
+    "statement": {"missed": "count", "foot_gap_usd": "number"},
     "station": {"off_mark_mm": "number", "tilt_deg": "number"},
     "steps": {"err_mm": "number"},
     "stones": {},
     "stool": {"height_mm": "number", "holds_kg": "number", "rock_mm": "number", "splinters": "count"},
     "strap": {"tied": ["no", "yes"]},
+    "subledger": "statement",
+    "sugar": {"g": "number"},
     "suspects": {"complete": ["yes"]},
+    "table": {"lists": "count", "clashes": "count"},
     "tape": {},
     "tenon": {"state": ["laid out", "cut"], "thick_mm": "number"},
     "tenon_saw": {},
@@ -92,11 +148,14 @@
     "tin": {},
     "tools": {},
     "top": "board",
+    "traffic": {},
     "triangles": {"err_mm": "number"},
+    "trimmer": {},
     "tripod": {"off_mark_mm": "number"},
     "try_square": {},
     "tubes": {"full": ["no", "yes"], "mixed": ["yes"], "labelled": ["yes"]},
-    "water": {"g": "number"},
+    "vouchers": {},
+    "water": {"g": "number", "temp_c": "number"},
     "wheat": {"g": "number", "stones": "count"},
     "wheel": {},
     "winding_sticks": {},
@@ -122,7 +181,7 @@
       "for": {"F": [300, 600]},
       "given": {"flour": {"g": "F", "grain_mm": [0, 0.5]}, "water": {"g": "0.7*F"}, "yeast": {"g": "0.01*F"}, "salt": {"g": "0.02*F"}, "oven": {}},
       "with": {"recipe": {}, "scale": {}, "jar": {}, "tin": {}, "thermometer": {}},
-      "makes": {"loaf": {"centre_c": [93, 99], "weight_g": "1.557*F±5%"}}
+      "makes": {"loaf": {"centre_c": [93, 99], "weight_g": "1.557*F±5%"}, "oven": {"lit": "no"}}
     },
     {
       "id": "make-dough", "title": "Make a dough from flour",
@@ -136,7 +195,7 @@
       "for": {"F": [300, 600]},
       "given": {"wheat": {"g": "1.2*F", "stones": [1, null]}, "water": {"g": "0.7*F"}, "yeast": {"g": "0.01*F"}, "salt": {"g": "0.02*F"}, "oven": {}},
       "with": {"mill": {}, "sieve": {}, "recipe": {}, "scale": {}, "jar": {}, "tin": {}, "thermometer": {}},
-      "makes": {"loaf": {"centre_c": [93, 99], "weight_g": "1.557*F±5%"}}
+      "makes": {"loaf": {"centre_c": [93, 99], "weight_g": "1.557*F±5%"}, "oven": {"lit": "no"}}
     },
     {
       "id": "draw-blood", "title": "Draw blood from a vein",
@@ -414,11 +473,11 @@
       "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 5
     },
     {
-      "id": "unload-oven", "title": "Take a loaf out when its centre is done",
+      "id": "unload-oven", "title": "Take a loaf out when its centre is done, and turn the oven off",
       "for": {"W": [400, 1200]},
-      "given": {"loaf": {"place": "oven", "place_age_min": [30, 40], "weight_g": "W±3%"}},
+      "given": {"loaf": {"place": "oven", "place_age_min": [30, 40], "weight_g": "W±3%"}, "oven": {"temp_c": [205, 235]}},
       "with": {"thermometer": {}},
-      "makes": {"loaf": {"centre_c": [93, 99], "weight_g": "0.9*W±4%"}},
+      "makes": {"loaf": {"centre_c": [93, 99], "weight_g": "0.9*W±4%"}, "oven": {"lit": "no"}},
       "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 15
     },
     {
@@ -861,6 +920,579 @@
       "makes": {"stool": {"splinters": 0}},
       "keeps": {"stool": ["height_mm", "holds_kg", "rock_mm"]},
       "costs": {"success": 0.97, "minutes": 10}, "practice_minutes": 10
+    },
+    {
+      "id": "drive-across-town", "title": "Drive a car across town and park it",
+      "given": {"car": {"place": "kerb", "engine": "off", "conflicts": 0}, "mirrors": {}, "handbrake": {}},
+      "with": {"traffic": {}, "space": {"length_m": [6.5, 8]}},
+      "makes": {"car": {"place": "space", "kerb_gap_mm": [0, 300], "engine": "off", "conflicts": 0}, "handbrake": {"set": "yes"}}
+    },
+    {
+      "id": "stop-for-a-child", "title": "Stop within 25 m of where a child runs into the street",
+      "given": {"car": {"place": "street", "engine": "on", "speed_kmh": [35, 45], "offset_cm": [0, 40], "conflicts": 0}, "child": {"seen": "no"}},
+      "with": {},
+      "makes": {"car": {"stop_m": [0, 25], "conflicts": 0}}
+    },
+    {
+      "id": "set-mirrors", "title": "Set the seat and mirrors of a car",
+      "given": {"mirrors": {}},
+      "with": {"car": {"engine": "off"}},
+      "makes": {"mirrors": {"set": "yes"}},
+      "costs": {"success": 0.97, "minutes": 1}, "practice_minutes": 10
+    },
+    {
+      "id": "start-car", "title": "Belt up and start a car",
+      "given": {"car": {"engine": "off"}},
+      "makes": {"car": {"engine": "on"}},
+      "keeps": {"car": ["place", "conflicts"]},
+      "costs": {"success": 0.99, "minutes": 0.3}, "practice_minutes": 5
+    },
+    {
+      "id": "pick-gap", "title": "Pick a gap in traffic that lasts long enough",
+      "for": {"S": [3, 10]},
+      "with": {"traffic": {}},
+      "makes": {"gap": {"length_s": ["S", null]}},
+      "costs": {"success": 0.95, "minutes": 0.3}, "practice_minutes": 120,
+      "tips": ["Count the seconds that a car takes to reach you."]
+    },
+    {
+      "id": "pull-out", "title": "Pull out from the kerb into traffic",
+      "given": {"car": {"place": "kerb", "engine": "on", "conflicts": 0}, "gap": {"length_s": [6, null], "length_s_age_min": [0, 0.05]}},
+      "with": {"mirrors": {"set": "yes"}},
+      "makes": {"car": {"place": "street", "conflicts": 0}},
+      "keeps": {"car": ["engine"]},
+      "costs": {"success": 0.95, "minutes": 0.3}, "practice_minutes": 60,
+      "tips": ["Look over your shoulder; a mirror misses a car beside you."]
+    },
+    {
+      "id": "hold-lane", "title": "Hold a lane at a steady speed",
+      "for": {"V": [25, 70]},
+      "given": {"car": {"place": ["street", "main road", "far street"], "engine": "on", "conflicts": 0}},
+      "makes": {"car": {"speed_kmh": "V±5", "offset_cm": [0, 40], "conflicts": 0}},
+      "keeps": {"car": ["place", "engine"]},
+      "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 300,
+      "tips": ["Look far down the road, not at the bonnet."]
+    },
+    {
+      "id": "stop-at-line", "title": "Stop a car at a line",
+      "given": {"car": {"place": ["street", "left lane"], "speed_kmh": [25, 70], "offset_cm": [0, 40], "conflicts": 0}},
+      "makes": {"car": {"speed_kmh": 0, "line_gap_cm": [0, 100], "conflicts": 0}},
+      "keeps": {"car": ["place", "engine"]},
+      "costs": {"success": 0.93, "minutes": 0.2}, "practice_minutes": 60
+    },
+    {
+      "id": "turn-right", "title": "Turn right from a stop into traffic",
+      "given": {"car": {"place": "street", "speed_kmh": 0, "line_gap_cm": [0, 150], "conflicts": 0}, "gap": {"length_s": [7, null], "length_s_age_min": [0, 0.05]}},
+      "makes": {"car": {"place": "main road", "conflicts": 0}},
+      "keeps": {"car": ["engine"]},
+      "costs": {"success": 0.93, "minutes": 0.2}, "practice_minutes": 90
+    },
+    {
+      "id": "change-lane", "title": "Change lanes without slowing anyone",
+      "given": {"car": {"place": "main road", "speed_kmh": [50, 70], "offset_cm": [0, 40], "conflicts": 0}, "gap": {"length_s": [3, null], "length_s_age_min": [0, 0.05]}},
+      "with": {"mirrors": {"set": "yes"}},
+      "makes": {"car": {"place": "left lane", "offset_cm": [0, 40], "conflicts": 0}},
+      "keeps": {"car": ["engine", "speed_kmh"]},
+      "costs": {"success": 0.93, "minutes": 0.2}, "practice_minutes": 120,
+      "tips": ["Mirror, signal, shoulder, then move."]
+    },
+    {
+      "id": "turn-left", "title": "Turn left across oncoming traffic",
+      "given": {"car": {"place": "left lane", "speed_kmh": 0, "line_gap_cm": [0, 150], "conflicts": 0}, "gap": {"length_s": [6, null], "length_s_age_min": [0, 0.05]}},
+      "makes": {"car": {"place": "far street", "conflicts": 0}},
+      "keeps": {"car": ["engine"]},
+      "costs": {"success": 0.9, "minutes": 0.3}, "practice_minutes": 180,
+      "tips": ["Keep the wheels straight until you go."]
+    },
+    {
+      "id": "pull-up-beside", "title": "Pull up level with the car in front of a space",
+      "given": {"car": {"place": "far street", "speed_kmh": [25, 55], "offset_cm": [0, 40], "conflicts": 0}},
+      "makes": {"car": {"place": "beside space", "side_gap_cm": [50, 100], "speed_kmh": 0, "conflicts": 0}},
+      "keeps": {"car": ["engine"]},
+      "costs": {"success": 0.93, "minutes": 0.3}, "practice_minutes": 30
+    },
+    {
+      "id": "reverse-into-space", "title": "Reverse into a space between two cars",
+      "given": {"car": {"place": "beside space", "side_gap_cm": [40, 110], "speed_kmh": 0, "conflicts": 0}},
+      "with": {"mirrors": {"set": "yes"}, "space": {"length_m": [6.5, null]}},
+      "makes": {"car": {"place": "space", "kerb_gap_mm": [0, 300], "conflicts": 0}},
+      "keeps": {"car": ["engine"]},
+      "costs": {"success": 0.8, "minutes": 1}, "practice_minutes": 240,
+      "tips": ["Go slowly, and turn the wheel fast."]
+    },
+    {
+      "id": "secure-car", "title": "Leave a car so that it cannot roll",
+      "given": {"car": {"place": "space", "engine": "on"}, "handbrake": {}},
+      "makes": {"car": {"engine": "off"}, "handbrake": {"set": "yes"}},
+      "keeps": {"car": ["place", "kerb_gap_mm", "conflicts"]},
+      "costs": {"success": 0.99, "minutes": 0.2}, "practice_minutes": 5
+    },
+    {
+      "id": "spot-hazard", "title": "Spot a hazard within a second",
+      "given": {"child": {"seen": "no"}},
+      "makes": {"child": {"seen": "yes", "seen_s": [0, 1]}},
+      "costs": {"success": 0.95, "minutes": 0.02}, "practice_minutes": 180
+    },
+    {
+      "id": "brake-hard", "title": "Brake as hard as a car can without leaving the lane",
+      "given": {"car": {"speed_kmh": [35, 45], "offset_cm": [0, 40], "conflicts": 0}},
+      "with": {"child": {"seen_s": [0, 1], "seen_s_age_min": [0, 0.01]}},
+      "makes": {"car": {"stop_m": [0, 25], "conflicts": 0}},
+      "keeps": {"car": ["place", "engine"]},
+      "costs": {"success": 0.9, "minutes": 0.05}, "practice_minutes": 30
+    },
+    {
+      "id": "solder-a-resistor", "title": "Solder a resistor to a circuit board",
+      "for": {"R": [100, 10000], "P": [8, 15]},
+      "given": {"pcb": {"span_mm": "P"}, "solder": {"mm": 60}, "iron": {"lit": "no"}},
+      "with": {"resistor_box": {}, "pliers": {}, "cutters": {}, "sponge": {}},
+      "makes": {"pcb": {"part_ohm": "R±13%", "fill_pct": [75, 100], "defects": 0, "lead_mm": [0, 2]}, "iron": {"lit": "no"}}
+    },
+    {
+      "id": "fix-a-solder-joint", "title": "Find and fix a bad solder joint",
+      "given": {"pcb": {"defect": ["cold", "bridge", "starved"]}, "solder": {"mm": 30}, "braid": {"mm": 30}, "flux": {"g": 1}, "iron": {"lit": "no"}},
+      "with": {"magnifier": {}, "sponge": {}},
+      "makes": {"pcb": {"defects": 0, "fill_pct": [75, 100]}, "iron": {"lit": "no"}}
+    },
+    {
+      "id": "name-bands", "title": "Name the colour bands of the nearest standard resistor",
+      "for": {"R": [10, 1000000]},
+      "makes": {"bands": {"code_ohm": "R±7.5%"}},
+      "costs": {"success": 0.95, "minutes": 0.5}, "practice_minutes": 60
+    },
+    {
+      "id": "pick-resistor", "title": "Pick a resistor by its colour bands",
+      "for": {"R": [10, 1000000]},
+      "given": {"bands": {"code_ohm": "R±7.5%"}},
+      "with": {"resistor_box": {}},
+      "makes": {"resistor": {"part_ohm": "R±13%"}},
+      "costs": {"success": 0.95, "minutes": 1}, "practice_minutes": 15,
+      "tips": ["Read from the end away from the gold band."]
+    },
+    {
+      "id": "bend-leads", "title": "Bend the leads of a part to fit its holes",
+      "for": {"P": [5, 25]},
+      "given": {"resistor": {}},
+      "with": {"pliers": {}},
+      "makes": {"resistor": {"span_mm": "P±0.5"}},
+      "keeps": {"resistor": ["part_ohm"]},
+      "costs": {"success": 0.97, "minutes": 0.5}, "practice_minutes": 5
+    },
+    {
+      "id": "seat-part", "title": "Seat a part flat on a circuit board",
+      "for": {"R": [10, 1000000], "P": [5, 25]},
+      "given": {"resistor": {"part_ohm": "R±13%", "span_mm": "P±0.5"}, "pcb": {"span_mm": "P"}},
+      "makes": {"pcb": {"part_ohm": "R±13%", "lift_mm": [0, 1], "span_mm": "P"}},
+      "costs": {"success": 0.98, "minutes": 0.5}, "practice_minutes": 5,
+      "tips": ["Splay the leads, so that it stays when you turn the board over."]
+    },
+    {
+      "id": "heat-iron", "title": "Switch on a soldering iron",
+      "given": {"iron": {"lit": "no"}},
+      "makes": {"iron": {"lit": "yes"}},
+      "costs": {"success": 0.99, "minutes": 0.2}, "practice_minutes": 5
+    },
+    {
+      "id": "tin-tip", "title": "Coat the tip of an iron with fresh solder",
+      "given": {"iron": {"lit": "yes", "lit_age_min": [3, 60]}, "solder": {"mm": 10}},
+      "with": {"sponge": {}},
+      "makes": {"iron": {"tip": "tinned"}},
+      "keeps": {"iron": ["lit"]},
+      "costs": {"success": 0.96, "minutes": 0.5}, "practice_minutes": 15
+    },
+    {
+      "id": "solder-leads", "title": "Solder both leads of a part",
+      "given": {"pcb": {"lift_mm": [0, 1]}, "solder": {"mm": 30}},
+      "with": {"iron": {"tip": "tinned", "tip_age_min": [0, 3]}},
+      "makes": {"pcb": {"fill_pct": [75, 100], "defects": 0}},
+      "keeps": {"pcb": ["part_ohm", "span_mm"]},
+      "costs": {"success": 0.85, "minutes": 1}, "practice_minutes": 120,
+      "tips": ["Heat the pad and the lead together, then feed solder to them, not to the tip.", "Take the solder away first, then the iron."]
+    },
+    {
+      "id": "snip-leads", "title": "Snip leads just above their joints",
+      "given": {"pcb": {"fill_pct": [75, 100], "defects": 0}},
+      "with": {"cutters": {}},
+      "makes": {"pcb": {"lead_mm": [0.5, 1.5]}},
+      "keeps": {"pcb": ["part_ohm", "span_mm", "fill_pct", "defects"]},
+      "costs": {"success": 0.97, "minutes": 0.3}, "practice_minutes": 5
+    },
+    {
+      "id": "unplug-iron", "title": "Put an iron away safely",
+      "given": {"iron": {"lit": "yes"}},
+      "makes": {"iron": {"lit": "no"}},
+      "costs": {"success": 0.99, "minutes": 0.2}, "practice_minutes": 2
+    },
+    {
+      "id": "judge-joint", "title": "Tell what is wrong with a solder joint by looking",
+      "with": {"pcb": {}, "magnifier": {}},
+      "tells": {"pcb": ["defect"]},
+      "costs": {"success": 0.92, "minutes": 0.5}, "practice_minutes": 60
+    },
+    {
+      "id": "reflow-joint", "title": "Melt a cold joint again with flux",
+      "given": {"pcb": {"defect": "cold"}, "flux": {"g": 1}},
+      "with": {"iron": {"tip": "tinned", "tip_age_min": [0, 3]}},
+      "makes": {"pcb": {"defects": 0, "fill_pct": [75, 100]}},
+      "costs": {"success": 0.93, "minutes": 0.5}, "practice_minutes": 30
+    },
+    {
+      "id": "wick-bridge", "title": "Soak up a solder bridge with braid",
+      "given": {"pcb": {"defect": "bridge"}, "braid": {"mm": 20}},
+      "with": {"iron": {"tip": "tinned", "tip_age_min": [0, 3]}},
+      "makes": {"pcb": {"defects": 0, "fill_pct": [75, 100]}},
+      "costs": {"success": 0.88, "minutes": 1}, "practice_minutes": 45,
+      "tips": ["Lay the braid on the bridge, and the tip on the braid."]
+    },
+    {
+      "id": "feed-joint", "title": "Add solder to a starved joint",
+      "given": {"pcb": {"defect": "starved"}, "solder": {"mm": 10}},
+      "with": {"iron": {"tip": "tinned", "tip_age_min": [0, 3]}},
+      "makes": {"pcb": {"defects": 0, "fill_pct": [75, 100]}},
+      "costs": {"success": 0.94, "minutes": 0.5}, "practice_minutes": 15
+    },
+    {
+      "id": "mow-a-lawn", "title": "Mow and trim a lawn of 200 square metres",
+      "for": {"H": [40, 80]},
+      "given": {"lawn": {"grass_mm": "1.4*H", "stones": [0, 20]}, "mower": {"oil": ["low", "full"], "engine_c": 20, "running": "no"}, "petrol": {"g": 700}, "engine_oil": {"g": 100}, "path": {}},
+      "with": {"trimmer": {}, "tape": {}, "broom": {}},
+      "makes": {"lawn": {"grass_mm": "H±5", "missed": 0, "fringe_mm": "H±15"}, "path": {"covered_pct": [0, 2]}, "mower": {"running": "no"}}
+    },
+    {
+      "id": "clear-lawn", "title": "Clear a lawn of stones and toys",
+      "given": {"lawn": {"stones": [0, null]}},
+      "makes": {"lawn": {"stones": 0}},
+      "keeps": {"lawn": ["grass_mm"]},
+      "costs": {"success": 0.97, "minutes": 5}, "practice_minutes": 2
+    },
+    {
+      "id": "read-dipstick", "title": "Tell from a dipstick whether an engine needs oil",
+      "with": {"mower": {"running": "no"}},
+      "tells": {"mower": ["oil"]},
+      "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 5,
+      "tips": ["Wipe it, dip it again, then read."]
+    },
+    {
+      "id": "top-up-oil", "title": "Top up engine oil without overfilling",
+      "given": {"mower": {"oil": "low", "running": "no"}, "engine_oil": {"g": 100}},
+      "makes": {"mower": {"oil": "full"}},
+      "keeps": {"mower": ["fuel", "deck_mm", "running", "engine_c"]},
+      "costs": {"success": 0.96, "minutes": 3}, "practice_minutes": 5
+    },
+    {
+      "id": "fill-fuel", "title": "Fill a cold mower with petrol",
+      "given": {"mower": {"running": "no", "engine_c": [0, 40]}, "petrol": {"g": 700}},
+      "makes": {"mower": {"fuel": "full"}},
+      "keeps": {"mower": ["oil", "deck_mm", "running", "engine_c"]},
+      "costs": {"success": 0.98, "minutes": 2}, "practice_minutes": 5
+    },
+    {
+      "id": "set-deck", "title": "Set a mower to a cutting height",
+      "for": {"H": [25, 100]},
+      "given": {"mower": {"running": "no"}},
+      "with": {"tape": {}},
+      "makes": {"mower": {"deck_mm": "H±3"}},
+      "keeps": {"mower": ["oil", "fuel", "running", "engine_c"]},
+      "costs": {"success": 0.96, "minutes": 2}, "practice_minutes": 8
+    },
+    {
+      "id": "start-mower", "title": "Start a petrol mower",
+      "given": {"mower": {"oil": "full", "fuel": "full", "running": "no"}},
+      "with": {"lawn": {"stones": 0}},
+      "makes": {"mower": {"running": "yes"}},
+      "keeps": {"mower": ["oil", "fuel", "deck_mm"]},
+      "costs": {"success": 0.95, "minutes": 1}, "practice_minutes": 15
+    },
+    {
+      "id": "mow-border", "title": "Mow two laps around the edge of a lawn",
+      "for": {"H": [30, 90]},
+      "given": {"lawn": {"grass_mm": ["H", "1.5*H"], "stones": 0}},
+      "with": {"mower": {"running": "yes", "deck_mm": "H±3"}},
+      "makes": {"lawn": {"border_mm": "H±5"}},
+      "keeps": {"lawn": ["grass_mm", "stones"]},
+      "costs": {"success": 0.95, "minutes": 6}, "practice_minutes": 20
+    },
+    {
+      "id": "mow-stripes", "title": "Mow overlapping stripes that miss no grass",
+      "for": {"H": [30, 90]},
+      "given": {"lawn": {"grass_mm": ["H", "1.5*H"], "stones": 0, "border_mm": "H±5"}},
+      "with": {"mower": {"running": "yes", "deck_mm": "H±3"}},
+      "makes": {"lawn": {"grass_mm": "H±5", "missed": 0}},
+      "costs": {"success": 0.9, "minutes": 20}, "practice_minutes": 45,
+      "tips": ["Run the wheels along the last wheel mark.", "Turn on the border."]
+    },
+    {
+      "id": "stop-mower", "title": "Stop a mower",
+      "given": {"mower": {"running": "yes"}},
+      "makes": {"mower": {"running": "no"}},
+      "keeps": {"mower": ["oil", "fuel", "deck_mm"]},
+      "costs": {"success": 0.99, "minutes": 0.2}, "practice_minutes": 2
+    },
+    {
+      "id": "trim-fringe", "title": "Trim the grass that a mower cannot reach",
+      "for": {"H": [30, 90]},
+      "given": {"lawn": {"grass_mm": "H±5", "missed": 0}},
+      "with": {"trimmer": {}, "mower": {"running": "no"}},
+      "makes": {"lawn": {"fringe_mm": "H±15"}},
+      "keeps": {"lawn": ["grass_mm", "missed"]},
+      "costs": {"success": 0.88, "minutes": 12}, "practice_minutes": 60,
+      "tips": ["Swing it level; a tilted head digs into the soil."]
+    },
+    {
+      "id": "sweep-path", "title": "Sweep cut grass off a path",
+      "given": {"path": {}},
+      "with": {"lawn": {"fringe_mm": [0, 120]}, "broom": {}},
+      "makes": {"path": {"covered_pct": [0, 2]}},
+      "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 2
+    },
+    {
+      "id": "reconcile-cash", "title": "Reconcile a cash account to its bank statement",
+      "given": {"ledger": {"wrong_lines": [0, null], "missing_lines": [0, null]}},
+      "with": {"statement": {"missed": 0, "foot_gap_usd": 0}, "last_reconciliation": {}, "vouchers": {}, "account_list": {}},
+      "makes": {"ledger": {"wrong_lines": 0, "missing_lines": 0}, "reconciliation": {"gap_usd": 0, "unsupported": 0}}
+    },
+    {
+      "id": "reconcile-receivables", "title": "Reconcile a receivables account to its unpaid invoices",
+      "given": {"ledger": {"wrong_lines": [0, null], "missing_lines": [0, null]}},
+      "with": {"invoices": {}, "receipts": {}, "last_reconciliation": {}, "vouchers": {}, "account_list": {}},
+      "makes": {"ledger": {"wrong_lines": 0, "missing_lines": 0}, "reconciliation": {"gap_usd": 0, "unsupported": 0}}
+    },
+    {
+      "id": "list-unpaid", "title": "List the unpaid invoices of each customer",
+      "with": {"invoices": {}, "receipts": {}},
+      "makes": {"subledger": {"missed": 0, "foot_gap_usd": 0}},
+      "costs": {"success": 0.93, "minutes": 20}, "practice_minutes": 45
+    },
+    {
+      "id": "carry-items", "title": "Carry the open items of last month forward",
+      "with": {"last_reconciliation": {}},
+      "makes": {"carried_items": {"missed": 0}},
+      "costs": {"success": 0.97, "minutes": 5}, "practice_minutes": 10
+    },
+    {
+      "id": "match-lines", "title": "Match two lists of amounts, and list what is left",
+      "given": {"carried_items": {"missed": 0}},
+      "with": {"ledger": {}, "statement": {"missed": 0, "foot_gap_usd": 0}},
+      "makes": {"open_items": {"missed": 0}},
+      "costs": {"success": 0.9, "minutes": 25}, "practice_minutes": 60,
+      "tips": ["Match exact amounts first, then sums of several lines."]
+    },
+    {
+      "id": "sort-open-items", "title": "Sort open items into late, missing, wrong, and the bank's mistakes",
+      "given": {"open_items": {"missed": 0}},
+      "makes": {"open_items": {"missorted": 0}},
+      "keeps": {"open_items": ["missed"]},
+      "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 240,
+      "tips": ["A cheque that the bank has not paid yet is late, not wrong."]
+    },
+    {
+      "id": "trace-items", "title": "Trace each open item to the paper that explains it",
+      "given": {"open_items": {"missorted": 0}},
+      "with": {"vouchers": {}},
+      "makes": {"open_items": {"untraced": 0}},
+      "keeps": {"open_items": ["missed", "missorted"]},
+      "costs": {"success": 0.87, "minutes": 20}, "practice_minutes": 180,
+      "tips": ["A gap that 9 divides is often two swapped digits.", "Half of the gap may be an amount on the wrong side."]
+    },
+    {
+      "id": "write-entries", "title": "Write the journal entries that correct an account",
+      "with": {"open_items": {"missed": 0, "untraced": 0}, "account_list": {}},
+      "makes": {"entries": {"missed": 0, "wrong": 0, "gap_usd": 0}},
+      "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 300,
+      "tips": ["Late items and the bank's mistakes need no entry."]
+    },
+    {
+      "id": "post-entries", "title": "Post journal entries to a ledger",
+      "given": {"ledger": {}, "entries": {"missed": 0, "wrong": 0, "gap_usd": 0}},
+      "makes": {"ledger": {"wrong_lines": 0, "missing_lines": 0}},
+      "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 10
+    },
+    {
+      "id": "prove-balance", "title": "Prove that two balances differ only by late items and the bank's mistakes",
+      "with": {"ledger": {"wrong_lines": 0, "missing_lines": 0}, "statement": {"missed": 0, "foot_gap_usd": 0}, "open_items": {"missed": 0, "missorted": 0}},
+      "makes": {"reconciliation": {"gap_usd": 0}},
+      "costs": {"success": 0.93, "minutes": 10}, "practice_minutes": 90
+    },
+    {
+      "id": "attach-support", "title": "Attach a paper to each item of a reconciliation",
+      "given": {"reconciliation": {"gap_usd": 0}},
+      "with": {"open_items": {"untraced": 0}, "vouchers": {}},
+      "makes": {"reconciliation": {"unsupported": 0}},
+      "keeps": {"reconciliation": ["gap_usd"]},
+      "costs": {"success": 0.97, "minutes": 8}, "practice_minutes": 5
+    },
+    {
+      "id": "normalize-a-table", "title": "Split a flat table of 12 columns into third normal form",
+      "given": {"table": {"lists": [1, null], "clashes": [0, null]}},
+      "with": {"data_rules": {}},
+      "makes": {"database": {"partial": 0, "transitive": 0, "missing_keys": 0, "rows_lost": 0}, "rejoined": {"wrong_rows": 0}}
+    },
+    {
+      "id": "split-lists", "title": "Give each value of a list its own row",
+      "given": {"table": {"lists": [1, null]}},
+      "makes": {"table": {"lists": 0}},
+      "keeps": {"table": ["clashes"]},
+      "costs": {"success": 0.95, "minutes": 10}, "practice_minutes": 45
+    },
+    {
+      "id": "list-dependencies", "title": "List which columns decide which others",
+      "with": {"table": {"lists": 0}, "data_rules": {}},
+      "makes": {"dependencies": {"missed": 0, "extra": 0}},
+      "costs": {"success": 0.8, "minutes": 20}, "practice_minutes": 300,
+      "tips": ["A row that breaks a rule may be a mistake, and no rows prove a rule. Ask what must hold for each new row."]
+    },
+    {
+      "id": "find-row-keys", "title": "Find each smallest set of columns that names one row",
+      "with": {"dependencies": {"missed": 0, "extra": 0}},
+      "makes": {"row_keys": {"missed": 0}},
+      "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 150,
+      "tips": ["A column that nothing decides is in each key."]
+    },
+    {
+      "id": "split-partial", "title": "Move out columns that part of a key decides",
+      "with": {"dependencies": {"missed": 0, "extra": 0}, "row_keys": {"missed": 0}},
+      "makes": {"design": {"partial": 0}},
+      "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 120
+    },
+    {
+      "id": "split-transitive", "title": "Move out columns that a non-key column decides",
+      "given": {"design": {"partial": 0}},
+      "with": {"dependencies": {"missed": 0, "extra": 0}},
+      "makes": {"design": {"transitive": 0}},
+      "keeps": {"design": ["partial"]},
+      "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 120
+    },
+    {
+      "id": "settle-clashes", "title": "Settle rows that disagree on one fact",
+      "given": {"table": {"lists": 0, "clashes": [0, null]}},
+      "with": {"dependencies": {"missed": 0, "extra": 0}, "data_rules": {}},
+      "makes": {"table": {"clashes": 0}},
+      "keeps": {"table": ["lists"]},
+      "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 90,
+      "tips": ["Group by the deciding column, and count the distinct values."]
+    },
+    {
+      "id": "write-tables", "title": "Write the tables and keys of a design in SQL",
+      "with": {"design": {"partial": 0, "transitive": 0}, "row_keys": {"missed": 0}},
+      "makes": {"database": {"partial": 0, "transitive": 0, "missing_keys": 0}},
+      "costs": {"success": 0.92, "minutes": 15}, "practice_minutes": 240
+    },
+    {
+      "id": "move-rows", "title": "Copy a flat table into its split tables",
+      "given": {"database": {"missing_keys": 0}},
+      "with": {"table": {"lists": 0, "clashes": 0}, "design": {"partial": 0, "transitive": 0}},
+      "makes": {"database": {"rows_lost": 0}},
+      "keeps": {"database": ["missing_keys", "partial", "transitive"]},
+      "costs": {"success": 0.88, "minutes": 15}, "practice_minutes": 180,
+      "tips": ["Fill a table before the ones that point at it."]
+    },
+    {
+      "id": "rejoin-tables", "title": "Join split tables back into the flat one",
+      "with": {"database": {"rows_lost": 0}, "table": {"clashes": 0}},
+      "makes": {"rejoined": {"wrong_rows": 0}},
+      "costs": {"success": 0.92, "minutes": 10}, "practice_minutes": 180
+    },
+    {
+      "id": "bake-an-apple-pie", "title": "Bake an apple pie with a lid",
+      "given": {"flour": {"g": 350}, "butter": {"g": 225, "temp_c": [0, 8]}, "water": {"g": 90, "temp_c": [0, 8]}, "salt": {"g": 5}, "apples": {"g": 1300, "peel": "on"}, "sugar": {"g": 150}, "starch": {"g": 30}, "oven": {}},
+      "with": {"scale": {}, "fridge": {}, "rolling_pin": {}, "dish": {}, "knife": {}, "thermometer": {}},
+      "makes": {"pie": {"pale_pct": [0, 10], "burnt_pct": [0, 2], "core_c": [90, 105]}, "oven": {"lit": "no"}, "slice": {"slump_mm": [0, 20]}}
+    },
+    {
+      "id": "rub-in-butter", "title": "Rub cold butter into flour",
+      "given": {"flour": {"g": 350}, "salt": {"g": 5}, "butter": {"g": 225, "temp_c": [0, 10]}},
+      "with": {"scale": {}},
+      "makes": {"crumbs": {"lump_mm": [3, 12]}},
+      "costs": {"success": 0.92, "minutes": 8}, "practice_minutes": 30,
+      "tips": ["Use your fingertips, and stop while you still see lumps."]
+    },
+    {
+      "id": "bring-together", "title": "Bring crumbs and water together into two discs of pastry",
+      "given": {"crumbs": {"lump_mm": [2, 15]}, "water": {"g": 90, "temp_c": [0, 10]}},
+      "makes": {"pastry": {"count": 2, "dry_crumbs": 0}},
+      "costs": {"success": 0.9, "minutes": 4}, "practice_minutes": 40,
+      "tips": ["Add the last of the water a spoon at a time."]
+    },
+    {
+      "id": "set-to-chill", "title": "Wrap pastry and put it in a fridge",
+      "given": {"pastry": {"dry_crumbs": 0}},
+      "with": {"fridge": {}},
+      "makes": {"pastry": {"place": "fridge"}},
+      "keeps": {"pastry": ["dry_crumbs"]},
+      "costs": {"success": 0.99, "minutes": 0.5}, "practice_minutes": 2
+    },
+    {
+      "id": "roll-pastry", "title": "Roll pastry into a thin round",
+      "given": {"pastry": {"dry_crumbs": 0, "place": "fridge", "place_age_min": [30, 120]}},
+      "with": {"rolling_pin": {}},
+      "makes": {"pastry": {"thick_mm": [3, 4], "width_mm": [320, 360], "cracks": 0}},
+      "costs": {"success": 0.85, "minutes": 5}, "practice_minutes": 90,
+      "tips": ["Turn it a quarter after each roll."]
+    },
+    {
+      "id": "peel-apples", "title": "Peel apples",
+      "given": {"apples": {"g": 1300, "peel": "on"}},
+      "with": {"knife": {}},
+      "makes": {"apples": {"g": 1170, "peel": "off"}},
+      "costs": {"success": 0.98, "minutes": 10}, "practice_minutes": 15
+    },
+    {
+      "id": "slice-apples", "title": "Core apples and slice them evenly",
+      "given": {"apples": {"g": 1170, "peel": "off"}},
+      "with": {"knife": {}},
+      "makes": {"apple_slices": {"thick_mm": [4, 8]}},
+      "costs": {"success": 0.94, "minutes": 8}, "practice_minutes": 30,
+      "tips": ["Keep your fingertips curled behind the blade."]
+    },
+    {
+      "id": "mix-filling", "title": "Coat apple slices in sugar and starch",
+      "given": {"apple_slices": {"thick_mm": [4, 8]}, "sugar": {"g": 150}, "starch": {"g": 30}},
+      "with": {"scale": {}},
+      "makes": {"filling": {"coated_pct": [95, 100]}},
+      "costs": {"success": 0.98, "minutes": 2}, "practice_minutes": 3
+    },
+    {
+      "id": "line-dish", "title": "Line a dish with pastry",
+      "given": {"pastry": {"count": 1, "thick_mm": [3, 4], "width_mm": [310, 370], "cracks": 0}},
+      "with": {"dish": {}},
+      "makes": {"crust": {"tears": 0}},
+      "costs": {"success": 0.93, "minutes": 3}, "practice_minutes": 20,
+      "tips": ["Lower it into the corners; stretched pastry shrinks back."]
+    },
+    {
+      "id": "close-pie", "title": "Fill a pie, put its lid on, and crimp the edge",
+      "given": {"crust": {"tears": 0}, "filling": {"coated_pct": [95, 100], "coated_pct_age_min": [0, 20]}, "pastry": {"count": 1, "thick_mm": [3, 4], "thick_mm_age_min": [0, 20], "width_mm": [310, 370], "cracks": 0}},
+      "with": {"knife": {}},
+      "makes": {"pie": {"gaps": 0, "vents_mm": [20, 50]}},
+      "costs": {"success": 0.88, "minutes": 6}, "practice_minutes": 45
+    },
+    {
+      "id": "load-pie", "title": "Put a pie in a hot oven",
+      "given": {"pie": {"gaps": 0, "vents_mm": [20, 60]}},
+      "with": {"oven": {"temp_c": [205, 235]}},
+      "makes": {"pie": {"place": "oven"}},
+      "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 2
+    },
+    {
+      "id": "turn-oven-down", "title": "Turn an oven down once the crust has set",
+      "given": {"oven": {"temp_c": [210, 230]}},
+      "with": {"pie": {"place": "oven", "place_age_min": [20, 25]}},
+      "makes": {"oven": {"temp_c": [180, 200]}},
+      "costs": {"success": 0.98, "minutes": 0.5}, "practice_minutes": 2
+    },
+    {
+      "id": "take-out-pie", "title": "Take a pie out when it is brown and cooked through, and turn the oven off",
+      "given": {"pie": {"place": "oven", "place_age_min": [55, 70]}, "oven": {"temp_c": [180, 200]}},
+      "with": {"thermometer": {}},
+      "makes": {"pie": {"pale_pct": [0, 10], "burnt_pct": [0, 2], "core_c": [90, 105]}, "oven": {"lit": "no"}},
+      "costs": {"success": 0.9, "minutes": 2}, "practice_minutes": 20,
+      "tips": ["Cover the rim with foil if it browns first."]
+    },
+    {
+      "id": "cut-slice", "title": "Cut a slice of pie that holds its shape",
+      "with": {"pie": {"core_c": [90, 105], "core_c_age_min": [240, 1440]}, "knife": {}},
+      "makes": {"slice": {"slump_mm": [0, 20]}},
+      "costs": {"success": 0.95, "minutes": 1}, "practice_minutes": 5
     }
   ]
 }
