@@ -19,6 +19,7 @@
     "bandage": {},
     "bands": {"code_ohm": "number"},
     "bank_lines": {"fixed_pct": "number"},
+    "banknote": {"short_usd": "number"},
     "beaten_eggs": {"streaks": "count", "shell_bits": "count"},
     "bed": {"sheet": ["spread", "tucked"], "creases": "count", "corner_gap_mm": "number", "duvet": ["covered"], "drop_off_mm": "number", "pillows": ["cased and square"]},
     "bench_plane": {},
@@ -68,15 +69,15 @@
     "cooking_oil": {"g": "number"},
     "copper_pipe": {"mm": "number"},
     "corners": {"err_mm": "number"},
-    "counters": {},
+    "counters": {"heaped": "count"},
     "cpr": {"min": "number", "presses": "count", "off_rate_s": "number", "off_depth_presses": "count"},
     "crumbs": {"lump_mm": "number"},
     "crust": {"tears": "count"},
     "cue_cards": {"missed": "count", "words": "count"},
     "cushion_cover": {"turned": ["inside out", "right side out"], "side_mm": "number", "open_seams": "count", "corner_gap_mm": "number", "creases": "count", "overlap_mm": "number", "raw_edges": "count"},
-    "cut_arm": {"bleeding": ["yes", "no"], "unpressed_s": "number", "objects_pressed": "count", "bandaged": ["yes"]},
+    "cut_arm": {"bleeding": ["yes", "no"], "unpressed_s": "number", "objects_pressed": "count", "bandaged": ["yes"], "objects": "count"},
     "cut_list": {"leg_mm": "number"},
-    "cut_onion": {"side_mm": "number", "odd_pct": "number", "cooked": ["soft"], "burnt_pct": "number"},
+    "cut_onion": {"side_mm": "number", "odd_pct": "number", "cooked": ["soft"], "burnt_pct": "number", "g": "number"},
     "cut_tile": {"gap_off_mm": "number"},
     "cutters": {},
     "data_question": {},
@@ -110,12 +111,12 @@
     "essay_question": {},
     "extinguisher": {},
     "face_photo": {},
-    "face_sketch": {"stage": ["guides", "features", "shaded"], "features_off_mm": "number", "missing_parts": "count", "untoned_parts": "count", "guides_left": "count"},
+    "face_sketch": {"stage": ["guides", "features", "shaded"], "features_off_mm": "number", "missing_parts": "count", "untoned_parts": "count", "guides_left": "count", "height_mm": "number", "tones": "count", "wrong_tones": "count"},
     "fact_sheet": {},
     "factors": {"wrong": "count"},
     "filler": {"g": "number"},
     "filling": {"coated_pct": "number"},
-    "film": {"stage": ["rough cut", "tight", "levelled", "captioned"], "missing_scenes": "count", "length_s": "number", "dead_air_s": "number", "jumps": "count", "loudness_off_pct": "number", "caption_errors": "count"},
+    "film": {"stage": ["rough cut", "tight", "levelled", "captioned"], "missing_scenes": "count", "length_s": "number", "dead_air_s": "number", "jumps": "count", "loudness_off_pct": "number", "caption_errors": "count", "missed_words": "count", "misplaced_scenes": "count"},
     "flour": {"g": "number", "grain_mm": "number"},
     "flux": {"g": "number"},
     "footing": {"off_level_mm": "number"},
@@ -194,8 +195,8 @@
     "notes": {},
     "numeral": {"off": "count", "backwards": "count"},
     "oil": {"g": "number"},
-    "omelette": {"runny_pct": "number", "browned_pct": "number", "tears": "count", "bare_pct": "number", "shell_bits": "count", "soft_onion_g": "number"},
-    "onion": {},
+    "omelette": {"runny_pct": "number", "browned_pct": "number", "tears": "count", "bare_pct": "number", "shell_bits": "count", "soft_onion_g": "number", "burnt_pct": "number", "streaks": "count"},
+    "onion": {"g": "number"},
     "open_items": {"missed": "count", "missorted": "count", "untraced": "count"},
     "order": {},
     "oven": {"lit": ["no", "yes"], "temp_c": "number"},
@@ -207,7 +208,7 @@
     "pan": {},
     "panel": {"width_mm": "number", "step_mm": "number", "clamped": ["no", "yes"]},
     "paper": {},
-    "partner_arm": {"refill_s": "number"},
+    "partner_arm": {"refill_s": "number", "bandage_slip_mm": "number"},
     "parts": {"flour_g": "number", "water_g": "number"},
     "pasta": {"g": "number", "place": ["pot"], "raw_core_mm": "number"},
     "pastry": {"dry_crumbs": "count", "place": ["fridge"], "thick_mm": "number", "width_mm": "number", "cracks": "count"},
@@ -242,7 +243,7 @@
     "pot": {},
     "pot_water": {"temp_c": "number"},
     "potatoes": {"g": "number", "peel": ["on", "off"], "off_colour_pct": "number", "fork_g": "number", "thick_mm": "number", "soft_edge_mm": "number", "place": ["oven"]},
-    "pressure_readings": {"taken": "count", "off_mmhg": "number", "apart_mmhg": "number", "noted_errors": "count"},
+    "pressure_readings": {"taken": "count", "off_mmhg": "number", "noted_errors": "count", "rested_s": "number", "gap_s": "number"},
     "primer": {"g": "number"},
     "protractor": {},
     "query": {"joins_wrong": "count", "groups_wrong": "count"},
@@ -278,7 +279,7 @@
     "scraper": {},
     "screwdriver": {},
     "screws": {},
-    "seated_person": {"arm_level_off_mm": "number", "cuffed": ["yes"], "cuff_off_mm": "number"},
+    "seated_person": {"arm_level_off_mm": "number", "cuffed": ["yes"], "cuff_off_mm": "number", "posture_faults": "count", "cuff_sizes_off": "count", "unsafe_arms": "count"},
     "sewing_machine": {"threaded": ["no", "yes"], "loops": "count"},
     "shared_multiple": {"off": "count"},
     "sharps_box": {},
@@ -330,7 +331,7 @@
     "tape": {},
     "tenon": {"state": ["laid out", "cut"], "thick_mm": "number"},
     "tenon_saw": {},
-    "tens": {"wrong_rows": "count", "left_over": "count"},
+    "tens": {"wrong_rows": "count", "left_over": "count", "missed": "count"},
     "test_pump": {},
     "test_tube": {},
     "tester": {},
@@ -363,7 +364,7 @@
     "vice": {},
     "video_editor": {},
     "vouchers": {},
-    "wall": {"holes": "count", "patch": ["wet", "flush", "primed"], "edge": ["wet"], "edge_off_mm": "number", "coat": ["first", "second"], "misses": "count", "runs": "count"},
+    "wall": {"holes": "count", "patch": ["wet", "flush", "flush and primed"], "edge": ["wet"], "edge_off_mm": "number", "coat": ["first", "second"], "misses": "count", "runs": "count"},
     "wall_tile": {},
     "watch": {"min": "number", "dangers_met": "count", "dangers_missed": "count", "dangers_false": "count", "out_of_sight_s": "number"},
     "water": {"g": "number", "temp_c": "number"},
@@ -2470,7 +2471,7 @@
       "id": "paint-a-wall", "title": "Fill and paint a wall in two coats with clean edges",
       "given": {"wall": {"holes": [1, 10]}, "filler": {"g": 100}, "sandpaper": {"count": 1}, "paint": {"g": 3000}, "primer": {"g": 100}},
       "with": {"scraper": {}, "paint_brush": {}, "paint_roller": {}},
-      "makes": {"wall": {"holes": 0, "patch": "primed", "coat": "second", "edge_off_mm": [0, 2], "misses": 0, "runs": 0}}
+      "makes": {"wall": {"holes": 0, "patch": "flush and primed", "coat": "second", "edge_off_mm": [0, 2], "misses": 0, "runs": 0}}
     },
     {
       "id": "fill-holes", "title": "Fill the holes in a wall a little proud",
@@ -2490,7 +2491,7 @@
       "id": "prime-patches", "title": "Prime bare filler so that it does not show through",
       "given": {"wall": {"patch": "flush", "holes": 0}, "primer": {"g": 100}},
       "with": {"paint_brush": {}},
-      "makes": {"wall": {"patch": "primed"}},
+      "makes": {"wall": {"patch": "flush and primed"}},
       "keeps": {"wall": ["holes"]},
       "costs": {"success": 0.98, "minutes": 4}, "practice_minutes": 3
     },
@@ -2503,7 +2504,7 @@
     },
     {
       "id": "cut-in", "title": "Paint the edge of a wall with a brush and no tape",
-      "given": {"wall": {"patch": "primed", "patch_age_min": [60, null], "holes": 0}, "paint": {"g": 300, "stirred": "yes"}},
+      "given": {"wall": {"patch": "flush and primed", "patch_age_min": [60, null], "holes": 0}, "paint": {"g": 300, "stirred": "yes"}},
       "with": {"paint_brush": {}},
       "makes": {"wall": {"edge": "wet", "edge_off_mm": [0, 2]}},
       "keeps": {"wall": ["patch", "holes", "coat"]},
@@ -2762,16 +2763,16 @@
     },
     {
       "id": "stop-a-bleed", "title": "Stop a heavy bleed on a training arm, and bandage a partner's arm as tight",
-      "given": {"cut_arm": {"bleeding": "yes"}, "partner_arm": {}, "dressing": {}, "bandage": {"count": 2}},
+      "given": {"cut_arm": {"bleeding": "yes", "objects": [0, 1]}, "partner_arm": {}, "dressing": {}, "bandage": {"count": 2}},
       "with": {},
-      "makes": {"cut_arm": {"bleeding": "no", "bandaged": "yes", "unpressed_s": [0, 30], "objects_pressed": 0}, "partner_arm": {"refill_s": [0, 2]}, "emergency_call": {"made": "yes"}}
+      "makes": {"cut_arm": {"bleeding": "no", "bandaged": "yes", "unpressed_s": [0, 30], "objects_pressed": 0}, "partner_arm": {"refill_s": [0, 2], "bandage_slip_mm": [0, 5]}, "emergency_call": {"made": "yes"}}
     },
     {
       "id": "press-wound", "title": "Look for an object in a wound, then press a dressing on it without a pause",
-      "given": {"cut_arm": {"bleeding": "yes"}, "dressing": {}},
+      "given": {"cut_arm": {"bleeding": "yes", "objects": [0, 1]}, "dressing": {}},
       "makes": {"cut_arm": {"unpressed_s": [0, 20], "objects_pressed": 0}},
       "costs": {"success": 0.95, "minutes": 0.5}, "practice_minutes": 10,
-      "tips": ["If blood soaks through, add a dressing; do not lift the first one.", "Press beside an object, never on it."]
+      "tips": ["If blood soaks through, add a dressing; do not lift the first one.", "Press beside an object, never on it.", "Lay the person down, with the arm raised."]
     },
     {
       "id": "ring-ambulance", "title": "Keep a wound pressed, and act out the call to an ambulance line",
@@ -2790,7 +2791,7 @@
       "id": "check-fingertips", "title": "Bandage a partner's arm, and check that colour comes back to a pressed fingertip within 2 seconds",
       "given": {"partner_arm": {}, "bandage": {"count": 1}},
       "with": {"cut_arm": {"bandaged": "yes", "bleeding": "no"}},
-      "makes": {"partner_arm": {"refill_s": [0, 2]}},
+      "makes": {"partner_arm": {"refill_s": [0, 2], "bandage_slip_mm": [0, 5]}},
       "costs": {"success": 0.95, "minutes": 2.5}, "practice_minutes": 20,
       "tips": ["If it comes back late, loosen the bandage a little."]
     },
@@ -3317,20 +3318,20 @@
     },
     {
       "id": "count-a-heap", "title": "Count a heap of 20 to 60 things, and write the number",
-      "given": {"counters": {}},
+      "given": {"counters": {"heaped": [20, 60]}},
       "with": {"pencils": {}, "paper": {}},
-      "makes": {"numeral": {"off": 0, "backwards": 0}, "tens": {"wrong_rows": 0, "left_over": [0, 9]}}
+      "makes": {"numeral": {"off": 0, "backwards": 0}, "tens": {"wrong_rows": 0, "left_over": [0, 9], "missed": 0}}
     },
     {
       "id": "row-tens", "title": "Lay things out in rows of ten",
-      "given": {"counters": {}},
-      "makes": {"tens": {"wrong_rows": 0, "left_over": [0, 9]}},
+      "given": {"counters": {"heaped": [20, 60]}},
+      "makes": {"tens": {"wrong_rows": 0, "left_over": [0, 9], "missed": 0}},
       "costs": {"success": 0.93, "minutes": 3}, "practice_minutes": 600,
       "tips": ["Touch each thing once as you say its number."]
     },
     {
       "id": "count-tens", "title": "Count rows by tens, then the rest by ones, and write the number",
-      "with": {"tens": {"wrong_rows": 0, "left_over": [0, 9]}, "pencils": {}, "paper": {}},
+      "with": {"tens": {"wrong_rows": 0, "left_over": [0, 9], "missed": 0}, "pencils": {}, "paper": {}},
       "makes": {"numeral": {"off": 0}},
       "costs": {"success": 0.92, "minutes": 1}, "practice_minutes": 300
     },
@@ -3344,7 +3345,7 @@
     },
     {
       "id": "serve-at-a-till", "title": "Add up a customer's shopping, and give the right change from a banknote",
-      "given": {"till": {"off_usd": 0}},
+      "given": {"till": {"off_usd": 0}, "banknote": {"short_usd": 0}},
       "with": {"shopping": {}},
       "makes": {"sale": {"missed": 0, "total_off_usd": 0}, "change": {"off_usd": 0}, "till": {"off_usd": 0}}
     },
@@ -3357,7 +3358,7 @@
     },
     {
       "id": "count-up-change", "title": "Count change up from a price to a banknote",
-      "given": {"till": {"off_usd": 0}},
+      "given": {"till": {"off_usd": 0}, "banknote": {"short_usd": 0}},
       "with": {"sale": {"missed": 0, "total_off_usd": 0}},
       "makes": {"change": {"off_usd": 0}, "till": {"off_usd": 0}},
       "costs": {"success": 0.93, "minutes": 1}, "practice_minutes": 90,
@@ -3365,23 +3366,23 @@
     },
     {
       "id": "cook-an-omelette", "title": "Cook an onion omelette of three eggs that is set but not brown",
-      "given": {"eggs": {"count": 3}, "onion": {}, "butter": {"g": 25}, "salt": {"g": 1}, "hob": {"lit": "no"}},
+      "given": {"eggs": {"count": 3}, "onion": {"g": 120}, "butter": {"g": 25}, "salt": {"g": 1}, "hob": {"lit": "no"}},
       "with": {"knife": {}, "pan": {}, "spoon": {}},
-      "makes": {"omelette": {"runny_pct": [0, 10], "browned_pct": [0, 10], "tears": [0, 1], "soft_onion_g": [60, null], "bare_pct": [0, 20], "shell_bits": 0}, "hob": {"lit": "no"}}
+      "makes": {"omelette": {"runny_pct": [0, 10], "browned_pct": [0, 10], "tears": [0, 1], "soft_onion_g": [60, null], "bare_pct": [0, 20], "shell_bits": 0, "burnt_pct": [0, 5], "streaks": 0}, "hob": {"lit": "no"}}
     },
     {
       "id": "dice-onion", "title": "Dice an onion into even 5 mm pieces",
-      "given": {"onion": {}},
+      "given": {"onion": {"g": 120}},
       "with": {"knife": {}},
-      "makes": {"cut_onion": {"side_mm": [3, 7], "odd_pct": [0, 10]}},
+      "makes": {"cut_onion": {"side_mm": [3, 7], "odd_pct": [0, 10], "g": 100}},
       "costs": {"success": 0.88, "minutes": 3}, "practice_minutes": 90,
       "tips": ["Leave the root on; it holds the layers together.", "Curl your fingertips behind the blade."]
     },
     {
       "id": "soften-onion", "title": "Fry diced onion until it is soft and not brown",
-      "given": {"cut_onion": {"side_mm": [3, 7], "odd_pct": [0, 10]}, "butter": {"g": 10}},
+      "given": {"cut_onion": {"side_mm": [3, 7], "odd_pct": [0, 10], "g": 100}, "butter": {"g": 10}},
       "with": {"hob": {"lit": "yes"}, "pan": {}, "spoon": {}},
-      "makes": {"cut_onion": {"cooked": "soft", "burnt_pct": [0, 5]}},
+      "makes": {"cut_onion": {"cooked": "soft", "burnt_pct": [0, 5], "g": 70}},
       "costs": {"success": 0.94, "minutes": 8}, "practice_minutes": 15
     },
     {
@@ -3393,9 +3394,9 @@
     },
     {
       "id": "set-omelette", "title": "Set beaten eggs around a filling, and fold them",
-      "given": {"beaten_eggs": {"streaks": 0, "shell_bits": 0, "streaks_age_min": [0, 15]}, "cut_onion": {"cooked": "soft", "burnt_pct": [0, 5], "cooked_age_min": [0, 10]}, "butter": {"g": 15}},
+      "given": {"beaten_eggs": {"streaks": 0, "shell_bits": 0, "streaks_age_min": [0, 15]}, "cut_onion": {"cooked": "soft", "burnt_pct": [0, 5], "cooked_age_min": [0, 10], "g": 70}, "butter": {"g": 15}},
       "with": {"hob": {"lit": "yes"}, "pan": {}, "spoon": {}},
-      "makes": {"omelette": {"runny_pct": [0, 10], "browned_pct": [0, 10], "tears": [0, 1], "soft_onion_g": [60, null], "bare_pct": [0, 20], "shell_bits": 0}},
+      "makes": {"omelette": {"runny_pct": [0, 10], "browned_pct": [0, 10], "tears": [0, 1], "soft_onion_g": [60, null], "bare_pct": [0, 20], "shell_bits": 0, "burnt_pct": [0, 5], "streaks": 0}},
       "costs": {"success": 0.82, "minutes": 3}, "practice_minutes": 60,
       "tips": ["Fold it while the top still looks wet; it goes on cooking."]
     },
@@ -3403,13 +3404,13 @@
       "id": "draw-a-face", "title": "Draw a face from a photo, with each feature in its place",
       "given": {"drawing_paper": {}},
       "with": {"face_photo": {}, "pencils": {}, "rubber": {}},
-      "makes": {"face_sketch": {"stage": "shaded", "features_off_mm": [0, 5], "missing_parts": 0, "untoned_parts": 0, "guides_left": 0}}
+      "makes": {"face_sketch": {"stage": "shaded", "features_off_mm": [0, 5], "missing_parts": 0, "untoned_parts": 0, "guides_left": 0, "height_mm": [200, null], "tones": [3, null], "wrong_tones": 0}}
     },
     {
       "id": "draw-guides", "title": "Draw an oval and the lines that a face hangs on",
       "given": {"drawing_paper": {}},
       "with": {"face_photo": {}, "pencils": {}},
-      "makes": {"face_sketch": {"stage": "guides", "features_off_mm": [0, 3]}},
+      "makes": {"face_sketch": {"stage": "guides", "features_off_mm": [0, 3], "height_mm": [200, null]}},
       "costs": {"success": 0.92, "minutes": 5}, "practice_minutes": 60,
       "tips": ["The eyes sit halfway down the head."]
     },
@@ -3418,6 +3419,7 @@
       "given": {"face_sketch": {"stage": "guides", "features_off_mm": [0, 3]}},
       "with": {"face_photo": {}, "pencils": {}},
       "makes": {"face_sketch": {"stage": "features", "features_off_mm": [0, 5], "missing_parts": 0}},
+      "keeps": {"face_sketch": ["height_mm"]},
       "costs": {"success": 0.8, "minutes": 25}, "practice_minutes": 900,
       "tips": ["Measure each gap against the width of one eye."]
     },
@@ -3426,15 +3428,15 @@
       "given": {"face_sketch": {"stage": "features", "missing_parts": 0}},
       "with": {"rubber": {}},
       "makes": {"face_sketch": {"guides_left": 0}},
-      "keeps": {"face_sketch": ["stage", "features_off_mm", "missing_parts"]},
+      "keeps": {"face_sketch": ["stage", "features_off_mm", "missing_parts", "height_mm"]},
       "costs": {"success": 0.96, "minutes": 3}, "practice_minutes": 5
     },
     {
       "id": "shade-face", "title": "Shade a face in three tones that match the light in its photo",
       "given": {"face_sketch": {"stage": "features", "guides_left": 0}},
       "with": {"face_photo": {}, "pencils": {}},
-      "makes": {"face_sketch": {"stage": "shaded", "untoned_parts": 0}},
-      "keeps": {"face_sketch": ["features_off_mm", "missing_parts", "guides_left"]},
+      "makes": {"face_sketch": {"stage": "shaded", "untoned_parts": 0, "tones": [3, null], "wrong_tones": 0}},
+      "keeps": {"face_sketch": ["features_off_mm", "missing_parts", "guides_left", "height_mm"]},
       "costs": {"success": 0.85, "minutes": 25}, "practice_minutes": 600,
       "tips": ["Squint: the dark parts join into a few shapes."]
     },
@@ -3442,12 +3444,12 @@
       "id": "edit-a-film", "title": "Edit raw clips into a two-minute film with even sound and captions",
       "given": {},
       "with": {"clips": {}, "story_board": {}, "video_editor": {}},
-      "makes": {"film": {"stage": "captioned", "length_s": [110, 130], "missing_scenes": 0, "dead_air_s": [0, 2], "jumps": 0, "loudness_off_pct": [0, 10], "caption_errors": 0}}
+      "makes": {"film": {"stage": "captioned", "length_s": [110, 130], "missing_scenes": 0, "dead_air_s": [0, 2], "jumps": 0, "loudness_off_pct": [0, 10], "caption_errors": 0, "missed_words": 0, "misplaced_scenes": 0}}
     },
     {
       "id": "lay-out-clips", "title": "Pick the best take of each scene, and lay them in order",
       "with": {"clips": {}, "story_board": {}, "video_editor": {}},
-      "makes": {"film": {"stage": "rough cut", "missing_scenes": 0}},
+      "makes": {"film": {"stage": "rough cut", "missing_scenes": 0, "misplaced_scenes": 0}},
       "costs": {"success": 0.93, "minutes": 20}, "practice_minutes": 60
     },
     {
@@ -3455,52 +3457,53 @@
       "given": {"film": {"stage": "rough cut", "missing_scenes": 0}},
       "with": {"clips": {}, "video_editor": {}},
       "makes": {"film": {"stage": "tight", "length_s": [110, 130], "dead_air_s": [0, 2], "jumps": 0}},
-      "keeps": {"film": ["missing_scenes"]},
+      "keeps": {"film": ["missing_scenes", "misplaced_scenes"]},
       "costs": {"success": 0.87, "minutes": 25}, "practice_minutes": 300,
       "tips": ["Let the sound of the next shot start before its picture."]
     },
     {
-      "id": "level-sound", "title": "Bring each clip to one loudness",
+      "id": "level-sound", "title": "Bring each clip to one target loudness",
       "given": {"film": {"stage": "tight"}},
       "with": {"video_editor": {}},
       "makes": {"film": {"stage": "levelled", "loudness_off_pct": [0, 10]}},
-      "keeps": {"film": ["length_s", "missing_scenes", "dead_air_s", "jumps"]},
+      "keeps": {"film": ["length_s", "missing_scenes", "dead_air_s", "jumps", "misplaced_scenes"]},
       "costs": {"success": 0.93, "minutes": 8}, "practice_minutes": 45
     },
     {
       "id": "caption-film", "title": "Caption each spoken word, and time it to the voice",
       "given": {"film": {"stage": "levelled"}},
       "with": {"video_editor": {}},
-      "makes": {"film": {"stage": "captioned", "caption_errors": 0}},
-      "keeps": {"film": ["length_s", "missing_scenes", "dead_air_s", "jumps", "loudness_off_pct"]},
+      "makes": {"film": {"stage": "captioned", "caption_errors": 0, "missed_words": 0}},
+      "keeps": {"film": ["length_s", "missing_scenes", "dead_air_s", "jumps", "loudness_off_pct", "misplaced_scenes"]},
       "costs": {"success": 0.92, "minutes": 12}, "practice_minutes": 45
     },
     {
       "id": "take-blood-pressure", "title": "Take a resting blood pressure twice by ear, and note it",
       "given": {"seated_person": {}},
       "with": {"chair": {}, "tape": {}, "bp_cuff": {}, "stethoscope": {}, "paper": {}},
-      "makes": {"pressure_readings": {"taken": 2, "off_mmhg": [0, 4], "apart_mmhg": [0, 5], "noted_errors": 0}, "seated_person": {"cuff_off_mm": [0, 10], "arm_level_off_mm": [0, 50]}}
+      "makes": {"pressure_readings": {"taken": 2, "off_mmhg": [0, 4], "noted_errors": 0, "rested_s": [300, null], "gap_s": [60, null]}, "seated_person": {"cuff_off_mm": [0, 10], "arm_level_off_mm": [0, 50], "posture_faults": 0, "cuff_sizes_off": 0, "unsafe_arms": 0}}
     },
     {
-      "id": "seat-person", "title": "Seat a person with back and arm held up, feet flat, and the arm level with the heart",
+      "id": "seat-person", "title": "Ask which arm is safe to use, and seat a person with back and arm held up and feet flat",
       "given": {"seated_person": {}},
       "with": {"chair": {}},
-      "makes": {"seated_person": {"arm_level_off_mm": [0, 50]}},
-      "costs": {"success": 0.97, "minutes": 1}, "practice_minutes": 5
+      "makes": {"seated_person": {"arm_level_off_mm": [0, 50], "posture_faults": 0, "unsafe_arms": 0}},
+      "costs": {"success": 0.97, "minutes": 1}, "practice_minutes": 5,
+      "tips": ["Leave an arm with a dialysis fistula, a drip, or a past lymph node operation."]
     },
     {
       "id": "wrap-cuff", "title": "Wrap a cuff of the right size on a bare arm",
       "given": {"seated_person": {"arm_level_off_mm": [0, 50]}},
       "with": {"tape": {}, "bp_cuff": {}},
-      "makes": {"seated_person": {"cuffed": "yes", "cuff_off_mm": [0, 10]}},
-      "keeps": {"seated_person": ["arm_level_off_mm"]},
+      "makes": {"seated_person": {"cuffed": "yes", "cuff_off_mm": [0, 10], "cuff_sizes_off": 0}},
+      "keeps": {"seated_person": ["arm_level_off_mm", "posture_faults", "unsafe_arms"]},
       "costs": {"success": 0.94, "minutes": 1.5}, "practice_minutes": 20,
       "tips": ["Two fingers fit under it, and no more."]
     },
     {
       "id": "hear-pressure", "title": "Hear the first and last beat under a cuff, twice, a minute apart",
-      "with": {"seated_person": {"arm_level_off_mm": [0, 50], "arm_level_off_mm_age_min": [5, 30], "cuffed": "yes", "cuff_off_mm": [0, 10]}, "bp_cuff": {}, "stethoscope": {}},
-      "makes": {"pressure_readings": {"taken": 2, "off_mmhg": [0, 4], "apart_mmhg": [0, 5]}},
+      "with": {"seated_person": {"arm_level_off_mm": [0, 50], "arm_level_off_mm_age_min": [5, 30], "cuffed": "yes", "cuff_off_mm": [0, 10], "posture_faults": 0, "cuff_sizes_off": 0}, "bp_cuff": {}, "stethoscope": {}},
+      "makes": {"pressure_readings": {"taken": 2, "off_mmhg": [0, 4], "rested_s": [300, null], "gap_s": [60, null]}},
       "costs": {"success": 0.85, "minutes": 4}, "practice_minutes": 240,
       "tips": ["Let the needle fall 2 marks a second at most."]
     },
@@ -3509,7 +3512,7 @@
       "given": {"pressure_readings": {"taken": 2}},
       "with": {"paper": {}},
       "makes": {"pressure_readings": {"noted_errors": 0}},
-      "keeps": {"pressure_readings": ["taken", "off_mmhg", "apart_mmhg"]},
+      "keeps": {"pressure_readings": ["taken", "off_mmhg", "rested_s", "gap_s"]},
       "costs": {"success": 0.98, "minutes": 0.5}, "practice_minutes": 3
     }
   ]
