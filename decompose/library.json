@@ -14,6 +14,8 @@
     "arm": {"needles_in": "count", "drops": "count", "site": ["marked", "clean"]},
     "audience": {},
     "azimuth": {"north": ["grid", "magnetic"], "err_deg": "number"},
+    "baby_doll": {"nappy": ["dirty", "clean", "off"], "alone_s": "number", "dirt_spots": "count", "waist_gap_mm": "number", "turned_out_frills": "count", "back_to_front_wipes": "count"},
+    "baby_wipes": {},
     "back_panel": {"side_mm": "number", "hem": ["raw", "sewn"], "deep_mm": "number"},
     "backing": {"off_flat_mm": "number"},
     "bandage": {},
@@ -24,17 +26,21 @@
     "bed": {"sheet": ["spread", "tucked"], "creases": "count", "corner_gap_mm": "number", "duvet": ["covered"], "drop_off_mm": "number", "pillows": ["cased and square"]},
     "bench_plane": {},
     "bevelled_plates": {"off_bevel_deg": "number", "root_gap_mm": "number", "step_mm": "number", "tacked": ["yes"]},
+    "big_pan": {},
     "bike_wheel": {"place": ["on bike", "off bike"], "tyre": ["flat", "open", "closed", "firm"], "thorns": "count", "pinches": "count", "off_pressure_bar": "number", "drop_pct": "number", "rubs": "count", "axle": ["tight"], "brake": ["works"]},
     "blade": {"nicks": "count", "edge": ["slices end grain"]},
     "board": {"length_mm": "number", "width_mm": "number", "thick_mm": "number", "face_gap_mm": "number", "edge_gap_mm": "number", "end_gap_mm": "number", "surface": ["oiled", "smooth"]},
     "board_pair": {"gap_mm": "number", "width_mm": "number"},
     "boiler": {"heat": ["on", "off"], "pressure_bar": "number"},
     "bolster": {},
+    "bone_broth": {"scum_pct": "number", "boiled_s": "number", "roots": ["in"]},
     "bottle_brush": {},
+    "bowl": {},
     "bp_cuff": {},
     "bracket": {},
     "braid": {"mm": "number"},
     "breaker": {"locked": ["no", "yes"]},
+    "breath_watch": {"min": "number", "breaths_counted": "count", "unseen_s": "number"},
     "brick": {},
     "brick_wall": {"stage": ["first course", "ends up", "full height"], "length_mm": "number", "off_level_mm": "number", "off_plumb_mm": "number", "off_gauge_mm": "number", "face_gap_mm": "number", "lap_off_mm": "number", "untooled": "count", "joint_defects": "count"},
     "broom": {},
@@ -56,23 +62,30 @@
     "chair": {},
     "chalk_line": {},
     "change": {"off_usd": "number"},
+    "change_kit": {"missing": "count"},
+    "changing_mat": {},
     "chart": {"unlabelled": "count", "misplotted": "count"},
+    "chef_board": {},
     "chicken": {"g": "number", "thigh_c": "number", "off_colour_pct": "number", "salted": ["yes"], "place": ["oven"], "left_on_pct": "number"},
+    "chicken_bones": {"g": "number"},
     "child": {"seen": ["no", "yes"], "seen_s": "number"},
     "chipping_hammer": {},
     "circuit": {"fault": ["break", "short", "loose"], "live": ["yes", "no"], "faults": "count", "insulation_mohm": "number"},
     "clamps": {},
     "clay": {"shape": ["lump", "collapsed", "ball", "centred", "opened", "cylinder"], "feel": ["workable", "soft"], "weight_g": "number", "height_cm": "number", "wall_mm": "number", "place": ["board"], "air_pockets": "count", "wobble_mm": "number", "floor_mm": "number"},
+    "clean_nappy": {},
     "clips": {},
     "cloth": {"mm": "number", "width_mm": "number"},
     "code": {"bugs": "count", "broken_tests": "count", "tests_lost": "count"},
     "colander": {},
     "comb": {},
     "compass": {},
+    "cooked_rice": {"hard_grains": "count", "stuck_g": "number", "loose_water_g": "number", "g": "number"},
     "cooking_oil": {"g": "number"},
     "copper_pipe": {"mm": "number"},
     "corners": {"err_mm": "number"},
     "counters": {"heaped": "count"},
+    "covered_rice": {"simmering": ["yes"], "resting": ["yes"]},
     "cpr": {"min": "number", "presses": "count", "off_rate_s": "number", "off_depth_presses": "count"},
     "crumbs": {"lump_mm": "number"},
     "crust": {"tears": "count"},
@@ -87,6 +100,7 @@
     "data_rules": {},
     "database": {"partial": "count", "transitive": "count", "missing_keys": "count", "rows_lost": "count"},
     "db_tables": {},
+    "decimals": {"wrong": "count", "missed": "count"},
     "dependencies": {"missed": "count", "extra": "count"},
     "design": {"partial": "count", "transitive": "count"},
     "diagram": {},
@@ -94,6 +108,9 @@
     "dilution_row": {"tubes": "count", "step_off_pct": "number", "unmixed": "count"},
     "dinner": {"coldest_c": "number", "raw_pct": "number", "off_colour_pct": "number", "lumps": "count", "missing_parts": "count"},
     "dish": {},
+    "division_sum": {},
+    "dose_note": {"errors": "count", "missed": "count"},
+    "dose_order": {},
     "dough": {"stretch": ["pass"], "weight_g": "number", "dry_spots": "count", "place": ["jar"], "volume_x": "number"},
     "drawing": {"height_mm": "number"},
     "drawing_paper": {},
@@ -109,6 +126,7 @@
     "emergency_call": {"made": ["yes"]},
     "engine_oil": {"g": "number"},
     "entries": {"missed": "count", "wrong": "count", "gap_usd": "number"},
+    "envelope": {"address_errors": "count", "stamped": ["yes"], "sealed": ["yes"]},
     "equation": {"form": ["mixed", "equal to zero"], "wrong_terms": "count", "roots": ["whole numbers"]},
     "essay": {"stage": ["draft", "revised"], "reasons": "count", "unsupported": "count", "off_topic": "count", "misspelled": "count", "words": "count", "false_facts": "count", "sides_taken": "count"},
     "essay_question": {},
@@ -117,9 +135,13 @@
     "face_sketch": {"stage": ["guides", "features", "shaded"], "features_off_mm": "number", "missing_parts": "count", "untoned_parts": "count", "guides_left": "count", "height_mm": "number", "tones": "count", "wrong_tones": "count"},
     "fact_sheet": {},
     "factors": {"wrong": "count"},
+    "fainted_person": {"lying": ["on back", "on side"], "response": ["unknown", "none"], "airway": ["open"], "checked_s": "number", "neck_twists": "count"},
     "filler": {"g": "number"},
+    "fillet_knife": {},
+    "fillets": {"pieces": "count", "bones": "count", "scales": "count", "flesh_left_pct": "number", "gashes": "count", "warm_min_s": "number"},
     "filling": {"coated_pct": "number"},
     "film": {"stage": ["rough cut", "tight", "levelled", "captioned"], "missing_scenes": "count", "length_s": "number", "dead_air_s": "number", "jumps": "count", "loudness_off_pct": "number", "caption_errors": "count", "missed_words": "count", "misplaced_scenes": "count"},
+    "fish_tweezers": {},
     "flex": {"cores": "count", "live": ["no"]},
     "flex_end": {"cut_strands": "count", "cores_off_mm": "number"},
     "flour": {"g": "number", "grain_mm": "number"},
@@ -128,12 +150,15 @@
     "fraction_pair": {"tops_off": "count", "shared_bottom": ["yes"]},
     "fraction_sum": {"off": "count", "common_factors": "count"},
     "frame": {"long_mm": "number", "short_mm": "number", "corner_gap_mm": "number", "diagonal_err_mm": "number", "clamped": ["no", "yes"]},
+    "fresh_dressing": {},
     "fridge": {},
     "front_panel": {"side_mm": "number"},
+    "funnel": {},
     "fuse": {"off_rating_pct": "number"},
     "gap": {"length_s": "number"},
     "gauze": {},
     "gloves": {},
+    "graph_paper": {},
     "gravy": {"lumps": "count", "run_off_s": "number"},
     "grinder": {},
     "ground": {"dug_mm": "number"},
@@ -147,26 +172,36 @@
     "hand_drill": {},
     "hand_total": {"off_rows": "count"},
     "handbrake": {"set": ["yes"]},
-    "hands": {"gloved": ["yes"]},
+    "hands": {"gloved": ["yes"], "state": ["powdered", "soiled"], "glow_pct": "number", "wet": ["no", "yes"], "scrubbed_s": "number", "tap_touches": "count", "lathered": ["yes"]},
     "handsaw": {},
+    "hard_words": {"unsounded": "count"},
     "hardcore": {"g": "number"},
     "heat_mat": {},
     "hob": {"lit": ["no", "yes"]},
     "holder": {},
     "hole_marks": {"off_level_mm": "number", "off_stud_mm": "number", "lines_behind": "count"},
     "honing_guide": {},
+    "hot_jam": {"boil_c": "number", "burnt_pct": "number", "set_slump_mm": "number"},
+    "hot_jars": {"jars": "count"},
+    "hulled_berries": {"bad": "count"},
+    "hurt_forearm": {"moved_deg": "number", "splint_slip_mm": "number", "refill_s": "number", "bare_ends": "count", "hand_drop_mm": "number", "joints_held": "count", "refill_first_s": "number"},
+    "ice": {},
+    "injection_pad": {"dosed": ["no", "yes"], "dose_off_pct": "number", "site_off_mm": "number", "angle_off_deg": "number", "wiped": ["yes"]},
     "inner_tube": {"place": ["in tyre", "out"], "damage": ["hole", "tear"], "glue": ["tacky"], "leaks": "count"},
     "insulation_tester": {},
     "invoices": {},
     "iron": {"lit": ["no", "yes"], "tip": ["tinned"]},
     "ironing_board": {},
     "jack": {"raised": ["no", "yes"]},
+    "jam_jar": {},
     "jar": {},
+    "jars_of_jam": {"jars": "count", "set_slump_mm": "number", "burnt_pct": "number", "unsealed": "count", "unlabelled": "count"},
     "joint": {"tenon_mm": "number", "shoulder_gap_mm": "number", "clamped": ["no", "yes"], "fit": ["hand push"]},
     "juices": {},
     "keyboard": {},
     "knife": {},
     "labels": {},
+    "ladle": {},
     "lamp": {"lit": ["yes"]},
     "last_reconciliation": {},
     "laundry_iron": {},
@@ -174,9 +209,16 @@
     "ledger": {"wrong_lines": "count", "missing_lines": "count"},
     "leg": "board",
     "leg_length": {"err_m": "number"},
+    "lemon_juice": {"g": "number"},
+    "letter": {"requests": "count", "missed_facts": "count", "missing_parts": "count", "misspelled": "count", "rude_lines": "count"},
+    "letter_brief": {},
+    "letter_plan": {"requests": "count", "missed_facts": "count"},
     "lifeguard": {},
+    "line_graph": {"points_off_mm": "number", "points": "count", "unlabelled": "count", "line_off_mm": "number", "crossings_off": "count", "crossings_missed": "count", "ticks_off_mm": "number"},
+    "line_rule": {},
     "loaf": {"centre_c": "number", "weight_g": "number", "seam": ["closed"], "poke": ["slow"], "place": ["oven"]},
     "lock": {},
+    "long_division": {"quotient_off": "count", "remainder_off": "count", "proof_off": "count"},
     "magnifier": {},
     "mallet": {},
     "manikin": {"checked": ["yes"], "help": ["called"]},
@@ -185,6 +227,7 @@
     "marked_course": {},
     "marker": {"away_m": "number", "off_m": "number", "found": ["no", "yes"]},
     "marking_gauge": {},
+    "mayonnaise": {"split_pct": "number", "slump_mm": "number", "oil_g": "number", "shell_bits": "count", "salt_off_pct": "number"},
     "meal": {"g": "number"},
     "measurements": {"missed": "count", "typos": "count", "missing_units": "count"},
     "meter": {},
@@ -199,6 +242,7 @@
     "mortise_chisel": {},
     "moulding": {"mm": "number"},
     "mower": {"oil": ["low", "full"], "engine_c": "number", "running": ["no", "yes"], "fuel": ["full"], "deck_mm": "number"},
+    "multiples": {"wrong": "count", "missed": "count"},
     "needle": {"sterile": ["yes"], "place": ["sharps box"], "joined": ["yes"]},
     "notched_trowel": {},
     "notes": {},
@@ -211,6 +255,7 @@
     "oven": {"lit": ["no", "yes"], "temp_c": "number"},
     "pace_count": {"err_pct": "number"},
     "packed_base": {"base_mm": "number", "fall_off_mm": "number", "boot_dents_mm": "number"},
+    "padding": {},
     "page_copy": {},
     "paint": {"g": "number", "stirred": ["yes"]},
     "paint_brush": {},
@@ -220,6 +265,7 @@
     "paper": {},
     "paper_brush": {},
     "paper_drop": {"pattern_off_mm": "number", "spare_mm": "number"},
+    "paper_towel": {},
     "papered_wall": {"drops": "count", "seam_gap_mm": "number", "pattern_off_mm": "number", "off_plumb_mm": "number", "bubbles": "count", "edge_off_mm": "number", "paste_marks": "count"},
     "partner_arm": {"refill_s": "number", "bandage_slip_mm": "number"},
     "parts": {"flour_g": "number", "water_g": "number"},
@@ -234,6 +280,7 @@
     "pcb": {"span_mm": "number", "part_ohm": "number", "fill_pct": "number", "defects": "count", "lead_mm": "number", "defect": ["cold", "bridge", "starved"], "lift_mm": "number"},
     "peas": {"g": "number", "fork_g": "number"},
     "pencils": {},
+    "periodic_table": {},
     "petrol": {"g": "number"},
     "photometer": {},
     "pie": {"pale_pct": "number", "burnt_pct": "number", "core_c": "number", "gaps": "count", "vents_mm": "number", "place": ["oven"]},
@@ -257,12 +304,14 @@
     "plug": {},
     "plumb_bob": {},
     "plumb_line": {"off_plumb_mm": "number"},
+    "point_table": {"wrong": "count", "points": "count"},
     "pole": {"lean_deg": "number"},
     "pool": {},
     "pot": {},
     "pot_water": {"temp_c": "number"},
     "potatoes": {"g": "number", "peel": ["on", "off"], "off_colour_pct": "number", "fork_g": "number", "thick_mm": "number", "soft_edge_mm": "number", "place": ["oven"]},
     "pressure_readings": {"taken": "count", "off_mmhg": "number", "noted_errors": "count", "rested_s": "number", "gap_s": "number"},
+    "price_tag": {},
     "primer": {"g": "number"},
     "protractor": {},
     "query": {"joins_wrong": "count", "groups_wrong": "count"},
@@ -272,6 +321,9 @@
     "rags": {},
     "rail": "board",
     "raw_readings": {},
+    "reaction": {"wrong_formulas": "count", "missed_formulas": "count", "unbalanced_atoms": "count", "common_factors": "count"},
+    "reaction_name": {},
+    "reading_aloud": {"misread": "count", "words_read": "count", "too_slow_s": "number"},
     "readings": {"missed": "count", "off_line_pct": "number"},
     "receipts": {},
     "recipe": {},
@@ -280,6 +332,8 @@
     "repro": {"fails": ["each time"]},
     "resistor": {"part_ohm": "number", "span_mm": "number"},
     "resistor_box": {},
+    "rice": {"g": "number"},
+    "rinsed_rice": {"cloudy_pct": "number"},
     "road_film": {},
     "rolling_pin": {},
     "room": {"loose_dangers": "count"},
@@ -288,14 +342,19 @@
     "row_keys": {"missed": "count"},
     "rubber": {},
     "rubber_glue": {},
+    "ruler": {},
+    "running_water": {},
     "safety_glasses": {},
     "sale": {"total_off_usd": "number", "missed": "count"},
+    "sale_price": {"discount_off_usd": "number", "price_off_usd": "number", "tax_off_usd": "number", "total_off_usd": "number"},
+    "saline": {"g": "number"},
     "salt": {"g": "number"},
     "sand": {"g": "number"},
     "sandpaper": {},
     "sapling": {"place": ["pot", "ground"], "depth_mm": "number", "roots": ["bound", "loose"], "off_plumb_deg": "number", "planted_mm": "number", "soil_width_mm": "number", "watered": ["yes"]},
     "sauce": {"temp_c": "number", "reduced_pct": "number"},
     "scale": {},
+    "scaled_fish": {"scales": "count"},
     "scissors": {},
     "scraper": {},
     "screwdriver": {},
@@ -316,6 +375,7 @@
     "sink": {"state": ["blocked", "joined", "trap off"], "drain_s": "number", "leaks": "count", "dirt_left_g": "number"},
     "slab": {},
     "slice": {"slump_mm": "number"},
+    "sling_cloth": {},
     "smoothing_plane": {},
     "soaked_drops": {"dry_spots": "count", "pattern_off_mm": "number"},
     "soap": {},
@@ -328,20 +388,27 @@
     "spare_wheel": {"tyre": ["firm"]},
     "speech_notes": {},
     "spirit_level": {},
+    "splint": {},
     "sponge": {},
     "spoon": {},
     "spray_bottle": {},
+    "stamp": {},
     "starch": {"g": "number"},
     "statement": {"missed": "count", "foot_gap_usd": "number"},
     "station": {"off_mark_mm": "number", "tilt_deg": "number"},
+    "steak": {"g": "number", "thick_mm": "number", "cold_c": "number", "core_c": "number", "pale_pct": "number", "burnt_pct": "number", "plate_juice_g": "number", "salted": ["yes"], "pull_c": "number"},
     "steps": {"err_mm": "number"},
     "stethoscope": {},
-    "stock": {"g": "number"},
+    "stock": {"g": "number", "fat_pct": "number", "grit": "count", "boiled_s": "number", "cool_c": "number", "warm_s": "number", "yield_g": "number"},
     "stones": {},
     "stool": {"height_mm": "number", "holds_kg": "number", "rock_mm": "number", "splinters": "count"},
     "stopcock": {"water": ["on", "off"]},
+    "story_answers": {"wrong": "count", "missed": "count"},
     "story_board": {},
+    "story_page": {"new_to_reader": ["yes"]},
+    "story_questions": {"questions": "count"},
     "strap": {"tied": ["no", "yes"]},
+    "strawberries": {"g": "number"},
     "string_line": {},
     "stud_finder": {},
     "stud_marks": {"off_mm": "number", "lines_behind": "count"},
@@ -352,6 +419,7 @@
     "suspects": {"complete": ["yes"]},
     "swim": {"min": "number", "swum_m": "number", "stops": "count", "head_lifts": "count", "scissor_kicks": "count", "crawl_strokes": "count"},
     "swimmer": {"place": ["deck", "water"]},
+    "syringe": {"sterile": ["yes"], "place": ["sharps box"], "recapped": ["no"], "filled_off_pct": "number"},
     "table": {"lists": "count", "clashes": "count"},
     "talk": {"min": "number", "words": "count", "fillers": "count", "eyes_down_s": "number", "points_lost": "count", "rushed_s": "number"},
     "tap": {"state": ["closed", "drained", "apart"], "drips": "count", "leaks": "count", "scratches": "count"},
@@ -372,6 +440,7 @@
     "tin": {},
     "toddler": {"place": ["playpen", "room"]},
     "toddler_film": {},
+    "tongs": {},
     "tools": {},
     "top": "board",
     "torch": {},
@@ -389,12 +458,16 @@
     "typing": {"min": "number", "words": "count", "wrong_words": "count"},
     "tyre_levers": {},
     "tyre_pump": {},
+    "uv_lamp": {},
+    "vial": {"g": "number"},
     "vice": {},
     "video_editor": {},
+    "vinegar": {"g": "number"},
     "vouchers": {},
     "wall": {"holes": "count", "patch": ["wet", "flush", "flush and primed"], "edge": ["wet"], "edge_off_mm": "number", "coat": ["first", "second"], "misses": "count", "runs": "count"},
     "wall_tile": {},
     "wallpaper": {"mm": "number"},
+    "waste_bag": {},
     "watch": {"min": "number", "dangers_met": "count", "dangers_missed": "count", "dangers_false": "count", "out_of_sight_s": "number"},
     "water": {"g": "number", "temp_c": "number"},
     "web_page": {"errors": "count", "missing_parts": "count", "broken_links": "count", "sideways_scroll": ["no"], "phone_text_mm": "number", "cut_off_parts": "count"},
@@ -405,6 +478,8 @@
     "wheel": {},
     "wheel_brace": {},
     "wheel_chocks": {"set": ["no", "yes"]},
+    "whisk": {},
+    "whole_fish": {"g": "number"},
     "winding_sticks": {},
     "wire": {},
     "wire_brush": {},
@@ -412,7 +487,10 @@
     "wired_plug": {"wrong_terminals": "count", "loose_cores": "count", "bare_mm": "number", "cut_strands": "count", "sheath_slip_mm": "number", "closed": ["yes"], "earth_ohm": "number", "fuse_off_pct": "number"},
     "wood_glue": {"g": "number"},
     "work_gloves": {},
-    "yeast": {"g": "number"}
+    "wound_model": {"dressing": ["old", "fresh", "none"], "touches": "count", "debris": "count", "edge_lift_mm": "number", "dated": ["yes"], "signs_missed": "count"},
+    "yeast": {"g": "number"},
+    "yolk": {"white_g": "number", "shell_bits": "count"},
+    "yolk_base": {"streaks": "count", "shell_bits": "count", "salt_off_pct": "number"}
   },
   "skills": [
     {
@@ -3765,6 +3843,622 @@
       "makes": {"paving": {"open_gaps": 0}},
       "keeps": {"paving": "rest"},
       "costs": {"success": 0.92, "minutes": 20}, "practice_minutes": 45
+    },
+    {
+      "id": "fillet-a-fish", "title": "Fillet a round fish into two boneless fillets",
+      "given": {"whole_fish": {"g": 1000}},
+      "with": {"fillet_knife": {}, "fish_tweezers": {}, "chef_board": {}, "soap": {}, "fridge": {}},
+      "makes": {"fillets": {"pieces": 2, "bones": 0, "scales": 0, "flesh_left_pct": [0, 10], "gashes": [0, 2], "warm_min_s": [0, 1800]}}
+    },
+    {
+      "id": "scale-fish", "title": "Scrape the scales off a fish, and rinse it",
+      "given": {"whole_fish": {"g": 1000}},
+      "with": {"fillet_knife": {}, "chef_board": {}},
+      "makes": {"scaled_fish": {"scales": 0}},
+      "costs": {"success": 0.95, "minutes": 4}, "practice_minutes": 15,
+      "tips": ["Use the back of the knife, from tail to head."]
+    },
+    {
+      "id": "cut-fillets", "title": "Cut both fillets off the backbone in long strokes",
+      "given": {"scaled_fish": {"scales": 0}},
+      "with": {"fillet_knife": {}, "chef_board": {}},
+      "makes": {"fillets": {"pieces": 2, "scales": 0, "flesh_left_pct": [0, 10], "gashes": [0, 2]}},
+      "costs": {"success": 0.82, "minutes": 8}, "practice_minutes": 180,
+      "tips": ["Let the blade ride on the bones; you should hear them."]
+    },
+    {
+      "id": "pull-pin-bones", "title": "Find pin bones with a fingertip, and pull them",
+      "given": {"fillets": {"pieces": 2, "scales": 0}},
+      "with": {"fish_tweezers": {}},
+      "makes": {"fillets": {"bones": 0}},
+      "keeps": {"fillets": ["pieces", "scales", "flesh_left_pct", "gashes"]},
+      "costs": {"success": 0.94, "minutes": 4}, "practice_minutes": 20,
+      "tips": ["Pull towards the head end, or the flesh tears."]
+    },
+    {
+      "id": "chill-fillets", "title": "Chill fillets within 30 minutes of the first cut, and wash down",
+      "given": {"fillets": {"bones": 0}},
+      "with": {"fridge": {}, "soap": {}, "chef_board": {}},
+      "makes": {"fillets": {"warm_min_s": [0, 1800]}},
+      "keeps": {"fillets": "rest"},
+      "costs": {"success": 0.98, "minutes": 3}, "practice_minutes": 3
+    },
+    {
+      "id": "make-mayonnaise", "title": "Make a mayonnaise that does not split",
+      "given": {"eggs": {"count": 1}, "cooking_oil": {"g": 200}, "vinegar": {"g": 15}, "salt": {"g": 2}},
+      "with": {"whisk": {}, "bowl": {}, "scale": {}},
+      "makes": {"mayonnaise": {"split_pct": 0, "slump_mm": [0, 10], "oil_g": [195, 205], "shell_bits": 0, "salt_off_pct": [0, 10]}}
+    },
+    {
+      "id": "part-egg", "title": "Part an egg yolk from its white",
+      "given": {"eggs": {"count": 1}},
+      "with": {"bowl": {}},
+      "makes": {"yolk": {"white_g": [0, 2], "shell_bits": 0}},
+      "costs": {"success": 0.95, "minutes": 1}, "practice_minutes": 10
+    },
+    {
+      "id": "season-yolk", "title": "Whisk a yolk with vinegar and salt",
+      "given": {"yolk": {"white_g": [0, 2], "shell_bits": 0}, "vinegar": {"g": 15}, "salt": {"g": 2}},
+      "with": {"whisk": {}, "bowl": {}, "scale": {}},
+      "makes": {"yolk_base": {"streaks": 0, "shell_bits": 0, "salt_off_pct": [0, 10]}},
+      "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 2
+    },
+    {
+      "id": "whisk-in-oil", "title": "Whisk oil into a yolk drop by drop, then in a thread",
+      "given": {"yolk_base": {"streaks": 0, "shell_bits": 0, "salt_off_pct": [0, 10]}, "cooking_oil": {"g": 200}},
+      "with": {"whisk": {}, "bowl": {}, "scale": {}},
+      "makes": {"mayonnaise": {"split_pct": 0, "slump_mm": [0, 10], "oil_g": [195, 205], "shell_bits": 0, "salt_off_pct": [0, 10]}},
+      "costs": {"success": 0.88, "minutes": 8}, "practice_minutes": 45,
+      "tips": ["Use a pasteurized egg for anyone old, pregnant, or ill. If it splits, start again with a fresh yolk and whisk the split sauce in."]
+    },
+    {
+      "id": "cook-rice", "title": "Cook rice on a hob with no burnt bottom",
+      "given": {"rice": {"g": 300}, "water": {"g": 1450}, "salt": {"g": 3}, "hob": {"lit": "no"}},
+      "with": {"sieve": {}, "pot": {}, "scale": {}, "spoon": {}},
+      "makes": {"cooked_rice": {"hard_grains": [0, 2], "stuck_g": [0, 10], "loose_water_g": [0, 5], "g": [720, 800]}, "hob": {"lit": "no"}}
+    },
+    {
+      "id": "rinse-rice", "title": "Rinse rice until the water runs clear, and drain it",
+      "given": {"rice": {"g": 300}, "water": {"g": 1000}},
+      "with": {"sieve": {}},
+      "makes": {"rinsed_rice": {"cloudy_pct": [0, 20]}},
+      "costs": {"success": 0.98, "minutes": 3}, "practice_minutes": 3
+    },
+    {
+      "id": "start-rice", "title": "Bring rice and measured water to a boil, then cover it on low",
+      "given": {"rinsed_rice": {"cloudy_pct": [0, 20]}, "water": {"g": 450}, "salt": {"g": 3}},
+      "with": {"hob": {"lit": "yes"}, "pot": {}, "scale": {}},
+      "makes": {"covered_rice": {"simmering": "yes"}},
+      "costs": {"success": 0.94, "minutes": 8}, "practice_minutes": 10,
+      "tips": ["Do not lift the lid again."]
+    },
+    {
+      "id": "rest-rice", "title": "Take rice off the heat, and leave its lid on",
+      "given": {"covered_rice": {"simmering": "yes", "simmering_age_min": [11, 14]}},
+      "with": {"hob": {"lit": "yes"}, "pot": {}},
+      "makes": {"covered_rice": {"resting": "yes"}},
+      "costs": {"success": 0.97, "minutes": 0.5}, "practice_minutes": 3
+    },
+    {
+      "id": "fluff-rice", "title": "Loosen rested rice with a fork",
+      "given": {"covered_rice": {"resting": "yes", "resting_age_min": [8, 20]}},
+      "with": {"pot": {}, "spoon": {}},
+      "makes": {"cooked_rice": {"hard_grains": [0, 2], "stuck_g": [0, 10], "loose_water_g": [0, 5], "g": [720, 800]}},
+      "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 2
+    },
+    {
+      "id": "make-jam", "title": "Make strawberry jam that sets, in sealed jars",
+      "given": {"strawberries": {"g": 1000}, "sugar": {"g": 1000}, "lemon_juice": {"g": 60}, "jam_jar": {"count": 5}, "hob": {"lit": "no"}, "oven": {}},
+      "with": {"big_pan": {}, "spoon": {}, "thermometer": {}, "fridge": {}, "knife": {}, "funnel": {}},
+      "makes": {"jars_of_jam": {"jars": 5, "set_slump_mm": [0, 10], "burnt_pct": 0, "unsealed": 0, "unlabelled": 0}, "hob": {"lit": "no"}, "oven": {"lit": "no"}}
+    },
+    {
+      "id": "hull-berries", "title": "Hull and halve strawberries, and throw out the bad ones",
+      "given": {"strawberries": {"g": 1000}},
+      "with": {"knife": {}},
+      "makes": {"hulled_berries": {"bad": 0}},
+      "costs": {"success": 0.97, "minutes": 12}, "practice_minutes": 10
+    },
+    {
+      "id": "heat-jars", "title": "Heat washed jars in an oven for 15 minutes",
+      "given": {"jam_jar": {"count": 5}},
+      "with": {"oven": {"lit": "yes", "lit_age_min": [10, 120]}},
+      "makes": {"hot_jars": {"jars": 5}},
+      "costs": {"success": 0.97, "minutes": 3}, "practice_minutes": 3
+    },
+    {
+      "id": "boil-jam", "title": "Boil fruit and sugar to 104 or 105 degrees without burning them",
+      "given": {"hulled_berries": {"bad": 0}, "sugar": {"g": 1000}, "lemon_juice": {"g": 60}},
+      "with": {"hob": {"lit": "yes"}, "big_pan": {}, "thermometer": {}},
+      "makes": {"hot_jam": {"boil_c": [104, 105.5], "burnt_pct": 0}},
+      "costs": {"success": 0.88, "minutes": 25}, "practice_minutes": 45,
+      "tips": ["Stir until each grain of sugar has gone before it boils."]
+    },
+    {
+      "id": "wrinkle-test", "title": "Test jam for a set on a cold plate",
+      "given": {"hot_jam": {"boil_c": [104, 105.5], "burnt_pct": 0}},
+      "with": {"fridge": {}, "spoon": {}},
+      "makes": {"hot_jam": {"set_slump_mm": [0, 10]}},
+      "keeps": {"hot_jam": ["burnt_pct"]},
+      "costs": {"success": 0.95, "minutes": 3}, "practice_minutes": 10
+    },
+    {
+      "id": "fill-jars", "title": "Fill hot jars with hot jam, seal them, and label them",
+      "given": {"hot_jam": {"set_slump_mm": [0, 10], "set_slump_mm_age_min": [0, 15], "burnt_pct": 0}, "hot_jars": {"jars": 5, "jars_age_min": [15, 40]}},
+      "with": {"oven": {"lit": "yes"}, "funnel": {}},
+      "makes": {"jars_of_jam": {"jars": 5, "set_slump_mm": [0, 10], "burnt_pct": 0, "unsealed": 0, "unlabelled": 0}},
+      "costs": {"success": 0.93, "minutes": 8}, "practice_minutes": 15,
+      "tips": ["Glass cracks when hot meets cold, so fill them on a wooden board."]
+    },
+    {
+      "id": "make-chicken-stock", "title": "Make two litres of clear stock, and cool it safely",
+      "given": {"chicken_bones": {"g": 1500}, "onion": {"g": 200}, "carrots": {"g": 200}, "water": {"g": 3000}, "hob": {"lit": "no"}},
+      "with": {"pot": {}, "ladle": {}, "sieve": {}, "fridge": {}, "ice": {}, "thermometer": {}, "knife": {}, "spoon": {}},
+      "makes": {"stock": {"fat_pct": [0, 2], "grit": 0, "boiled_s": [0, 120], "cool_c": [0, 5], "warm_s": [0, 21600], "yield_g": [1800, 2200]}, "hob": {"lit": "no"}}
+    },
+    {
+      "id": "skim-stock", "title": "Bring bones to a bare simmer, and skim off the scum",
+      "given": {"chicken_bones": {"g": 1500}, "water": {"g": 3000}},
+      "with": {"hob": {"lit": "yes"}, "pot": {}, "ladle": {}},
+      "makes": {"bone_broth": {"scum_pct": [0, 5], "boiled_s": [0, 60]}},
+      "costs": {"success": 0.95, "minutes": 20}, "practice_minutes": 15
+    },
+    {
+      "id": "add-stock-roots", "title": "Add cut onions and carrots to a simmering broth",
+      "given": {"bone_broth": {"scum_pct": [0, 5], "boiled_s": [0, 60]}, "onion": {"g": 200}, "carrots": {"g": 200}},
+      "with": {"hob": {"lit": "yes"}, "pot": {}, "knife": {}},
+      "makes": {"bone_broth": {"roots": "in", "boiled_s": [0, 120]}},
+      "costs": {"success": 0.98, "minutes": 6}, "practice_minutes": 5
+    },
+    {
+      "id": "strain-stock", "title": "Strain a broth through a fine sieve after three hours",
+      "given": {"bone_broth": {"roots": "in", "roots_age_min": [150, 210], "boiled_s": [0, 120]}},
+      "with": {"hob": {"lit": "yes"}, "sieve": {}, "pot": {}},
+      "makes": {"stock": {"grit": 0, "boiled_s": [0, 120], "yield_g": [1800, 2200]}},
+      "costs": {"success": 0.96, "minutes": 5}, "practice_minutes": 5
+    },
+    {
+      "id": "chill-stock", "title": "Cool stock to 21 degrees in 2 hours and to 5 degrees in 4 more, on ice",
+      "given": {"stock": {"grit": 0, "grit_age_min": [0, 20]}},
+      "with": {"ice": {}, "thermometer": {}, "fridge": {}},
+      "makes": {"stock": {"cool_c": [0, 5], "warm_s": [0, 21600]}},
+      "keeps": {"stock": ["grit", "boiled_s", "yield_g"]},
+      "costs": {"success": 0.93, "minutes": 10}, "practice_minutes": 10
+    },
+    {
+      "id": "lift-stock-fat", "title": "Lift the set fat off cold stock",
+      "given": {"stock": {"cool_c": [0, 5], "cool_c_age_min": [240, 2880]}},
+      "with": {"spoon": {}},
+      "makes": {"stock": {"fat_pct": [0, 2]}},
+      "keeps": {"stock": "rest"},
+      "costs": {"success": 0.98, "minutes": 3}, "practice_minutes": 3
+    },
+    {
+      "id": "grill-a-steak", "title": "Grill a steak to medium rare, and rest it",
+      "given": {"steak": {"g": 300, "thick_mm": [25, 30], "cold_c": [1, 5]}, "salt": {"g": 3}, "cooking_oil": {"g": 10}, "hob": {"lit": "no"}},
+      "with": {"pan": {}, "tongs": {}, "thermometer": {}, "soap": {}},
+      "makes": {"steak": {"core_c": [54, 58], "pale_pct": [0, 15], "burnt_pct": [0, 3], "plate_juice_g": [0, 10], "salted": "yes"}, "hob": {"lit": "no"}}
+    },
+    {
+      "id": "dry-steak", "title": "Pat a steak dry, and salt and oil it",
+      "given": {"steak": {"cold_c": [1, 5]}, "salt": {"g": 3}, "cooking_oil": {"g": 10}},
+      "with": {"soap": {}},
+      "makes": {"steak": {"salted": "yes"}},
+      "keeps": {"steak": ["g", "thick_mm"]},
+      "costs": {"success": 0.98, "minutes": 2}, "practice_minutes": 2
+    },
+    {
+      "id": "sear-steak", "title": "Brown both sides of a steak in a smoking pan, and take it out at 51 to 53 degrees",
+      "given": {"steak": {"salted": "yes", "salted_age_min": [0, 60], "thick_mm": [25, 30]}},
+      "with": {"hob": {"lit": "yes", "lit_age_min": [3, 15]}, "pan": {}, "tongs": {}, "thermometer": {}},
+      "makes": {"steak": {"pull_c": [51, 53], "pale_pct": [0, 15], "burnt_pct": [0, 3]}},
+      "keeps": {"steak": ["salted", "g"]},
+      "costs": {"success": 0.8, "minutes": 8}, "practice_minutes": 60,
+      "tips": ["Turn it each minute; it cooks more evenly."]
+    },
+    {
+      "id": "rest-steak", "title": "Rest a steak until its middle stops warming",
+      "given": {"steak": {"pull_c": [51, 53], "pull_c_age_min": [5, 8]}},
+      "with": {"thermometer": {}},
+      "makes": {"steak": {"core_c": [54, 58], "plate_juice_g": [0, 10]}},
+      "keeps": {"steak": ["salted", "pale_pct", "burnt_pct", "g"]},
+      "costs": {"success": 0.95, "minutes": 1}, "practice_minutes": 5
+    },
+    {
+      "id": "put-a-person-on-their-side", "title": "Check a fainted person who breathes, and turn them on their side",
+      "given": {"fainted_person": {"lying": "on back", "response": "unknown"}},
+      "with": {},
+      "makes": {"fainted_person": {"lying": "on side", "airway": "open", "response": "none", "checked_s": [0, 20], "neck_twists": 0}, "breath_watch": {"min": 2, "breaths_counted": [16, null], "unseen_s": [0, 10]}, "emergency_call": {"made": "yes"}}
+    },
+    {
+      "id": "look-for-breath", "title": "Tap, call, and look for normal breathing within 10 seconds",
+      "given": {"fainted_person": {"response": "unknown"}},
+      "makes": {"fainted_person": {"response": "none", "checked_s": [0, 20]}},
+      "keeps": {"fainted_person": ["lying"]},
+      "costs": {"success": 0.95, "minutes": 0.3}, "practice_minutes": 15,
+      "tips": ["Gasps are not breathing. Start CPR."]
+    },
+    {
+      "id": "roll-to-side", "title": "Roll a person onto their side in one piece, and tilt the head back",
+      "given": {"fainted_person": {"response": "none", "lying": "on back"}},
+      "makes": {"fainted_person": {"lying": "on side", "airway": "open", "neck_twists": 0}},
+      "keeps": {"fainted_person": ["response", "checked_s"]},
+      "costs": {"success": 0.93, "minutes": 0.7}, "practice_minutes": 20,
+      "tips": ["If they may have fallen from a height, move them only when they cannot breathe."]
+    },
+    {
+      "id": "phone-for-faint", "title": "Act out a call that says where you are and that the person breathes",
+      "with": {"fainted_person": {"lying": "on side", "airway": "open"}},
+      "makes": {"emergency_call": {"made": "yes"}},
+      "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 5
+    },
+    {
+      "id": "watch-breathing", "title": "Watch a person breathe until help comes, and count each breath",
+      "with": {"fainted_person": {"lying": "on side", "airway": "open"}},
+      "makes": {"breath_watch": {"min": 2, "breaths_counted": [16, null], "unseen_s": [0, 10]}},
+      "costs": {"success": 0.96, "per_min": 2}, "practice_minutes": 8
+    },
+    {
+      "id": "dress-a-wound", "title": "Change the dressing on a wound model, and keep it clean",
+      "given": {"wound_model": {"dressing": "old"}, "gloves": {"count": 2}, "fresh_dressing": {}, "saline": {"g": 50}, "gauze": {"count": 6}},
+      "with": {"soap": {}, "waste_bag": {}, "alcohol": {}},
+      "makes": {"wound_model": {"dressing": "fresh", "touches": 0, "debris": 0, "edge_lift_mm": [0, 2], "dated": "yes", "signs_missed": 0}}
+    },
+    {
+      "id": "strip-old-dressing", "title": "Take an old dressing off in clean gloves, and bag it",
+      "given": {"wound_model": {"dressing": "old"}, "gloves": {"count": 1}},
+      "with": {"soap": {}, "waste_bag": {}},
+      "makes": {"wound_model": {"dressing": "none"}},
+      "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 15,
+      "tips": ["Peel it along the skin, not up."]
+    },
+    {
+      "id": "look-at-wound", "title": "Name each sign of infection that a wound shows",
+      "given": {"wound_model": {"dressing": "none"}},
+      "makes": {"wound_model": {"signs_missed": 0}},
+      "keeps": {"wound_model": ["dressing"]},
+      "costs": {"success": 0.88, "minutes": 1.5}, "practice_minutes": 60,
+      "tips": ["Look for heat, spreading redness, swelling, pus, and smell."]
+    },
+    {
+      "id": "rinse-wound", "title": "Rinse a wound from its middle outward in fresh gloves",
+      "given": {"wound_model": {"dressing": "none", "signs_missed": 0}, "gloves": {"count": 1}, "saline": {"g": 50}, "gauze": {"count": 6}},
+      "with": {"alcohol": {}, "waste_bag": {}},
+      "makes": {"wound_model": {"debris": 0, "touches": 0}},
+      "keeps": {"wound_model": ["dressing", "signs_missed"]},
+      "costs": {"success": 0.9, "minutes": 4}, "practice_minutes": 45,
+      "tips": ["One stroke for each gauze."]
+    },
+    {
+      "id": "lay-fresh-dressing", "title": "Lay a fresh dressing on without touching its pad, and date it",
+      "given": {"wound_model": {"dressing": "none", "debris": 0, "touches": 0, "debris_age_min": [0, 5]}, "fresh_dressing": {}},
+      "makes": {"wound_model": {"dressing": "fresh", "edge_lift_mm": [0, 2], "dated": "yes", "touches": 0}},
+      "keeps": {"wound_model": ["debris", "signs_missed"]},
+      "costs": {"success": 0.92, "minutes": 2}, "practice_minutes": 20
+    },
+    {
+      "id": "give-an-injection", "title": "Give a dose into the thigh muscle of a training pad",
+      "given": {"injection_pad": {"dosed": "no"}, "vial": {"g": 5}, "syringe": {"sterile": "yes"}},
+      "with": {"dose_order": {}, "alcohol": {}, "sharps_box": {}, "soap": {}},
+      "makes": {"injection_pad": {"dosed": "yes", "dose_off_pct": [0, 3], "site_off_mm": [0, 15], "angle_off_deg": [0, 10], "wiped": "yes"}, "syringe": {"place": "sharps box", "recapped": "no"}, "dose_note": {"errors": 0, "missed": 0}}
+    },
+    {
+      "id": "check-dose-order", "title": "Check a vial against its order for person, drug, dose, route, and time",
+      "with": {"dose_order": {}, "vial": {"g": 5}},
+      "makes": {"dose_note": {"errors": 0}},
+      "costs": {"success": 0.95, "minutes": 1.5}, "practice_minutes": 30,
+      "tips": ["Read the date on the vial too."]
+    },
+    {
+      "id": "draw-up-dose", "title": "Draw up a dose with no bubbles, and touch no sterile part",
+      "given": {"syringe": {"sterile": "yes"}, "vial": {"g": 1}},
+      "with": {"dose_note": {"errors": 0}, "alcohol": {}, "soap": {}},
+      "makes": {"syringe": {"filled_off_pct": [0, 2], "sterile": "yes"}},
+      "costs": {"success": 0.92, "minutes": 1.5}, "practice_minutes": 45
+    },
+    {
+      "id": "wipe-injection-site", "title": "Find the outer middle third of the thigh, and wipe it",
+      "given": {"injection_pad": {"dosed": "no"}},
+      "with": {"alcohol": {}},
+      "makes": {"injection_pad": {"site_off_mm": [0, 15], "wiped": "yes"}},
+      "keeps": {"injection_pad": ["dosed"]},
+      "costs": {"success": 0.95, "minutes": 0.7}, "practice_minutes": 20
+    },
+    {
+      "id": "inject-muscle", "title": "Inject a muscle at a right angle, and drop the syringe in the sharps box",
+      "given": {"syringe": {"filled_off_pct": [0, 2], "sterile": "yes", "filled_off_pct_age_min": [0, 10]}, "injection_pad": {"site_off_mm": [0, 15], "wiped": "yes", "wiped_age_min": [0.5, 5]}},
+      "with": {"sharps_box": {}},
+      "makes": {"injection_pad": {"dosed": "yes", "dose_off_pct": [0, 3], "angle_off_deg": [0, 10]}, "syringe": {"place": "sharps box", "recapped": "no"}},
+      "keeps": {"injection_pad": ["site_off_mm", "wiped"]},
+      "costs": {"success": 0.88, "minutes": 0.5}, "practice_minutes": 60,
+      "tips": ["Let the alcohol dry first, or it stings."]
+    },
+    {
+      "id": "note-dose", "title": "Note a dose, its site, and its time right after giving it",
+      "given": {"dose_note": {"errors": 0}},
+      "with": {"injection_pad": {"dosed": "yes", "dosed_age_min": [0, 5]}},
+      "makes": {"dose_note": {"missed": 0}},
+      "keeps": {"dose_note": ["errors"]},
+      "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 5
+    },
+    {
+      "id": "splint-a-forearm", "title": "Splint a partner's forearm, and sling it",
+      "given": {"hurt_forearm": {"moved_deg": [0, 2]}, "splint": {}, "padding": {}, "bandage": {"count": 2}, "sling_cloth": {}},
+      "with": {},
+      "makes": {"hurt_forearm": {"moved_deg": [0, 10], "splint_slip_mm": [0, 10], "refill_s": [0, 2], "bare_ends": 0, "hand_drop_mm": [-50, 0], "joints_held": 2}}
+    },
+    {
+      "id": "check-hand", "title": "Check colour, feeling, and movement in the hand of a hurt arm",
+      "given": {"hurt_forearm": {"moved_deg": [0, 2]}},
+      "makes": {"hurt_forearm": {"refill_first_s": [0, 2], "moved_deg": [0, 4]}},
+      "costs": {"success": 0.95, "minutes": 1}, "practice_minutes": 15
+    },
+    {
+      "id": "bind-splint", "title": "Bind a padded splint past the wrist and the elbow without moving the arm",
+      "given": {"hurt_forearm": {"refill_first_s": [0, 2], "moved_deg": [0, 4]}, "splint": {}, "padding": {}, "bandage": {"count": 2}},
+      "makes": {"hurt_forearm": {"moved_deg": [0, 8], "splint_slip_mm": [0, 10], "bare_ends": 0, "joints_held": 2}},
+      "costs": {"success": 0.88, "minutes": 4}, "practice_minutes": 45,
+      "tips": ["Splint it as you find it; do not pull it straight."]
+    },
+    {
+      "id": "sling-arm", "title": "Sling an arm with the hand just above the elbow",
+      "given": {"hurt_forearm": {"joints_held": 2, "moved_deg": [0, 8]}, "sling_cloth": {}},
+      "makes": {"hurt_forearm": {"hand_drop_mm": [-50, 0], "moved_deg": [0, 10]}},
+      "keeps": {"hurt_forearm": ["joints_held", "splint_slip_mm", "bare_ends"]},
+      "costs": {"success": 0.93, "minutes": 2}, "practice_minutes": 20
+    },
+    {
+      "id": "check-hand-again", "title": "Check the hand again after splinting, and loosen what is too tight",
+      "given": {"hurt_forearm": {"hand_drop_mm": [-50, 0]}},
+      "makes": {"hurt_forearm": {"refill_s": [0, 2]}},
+      "keeps": {"hurt_forearm": ["hand_drop_mm", "moved_deg", "joints_held", "splint_slip_mm", "bare_ends"]},
+      "costs": {"success": 0.96, "minutes": 1}, "practice_minutes": 5
+    },
+    {
+      "id": "wash-hands-well", "title": "Wash hands so that no glow powder is left under a lamp",
+      "given": {"hands": {"state": "powdered"}, "paper_towel": {"count": 2}},
+      "with": {"soap": {}, "running_water": {}, "uv_lamp": {}},
+      "makes": {"hands": {"glow_pct": [0, 2], "wet": "no", "scrubbed_s": [20, null], "tap_touches": 0}}
+    },
+    {
+      "id": "lather-hands", "title": "Rub soap over palms, backs, thumbs, nails, and between fingers for 20 seconds",
+      "given": {"hands": {"state": ["powdered", "soiled"]}},
+      "with": {"soap": {}, "running_water": {}},
+      "makes": {"hands": {"lathered": "yes", "scrubbed_s": [20, null]}},
+      "costs": {"success": 0.93, "minutes": 0.6}, "practice_minutes": 10,
+      "tips": ["Thumbs and fingertips are missed the most."]
+    },
+    {
+      "id": "rinse-hands", "title": "Rinse soap off from wrist to fingertips",
+      "given": {"hands": {"lathered": "yes"}},
+      "with": {"running_water": {}},
+      "makes": {"hands": {"wet": "yes"}},
+      "keeps": {"hands": ["scrubbed_s"]},
+      "costs": {"success": 0.98, "minutes": 0.3}, "practice_minutes": 2
+    },
+    {
+      "id": "dry-hands", "title": "Dry hands, and shut the tap with the towel",
+      "given": {"hands": {"wet": "yes"}, "paper_towel": {"count": 2}},
+      "makes": {"hands": {"wet": "no", "tap_touches": 0}},
+      "keeps": {"hands": ["scrubbed_s"]},
+      "costs": {"success": 0.97, "minutes": 0.3}, "practice_minutes": 2
+    },
+    {
+      "id": "lamp-hands", "title": "Find missed spots under a lamp",
+      "given": {"hands": {"wet": "no"}},
+      "with": {"uv_lamp": {}},
+      "makes": {"hands": {"glow_pct": [0, 2]}},
+      "keeps": {"hands": ["wet", "scrubbed_s", "tap_touches"]},
+      "costs": {"success": 0.95, "minutes": 0.5}, "practice_minutes": 3
+    },
+    {
+      "id": "change-a-nappy", "title": "Change a nappy on a baby doll without letting go",
+      "given": {"baby_doll": {"nappy": "dirty"}, "clean_nappy": {}, "baby_wipes": {"count": 5}, "hands": {}, "paper_towel": {"count": 2}},
+      "with": {"changing_mat": {}, "waste_bag": {}, "soap": {}, "running_water": {}},
+      "makes": {"baby_doll": {"nappy": "clean", "alone_s": 0, "dirt_spots": 0, "waist_gap_mm": [5, 20], "turned_out_frills": 2, "back_to_front_wipes": 0}, "hands": {"scrubbed_s": [20, null], "wet": "no"}}
+    },
+    {
+      "id": "lay-out-kit", "title": "Lay out all that a change needs within arm's reach",
+      "given": {"clean_nappy": {}, "baby_wipes": {"count": 5}},
+      "with": {"changing_mat": {}, "waste_bag": {}},
+      "makes": {"change_kit": {"missing": 0}},
+      "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 3
+    },
+    {
+      "id": "clean-baby", "title": "Take a dirty nappy off, and wipe from front to back",
+      "given": {"baby_doll": {"nappy": "dirty"}, "change_kit": {"missing": 0}, "hands": {}},
+      "with": {"changing_mat": {}, "waste_bag": {}},
+      "makes": {"hands": {"state": "soiled"}, "baby_doll": {"nappy": "off", "dirt_spots": 0, "alone_s": 0, "back_to_front_wipes": 0}, "change_kit": {"missing": 0}},
+      "costs": {"success": 0.93, "minutes": 2}, "practice_minutes": 15,
+      "tips": ["Keep one hand on the baby."]
+    },
+    {
+      "id": "fasten-nappy", "title": "Fasten a clean nappy so that two fingers fit at the waist",
+      "given": {"baby_doll": {"nappy": "off", "dirt_spots": 0, "alone_s": 0}, "change_kit": {"missing": 0}, "hands": {}},
+      "with": {"changing_mat": {}},
+      "makes": {"hands": {"state": "soiled"}, "baby_doll": {"nappy": "clean", "waist_gap_mm": [5, 20], "turned_out_frills": 2, "alone_s": 0}},
+      "keeps": {"baby_doll": ["dirt_spots", "back_to_front_wipes"]},
+      "costs": {"success": 0.94, "minutes": 1}, "practice_minutes": 10
+    },
+    {
+      "id": "divide-on-paper", "title": "Divide a four-digit number by a two-digit one on paper, and prove it",
+      "given": {},
+      "with": {"division_sum": {}, "paper": {}, "pencils": {}},
+      "makes": {"long_division": {"quotient_off": 0, "remainder_off": 0, "proof_off": 0}}
+    },
+    {
+      "id": "list-multiples", "title": "List the first nine multiples of a two-digit number",
+      "with": {"division_sum": {}, "paper": {}, "pencils": {}},
+      "makes": {"multiples": {"wrong": 0, "missed": 0}},
+      "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 30
+    },
+    {
+      "id": "bring-down", "title": "Divide digit by digit, and bring down each next digit",
+      "with": {"division_sum": {}, "multiples": {"wrong": 0, "missed": 0}, "paper": {}, "pencils": {}},
+      "makes": {"long_division": {"quotient_off": 0, "remainder_off": 0}},
+      "costs": {"success": 0.86, "minutes": 4}, "practice_minutes": 240,
+      "tips": ["Each digit brought down gives one digit in the answer, even a 0."]
+    },
+    {
+      "id": "prove-division", "title": "Multiply an answer back, add the remainder, and compare",
+      "given": {"long_division": {"quotient_off": 0, "remainder_off": 0}},
+      "with": {"division_sum": {}, "paper": {}, "pencils": {}},
+      "makes": {"long_division": {"proof_off": 0}},
+      "keeps": {"long_division": ["quotient_off", "remainder_off"]},
+      "costs": {"success": 0.94, "minutes": 2}, "practice_minutes": 30
+    },
+    {
+      "id": "work-out-a-discount", "title": "Work out a sale price and the tax on it",
+      "given": {},
+      "with": {"price_tag": {}, "paper": {}, "pencils": {}},
+      "makes": {"sale_price": {"discount_off_usd": [0, 0.01], "price_off_usd": [0, 0.01], "tax_off_usd": [0, 0.01], "total_off_usd": [0, 0.01]}}
+    },
+    {
+      "id": "percent-to-decimal", "title": "Write percentages as decimals",
+      "with": {"price_tag": {}, "pencils": {}, "paper": {}},
+      "makes": {"decimals": {"wrong": 0, "missed": 0}},
+      "costs": {"success": 0.95, "minutes": 0.5}, "practice_minutes": 30
+    },
+    {
+      "id": "take-off-percent", "title": "Take a percentage off a price",
+      "with": {"decimals": {"wrong": 0, "missed": 0}, "price_tag": {}, "paper": {}, "pencils": {}},
+      "makes": {"sale_price": {"discount_off_usd": [0, 0.01], "price_off_usd": [0, 0.01]}},
+      "costs": {"success": 0.92, "minutes": 1.5}, "practice_minutes": 60
+    },
+    {
+      "id": "add-tax", "title": "Add a tax to a price that is already cut",
+      "given": {"sale_price": {"discount_off_usd": [0, 0.01], "price_off_usd": [0, 0.01]}},
+      "with": {"decimals": {"wrong": 0, "missed": 0}, "paper": {}, "pencils": {}},
+      "makes": {"sale_price": {"tax_off_usd": [0, 0.01], "total_off_usd": [0, 0.01]}},
+      "keeps": {"sale_price": ["discount_off_usd", "price_off_usd"]},
+      "costs": {"success": 0.94, "minutes": 1.5}, "practice_minutes": 30,
+      "tips": ["Tax goes on the sale price, not on the first one."]
+    },
+    {
+      "id": "balance-a-reaction", "title": "Write and balance the equation of a reaction from its name",
+      "given": {},
+      "with": {"reaction_name": {}, "periodic_table": {}, "paper": {}},
+      "makes": {"reaction": {"wrong_formulas": 0, "missed_formulas": 0, "unbalanced_atoms": 0, "common_factors": 0}}
+    },
+    {
+      "id": "write-formulas", "title": "Write the formula of each substance from its charges",
+      "with": {"reaction_name": {}, "periodic_table": {}, "paper": {}},
+      "makes": {"reaction": {"wrong_formulas": 0, "missed_formulas": 0}},
+      "costs": {"success": 0.86, "minutes": 3}, "practice_minutes": 300,
+      "tips": ["Hydrogen, nitrogen, oxygen, and the halogens go in pairs."]
+    },
+    {
+      "id": "balance-atoms", "title": "Balance the atoms with whole numbers in front, and change no formula",
+      "given": {"reaction": {"wrong_formulas": 0, "missed_formulas": 0}},
+      "with": {"paper": {}},
+      "makes": {"reaction": {"unbalanced_atoms": 0}},
+      "keeps": {"reaction": ["wrong_formulas", "missed_formulas"]},
+      "costs": {"success": 0.88, "minutes": 3}, "practice_minutes": 150,
+      "tips": ["Leave an element that stands alone for last."]
+    },
+    {
+      "id": "shrink-numbers", "title": "Divide the numbers of an equation down to the smallest whole ones",
+      "given": {"reaction": {"unbalanced_atoms": 0}},
+      "with": {"paper": {}},
+      "makes": {"reaction": {"common_factors": 0}},
+      "keeps": {"reaction": "rest"},
+      "costs": {"success": 0.96, "minutes": 0.5}, "practice_minutes": 10
+    },
+    {
+      "id": "read-a-story-aloud", "title": "Read a story of 100 words aloud, and answer five questions on it",
+      "given": {},
+      "with": {"story_page": {"new_to_reader": "yes"}, "story_questions": {"questions": 5}},
+      "makes": {"reading_aloud": {"misread": [0, 5], "words_read": [95, null], "too_slow_s": [0, 10]}, "story_answers": {"wrong": [0, 1], "missed": 0}}
+    },
+    {
+      "id": "sound-out-words", "title": "Sound out words of one and two syllables from their letters",
+      "with": {"story_page": {"new_to_reader": "yes"}},
+      "makes": {"hard_words": {"unsounded": [0, 3]}},
+      "costs": {"success": 0.9, "minutes": 3}, "practice_minutes": 1800,
+      "tips": ["Say each sound, then run them together."]
+    },
+    {
+      "id": "read-in-phrases", "title": "Read a page aloud at 60 words a minute or more",
+      "with": {"story_page": {"new_to_reader": "yes"}, "hard_words": {"unsounded": [0, 3]}},
+      "makes": {"reading_aloud": {"misread": [0, 5], "words_read": [95, null], "too_slow_s": [0, 10]}},
+      "costs": {"success": 0.85, "minutes": 2}, "practice_minutes": 1200
+    },
+    {
+      "id": "answer-from-story", "title": "Answer who, what, where, and why, and point at the line that says so",
+      "with": {"reading_aloud": {"misread": [0, 5], "words_read": [95, null]}, "story_page": {}, "story_questions": {"questions": 5}},
+      "makes": {"story_answers": {"wrong": [0, 1], "missed": 0}},
+      "costs": {"success": 0.88, "minutes": 4}, "practice_minutes": 300
+    },
+    {
+      "id": "graph-a-line", "title": "Draw the graph of a straight line, and read where it crosses",
+      "given": {"graph_paper": {}},
+      "with": {"line_rule": {}, "ruler": {}, "pencils": {}},
+      "makes": {"line_graph": {"points_off_mm": [0, 1], "points": [3, null], "unlabelled": 0, "line_off_mm": [0, 1], "crossings_off": 0, "crossings_missed": 0}}
+    },
+    {
+      "id": "table-of-points", "title": "Work out three points of a line",
+      "with": {"line_rule": {}, "pencils": {}},
+      "makes": {"point_table": {"wrong": 0, "points": [3, null]}},
+      "costs": {"success": 0.94, "minutes": 2}, "practice_minutes": 60,
+      "tips": ["A third point that is out of line shows a slip."]
+    },
+    {
+      "id": "scale-axes", "title": "Draw and label two axes with an even scale",
+      "given": {"graph_paper": {}},
+      "with": {"point_table": {"wrong": 0, "points": [3, null]}, "ruler": {}, "pencils": {}},
+      "makes": {"line_graph": {"unlabelled": 0, "ticks_off_mm": [0, 0.5]}},
+      "costs": {"success": 0.94, "minutes": 2}, "practice_minutes": 45
+    },
+    {
+      "id": "plot-line", "title": "Plot points, and rule one line through them all",
+      "given": {"line_graph": {"unlabelled": 0, "ticks_off_mm": [0, 0.5]}},
+      "with": {"point_table": {"wrong": 0, "points": [3, null]}, "ruler": {}, "pencils": {}},
+      "makes": {"line_graph": {"points_off_mm": [0, 1], "points": [3, null], "line_off_mm": [0, 1]}},
+      "keeps": {"line_graph": ["unlabelled"]},
+      "costs": {"success": 0.94, "minutes": 2}, "practice_minutes": 45
+    },
+    {
+      "id": "read-crossings", "title": "Read where a line crosses each axis, and prove it in its rule",
+      "given": {"line_graph": {"line_off_mm": [0, 1], "points_off_mm": [0, 1]}},
+      "with": {"line_rule": {}, "pencils": {}},
+      "makes": {"line_graph": {"crossings_off": 0, "crossings_missed": 0}},
+      "keeps": {"line_graph": ["points_off_mm", "points", "unlabelled", "line_off_mm"]},
+      "costs": {"success": 0.93, "minutes": 1.5}, "practice_minutes": 30
+    },
+    {
+      "id": "write-a-polite-letter", "title": "Write a letter that asks for one thing, and address its envelope",
+      "given": {"paper": {}, "envelope": {}, "stamp": {}},
+      "with": {"letter_brief": {}, "pencils": {}},
+      "makes": {"letter": {"requests": 1, "missed_facts": 0, "missing_parts": 0, "misspelled": 0, "rude_lines": 0}, "envelope": {"address_errors": 0, "stamped": "yes", "sealed": "yes"}}
+    },
+    {
+      "id": "plan-letter", "title": "List what a reader has to know, and what you ask for",
+      "with": {"letter_brief": {}},
+      "makes": {"letter_plan": {"requests": 1, "missed_facts": 0}},
+      "costs": {"success": 0.94, "minutes": 4}, "practice_minutes": 30
+    },
+    {
+      "id": "draft-letter", "title": "Write a letter with its address, date, greeting, request, thanks, and name",
+      "given": {"paper": {}},
+      "with": {"letter_plan": {"requests": 1, "missed_facts": 0}, "pencils": {}},
+      "makes": {"letter": {"requests": 1, "missed_facts": 0, "missing_parts": 0, "rude_lines": 0}},
+      "costs": {"success": 0.9, "minutes": 12}, "practice_minutes": 120,
+      "tips": ["Put the request in the first three lines."]
+    },
+    {
+      "id": "correct-letter", "title": "Find and mend each misspelled word in a letter",
+      "given": {"letter": {"missing_parts": 0}},
+      "with": {"pencils": {}},
+      "makes": {"letter": {"misspelled": 0}},
+      "keeps": {"letter": "rest"},
+      "costs": {"success": 0.92, "minutes": 4}, "practice_minutes": 240
+    },
+    {
+      "id": "address-envelope", "title": "Address and stamp an envelope, and seal the letter in",
+      "given": {"envelope": {}, "stamp": {}},
+      "with": {"letter": {"misspelled": 0}, "letter_brief": {}, "pencils": {}},
+      "makes": {"envelope": {"address_errors": 0, "stamped": "yes", "sealed": "yes"}},
+      "costs": {"success": 0.97, "minutes": 2}, "practice_minutes": 10
     }
   ]
 }
