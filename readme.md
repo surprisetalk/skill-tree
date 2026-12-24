@@ -568,7 +568,7 @@ skill is a function from things to things:
     "board": { "width_mm": [20, 200], "thick_mm": [10, 50] },
     "round_line": { "on": "board", "at_mm": "L±0.5" }
   },
-  "with": { "handsaw": {} },
+  "with": { "saw": {} },
   "makes": { "board": { "length_mm": "L±1", "end_gap_mm": [0, 1] } },
   "keeps": {
     "board": ["width_mm", "thick_mm", "face_gap_mm", "edge_gap_mm", "surface"]
@@ -606,6 +606,16 @@ skill is a function from things to things:
   works on a leg, and a skill that makes a board does not make a leg. A noun of
   one capital letter is any thing with the named properties: one `unclamp`
   serves a panel, a frame, and a joint.
+- A borrowed thing is named for what it does, and a property says what the step
+  needs of it. A colander and a cheesecloth are both a `strainer`, with
+  `hole_mm` up to 5 or up to 0.2, and a spade and a garden fork are both a
+  `digging_tool`. Give it a property only where a wrong one would fail the test.
+  Two things stay apart when one skill needs both at once and they differ, such
+  as a `knife` and a `hook_knife`, or when they carry knowledge:
+  `chance_stories` do not test what `percent_stories` do.
+- NOTE: The learner brings a clean one that suits the trade, and no check sees
+  it. Alternative: a property such as `food_safe` on each. It costs a property
+  in most steps, and a step may name only a few.
 - An act that several trades share is one step for any thing, hooked on a state
   that each trade sets: a shelf, a door, and a stool each get `fixing` "marked",
   and then one `drill-pilots` and one `drive-screws` serve all three. Share it
@@ -696,10 +706,10 @@ skill is a function from things to things:
   `texts` are texts that the learner has not seen, in the language that the
   examiner picks, and `reader_age` is the age of the native readers who read
   them: 8, 11, 14, or 18. The learner reads a work of over ten pages before the
-  test starts, except where the skill is to read it. A `native_reader` or
-  `native_speaker` judges what the learner writes or says. Alternative: a copy
-  of each skill for each language. Spelling and grammar need that; finding the
-  main point of a text does not.
+  test starts, except where the skill is to read it. A `native_speaker` judges
+  what the learner writes or says. Alternative: a copy of each skill for each
+  language. Spelling and grammar need that; finding the main point of a text
+  does not.
 - The examiner plants what a learner could miss with nobody the wiser: an
   unclear remark for `unclear_unasked`, a false step for `planted_missed`, a
   find that changes the question for `refocus_missed`.
