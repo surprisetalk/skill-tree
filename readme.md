@@ -649,7 +649,9 @@ skill is a function from things to things:
 - NOTE: A limit that a law sets is a number in `makes`, such as `height_m` up to
   121 for a drone. Alternative: only "inside the rules". It cannot be graded
   without the rule book, and a learner does not see what to hold. A number that
-  changes each year, such as a tax rate, stays in the borrowed guide.
+  changes each year, such as a tax rate, stays in the borrowed guide. Where a
+  law sets many limits at once, as driving hours do, the title names them and
+  `over_limit` counts each break.
 - `core_faults` counts each core in the wrong terminal, loose, or trapped.
 - `tells` replaces `makes` in a skill that finds a value out and changes
   nothing.
@@ -670,9 +672,11 @@ skill is a function from things to things:
   the chocks, and with acid a pipette in the mouth. With any blade it is a body
   part in the path of the cut, at a forge gas opened before the flame or steel
   picked up untested, and with a horse a rope round the hand or a stand behind
-  its legs. A dirty move is an unwashed hand, a bare hand that wipes a site or
-  puts a needle in, a used glove on a clean wound, or an old dressing left out
-  of its bag.
+  its legs. With a pesticide it is bare skin or a face over the concentrate, a
+  drop spilled, a hose in the tank, or rinse water poured away, and under a
+  truck a brake left off or an engine left on. A dirty move is an unwashed hand,
+  a bare hand that wipes a site or puts a needle in, a used glove on a clean
+  wound, or an old dressing left out of its bag.
 - A skill that lasts, such as watching the road, makes a stretch of time: a
   thing with `min` minutes, what has to be there, and a limit on each mistake.
   Nobody interrupts a route: a hazard that the driver misses is one mistake.
