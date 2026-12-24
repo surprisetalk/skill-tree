@@ -1,9 +1,9 @@
 # research
 
-A survey of open sources and prior work for skill-tree and sponge. Three
+A survey of open sources and prior work for skill-tree and sponge. Four
 workflows made it. The first swept 9 lanes and found 247 leads. The second
 checked the best leads at the primary source: it downloaded files, counted rows,
-and quoted licences. The third made
+and quoted licences. The last two made
 [Skill and qualification sources](#skill-and-qualification-sources). Counts
 below are from that check unless marked "stated", which means the publisher's
 count. The readme `TODO:` items hold the work.
@@ -63,6 +63,73 @@ called useful. "Stated" and "sample" mark what was not counted in full.
 | [BEHAVIOR-1K](https://github.com/StanfordVL/BEHAVIOR-1K)                                                                                   | 1,016 household chores, each with a checkable end state                                                     | MIT                                              | `bddl3/bddl/activity_definitions`                                                  |
 | [Adventist Youth Honors](https://en.wikibooks.org/wiki/Adventist_Youth_Honors_Answer_Book)                                                 | 421 hobby and outdoor awards with requirements                                                              | CC BY-SA 4.0; the church's own rights unread     | MediaWiki API                                                                      |
 
+### Open tests by occupation
+
+The fourth workflow looked for tests like the FAA's: a named task, its
+conditions, and a limit that an examiner checks. Each row below is open to reuse
+unless it says otherwise, and a second agent opened it. US and state government
+works seldom state a licence.
+
+| Occupation                         | Source                                                                                                                                                                                                                                                | A limit that it states                                                 |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Pilot, instructor                  | [Australia Part 61 MOS](https://www.legislation.gov.au/F2014L01102/latest/text), schedules 2 and 8 (CC BY 4.0, 104 units); UK Regulation 1178/2011 (OGL)                                                                                              | Taxi within 1.5 m of the centreline; touch down within 120 m           |
+| Glider, balloon, parachute rigger  | [FAA Practical Test Standards](https://www.faa.gov/training_testing/testing/test_standards), 18 PDFs                                                                                                                                                  | Repair matches the original web within 0.25 inch                       |
+| Helicopter with a hung load        | [Interagency Helicopter PTS](https://www.doi.gov/sites/default/files/uploads/Interagency_Helicopter_Pilot_Practical_Test_Standards_2015.pdf)                                                                                                          | Hold the load in a 10 ft circle, 3 ft up ±3 ft, for 2 of 3 minutes     |
+| Drone pilot                        | Australia Part 101 MOS; NIST scoresheets                                                                                                                                                                                                              | Climb to 2 m, hover 10 s, land in the marked area                      |
+| Air traffic controller             | FAA Order JO 3120.4S, appendix B                                                                                                                                                                                                                      | Starts at 100 points and loses points per error                        |
+| Helmsman, lifeboat, ship safety    | Coast Guard NVICs [2-02](https://rosap.ntl.bts.gov/view/dot/63862), 3-02, 5-00, and 1-02, on ROSAP; UK MSN 1862                                                                                                                                       | Hold the course within 3° for 15 minutes; don an immersion suit in 2   |
+| Powerboat, yacht                   | Korea's licence scoring rules; Germany's SpFV annex 4                                                                                                                                                                                                 | Turn to within 10° of the ordered heading                              |
+| Diver                              | NOAA Diving Standards and Safety Manual                                                                                                                                                                                                               | Swim 500 m in under 15 minutes. States 100 practical hours             |
+| Driver, motorcyclist               | [Japan's skills test standard](https://www.npa.go.jp/laws/notification/koutuu/menkyo/menkyo20241022_023.pdf) (PDL 1.0); DVSA module 1                                                                                                                 | Ride the narrow beam in no less than 10 s                              |
+| Driving instructor                 | DVSA standards check form and part 2 test                                                                                                                                                                                                             | At most 6 driving faults, none serious                                 |
+| Welder                             | [Plate welder plan ST0852](https://www.skillsengland.education.gov.uk/media/qsnecffj/st0852_plate_welder_l3_correction-25032024.pdf); NASA PRC-0001; 49 CFR 192 C                                                                                     | Root height at most 4 mm to pass, 3 mm for distinction                 |
+| Electronics assembler              | NASA-STD-8739.2 (inactive)                                                                                                                                                                                                                            | A chip overhangs by at most 25% of its width                           |
+| Machinist                          | Taiwan 18500, class C                                                                                                                                                                                                                                 | 72 ±0.06 mm, in 4 hours                                                |
+| Plumber, HVAC technician           | Taiwan 01600 and 00100                                                                                                                                                                                                                                | Hold 7.5 kg/cm² for 5 minutes with no leak                             |
+| Fibre splicer, plastic pipe joiner | 7 CFR 1755.404; 49 CFR 192.285                                                                                                                                                                                                                        | Splice loss at most 0.2 dB                                             |
+| Insulation and air sealing         | [Standard Work Specifications](https://www.energy.gov/sites/prod/files/2014/01/f7/sws_singlefamily.pdf), 822 details                                                                                                                                  | Lap seams by 12 inches                                                 |
+| Surveyor, stream gauger            | NGS geodetic standards; USGS TM 3-A8 and 3-A19; NOAA HSSD                                                                                                                                                                                             | Levels close within 0.003√n ft                                         |
+| Nuclear operator, radiation tech   | NRC job performance measures and NUREG-1021; DOE-HDBK-1122                                                                                                                                                                                            | Calculated volume of 15,175 gallons, −270 or +94                       |
+| Soldier, field medic               | [Expert Infantryman](https://home.army.mil/hawaii/download_file/view/911dc66b-6249-491e-9c1d-1c3d650b2cb6/728) and Field Medical Badge tests                                                                                                          | Assemble and check a pistol in 45 s; find 3 of 4 points in 3 hours     |
+| Armed guard, police                | DOE-STD-1245; 10 CFR 73 appendix H; NHTSA field sobriety manual                                                                                                                                                                                       | Draw and fire 2 rounds in 3 s                                          |
+| Emergency physician                | Two CC BY mastery checklists: cricothyrotomy, cardiac pacing                                                                                                                                                                                          | 26 of 27 steps; 28 of 30. One gives 30 minutes of practice to reach it |
+| Lab and spirometry technician      | 42 CFR 493 subpart I; 29 CFR 1910.1043; NIOSH 7400; malaria slide readers                                                                                                                                                                             | Glucose within 8% of the target                                        |
+| Cook, butcher                      | [Taiwan knife-work cards](https://www.wdasec.gov.tw/News_Content.aspx?n=034F8DE6F36EDEDA&s=1C8A76FF42815909&sms=68B30ADBBCA59140); [butcher plan ST0078](https://skillsengland.education.gov.uk/media/7253/st0078_butcher_l2_apem.pdf); FDA Food Code | Shreds 0.2 to 0.4 cm wide and 4 to 6 cm long                           |
+| Food, grain, and seed inspector    | FDA standardization procedures; FGIS 4335.3 (1978); 7 CFR 201                                                                                                                                                                                         | Disagree with the standard on at most 12 items                         |
+| Smoke reader                       | 40 CFR 60 appendix A-4, method 9                                                                                                                                                                                                                      | Read 25 black and 25 white plumes, each within a set error             |
+| Farrier                            | English plan ST0172                                                                                                                                                                                                                                   | Trim a pair of front and a pair of hind feet in 45 minutes             |
+| Hunter, ski instructor, guide      | Bavaria JFPO § 14; EU 2019/907; Styria StBSpG-DVO § 8                                                                                                                                                                                                 | Climb 1,000 m on skis in 1 h 45 min                                    |
+| Typist, court reporter, Morse      | CalHR; California Court Reporters Board; 47 CFR 13                                                                                                                                                                                                    | Four voices at 200 words a minute; 16 code groups a minute             |
+| Printer, digitizer                 | GPO QATAP 310.1; FADGI guidelines                                                                                                                                                                                                                     | Trim within 1/16 inch at level I                                       |
+
+- England's assessment plans cover the most jobs: 712 approved apprenticeships,
+  each with a plan and a typical duration in months, under the OGL. One keyless
+  call lists them: `skillsengland.education.gov.uk/api/apprenticeshipstandards`
+  (84 MB). Expect criteria, not limits: of 24 plans drawn at random, 11 were
+  PDFs and none stated a tolerance for the work. The other 13 links led to short
+  web pages.
+- Taiwan's practical test bank could be the widest measured source: its law puts
+  exam questions outside copyright, and each trade has a drawing and a scoring
+  sheet. The official bank, `techbank.wdasec.gov.tw`, timed out on each try. The
+  papers above are school copies, some old.
+- A limit must judge the person's work. Vehicle inspection rules, produce and
+  egg grades, pasteurizer tests, backflow tests, track safety rules, and scale
+  tolerances judge the thing instead, so 16 such or similar sources failed the
+  check. They still help to write an inspector's skill.
+- Read only, with good limits: crane tests (NCCCO, "within 1 minute and 30
+  seconds"), British plant operators (CPCS, trench depth ±35 mm), British
+  Columbia bricklaying (a point per millimetre), NIMS machining (±0.005 inch),
+  dental boards (ADEX), truck-driving skills (AAMVA), state police firearms
+  courses, detection dogs, lifeguards, faller and shearing tests, hair and nails
+  by state, Japan's electrician defect rules, WAQTC concrete and soil
+  checklists.
+- No source gives practice time to competence as a series. The two checklists
+  above are the only measured practice times; other hours are legal minimums.
+- Nothing open turned up for: scaffolders, roofers, plasterers, painters, lift
+  mechanics, blasters, pest control, tailors and shoemakers, jewellers, potters,
+  farm crops and livestock, process-plant operators, teachers, musicians,
+  dancers, sales, cash handling, and funeral work.
+
 ### Open, and names skills
 
 | Source                                                                                                                                             | Holds                                                                                                                       | Licence                                                 | Access                                                                                                |
@@ -113,8 +180,10 @@ grade the library.
 A person may be able to open these; scripts get a 403, a timeout, or a login.
 Nobody worked around a block.
 
-- Worth a browser visit: UK National Occupational Standards
-  (`ukstandards.org.uk`), Singapore SkillsFuture, Philippines TESDA, India NQR,
+- UK National Occupational Standards (`ukstandards.org.uk`): its robots.txt bars
+  Claude's crawler and AI training, and no reuse terms were found. The
+  data.gov.uk entry has no file and links to a dead address.
+- Worth a browser visit: Singapore SkillsFuture, Philippines TESDA, India NQR,
   New Zealand and Victoria tolerance guides, NHBC Standards, US Marine Corps
   Training and Readiness manuals, Coast Guard STCW assessments, FP-24 road
   specifications, the ATUS activity list.
