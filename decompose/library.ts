@@ -162,7 +162,9 @@ const LIMITS = {
   "words for one property": 8,
   "tips on one skill": 4,
 };
-const UNITS = "mm cm m g kg bar c s pct x deg ohm mohm kmh usd".split(" ");
+const UNITS = "mm cm m g kg bar c s pct x deg cents ohm mohm kmh usd".split(
+  " ",
+);
 // A given takes these away from what is there. "weight_g" only describes.
 const AMOUNTS = ["count", "g", "mm"];
 // A thing with this property is a stretch of time, such as 10 minutes of driving.
