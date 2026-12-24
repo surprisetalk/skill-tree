@@ -28,7 +28,9 @@
     "blade": {"nicks": "count", "edge": ["slices end grain"]},
     "board": {"length_mm": "number", "width_mm": "number", "thick_mm": "number", "face_gap_mm": "number", "edge_gap_mm": "number", "end_gap_mm": "number", "surface": ["oiled", "smooth"]},
     "board_pair": {"gap_mm": "number", "width_mm": "number"},
+    "boiler": {"heat": ["on", "off"], "pressure_bar": "number"},
     "bolster": {},
+    "bottle_brush": {},
     "bp_cuff": {},
     "bracket": {},
     "braid": {"mm": "number"},
@@ -37,6 +39,7 @@
     "brick_wall": {"stage": ["first course", "ends up", "full height"], "length_mm": "number", "off_level_mm": "number", "off_plumb_mm": "number", "off_gauge_mm": "number", "face_gap_mm": "number", "lap_off_mm": "number", "untooled": "count", "joint_defects": "count"},
     "broom": {},
     "browser": {},
+    "bucket": {},
     "budget": {"missed": "count", "fixed_off_usd": "number", "income_off_usd": "number", "left_usd": "number", "averages_off_usd": "number"},
     "bug_cause": {"line": ["named"]},
     "bug_report": {},
@@ -117,6 +120,8 @@
     "filler": {"g": "number"},
     "filling": {"coated_pct": "number"},
     "film": {"stage": ["rough cut", "tight", "levelled", "captioned"], "missing_scenes": "count", "length_s": "number", "dead_air_s": "number", "jumps": "count", "loudness_off_pct": "number", "caption_errors": "count", "missed_words": "count", "misplaced_scenes": "count"},
+    "flex": {"cores": "count", "live": ["no"]},
+    "flex_end": {"cut_strands": "count", "cores_off_mm": "number"},
     "flour": {"g": "number", "grain_mm": "number"},
     "flux": {"g": "number"},
     "footing": {"off_level_mm": "number"},
@@ -125,11 +130,13 @@
     "frame": {"long_mm": "number", "short_mm": "number", "corner_gap_mm": "number", "diagonal_err_mm": "number", "clamped": ["no", "yes"]},
     "fridge": {},
     "front_panel": {"side_mm": "number"},
+    "fuse": {"off_rating_pct": "number"},
     "gap": {"length_s": "number"},
     "gauze": {},
     "gloves": {},
     "gravy": {"lumps": "count", "run_off_s": "number"},
     "grinder": {},
+    "ground": {"dug_mm": "number"},
     "grout_powder": {"g": "number"},
     "guitar": {"off_pitch_cents": "number"},
     "hair": {"state": ["dry", "damp", "sectioned"], "length_mm": "number", "uneven_mm": "number", "guide_mm": "number"},
@@ -142,6 +149,7 @@
     "handbrake": {"set": ["yes"]},
     "hands": {"gloved": ["yes"]},
     "handsaw": {},
+    "hardcore": {"g": "number"},
     "heat_mat": {},
     "hob": {"lit": ["no", "yes"]},
     "holder": {},
@@ -186,6 +194,7 @@
     "mitre_box": {},
     "mitred_rails": {"long_mm": "number", "short_mm": "number", "mismatch_mm": "number"},
     "mortar": {"g": "number", "feel": ["holds a groove"]},
+    "mortar_mix": {"g": "number"},
     "mortise": {"state": ["laid out", "cut"], "width_mm": "number"},
     "mortise_chisel": {},
     "moulding": {"mm": "number"},
@@ -201,6 +210,7 @@
     "order": {},
     "oven": {"lit": ["no", "yes"], "temp_c": "number"},
     "pace_count": {"err_pct": "number"},
+    "packed_base": {"base_mm": "number", "fall_off_mm": "number", "boot_dents_mm": "number"},
     "page_copy": {},
     "paint": {"g": "number", "stirred": ["yes"]},
     "paint_brush": {},
@@ -208,13 +218,19 @@
     "pan": {},
     "panel": {"width_mm": "number", "step_mm": "number", "clamped": ["no", "yes"]},
     "paper": {},
+    "paper_brush": {},
+    "paper_drop": {"pattern_off_mm": "number", "spare_mm": "number"},
+    "papered_wall": {"drops": "count", "seam_gap_mm": "number", "pattern_off_mm": "number", "off_plumb_mm": "number", "bubbles": "count", "edge_off_mm": "number", "paste_marks": "count"},
     "partner_arm": {"refill_s": "number", "bandage_slip_mm": "number"},
     "parts": {"flour_g": "number", "water_g": "number"},
     "pasta": {"g": "number", "place": ["pot"], "raw_core_mm": "number"},
+    "paste": {"g": "number"},
+    "paste_brush": {},
     "pastry": {"dry_crumbs": "count", "place": ["fridge"], "thick_mm": "number", "width_mm": "number", "cracks": "count"},
     "patch": {},
     "path": {"covered_pct": "number"},
     "patient": {"confirmed": ["yes"]},
+    "paving": {"slabs": "count", "rock_mm": "number", "step_mm": "number", "fall_off_mm": "number", "gap_off_mm": "number", "open_gaps": "count", "hollow_slabs": "count", "base_mm": "number"},
     "pcb": {"span_mm": "number", "part_ohm": "number", "fill_pct": "number", "defects": "count", "lead_mm": "number", "defect": ["cold", "bridge", "starved"], "lift_mm": "number"},
     "peas": {"g": "number", "fork_g": "number"},
     "pencils": {},
@@ -234,10 +250,13 @@
     "plan_points": {"err_mm": "number"},
     "plaster": {},
     "plate": {"temp_c": "number", "bare_pct": "number", "raw_core_mm": "number", "watery_mm": "number"},
+    "plate_compactor": {},
     "plate_steel": {"thick_mm": "number"},
     "playing": {"min": "number", "strums": "count", "off_beat_strums": "count", "bad_notes": "count", "wrong_chords": "count"},
     "pliers": {},
+    "plug": {},
     "plumb_bob": {},
+    "plumb_line": {"off_plumb_mm": "number"},
     "pole": {"lean_deg": "number"},
     "pool": {},
     "pot": {},
@@ -248,6 +267,8 @@
     "protractor": {},
     "query": {"joins_wrong": "count", "groups_wrong": "count"},
     "query_answer": {"wrong_rows": "count", "missing_rows": "count"},
+    "radiator": {"cold_top_pct": "number", "leaks": "count", "air": ["out"]},
+    "radiator_key": {},
     "rags": {},
     "rail": "board",
     "raw_readings": {},
@@ -292,13 +313,17 @@
     "sides": {"along": ["slope", "level"], "err_mm": "number", "diagonal": ["taped"]},
     "sieve": {},
     "simmer": {"min": "number", "off_simmer_s": "number", "unstirred": "count"},
+    "sink": {"state": ["blocked", "joined", "trap off"], "drain_s": "number", "leaks": "count", "dirt_left_g": "number"},
+    "slab": {},
     "slice": {"slump_mm": "number"},
     "smoothing_plane": {},
+    "soaked_drops": {"dry_spots": "count", "pattern_off_mm": "number"},
     "soap": {},
     "solder": {"mm": "number"},
     "song_sheet": {},
     "space": {"length_m": "number"},
     "spade": {},
+    "spanner": {},
     "spare_tube": {},
     "spare_wheel": {"tyre": ["firm"]},
     "speech_notes": {},
@@ -314,6 +339,7 @@
     "stock": {"g": "number"},
     "stones": {},
     "stool": {"height_mm": "number", "holds_kg": "number", "rock_mm": "number", "splinters": "count"},
+    "stopcock": {"water": ["on", "off"]},
     "story_board": {},
     "strap": {"tied": ["no", "yes"]},
     "string_line": {},
@@ -328,6 +354,8 @@
     "swimmer": {"place": ["deck", "water"]},
     "table": {"lists": "count", "clashes": "count"},
     "talk": {"min": "number", "words": "count", "fillers": "count", "eyes_down_s": "number", "points_lost": "count", "rushed_s": "number"},
+    "tap": {"state": ["closed", "drained", "apart"], "drips": "count", "leaks": "count", "scratches": "count"},
+    "tap_washer": {},
     "tape": {},
     "tenon": {"state": ["laid out", "cut"], "thick_mm": "number"},
     "tenon_saw": {},
@@ -366,6 +394,7 @@
     "vouchers": {},
     "wall": {"holes": "count", "patch": ["wet", "flush", "flush and primed"], "edge": ["wet"], "edge_off_mm": "number", "coat": ["first", "second"], "misses": "count", "runs": "count"},
     "wall_tile": {},
+    "wallpaper": {"mm": "number"},
     "watch": {"min": "number", "dangers_met": "count", "dangers_missed": "count", "dangers_false": "count", "out_of_sight_s": "number"},
     "water": {"g": "number", "temp_c": "number"},
     "web_page": {"errors": "count", "missing_parts": "count", "broken_links": "count", "sideways_scroll": ["no"], "phone_text_mm": "number", "cut_off_parts": "count"},
@@ -379,6 +408,8 @@
     "winding_sticks": {},
     "wire": {},
     "wire_brush": {},
+    "wire_stripper": {},
+    "wired_plug": {"wrong_terminals": "count", "loose_cores": "count", "bare_mm": "number", "cut_strands": "count", "sheath_slip_mm": "number", "closed": ["yes"], "earth_ohm": "number", "fuse_off_pct": "number"},
     "wood_glue": {"g": "number"},
     "work_gloves": {},
     "yeast": {"g": "number"}
@@ -3514,6 +3545,226 @@
       "makes": {"pressure_readings": {"noted_errors": 0}},
       "keeps": {"pressure_readings": ["taken", "off_mmhg", "rested_s", "gap_s"]},
       "costs": {"success": 0.98, "minutes": 0.5}, "practice_minutes": 3
+    },
+    {
+      "id": "wire-a-plug", "title": "Wire a three-pin plug onto a flex",
+      "given": {"flex": {"cores": 3, "live": "no"}, "plug": {}, "fuse": {"off_rating_pct": 0}},
+      "with": {"wire_stripper": {}, "knife": {}, "screwdriver": {}, "meter": {}},
+      "makes": {"wired_plug": {"wrong_terminals": 0, "loose_cores": 0, "bare_mm": [0, 1], "cut_strands": 0, "sheath_slip_mm": [0, 1], "closed": "yes", "earth_ohm": [0, 0.5], "fuse_off_pct": 0}}
+    },
+    {
+      "id": "strip-flex", "title": "Strip a flex and its three cores without cutting a strand",
+      "given": {"flex": {"cores": 3, "live": "no"}},
+      "with": {"wire_stripper": {}, "knife": {}},
+      "makes": {"flex_end": {"cut_strands": 0, "cores_off_mm": [0, 2]}},
+      "costs": {"success": 0.9, "minutes": 4}, "practice_minutes": 45,
+      "tips": ["Bend the sheath over the cut; it opens with no blade near the cores."]
+    },
+    {
+      "id": "land-cores", "title": "Screw each core to its own terminal, and grip the sheath",
+      "given": {"flex_end": {"cut_strands": 0, "cores_off_mm": [0, 2]}, "plug": {}},
+      "with": {"screwdriver": {}},
+      "makes": {"wired_plug": {"wrong_terminals": 0, "loose_cores": 0, "bare_mm": [0, 1], "cut_strands": 0, "sheath_slip_mm": [0, 1]}},
+      "costs": {"success": 0.9, "minutes": 5}, "practice_minutes": 45,
+      "tips": ["Brown to live, blue to neutral, green and yellow to earth.", "Leave the earth core the longest, so that it pulls out last."]
+    },
+    {
+      "id": "fuse-plug", "title": "Fit the fuse that an appliance needs, and close its plug",
+      "given": {"wired_plug": {"wrong_terminals": 0, "loose_cores": 0}, "fuse": {"off_rating_pct": 0}},
+      "with": {"screwdriver": {}},
+      "makes": {"wired_plug": {"closed": "yes", "fuse_off_pct": 0}},
+      "keeps": {"wired_plug": ["wrong_terminals", "loose_cores", "bare_mm", "cut_strands", "sheath_slip_mm"]},
+      "costs": {"success": 0.96, "minutes": 1.5}, "practice_minutes": 10
+    },
+    {
+      "id": "prove-earth", "title": "Measure the earth path from a plug pin to a metal case",
+      "given": {"wired_plug": {"closed": "yes"}},
+      "with": {"meter": {}},
+      "makes": {"wired_plug": {"earth_ohm": [0, 0.5]}},
+      "keeps": {"wired_plug": "rest"},
+      "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 20
+    },
+    {
+      "id": "stop-a-dripping-tap", "title": "Stop a dripping tap with a new washer",
+      "given": {"tap": {"state": "closed", "drips": [1, null]}, "stopcock": {"water": "on"}, "tap_washer": {}},
+      "with": {"spanner": {}, "screwdriver": {}, "rags": {}},
+      "makes": {"tap": {"state": "closed", "drips": 0, "leaks": 0, "scratches": 0}, "stopcock": {"water": "on"}}
+    },
+    {
+      "id": "shut-water-off", "title": "Shut the water off, and run a tap until it stops",
+      "given": {"stopcock": {"water": "on"}, "tap": {"state": "closed"}},
+      "makes": {"stopcock": {"water": "off"}, "tap": {"state": "drained"}},
+      "costs": {"success": 0.98, "minutes": 2}, "practice_minutes": 5
+    },
+    {
+      "id": "open-tap", "title": "Take a tap apart down to its washer, with no scratch",
+      "given": {"tap": {"state": "drained"}},
+      "with": {"stopcock": {"water": "off"}, "spanner": {}, "screwdriver": {}, "rags": {}},
+      "makes": {"tap": {"state": "apart", "scratches": 0}},
+      "costs": {"success": 0.9, "minutes": 6}, "practice_minutes": 30,
+      "tips": ["Put the plug in the sink before you drop a screw.", "Wrap the tap in a rag under the spanner."]
+    },
+    {
+      "id": "fit-tap-washer", "title": "Fit a washer of the same size, and close a tap up",
+      "given": {"tap": {"state": "apart"}, "tap_washer": {}},
+      "with": {"stopcock": {"water": "off"}, "spanner": {}, "screwdriver": {}},
+      "makes": {"tap": {"state": "closed"}},
+      "keeps": {"tap": ["scratches"]},
+      "costs": {"success": 0.92, "minutes": 6}, "practice_minutes": 20
+    },
+    {
+      "id": "prove-tap", "title": "Turn the water on, and watch a tap for five minutes",
+      "given": {"tap": {"state": "closed"}, "stopcock": {"water": "off"}},
+      "with": {"rags": {}},
+      "makes": {"tap": {"drips": 0, "leaks": 0}, "stopcock": {"water": "on"}},
+      "keeps": {"tap": ["state", "scratches"]},
+      "costs": {"success": 0.96, "minutes": 6}, "practice_minutes": 3
+    },
+    {
+      "id": "clear-a-sink", "title": "Clear a blocked sink by its trap",
+      "given": {"sink": {"state": "blocked"}},
+      "with": {"bucket": {}, "bottle_brush": {}, "work_gloves": {}, "rags": {}},
+      "makes": {"sink": {"state": "joined", "drain_s": [0, 20], "leaks": 0, "dirt_left_g": [0, 5]}}
+    },
+    {
+      "id": "take-trap-off", "title": "Take the trap off a sink over a bucket",
+      "given": {"sink": {"state": "blocked"}},
+      "with": {"bucket": {}, "work_gloves": {}, "rags": {}},
+      "makes": {"sink": {"state": "trap off"}},
+      "costs": {"success": 0.95, "minutes": 4}, "practice_minutes": 10
+    },
+    {
+      "id": "scrub-trap", "title": "Scrub a trap and the pipe behind it clear",
+      "given": {"sink": {"state": "trap off"}},
+      "with": {"bottle_brush": {}, "bucket": {}, "work_gloves": {}},
+      "makes": {"sink": {"dirt_left_g": [0, 5]}},
+      "keeps": {"sink": ["state"]},
+      "costs": {"success": 0.96, "minutes": 5}, "practice_minutes": 5
+    },
+    {
+      "id": "put-trap-on", "title": "Put a trap back with its washers seated",
+      "given": {"sink": {"state": "trap off", "dirt_left_g": [0, 5]}},
+      "makes": {"sink": {"state": "joined"}},
+      "keeps": {"sink": ["dirt_left_g"]},
+      "costs": {"success": 0.92, "minutes": 4}, "practice_minutes": 15,
+      "tips": ["Hand tight, then a quarter turn."]
+    },
+    {
+      "id": "flood-test-sink", "title": "Fill a sink, let it go, and feel each joint for water",
+      "given": {"sink": {"state": "joined"}},
+      "with": {"rags": {}},
+      "makes": {"sink": {"drain_s": [0, 20], "leaks": 0}},
+      "keeps": {"sink": ["state", "dirt_left_g"]},
+      "costs": {"success": 0.97, "minutes": 4}, "practice_minutes": 3
+    },
+    {
+      "id": "bleed-radiators", "title": "Let the air out of a cold-topped radiator, and set the boiler pressure",
+      "given": {"radiator": {"cold_top_pct": [10, 60]}, "boiler": {"heat": "on", "pressure_bar": [0.5, 2]}},
+      "with": {"radiator_key": {}, "rags": {}},
+      "makes": {"radiator": {"cold_top_pct": [0, 5], "leaks": 0}, "boiler": {"heat": "on", "pressure_bar": [1, 1.5]}}
+    },
+    {
+      "id": "cool-boiler", "title": "Switch a boiler off",
+      "given": {"boiler": {"heat": "on"}},
+      "makes": {"boiler": {"heat": "off"}},
+      "keeps": {"boiler": ["pressure_bar"]},
+      "costs": {"success": 0.99, "minutes": 0.5}, "practice_minutes": 1
+    },
+    {
+      "id": "vent-radiator", "title": "Open a radiator valve until water comes, and shut it",
+      "given": {"radiator": {"cold_top_pct": [10, 60]}},
+      "with": {"boiler": {"heat": "off", "heat_age_min": [30, null]}, "radiator_key": {}, "rags": {}},
+      "makes": {"radiator": {"air": "out", "leaks": 0}},
+      "costs": {"success": 0.95, "minutes": 4}, "practice_minutes": 8,
+      "tips": ["Hiss is air, a steady dribble is water."]
+    },
+    {
+      "id": "set-boiler-pressure", "title": "Top a cold boiler up to its pressure",
+      "given": {"boiler": {"heat": "off"}},
+      "with": {"radiator": {"air": "out"}},
+      "makes": {"boiler": {"pressure_bar": [1, 1.5]}},
+      "keeps": {"boiler": ["heat"]},
+      "costs": {"success": 0.95, "minutes": 3}, "practice_minutes": 8,
+      "tips": ["Shut both ends of the filling loop."]
+    },
+    {
+      "id": "feel-radiator", "title": "Heat a radiator up, and feel it from top to bottom",
+      "given": {"boiler": {"heat": "off", "pressure_bar": [1, 1.5]}, "radiator": {"air": "out"}},
+      "makes": {"boiler": {"heat": "on"}, "radiator": {"cold_top_pct": [0, 5]}},
+      "keeps": {"boiler": ["pressure_bar"], "radiator": ["leaks"]},
+      "costs": {"success": 0.98, "minutes": 3}, "practice_minutes": 2
+    },
+    {
+      "id": "hang-wallpaper", "title": "Hang three drops of patterned wallpaper",
+      "given": {"wall": {"patch": "flush and primed", "holes": 0}, "wallpaper": {"mm": 9000}, "paste": {"g": 1500}},
+      "with": {"paste_brush": {}, "paper_brush": {}, "plumb_bob": {}, "tape": {}, "scissors": {}, "knife": {}, "sponge": {}},
+      "makes": {"papered_wall": {"drops": 3, "seam_gap_mm": [0, 1], "pattern_off_mm": [0, 2], "off_plumb_mm": [0, 3], "bubbles": 0, "edge_off_mm": [0, 2], "paste_marks": 0}}
+    },
+    {
+      "id": "cut-drops", "title": "Cut drops that match in pattern, with 50 mm to spare at each end",
+      "given": {"wallpaper": {"mm": 9000}},
+      "with": {"tape": {}, "scissors": {}},
+      "makes": {"paper_drop": {"count": 3, "pattern_off_mm": [0, 2], "spare_mm": [40, 60]}},
+      "costs": {"success": 0.92, "minutes": 10}, "practice_minutes": 40
+    },
+    {
+      "id": "plumb-first-drop", "title": "Mark a plumb line for a first drop",
+      "with": {"wall": {"patch": "flush and primed", "holes": 0}, "plumb_bob": {}, "tape": {}},
+      "makes": {"plumb_line": {"on": "wall", "off_plumb_mm": [0, 1]}},
+      "costs": {"success": 0.96, "minutes": 3}, "practice_minutes": 10
+    },
+    {
+      "id": "paste-drops", "title": "Paste drops to their edges, and fold them to soak",
+      "given": {"paper_drop": {"count": 3, "pattern_off_mm": [0, 2], "spare_mm": [40, 60]}, "paste": {"g": 1500}},
+      "with": {"paste_brush": {}},
+      "makes": {"soaked_drops": {"dry_spots": 0, "pattern_off_mm": [0, 2]}},
+      "costs": {"success": 0.95, "minutes": 6}, "practice_minutes": 20
+    },
+    {
+      "id": "hang-drops", "title": "Hang pasted drops to a line, with tight seams and no bubbles",
+      "given": {"soaked_drops": {"dry_spots": 0, "dry_spots_age_min": [5, 12], "pattern_off_mm": [0, 2]}, "wall": {"patch": "flush and primed"}, "plumb_line": {"on": "wall", "off_plumb_mm": [0, 1]}},
+      "with": {"paper_brush": {}},
+      "makes": {"papered_wall": {"drops": 3, "seam_gap_mm": [0, 1], "pattern_off_mm": [0, 2], "off_plumb_mm": [0, 3], "bubbles": 0}},
+      "costs": {"success": 0.8, "minutes": 20}, "practice_minutes": 360,
+      "tips": ["Brush from the middle out."]
+    },
+    {
+      "id": "trim-paper", "title": "Trim paper into the ceiling and skirting, and wipe off the paste",
+      "given": {"papered_wall": {"drops": 3, "drops_age_min": [0, 20]}},
+      "with": {"knife": {}, "sponge": {}},
+      "makes": {"papered_wall": {"edge_off_mm": [0, 2], "paste_marks": 0}},
+      "keeps": {"papered_wall": "rest"},
+      "costs": {"success": 0.9, "minutes": 8}, "practice_minutes": 60,
+      "tips": ["Use a new blade for each drop; a blunt one tears wet paper."]
+    },
+    {
+      "id": "lay-paving", "title": "Lay six paving slabs that drain and do not rock",
+      "given": {"ground": {"dug_mm": [180, 220]}, "hardcore": {"g": 400000}, "mortar_mix": {"g": 150000}, "slab": {"count": 6}},
+      "with": {"spirit_level": {}, "string_line": {}, "plate_compactor": {}, "mallet": {}, "trowel": {}},
+      "makes": {"paving": {"slabs": 6, "rock_mm": 0, "step_mm": [0, 3], "fall_off_mm": [0, 3], "gap_off_mm": [0, 3], "open_gaps": 0, "hollow_slabs": 0, "base_mm": [95, 115]}}
+    },
+    {
+      "id": "pack-base", "title": "Spread and pack a base 100 mm thick, with a fall",
+      "given": {"ground": {"dug_mm": [180, 220]}, "hardcore": {"g": 400000}},
+      "with": {"plate_compactor": {}, "string_line": {}, "spirit_level": {}},
+      "makes": {"packed_base": {"base_mm": [95, 115], "fall_off_mm": [0, 5], "boot_dents_mm": [0, 2]}},
+      "costs": {"success": 0.9, "minutes": 60}, "practice_minutes": 120,
+      "tips": ["Pack it in two layers."]
+    },
+    {
+      "id": "bed-slabs", "title": "Bed slabs on full mortar, level with each other, to a fall",
+      "given": {"packed_base": {"base_mm": [95, 115], "fall_off_mm": [0, 5], "boot_dents_mm": [0, 2]}, "mortar_mix": {"g": 130000}, "slab": {"count": 6}},
+      "with": {"spirit_level": {}, "mallet": {}, "trowel": {}},
+      "makes": {"paving": {"slabs": 6, "rock_mm": 0, "step_mm": [0, 3], "fall_off_mm": [0, 3], "gap_off_mm": [0, 3], "hollow_slabs": 0, "base_mm": [95, 115]}},
+      "costs": {"success": 0.8, "minutes": 60}, "practice_minutes": 480
+    },
+    {
+      "id": "point-paving", "title": "Fill the gaps between slabs once their bed has set",
+      "given": {"paving": {"slabs": 6, "slabs_age_min": [1440, null]}, "mortar_mix": {"g": 20000}},
+      "with": {"trowel": {}},
+      "makes": {"paving": {"open_gaps": 0}},
+      "keeps": {"paving": "rest"},
+      "costs": {"success": 0.92, "minutes": 20}, "practice_minutes": 45
     }
   ]
 }
