@@ -1956,6 +1956,7 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
     }
   }
 
+  const parts = new Map(lib.atoms.map((a) => [a, partsOf(lib, a)]));
   const same = new Map<string, string>();
   for (const s of all) {
     const needs = [...s.given, ...s.with];
@@ -1993,7 +1994,7 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
     const all = stretchOf(a) && mistakes(stretchOf(a)!);
     if (all && all.size > 1) {
       const alone = new Set(
-        partsOf(lib, a).flatMap((b) => [...mistakes(stretchOf(b)!)]),
+        parts.get(a)!.flatMap((b) => [...mistakes(stretchOf(b)!)]),
       );
       const never = [...all].filter((m) => !alone.has(m));
       if (never.length) {
@@ -2028,7 +2029,7 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
         // To drive well is also to stay in the lane, so a part is no shortcut.
         lib.atoms.filter((b) =>
           b !== a && !b.tells.length &&
-          !partsOf(lib, b).includes(a)
+          !parts.get(b)!.includes(a)
         ),
         asRun(asState(needs.map((p) => fill(p, sizes, (n) => n)))),
         a.makes.map((p) => fill(p, sizes, (n) => n)),
