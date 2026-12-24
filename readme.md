@@ -637,8 +637,9 @@ skill is a function from things to things:
   nothing.
 - A goal states each result that a bad attempt could miss, since a list that is
   empty has no wrong lines: `"missed": 0` beside `"wrong": 0`. A title adds no
-  test. On a car, `conflicts` counts each time that another road user has to
-  brake or swerve, or that the driver breaks a traffic law, other than speed and
+  test, except through `missed` and `parts_missing`, which count what it names.
+  On a car, `conflicts` counts each time that another road user has to brake or
+  swerve, or that the driver breaks a traffic law, other than speed and
   distance, which have limits of their own. A `marked_course` has a light, sign,
   or junction for each minute.
 - A result that nobody can see at the end needs a property that lasts to the
@@ -712,8 +713,8 @@ skill is a function from things to things:
   language. Spelling and grammar need that; finding the main point of a text
   does not.
 - The examiner plants what a learner could miss with nobody the wiser: an
-  unclear remark for `unclear_unasked`, a false step for `planted_missed`, a
-  find that changes the question for `refocus_missed`.
+  unclear remark for a learner to ask about, a false step for `planted_missed`,
+  a find that changes the question for `scope_misjudged`.
 - Reading, writing, and talk are a few core things, each named for what it does
   and not for its form. `for_age` is the level: 8, 11, 14, or 18, the age of the
   native speakers that a work, or a result about one, is made for.
@@ -734,7 +735,11 @@ skill is a function from things to things:
     out, `unproved` a claim with no line that shows it, and `unbacked` a point
     of your own with no true and fitting support. `unlinked` is a part out of
     order or with no link, `unclear` a line that the reader or listener does not
-    follow, and `parts_missing` each part of a piece that the title names.
+    follow, and `parts_missing` each part of a piece that the title names, or an
+    amount of them that falls short, such as three kinds of link where it asks
+    for four. `misjudged` is a choice that does not suit the task, the purpose,
+    or the reader, and `weak_parts_left` a part that fails them and that nobody
+    mended.
 - NOTE: A level grows from the one below it: `argue-a-claim` takes an `argument`
   with `for_age` 11 and makes one with 14. Alternative: a thing for each level
   and form, such as `opinion_piece` and `claim_essay`. It gave one idea four

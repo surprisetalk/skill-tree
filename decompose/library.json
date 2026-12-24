@@ -24,11 +24,12 @@
     "apple_tree": {"dead_shoots": "count", "crossing_shoots": "count", "cut_off_pct": "number", "torn_cuts": "count", "stub_mm": "number", "leaves": ["fallen"], "dirty_cuts": "count", "unsafe_moves": "count"},
     "apples": {"g": "number", "peel": ["on", "off"], "cores": "count", "thick_mm": "number"},
     "area": {"err_pct": "number"},
-    "argument": {"for_age": "count", "parts_missing": "count", "unbacked": "count", "unlinked": "count", "unclear": "count", "pages": "count", "other_side_missed": "count", "style_slips": "count", "reader_misjudged": "count"},
+    "argument": {"for_age": "count", "parts_missing": "count", "unbacked": "count", "unlinked": "count", "unclear": "count", "pages": "count", "other_side_missed": "count", "style_slips": "count", "misjudged": "count"},
     "argument_review": {"for_age": "count", "works": "count", "missed": "count", "wrong": "count", "details_missed": "count", "reasoning_misjudged": "count", "planted_missed": "count", "false_alarms": "count"},
     "arm": {"needles_in": "count", "drops": "count", "site": ["marked", "clean"], "dirty_moves": "count"},
     "arrow_parts": {"arrows": "count", "parts_wrong": "count", "sizes_wrong": "count", "drawn_wrong": "count", "signs_wrong": "count"},
     "arrow_sums": {"sums": "count", "wrong": "count", "ways": "count", "taken_away": "count", "stretched": "count", "reasons_wrong": "count", "drawn_wrong": "count", "sizes_wrong": "count"},
+    "art_prints": {},
     "authenticator": {},
     "average_rates": {"functions": "count", "wrong": "count", "meanings_wrong": "count", "guess_off_pct": "number"},
     "awl": {},
@@ -221,7 +222,7 @@
     "compost_bin": {"holds_m3": "count"},
     "compost_heap": {"stage": ["laid", "hot", "turned once", "turned"], "meat_scraps": "count", "drips_when_squeezed": "count", "peak_c": "number", "hot_days": "count", "turned": "count", "smell": "count"},
     "computer": {"backups": "count", "nightly": ["yes"], "alarm_on_failure": ["yes"], "hidden_errors": "count"},
-    "conclusions": {"for_age": "count", "missed": "count", "wrong": "count", "own_view_unexplained": "count", "views": "count", "details_missed": "count", "solvable_left": "count"},
+    "conclusions": {"for_age": "count", "missed": "count", "details_missed": "count", "wrong": "count", "own_view_unexplained": "count", "views": "count", "solvable_left": "count"},
     "control_board": {"state": ["bare", "running alone", "wired", "reading", "running"], "wrong_wires": "count", "reading_off_c": "number", "fan_on_c": "number", "fan_off_c": "number", "chatter": "count", "sensor_loss_handled": ["yes"], "trials": "count"},
     "converted_measures": {"measures": "count", "wrong": "count", "stories": "count", "stories_wrong": "count"},
     "cooked_rice": {"hard_grains": "count", "stuck_g": "number", "loose_water_g": "number", "g": "number", "salted": ["yes"], "cook": ["due"], "place": ["oven"]},
@@ -284,7 +285,7 @@
     "diluent": {"off_pct": "number"},
     "dilution_row": {"tubes": "count", "step_off_pct": "number", "unmixed": "count"},
     "dinner": {"coldest_c": "number", "raw_pct": "number", "off_colour_pct": "number", "lumps": "count", "missing_parts": "count"},
-    "discussion": {"for_age": "count", "minutes": "count", "remarks": "count", "rules_broken": "count", "unlinked": "count", "missed": "count", "off_topic": "count", "with_evidence": "count"},
+    "discussion": {"for_age": "count", "minutes": "count", "remarks": "count", "rules_broken": "count", "unlinked": "count", "missed": "count", "off_topic": "count", "wrong": "count", "with_evidence": "count"},
     "dish": {},
     "divided_fractions": {"fractions": "count", "wrong": "count", "repeats_missed": "count", "reasons_wrong": "count"},
     "division_sum": {},
@@ -393,7 +394,7 @@
     "form_effects": {"for_age": "count", "works": "count", "effects": "count", "missed": "count", "wrong": "count", "unproved": "count"},
     "formula_list": {},
     "formula_values": {"formulas": "count", "wrong": "count", "order_slips": "count"},
-    "found_facts": {"facts": "count", "wrong": "count", "slowest_s": "number", "for_age": "count", "ways": "count", "missed": "count", "sources": "count"},
+    "found_facts": {"facts": "count", "wrong": "count", "slowest_s": "number", "for_age": "count", "ways": "count", "missed": "count", "sources": "count", "overrun_s": "number"},
     "four_corner_points": {"points": "count", "points_off_mm": "number", "flips_wrong": "count", "distances_wrong": "count", "marks_off_mm": "number", "fraction_points": "count"},
     "fraction_box_volumes": {"packed": "count", "reasons_wrong": "count", "wrong": "count", "stories": "count"},
     "fraction_cards": {},
@@ -427,7 +428,7 @@
     "gauze": {},
     "geared_bike": {"chain": ["worn", "new", "off"], "links_off": "count", "stiff_links": "count", "skips": "count", "missed_shifts": "count", "chain_drops": "count", "wrong_way_links": "count"},
     "geometry_task": {},
-    "gist": {"for_age": "count", "works": "count", "missed": "count", "details_missed": "count", "wrong": "count", "unlinked": "count", "unproved": "count"},
+    "gist": {"for_age": "count", "works": "count", "missed": "count", "details_missed": "count", "wrong": "count", "unlinked": "count", "unproved": "count", "opinions": "count"},
     "given_chances": {"questions": "count", "wrong": "count", "independence_wrong": "count", "plain_words_wrong": "count", "tests_of_independence": "count"},
     "glass_jar": {"holds_g": "number", "wide_mm": "number"},
     "glass_plate": {},
@@ -888,8 +889,8 @@
     "reaction": {"wrong_formulas": "count", "missed_formulas": "count", "unbalanced_atoms": "count", "common_factors": "count"},
     "reaction_name": {},
     "read_formulas": {"formulas": "count", "parts_misread": "count", "blocks_misread": "count"},
-    "reading": {"for_age": "count", "questions": "count", "asked": "count", "asked_badly": "count", "wrong": "count", "unproved": "count", "quoted": "count", "misquoted": "count", "missed": "count"},
-    "reading_record": {"pieces": "count", "stumbles": "count", "parts_too_fast": "count", "flat_parts": "count", "drawings": "count", "drawings_off_point": "count", "views_wrong": "count", "voices_mixed_up": "count"},
+    "reading": {"for_age": "count", "questions": "count", "asked": "count", "asked_badly": "count", "wrong": "count", "unproved": "count", "missed": "count", "quoted": "count", "misquoted": "count"},
+    "reading_record": {"pieces": "count", "stumbles": "count", "parts_too_fast": "count", "flat_parts": "count", "drawings": "count", "drawings_off_point": "count", "views_wrong": "count", "voices_mixed_up": "count", "missed": "count"},
     "real_solids": {},
     "reasoned_steps": {"equations": "count", "wrong": "count", "reasons_wrong": "count", "reasons_missed": "count"},
     "receipts": {},
@@ -914,7 +915,7 @@
     "resize_checks": {"figures": "count", "lengths_off_mm": "number", "facts_unchecked": "count"},
     "restored_copy": {"missing_files": "count", "changed_files": "count", "source": ["backup disk"]},
     "retelling": {},
-    "revised_piece": {"for_age": "count", "changes": "count", "unanswered": "count", "unclear": "count", "slips": "count", "pages": "count", "plan_missing": "count", "reader_misjudged": "count", "changes_unexplained": "count"},
+    "revised_piece": {"for_age": "count", "changes": "count", "missed": "count", "weak_parts_left": "count", "unclear": "count", "slips": "count", "pages": "count", "misjudged": "count", "unlinked": "count"},
     "rice": {"g": "number", "cloudy_pct": "number", "stones": "count"},
     "right_triangle_answers": {"questions": "count", "off_pct": "number", "units_wrong": "count"},
     "road_film": {},
@@ -1085,7 +1086,7 @@
     "spare_tube": {},
     "spare_wheel": {"tyre": ["firm"]},
     "special_ratios": {"ratios": "count", "wrong": "count", "drawn_wrong": "count"},
-    "speech": {"for_age": "count", "talks": "count", "missed": "count", "unlinked": "count", "wrong": "count", "unclear": "count", "media_off_point": "count", "minutes": "count", "unbacked": "count"},
+    "speech": {"for_age": "count", "talks": "count", "missed": "count", "unlinked": "count", "unbacked": "count", "unclear": "count", "media_off_point": "count", "minutes": "count", "misjudged": "count"},
     "speech_notes": {},
     "spirit_level": {},
     "splint": {},
@@ -1136,7 +1137,7 @@
     "subledger": "statement",
     "subnet_table": {"overlaps": "count", "short_of_hosts": "count", "parts": "count"},
     "sugar": {"g": "number"},
-    "suited_speech": {"settings": "count", "misjudged": "count", "tasks": "count", "for_age": "count", "slips": "count", "unclear": "count"},
+    "suited_speech": {"settings": "count", "misjudged": "count", "tasks": "count", "for_age": "count", "slips": "count", "unclear": "count", "details_missed": "count"},
     "sum_cards": {},
     "sum_sheet": {},
     "summary": {"mean_off_pct": "number", "spread_off_pct": "number"},
@@ -1336,7 +1337,7 @@
     "word_notes": {"missed_words": "count", "wrong_senses": "count"},
     "work_folder": {"files": "count"},
     "wound_model": {"dressing": ["old", "fresh", "none"], "touches": "count", "debris": "count", "edge_lift_mm": "number", "dated": ["yes"], "signs_missed": "count", "signs_false": "count", "dirty_moves": "count"},
-    "writing_practice": {"for_age": "count", "pieces": "count", "weeks_missed": "count", "subjects": "count", "purposes": "count", "kinds_of_reader": "count", "long_pieces": "count", "unrevised": "count", "months_missed": "count"},
+    "writing_practice": {"for_age": "count", "pieces": "count", "gaps": "count", "missed": "count", "subjects": "count", "purposes": "count", "kinds_of_reader": "count", "long_pieces": "count", "unrevised": "count"},
     "written_digits": {"missed": "count", "wrong": "count", "backwards": "count", "groups": "count"},
     "written_signs": {"signs": "count", "unreadable": "count", "strokes_out_of_order": "count", "signs_skipped": "count"},
     "yard_cones": {},
@@ -10989,25 +10990,25 @@
     {
       "id": "read-aloud-for-a-listener", "title": "Record a story and a poem read aloud, with a voice for each character", "field": "language and writing",
       "with": {"texts": {"for_age": 8}, "native_speaker": {}, "camera": {}, "paper": {}, "pencils": {}},
-      "makes": {"reading_record": {"pieces": 2, "stumbles": [0, 3], "parts_too_fast": 0, "flat_parts": [0, 1], "drawings": [2, null], "drawings_off_point": 0, "views_wrong": 0, "voices_mixed_up": [0, 1]}}
+      "makes": {"reading_record": {"pieces": 2, "stumbles": [0, 3], "parts_too_fast": 0, "flat_parts": [0, 1], "drawings": [2, null], "drawings_off_point": 0, "views_wrong": 0, "voices_mixed_up": [0, 1], "missed": 0}}
     },
     {
       "id": "record-a-reading", "title": "Record a story and a poem read aloud, smoothly, at a pace that a listener can follow, with a voice of its own for each of two characters, say how the two see one event differently, and add drawings that make clear or stress its facts, thoughts, or feelings",
       "covers": ["RL.2.6", "SL.2.5", "SL.3.5"],
       "with": {"timed_reading": {"misread_pct": [0, 3], "speed_pct": [67, 130], "pauses_off": [0, 2]}, "texts": {"for_age": 8}, "camera": {}, "native_speaker": {}, "paper": {}, "pencils": {}},
-      "makes": {"reading_record": {"pieces": 2, "stumbles": [0, 3], "parts_too_fast": 0, "flat_parts": [0, 1], "drawings": [2, null], "drawings_off_point": 0, "views_wrong": 0, "voices_mixed_up": [0, 1]}},
+      "makes": {"reading_record": {"pieces": 2, "stumbles": [0, 3], "parts_too_fast": 0, "flat_parts": [0, 1], "drawings": [2, null], "drawings_off_point": 0, "views_wrong": 0, "voices_mixed_up": [0, 1], "missed": 0}},
       "costs": {"success": 0.84, "minutes": 33}, "practice_minutes": 480
     },
     {
       "id": "say-what-a-book-tells", "title": "Say what stories and fact books tell, what each one teaches, and how one thing in them leads to the next", "field": "language and writing",
       "with": {"texts": {"for_age": 8}, "person": {}},
-      "makes": {"gist": {"for_age": 8, "works": 6, "missed": 0, "details_missed": [0, 3], "wrong": 0, "unlinked": 0}, "causes": {"for_age": 8, "works": 4, "links": [7, null], "missed": 0, "wrong": 0, "unproved": 0}}
+      "makes": {"gist": {"for_age": 8, "works": 6, "missed": 0, "details_missed": [0, 3], "wrong": 0, "unlinked": 0}, "causes": {"for_age": 8, "works": [2, null], "links": [7, null], "missed": 0, "wrong": 0, "unproved": 0}}
     },
     {
       "id": "ask-who-what-why", "title": "Ask a partner, and answer yourself, who, what, where, when, why, and how about the key details of a story and of a fact text, and point to the line or picture that shows each answer",
       "covers": ["RL.K.1", "RL.1.1", "RL.2.1", "RI.K.1", "RI.1.1", "RI.2.1"],
       "with": {"texts": {"for_age": 8}, "person": {}},
-      "makes": {"reading": {"for_age": 8, "questions": 12, "asked": 12, "asked_badly": [0, 1], "wrong": [0, 1], "unproved": [0, 1]}},
+      "makes": {"reading": {"for_age": 8, "questions": 12, "asked": 12, "asked_badly": [0, 1], "wrong": [0, 1], "unproved": [0, 1], "missed": 0}},
       "costs": {"success": 0.9, "minutes": 12}, "practice_minutes": 300
     },
     {
@@ -11021,7 +11022,7 @@
       "id": "say-what-led-to-what", "title": "Describe the characters, the places, and the big events of a story by its details, and how each character meets a big event or trouble, then say how two people, two events, and two ideas of a fact text are linked, and how each comes from the one before in a run of past events, of ideas of science, and of steps of a task",
       "covers": ["RL.K.3", "RL.1.3", "RL.2.3", "RI.K.3", "RI.1.3", "RI.2.3"],
       "with": {"reading": {"for_age": [8, null]}, "gist": {"for_age": [8, null]}, "texts": {"for_age": 8}, "person": {}},
-      "makes": {"causes": {"for_age": 8, "works": 4, "links": [7, null], "missed": 0, "wrong": 0, "unproved": 0}},
+      "makes": {"causes": {"for_age": 8, "works": [2, null], "links": [7, null], "missed": 0, "wrong": 0, "unproved": 0}},
       "costs": {"success": 0.86, "minutes": 22}, "practice_minutes": 420
     },
     {
@@ -11053,7 +11054,7 @@
     {
       "id": "compare-two-books", "title": "Compare books, say what the pictures add, and say how a writer backs each point", "field": "language and writing",
       "with": {"reading": {"for_age": [8, null]}, "texts": {"for_age": 8}, "person": {}},
-      "makes": {"comparison": {"for_age": 8, "pairs": 3, "likenesses": [7, null], "differences": [7, null], "missed": 0, "wrong": 0}, "argument_review": {"for_age": 8, "works": 2, "missed": 0, "wrong": 0}}
+      "makes": {"comparison": {"for_age": 8, "pairs": 3, "likenesses": [7, null], "differences": [7, null], "missed": 0, "wrong": 0}, "media_effects": {"for_age": 8, "works": 2, "effects": 6, "missed": 0, "wrong": 0}, "argument_review": {"for_age": 8, "works": 2, "missed": 0, "wrong": 0}}
     },
     {
       "id": "say-what-pictures-add", "title": "Say which person, place, thing, or idea each picture of a story and of a fact text shows, how it makes the text clearer, what only the picture tells and only the words tell, and give the key ideas from both",
@@ -11079,13 +11080,13 @@
     {
       "id": "join-a-reading-circle", "title": "Read and talk with a group by its rules, and question a speaker", "field": "language and writing",
       "with": {"texts": {"for_age": 8}, "people": {}, "native_speaker": {}, "recordings": {"for_age": 8}},
-      "makes": {"listening": {"for_age": 8, "works": 3, "asked": [6, null], "missed": 0, "details_missed": [0, 2], "wrong": [0, 1]}, "discussion": {"for_age": 8, "minutes": 20, "remarks": [8, null], "rules_broken": 0, "unlinked": [0, 1], "missed": 0, "off_topic": [0, 1]}}
+      "makes": {"listening": {"for_age": 8, "works": 3, "asked": [6, null], "missed": 0, "details_missed": [0, 2], "wrong": [0, 1]}, "discussion": {"for_age": 8, "minutes": 20, "remarks": [8, null], "rules_broken": 0, "unlinked": [0, 1], "missed": 0, "off_topic": [0, 1], "wrong": [0, 1]}}
     },
     {
       "id": "read-and-talk-with-a-group", "title": "Read a storybook and a fact book with a group, say why the group reads each one, join in where asked, and answer three questions on each; then talk about them with children and adults for ten minutes, in a small group and in a large one, by agreed rules: listen, wait for a turn, speak one at a time, stay on the topic, link each remark to what somebody else just said, and ask about each remark that is not clear or that you want explained further",
       "covers": ["RL.K.10", "RI.K.10", "SL.K.1.a", "SL.1.1.a", "SL.2.1.a", "SL.K.1.b", "SL.1.1.b", "SL.2.1.b", "SL.1.1.c", "SL.2.1.c"],
       "with": {"texts": {"for_age": 8}, "people": {}},
-      "makes": {"discussion": {"for_age": 8, "minutes": 20, "remarks": [8, null], "rules_broken": 0, "unlinked": [0, 1], "missed": 0, "off_topic": [0, 1]}},
+      "makes": {"discussion": {"for_age": 8, "minutes": 20, "remarks": [8, null], "rules_broken": 0, "unlinked": [0, 1], "missed": 0, "off_topic": [0, 1], "wrong": [0, 1]}},
       "costs": {"success": 0.85, "minutes": 55}, "practice_minutes": 780
     },
     {
@@ -11098,7 +11099,7 @@
     {
       "id": "read-a-book-of-your-own", "title": "Read a book with a group, then stories, poems, and fact books on your own", "field": "language and writing",
       "with": {"texts": {"for_age": 8}, "people": {}, "word_drill": {"words": 20, "misread": [0, 1]}, "timed_reading": {"misread_pct": [0, 3], "speed_pct": [67, 130], "pauses_off": [0, 2]}},
-      "makes": {"solo_reading": {"for_age": 8, "works": 5, "questions": 20, "wrong": [0, 2], "helped": 0}, "discussion": {"for_age": 8, "minutes": 20, "remarks": [8, null], "rules_broken": 0, "unlinked": [0, 1], "missed": 0, "off_topic": [0, 1]}}
+      "makes": {"solo_reading": {"for_age": 8, "works": 5, "questions": 20, "wrong": [0, 2], "helped": 0}, "discussion": {"for_age": 8, "minutes": 20, "remarks": [8, null], "rules_broken": 0, "unlinked": [0, 1], "missed": 0, "off_topic": [0, 1], "wrong": [0, 1]}}
     },
     {
       "id": "read-alone-at-8", "title": "Read a story, a poem, and fact texts of history, science, and a task, all for readers of 8, on your own, and answer 20 questions on them",
@@ -11108,28 +11109,28 @@
       "costs": {"success": 0.85, "minutes": 60}, "practice_minutes": 3000
     },
     {
-      "id": "tell-and-draw", "title": "Tell others about a person, a place, a thing, and a day of your life", "field": "language and writing",
+      "id": "tell-and-draw", "title": "Tell others a story, what happened on a day, and about a person, a place, and a thing", "field": "language and writing",
       "with": {"people": {}, "paper": {}, "pencils": {}},
-      "makes": {"speech": {"for_age": 8, "talks": 5, "missed": 0, "unlinked": 0, "wrong": 0, "unclear": [0, 1], "media_off_point": 0}}
+      "makes": {"speech": {"for_age": 8, "talks": 5, "missed": 0, "unlinked": 0, "unbacked": 0, "unclear": [0, 1], "media_off_point": 0}, "suited_speech": {"for_age": 8, "tasks": 10, "misjudged": 0, "slips": [0, 1], "unclear": 0, "details_missed": [0, 1]}}
     },
     {
       "id": "speak-in-whole-sentences", "title": "Answer ten questions and requests aloud, five of them on what you think and feel, clearly, in whole sentences, loud enough for the back of a room, with the detail that each one asks for, and say it more clearly when asked what you meant",
       "covers": ["SL.K.6", "SL.1.6", "SL.2.6"],
       "with": {"people": {}},
-      "makes": {"suited_speech": {"for_age": 8, "tasks": 10, "misjudged": 0, "slips": [0, 1], "unclear": 0}},
+      "makes": {"suited_speech": {"for_age": 8, "tasks": 10, "misjudged": 0, "slips": [0, 1], "unclear": 0, "details_missed": [0, 1]}},
       "costs": {"success": 0.92, "minutes": 6}, "practice_minutes": 180
     },
     {
       "id": "tell-what-happened", "title": "Tell others a story and something that a partner lived through with you, in order and with true facts, then describe a person, a place, and a thing, each with at least four details that matter and how you feel about it, in whole sentences that all can hear, and add a drawing that shows more",
       "covers": ["SL.K.4", "SL.1.4", "SL.K.5", "SL.1.5", "SL.2.4"],
       "with": {"suited_speech": {"for_age": [8, null]}, "people": {}, "paper": {}, "pencils": {}},
-      "makes": {"speech": {"for_age": 8, "talks": 5, "missed": 0, "unlinked": 0, "wrong": 0, "unclear": [0, 1], "media_off_point": 0}},
+      "makes": {"speech": {"for_age": 8, "talks": 5, "missed": 0, "unlinked": 0, "unbacked": 0, "unclear": [0, 1], "media_off_point": 0}},
       "costs": {"success": 0.86, "minutes": 30}, "practice_minutes": 480
     },
     {
       "id": "write-your-first-pieces", "title": "Write an opinion and some facts, and mend each with a friend", "field": "language and writing",
       "with": {"heard_words": {"words": 20, "read_back_wrong": [0, 2]}, "suited_speech": {"for_age": [8, null]}, "paper": {}, "pencils": {}, "native_speaker": {}, "person": {}},
-      "makes": {"revised_piece": {"for_age": 8, "changes": [2, null], "unanswered": 0, "unclear": 0, "slips": [0, 1]}, "argument": {"for_age": 8, "parts_missing": 0, "unbacked": 0, "unlinked": 0, "unclear": 0}, "explanation": {"for_age": 8, "parts_missing": 0, "unbacked": 0, "unclear": 0}}
+      "makes": {"revised_piece": {"for_age": 8, "changes": [2, null], "missed": 0, "weak_parts_left": 0, "unclear": 0, "slips": [0, 1]}, "argument": {"for_age": 8, "parts_missing": 0, "unbacked": 0, "unlinked": 0, "unclear": 0}, "explanation": {"for_age": 8, "parts_missing": 0, "unbacked": 0, "unclear": 0}}
     },
     {
       "id": "write-first-opinion", "title": "Write and draw what you think of a book or a topic: name it, say your opinion, give two reasons with linking words such as \"because\", and close",
@@ -11149,13 +11150,13 @@
       "id": "mend-with-a-friend", "title": "Answer a friend's questions and ideas about a piece of yours, cut what is off the topic, add two details, and correct it",
       "covers": ["W.K.5", "W.1.5", "W.2.5"],
       "with": {"argument": {"for_age": [8, null]}, "explanation": {"for_age": [8, null]}, "paper": {}, "pencils": {}, "person": {}},
-      "makes": {"revised_piece": {"for_age": 8, "changes": [2, null], "unanswered": 0, "unclear": 0, "slips": [0, 1]}},
+      "makes": {"revised_piece": {"for_age": 8, "changes": [2, null], "missed": 0, "weak_parts_left": 0, "unclear": 0, "slips": [0, 1]}},
       "costs": {"success": 0.88, "minutes": 15}, "practice_minutes": 240
     },
     {
-      "id": "write-a-first-story", "title": "Tell a story aloud, then write one with three events in order", "field": "language and writing",
-      "with": {"suited_speech": {"for_age": [8, null]}, "people": {}, "heard_words": {"words": 20, "read_back_wrong": [0, 2]}, "paper": {}, "pencils": {}, "native_speaker": {}},
-      "makes": {"story": {"for_age": 8, "parts_missing": 0, "unlinked": 0, "unclear": 0}, "speech": {"for_age": 8, "talks": 5, "missed": 0, "unlinked": 0, "wrong": 0, "unclear": [0, 1], "media_off_point": 0}}
+      "id": "write-a-first-story", "title": "Tell others what happened, then write a story with three events in order", "field": "language and writing",
+      "with": {"people": {}, "heard_words": {"words": 20, "read_back_wrong": [0, 2]}, "paper": {}, "pencils": {}, "native_speaker": {}},
+      "makes": {"story": {"for_age": 8, "parts_missing": 0, "unlinked": 0, "unclear": 0}, "speech": {"for_age": 8, "talks": 5, "missed": 0, "unlinked": 0, "unbacked": 0, "unclear": [0, 1], "media_off_point": 0}}
     },
     {
       "id": "write-first-story", "title": "Write and draw three events in the order they happened, each with a detail, with two time words, what people did, thought, and felt, how you felt about it, and a close",
@@ -11201,14 +11202,14 @@
       "id": "explain-what-you-read", "title": "Sum up stories and fact texts, say what led to what in them, and prove it with their lines", "field": "language and writing",
       "given": {"reading": {"for_age": 8}, "gist": {"for_age": 8}, "causes": {"for_age": 8}},
       "with": {"solo_reading": {"for_age": [8, null]}, "texts": {"for_age": 11}, "paper": {}, "pencils": {}},
-      "makes": {"gist": {"for_age": 11, "works": 8, "missed": 0, "details_missed": [0, 3], "wrong": 0, "unproved": 0}, "causes": {"for_age": 11, "works": 4, "links": [9, null], "missed": 0, "wrong": 0, "unproved": 0}, "reading": {"for_age": 11, "questions": 10, "asked": [5, null], "asked_badly": 0, "quoted": [6, null], "misquoted": 0, "wrong": [0, 1], "unproved": 0}}
+      "makes": {"gist": {"for_age": 11, "works": 8, "missed": 0, "details_missed": [0, 3], "wrong": 0, "unproved": 0}, "causes": {"for_age": 11, "works": 4, "links": [9, null], "missed": 0, "wrong": 0, "unproved": 0}, "reading": {"for_age": 11, "questions": 10, "asked": [5, null], "asked_badly": 0, "quoted": [6, null], "misquoted": 0, "wrong": [0, 1], "unproved": 0, "missed": 0}}
     },
     {
       "id": "prove-from-the-text", "title": "Ask a partner five questions that a story and a fact text can answer, and answer ten yourself, half on what it says and half on what it only hints, and prove each by a detail, six of them quoted word for word",
       "covers": ["RL.3.1", "RL.4.1", "RL.5.1", "RI.3.1", "RI.4.1", "RI.5.1"],
       "given": {"reading": {"for_age": 8}},
       "with": {"solo_reading": {"for_age": [8, null]}, "texts": {"for_age": 11}, "paper": {}, "pencils": {}},
-      "makes": {"reading": {"for_age": 11, "questions": 10, "asked": [5, null], "asked_badly": 0, "quoted": [6, null], "misquoted": 0, "wrong": [0, 1], "unproved": 0}},
+      "makes": {"reading": {"for_age": 11, "questions": 10, "asked": [5, null], "asked_badly": 0, "quoted": [6, null], "misquoted": 0, "wrong": [0, 1], "unproved": 0, "missed": 0}},
       "costs": {"success": 0.86, "minutes": 25}, "practice_minutes": 600,
       "tips": ["Put your finger on the line before you answer."]
     },
@@ -11298,7 +11299,7 @@
       "id": "talk-over-what-you-read", "title": "Talk with a group about a text that all have read, and leave with a clearer view", "field": "language and writing",
       "given": {"discussion": {"for_age": 8}},
       "with": {"texts": {"for_age": 11}, "people": {}, "paper": {}, "pencils": {}},
-      "makes": {"conclusions": {"for_age": 11, "missed": [0, 1], "wrong": 0, "own_view_unexplained": 0}, "discussion": {"for_age": 11, "minutes": [20, null], "remarks": [10, null], "with_evidence": [2, null], "rules_broken": 0, "unlinked": 0, "missed": 0, "off_topic": 0}}
+      "makes": {"conclusions": {"for_age": 11, "missed": 0, "details_missed": [0, 1], "wrong": 0, "own_view_unexplained": 0}, "discussion": {"for_age": 11, "minutes": [20, null], "remarks": [10, null], "with_evidence": [2, null], "rules_broken": 0, "unlinked": 0, "missed": 0, "off_topic": 0}}
     },
     {
       "id": "come-prepared", "title": "Read and mark a text before a talk on it, then keep to the agreed rules and your given role for twenty minutes, use what you read and what you know to explore the ideas, ask three questions that check or follow up what somebody said, answer three with detail, and link each remark of yours to theirs and add to it",
@@ -11312,7 +11313,7 @@
       "id": "close-a-discussion", "title": "At the end of a talk, review the key ideas that people gave, say what you conclude from what you learned, and explain your own ideas in its light",
       "covers": ["SL.3.1.d", "SL.4.1.d", "SL.5.1.d"],
       "with": {"discussion": {"for_age": [11, null]}, "people": {}},
-      "makes": {"conclusions": {"for_age": 11, "missed": [0, 1], "wrong": 0, "own_view_unexplained": 0}},
+      "makes": {"conclusions": {"for_age": 11, "missed": 0, "details_missed": [0, 1], "wrong": 0, "own_view_unexplained": 0}},
       "costs": {"success": 0.86, "minutes": 10}, "practice_minutes": 240
     },
     {
@@ -11341,7 +11342,7 @@
       "id": "give-a-short-report", "title": "Report on a topic, an experience, and an opinion to a small audience", "field": "language and writing",
       "given": {"suited_speech": {"for_age": 8}, "speech": {"for_age": 8}},
       "with": {"people": {}, "computer": {}},
-      "makes": {"speech": {"for_age": 11, "talks": 3, "minutes": [6, null], "missed": 0, "unlinked": 0, "wrong": 0, "unbacked": 0, "unclear": 0, "media_off_point": 0}, "suited_speech": {"for_age": 11, "tasks": 3, "settings": 8, "misjudged": 0, "slips": [0, 1], "unclear": 0}}
+      "makes": {"speech": {"for_age": 11, "talks": 3, "minutes": [6, null], "missed": 0, "unlinked": 0, "unbacked": 0, "unclear": 0, "media_off_point": 0}, "suited_speech": {"for_age": 11, "tasks": 3, "settings": 8, "misjudged": 0, "slips": [0, 1], "unclear": 0}}
     },
     {
       "id": "pick-formal-or-casual", "title": "Say which of eight settings call for formal speech and which for casual, and speak whole sentences in three tasks, a request, a report, and an explanation, each fitted to its own setting, two of them formal and one casual",
@@ -11356,7 +11357,7 @@
       "covers": ["SL.3.4", "SL.4.4", "SL.5.4", "SL.4.5", "SL.5.5"],
       "given": {"speech": {"for_age": 8}},
       "with": {"suited_speech": {"for_age": [11, null]}, "people": {}, "computer": {}},
-      "makes": {"speech": {"for_age": 11, "talks": 3, "minutes": [6, null], "missed": 0, "unlinked": 0, "wrong": 0, "unbacked": 0, "unclear": 0, "media_off_point": 0}},
+      "makes": {"speech": {"for_age": 11, "talks": 3, "minutes": [6, null], "missed": 0, "unlinked": 0, "unbacked": 0, "unclear": 0, "media_off_point": 0}},
       "costs": {"success": 0.82, "minutes": 60}, "practice_minutes": 720
     },
     {
@@ -11385,7 +11386,7 @@
       "id": "write-a-story-and-mend-it", "title": "Write a story of a page, and take a piece through a second draft", "field": "language and writing",
       "given": {"story": {"for_age": 8}, "revised_piece": {"for_age": 8}},
       "with": {"paper": {}, "pencils": {}, "native_speaker": {}, "person": {}},
-      "makes": {"revised_piece": {"for_age": 11, "pages": [1, null], "plan_missing": 0, "reader_misjudged": 0, "unanswered": 0, "changes": [1, null], "unclear": [0, 1], "slips": [0, 2]}, "story": {"for_age": 11, "pages": 1, "parts_missing": 0, "techniques": 3, "unlinked": 0, "unclear": [0, 1]}}
+      "makes": {"revised_piece": {"for_age": 11, "pages": [1, null], "missed": 0, "misjudged": 0, "unlinked": 0, "changes": [1, null], "unclear": [0, 1], "slips": [0, 2]}, "story": {"for_age": 11, "pages": 1, "parts_missing": 0, "techniques": 3, "unlinked": 0, "unclear": [0, 1]}}
     },
     {
       "id": "tell-a-story-on-paper", "title": "Write a story of a page: set the scene and bring in the teller and the characters, let events unfold in a natural order, use talk, description, and pace to show acts, thoughts, and feelings, exact words and four details of the senses, at least four different words, phrases, and clauses that link times, and an end that follows from the events",
@@ -11400,21 +11401,21 @@
       "covers": ["W.3.4", "W.4.4", "W.5.4", "W.3.5", "W.4.5", "W.5.5"],
       "given": {"revised_piece": {"for_age": 8}},
       "with": {"story": {"for_age": [11, null]}, "paper": {}, "pencils": {}, "person": {}, "native_speaker": {}},
-      "makes": {"revised_piece": {"for_age": 11, "pages": [1, null], "plan_missing": 0, "reader_misjudged": 0, "unanswered": 0, "changes": [1, null], "unclear": [0, 1], "slips": [0, 2]}},
+      "makes": {"revised_piece": {"for_age": 11, "pages": [1, null], "missed": 0, "misjudged": 0, "unlinked": 0, "changes": [1, null], "unclear": [0, 1], "slips": [0, 2]}},
       "costs": {"success": 0.83, "minutes": 90}, "practice_minutes": 720
     },
     {
       "id": "research-a-small-topic", "title": "Research a topic in several sources, and publish two typed pages on it", "field": "language and writing",
       "given": {"found_facts": {"for_age": 8}, "evidence": {"for_age": 8}, "research": {"for_age": 8}, "publication": {"for_age": 8}},
       "with": {"explanation": {"for_age": [11, null]}, "texts": {"for_age": 11}, "paper": {}, "pencils": {}, "computer": {}, "person": {}},
-      "makes": {"publication": {"for_age": 11, "pages": 2, "sittings": 1, "remarks_given": [3, null], "unanswered": 0, "missed": 0, "slips": [0, 3]}, "research": {"for_age": 11, "sources": [4, null], "pages": 2, "wrong": 0, "missed": 0, "copied_lines": 0}, "found_facts": {"for_age": 11, "facts": 8, "slowest_s": [0, 90], "wrong": 0, "missed": 0, "sources": [3, null]}}
+      "makes": {"publication": {"for_age": 11, "pages": 2, "sittings": 1, "remarks_given": [3, null], "unanswered": 0, "missed": 0, "slips": [0, 3]}, "research": {"for_age": 11, "sources": [4, null], "pages": 2, "wrong": 0, "missed": 0, "copied_lines": 0}, "found_facts": {"for_age": 11, "facts": 8, "slowest_s": [0, 90], "wrong": 0, "missed": 0, "sources": [3, null], "overrun_s": 0}}
     },
     {
       "id": "search-by-keyword", "title": "Find eight facts on a topic, in 90 seconds each, by keywords, side boxes, links, and indexes, and use several print and digital sources to answer two questions and solve a problem in 20 minutes",
       "covers": ["RI.3.5", "RI.5.7"],
       "given": {"found_facts": {"for_age": 8}},
       "with": {"texts": {"for_age": 11}, "paper": {}, "pencils": {}, "computer": {}},
-      "makes": {"found_facts": {"for_age": 11, "facts": 8, "slowest_s": [0, 90], "wrong": 0, "missed": 0, "sources": [3, null]}},
+      "makes": {"found_facts": {"for_age": 11, "facts": 8, "slowest_s": [0, 90], "wrong": 0, "missed": 0, "sources": [3, null], "overrun_s": 0}},
       "costs": {"success": 0.85, "minutes": 32}, "practice_minutes": 240
     },
     {
@@ -11422,7 +11423,7 @@
       "covers": ["W.3.8", "W.4.8", "W.5.8"],
       "given": {"evidence": {"for_age": 8}},
       "with": {"found_facts": {"for_age": [11, null]}, "texts": {"for_age": 11}, "paper": {}, "pencils": {}, "computer": {}},
-      "makes": {"evidence": {"for_age": 11, "sources": [4, null], "missed": [0, 1], "wrong": 0, "copied_lines": 0, "unlisted": 0}},
+      "makes": {"evidence": {"for_age": 11, "sources": [4, null], "missed": 0, "wrong": 0, "copied_lines": 0, "unlisted": 0}},
       "costs": {"success": 0.84, "minutes": 60}, "practice_minutes": 480
     },
     {
@@ -11444,7 +11445,7 @@
     {
       "id": "keep-writing-for-twelve-weeks", "title": "Write twelve pieces in twelve weeks, for several purposes and readers, and write about what you read", "field": "language and writing",
       "with": {"argument_review": {"for_age": [11, null]}, "causes": {"for_age": [11, null]}, "argument": {"for_age": [11, null]}, "revised_piece": {"for_age": [11, null]}, "texts": {"for_age": 11}, "paper": {}, "pencils": {}, "native_speaker": {}},
-      "makes": {"writing_practice": {"for_age": 11, "pieces": 12, "weeks_missed": 0, "subjects": 3, "purposes": 3, "kinds_of_reader": 3, "long_pieces": 6, "unrevised": 0}, "critique": {"for_age": 11, "pages": 2, "missed": 0, "wrong": 0, "unproved": 0, "misquoted": 0, "unclear": [0, 1]}}
+      "makes": {"writing_practice": {"for_age": 11, "pieces": 12, "gaps": 0, "missed": 0, "subjects": 3, "purposes": 3, "kinds_of_reader": 3, "long_pieces": 6, "unrevised": 0}, "critique": {"for_age": 11, "pages": 2, "missed": 0, "wrong": 0, "unproved": 0, "misquoted": 0, "unclear": [0, 1]}}
     },
     {
       "id": "write-about-what-you-read", "title": "Write a page on a story, play, or poem that describes or compares its characters, places, or events, and one on a fact text that explains how its author backs each point, with lines from the text as proof",
@@ -11457,21 +11458,21 @@
       "id": "write-every-week", "title": "Write twelve pieces of half a page or more in twelve weeks, in three school subjects, for three purposes and three kinds of reader, six in one sitting and six over days with time to research, think, and revise",
       "covers": ["W.3.10", "W.4.10", "W.5.10", "W.6.10", "W.7.10", "W.8.10"],
       "with": {"revised_piece": {"for_age": [11, null]}, "paper": {}, "pencils": {}, "native_speaker": {}},
-      "makes": {"writing_practice": {"for_age": 11, "pieces": 12, "weeks_missed": 0, "subjects": 3, "purposes": 3, "kinds_of_reader": 3, "long_pieces": 6, "unrevised": 0}},
+      "makes": {"writing_practice": {"for_age": 11, "pieces": 12, "gaps": 0, "missed": 0, "subjects": 3, "purposes": 3, "kinds_of_reader": 3, "long_pieces": 6, "unrevised": 0}},
       "costs": {"success": 0.85, "minutes": 900}, "practice_minutes": 3600
     },
     {
       "id": "take-a-text-apart", "title": "Say what a story or a text of real life means and what moves in it, and prove it with its strongest lines", "field": "language and writing",
       "given": {"reading": {"for_age": 11}, "gist": {"for_age": 11}, "causes": {"for_age": 11}},
       "with": {"texts": {"for_age": 14}, "paper": {}, "pencils": {}},
-      "makes": {"gist": {"for_age": 14, "works": 3, "missed": 0, "details_missed": [0, 2], "wrong": 0, "unlinked": 0}, "causes": {"for_age": 14, "works": 2, "links": [9, null], "missed": 0, "details_missed": [0, 1], "wrong": 0, "unproved": 0}, "reading": {"for_age": 14, "questions": 8, "quoted": 24, "misquoted": 0, "wrong": [0, 1], "unproved": [0, 1]}}
+      "makes": {"gist": {"for_age": 14, "works": 3, "missed": 0, "details_missed": [0, 2], "wrong": 0, "unlinked": 0, "opinions": 0}, "causes": {"for_age": 14, "works": 2, "links": [9, null], "missed": 0, "details_missed": [0, 1], "wrong": 0, "unproved": 0}, "reading": {"for_age": 14, "questions": 8, "quoted": 24, "misquoted": 0, "wrong": [0, 1], "unproved": [0, 1], "missed": 0}}
     },
     {
       "id": "pick-the-strongest-line", "title": "For eight claims about a story and a text of real life, half on what the text says and half on what it hints, give three lines that back each claim, say how they do, and pick the strongest",
       "covers": ["RL.6.1", "RL.7.1", "RL.8.1", "RI.6.1", "RI.7.1", "RI.8.1"],
       "given": {"reading": {"for_age": 11}},
       "with": {"texts": {"for_age": 14}, "paper": {}, "pencils": {}},
-      "makes": {"reading": {"for_age": 14, "questions": 8, "quoted": 24, "misquoted": 0, "wrong": [0, 1], "unproved": [0, 1]}},
+      "makes": {"reading": {"for_age": 14, "questions": 8, "quoted": 24, "misquoted": 0, "wrong": [0, 1], "unproved": [0, 1], "missed": 0}},
       "costs": {"success": 0.82, "minutes": 35}, "practice_minutes": 600
     },
     {
@@ -11479,7 +11480,7 @@
       "covers": ["RL.6.2", "RL.7.2", "RL.8.2", "RI.6.2", "RI.7.2", "RI.8.2"],
       "given": {"gist": {"for_age": 11}},
       "with": {"reading": {"for_age": [14, null]}, "texts": {"for_age": 14}, "paper": {}, "pencils": {}},
-      "makes": {"gist": {"for_age": 14, "works": 3, "missed": 0, "details_missed": [0, 2], "wrong": 0, "unlinked": 0}},
+      "makes": {"gist": {"for_age": 14, "works": 3, "missed": 0, "details_missed": [0, 2], "wrong": 0, "unlinked": 0, "opinions": 0}},
       "costs": {"success": 0.8, "minutes": 70}, "practice_minutes": 1080
     },
     {
@@ -11513,7 +11514,7 @@
       "costs": {"success": 0.8, "minutes": 65}, "practice_minutes": 840
     },
     {
-      "id": "trace-points-of-view", "title": "Say how an author builds the view of a teller, sets the views of two characters against each other, and makes suspense or humour out of what the reader knows and a character does not; then say what the author of a text of real life thinks or wants, how the text shows it, how the author sets this view apart from the views of others, and how the author answers evidence and opinions against it",
+      "id": "trace-points-of-view", "title": "Say how the authors of two stories each build the view of a teller, set the views of two characters against each other, and make suspense or humour out of what the reader knows and a character does not; then say for two texts of real life what the author thinks or wants, how the text shows it, how the author sets this view apart from the views of others, and how the author answers evidence and opinions against it",
       "covers": ["RL.6.6", "RL.7.6", "RL.8.6", "RI.6.6", "RI.7.6", "RI.8.6"],
       "given": {"view_effects": {"for_age": 11}},
       "with": {"causes": {"for_age": [14, null]}, "texts": {"for_age": 14}, "paper": {}, "pencils": {}},
@@ -11615,7 +11616,7 @@
       "costs": {"success": 0.85, "minutes": 12}, "practice_minutes": 240
     },
     {
-      "id": "present-a-claim-to-a-group", "title": "Present a claim in eight minutes and keep to it: stress the main points, put them in a logical order, back each with evidence, sound reasons, examples, and well-chosen details, look at the listeners, be loud and clear enough, and use a picture or chart and a sound or film clip that explain the claim, stress its main points, strengthen its evidence, and add interest",
+      "id": "present-a-claim-to-a-group", "title": "Present a claim in eight minutes and keep to it: stress the main points, put them in a logical order, back each with evidence, sound reasons, examples, and well-chosen details, look at the listeners for two thirds of the time or more, be loud and clear enough, and use a picture or chart and a sound or film clip that explain the claim, stress its main points, strengthen its evidence, and add interest",
       "covers": ["SL.6.4", "SL.7.4", "SL.8.4", "SL.6.5", "SL.7.5", "SL.8.5"],
       "given": {"speech": {"for_age": 11}},
       "with": {"suited_speech": {"for_age": [14, null]}, "people": {}, "computer": {}},
@@ -11648,7 +11649,7 @@
       "id": "write-a-story-with-pace", "title": "Write a story with talk, pace, and a turn of time, and rework it for its reader", "field": "language and writing",
       "given": {"story": {"for_age": 11}, "revised_piece": {"for_age": 11}},
       "with": {"view_effects": {"for_age": [14, null]}, "paper": {}, "pencils": {}, "native_speaker": {}, "person": {}},
-      "makes": {"story": {"for_age": 14, "pages": [2, null], "parts_missing": 0, "techniques": 4, "changes_of_order": [1, null], "unlinked": 0, "unclear": [0, 2]}, "revised_piece": {"for_age": 14, "pages": [1, null], "plan_missing": 0, "reader_misjudged": 0, "changes": [1, null], "changes_unexplained": 0, "unclear": [0, 1], "slips": [0, 2]}}
+      "makes": {"story": {"for_age": 14, "pages": [2, null], "parts_missing": 0, "techniques": 4, "changes_of_order": [1, null], "unlinked": 0, "unclear": [0, 2]}, "revised_piece": {"for_age": 14, "pages": [1, null], "missed": 0, "misjudged": 0, "unlinked": 0, "changes": [1, null], "unclear": [0, 1], "slips": [0, 2]}}
     },
     {
       "id": "tell-a-paced-story", "title": "Write a story of two pages or more: draw the reader in, set the scene, the point of view, and the characters, let events follow naturally and logically, use talk, pace, description, and thought, exact words and details of the senses, four kinds of link that show order, a shift of time or place, and how events hang together, and an end that looks back on what happened",
@@ -11663,7 +11664,7 @@
       "covers": ["W.6.4", "W.7.4", "W.8.4", "W.6.5", "W.7.5", "W.8.5"],
       "given": {"revised_piece": {"for_age": 11}},
       "with": {"paper": {}, "pencils": {}, "person": {}, "native_speaker": {}},
-      "makes": {"revised_piece": {"for_age": 14, "pages": [1, null], "plan_missing": 0, "reader_misjudged": 0, "changes": [1, null], "changes_unexplained": 0, "unclear": [0, 1], "slips": [0, 2]}},
+      "makes": {"revised_piece": {"for_age": 14, "pages": [1, null], "missed": 0, "misjudged": 0, "unlinked": 0, "changes": [1, null], "unclear": [0, 1], "slips": [0, 2]}},
       "costs": {"success": 0.81, "minutes": 120}, "practice_minutes": 900
     },
     {
@@ -11714,7 +11715,7 @@
       "id": "read-a-text-closely", "title": "Say how a novel and an essay build their themes and move their people and ideas, and prove it in full", "field": "language and writing",
       "given": {"reading": {"for_age": 14}, "gist": {"for_age": 14}, "causes": {"for_age": 14}},
       "with": {"texts": {"for_age": 18}, "paper": {}, "pencils": {}},
-      "makes": {"gist": {"for_age": 18, "works": 2, "missed": 0, "details_missed": [0, 2], "wrong": 0, "unlinked": 0, "unproved": 0}, "causes": {"for_age": 18, "works": 2, "links": [9, null], "missed": 0, "details_missed": [0, 2], "wrong": 0, "unproved": 0}, "reading": {"for_age": 18, "questions": 6, "quoted": [12, null], "misquoted": 0, "wrong": 0, "unproved": 0, "missed": 0}}
+      "makes": {"gist": {"for_age": 18, "works": 2, "missed": 0, "details_missed": [0, 2], "wrong": 0, "unlinked": 0, "opinions": 0, "unproved": 0}, "causes": {"for_age": 18, "works": 2, "links": [9, null], "missed": 0, "details_missed": [0, 2], "wrong": 0, "unproved": 0}, "reading": {"for_age": 18, "questions": 6, "quoted": [12, null], "misquoted": 0, "wrong": 0, "unproved": 0, "missed": 0}}
     },
     {
       "id": "prove-in-full", "title": "Back six claims about a novel and a text of real life with strong and full evidence, from what is said and from what is hinted, and say at which points the text leaves the matter open",
@@ -11729,7 +11730,7 @@
       "covers": ["RL.9-10.2", "RL.11-12.2", "RI.9-10.2", "RI.11-12.2"],
       "given": {"gist": {"for_age": 14}},
       "with": {"reading": {"for_age": [18, null]}, "texts": {"for_age": 18}, "paper": {}, "pencils": {}},
-      "makes": {"gist": {"for_age": 18, "works": 2, "missed": 0, "details_missed": [0, 2], "wrong": 0, "unlinked": 0, "unproved": 0}},
+      "makes": {"gist": {"for_age": 18, "works": 2, "missed": 0, "details_missed": [0, 2], "wrong": 0, "unlinked": 0, "opinions": 0, "unproved": 0}},
       "costs": {"success": 0.78, "minutes": 105}, "practice_minutes": 1320
     },
     {
@@ -11755,7 +11756,7 @@
       "costs": {"success": 0.78, "minutes": 75}, "practice_minutes": 1080
     },
     {
-      "id": "explain-an-order", "title": "Say how an author orders a story, where it starts and ends, runs two plots, speeds up, or goes back in time, how each choice makes mystery, tension, or surprise, and what it adds to the shape, the meaning, and the beauty of the whole; then say how sentences, paragraphs, and sections build and sharpen the claims of an essay, and judge if its order makes the points clear, convincing, and engaging",
+      "id": "explain-an-order", "title": "Say how the authors of two stories order them, where each starts and ends, runs two plots, speeds up, or goes back in time, how each choice makes mystery, tension, or surprise, and what it adds to the shape, the meaning, and the beauty of the whole; then say how sentences, paragraphs, and sections build and sharpen the claims of two essays, and judge if its order makes the points clear, convincing, and engaging",
       "covers": ["RL.9-10.5", "RL.11-12.5", "RI.9-10.5", "RI.11-12.5"],
       "given": {"form_effects": {"for_age": 14}},
       "with": {"causes": {"for_age": [18, null]}, "texts": {"for_age": 18}, "paper": {}, "pencils": {}},
@@ -11789,14 +11790,14 @@
       "id": "test-what-you-are-told", "title": "Find the false steps in arguments and speeches, and weigh sources that disagree", "field": "language and writing",
       "given": {"argument_review": {"for_age": 14}, "listening": {"for_age": 14}},
       "with": {"media_effects": {"for_age": [14, null]}, "texts": {"for_age": 18}, "recordings": {"for_age": 18}, "computer": {}, "paper": {}, "pencils": {}},
-      "makes": {"argument_review": {"for_age": 18, "works": 5, "missed": 0, "wrong": 0, "reasoning_misjudged": 0, "planted_missed": [0, 2], "false_alarms": [0, 2]}, "listening": {"for_age": 18, "works": 4, "missed": 0, "details_missed": [0, 1], "wrong": 0, "trust_misjudged": 0}}
+      "makes": {"argument_review": {"for_age": 18, "works": 5, "missed": 0, "wrong": 0, "reasoning_misjudged": 0, "planted_missed": [0, 1], "false_alarms": [0, 1]}, "listening": {"for_age": 18, "works": 4, "missed": 0, "details_missed": [0, 1], "wrong": 0, "trust_misjudged": 0}}
     },
     {
       "id": "catch-false-reasoning", "title": "Read three arguments and hear two speeches: lay out the claims of each, judge the view and the stance of its author, the premises, the links among ideas, the evidence, and the choice of words, the stress, and the tone, say if the reasoning holds and if the evidence is enough and to the point, and find each planted false statement, twisted fact, and false step, such as a straw man or a cause that only came first",
       "covers": ["RI.9-10.8", "SL.9-10.3", "SL.11-12.3"],
       "given": {"argument_review": {"for_age": 14}},
       "with": {"texts": {"for_age": 18}, "recordings": {"for_age": 18}, "paper": {}, "pencils": {}},
-      "makes": {"argument_review": {"for_age": 18, "works": 5, "missed": 0, "wrong": 0, "reasoning_misjudged": 0, "planted_missed": [0, 2], "false_alarms": [0, 2]}},
+      "makes": {"argument_review": {"for_age": 18, "works": 5, "missed": 0, "wrong": 0, "reasoning_misjudged": 0, "planted_missed": [0, 1], "false_alarms": [0, 1]}},
       "costs": {"success": 0.77, "minutes": 95}, "practice_minutes": 1320
     },
     {
@@ -11833,7 +11834,7 @@
       "id": "present-findings", "title": "Present findings that listeners can follow, with the other side answered", "field": "language and writing",
       "given": {"suited_speech": {"for_age": 14}, "speech": {"for_age": 14}},
       "with": {"people": {}, "computer": {}},
-      "makes": {"speech": {"for_age": 18, "talks": 1, "minutes": [8, 11], "missed": 0, "unlinked": 0, "unbacked": 0, "unclear": [0, 1], "media_off_point": 0}, "suited_speech": {"for_age": 18, "tasks": 4, "settings": 4, "misjudged": 0, "slips": 0}}
+      "makes": {"speech": {"for_age": 18, "talks": 1, "minutes": [8, 11], "missed": 0, "unlinked": 0, "unbacked": 0, "misjudged": 0, "unclear": [0, 1], "media_off_point": 0}, "suited_speech": {"for_age": 18, "tasks": 4, "settings": 4, "misjudged": 0, "slips": 0}}
     },
     {
       "id": "adapt-your-speech", "title": "Give one message in four settings and for four tasks, such as to a friend, in an interview, at a ceremony, and in a debate, with a full command of formal language where it is called for",
@@ -11848,21 +11849,21 @@
       "covers": ["SL.9-10.4", "SL.9-10.5", "SL.11-12.5"],
       "given": {"speech": {"for_age": 14}},
       "with": {"suited_speech": {"for_age": [18, null]}, "people": {}, "computer": {}},
-      "makes": {"speech": {"for_age": 18, "talks": 1, "minutes": [8, 11], "missed": 0, "unlinked": 0, "unbacked": 0, "unclear": [0, 1], "media_off_point": 0}},
+      "makes": {"speech": {"for_age": 18, "talks": 1, "minutes": [8, 11], "missed": 0, "unlinked": 0, "unbacked": 0, "misjudged": 0, "unclear": [0, 1], "media_off_point": 0}},
       "costs": {"success": 0.78, "minutes": 120}, "practice_minutes": 1200
     },
     {
       "id": "write-a-full-argument", "title": "Write an argument and an explanation of four pages each for readers who know the subject", "field": "language and writing",
       "given": {"argument": {"for_age": 14}, "explanation": {"for_age": 14}},
       "with": {"argument_review": {"for_age": [18, null]}, "paper": {}, "pencils": {}, "native_speaker": {}, "computer": {}},
-      "makes": {"argument": {"for_age": 18, "pages": [4, null], "parts_missing": 0, "unbacked": [0, 1], "unlinked": 0, "unclear": [0, 1], "other_side_missed": 0, "style_slips": [0, 1], "reader_misjudged": 0}, "explanation": {"for_age": 18, "pages": [4, null], "parts_missing": 0, "unbacked": [0, 1], "unlinked": [0, 1], "unclear": [0, 1], "style_slips": [0, 1]}}
+      "makes": {"argument": {"for_age": 18, "pages": [4, null], "parts_missing": 0, "unbacked": [0, 1], "unlinked": 0, "unclear": [0, 1], "other_side_missed": 0, "style_slips": [0, 1], "misjudged": 0}, "explanation": {"for_age": 18, "pages": [4, null], "parts_missing": 0, "unbacked": [0, 1], "unlinked": [0, 1], "unclear": [0, 1], "style_slips": [0, 1]}}
     },
     {
       "id": "argue-both-sides", "title": "Write an argument of four pages or more: a precise claim and why it matters, told apart from the claims against it, in an order that links claims, counterclaims, reasons, and evidence, with the best evidence, the strengths, and the limits of both sides, fair to what the readers know, care about, value, and may be biased on, varied sentences that tie the sections, a formal and even tone by the customs of the subject, and a close that supports it",
       "covers": ["W.9-10.1.a", "W.11-12.1.a", "W.9-10.1.b", "W.11-12.1.b", "W.9-10.1.c", "W.11-12.1.c", "W.9-10.1.d", "W.11-12.1.d", "W.9-10.1.e", "W.11-12.1.e"],
       "given": {"argument": {"for_age": 14}},
       "with": {"argument_review": {"for_age": [18, null]}, "paper": {}, "pencils": {}, "native_speaker": {}, "computer": {}},
-      "makes": {"argument": {"for_age": 18, "pages": [4, null], "parts_missing": 0, "unbacked": [0, 1], "unlinked": 0, "unclear": [0, 1], "other_side_missed": 0, "style_slips": [0, 1], "reader_misjudged": 0}},
+      "makes": {"argument": {"for_age": 18, "pages": [4, null], "parts_missing": 0, "unbacked": [0, 1], "unlinked": 0, "unclear": [0, 1], "other_side_missed": 0, "style_slips": [0, 1], "misjudged": 0}},
       "costs": {"success": 0.76, "minutes": 240}, "practice_minutes": 3000
     },
     {
@@ -11877,7 +11878,7 @@
       "id": "write-a-full-story", "title": "Write a story of four pages with several plot lines, and rework it until it does what you want", "field": "language and writing",
       "given": {"story": {"for_age": 14}, "revised_piece": {"for_age": 14}},
       "with": {"form_effects": {"for_age": [18, null]}, "paper": {}, "pencils": {}, "native_speaker": {}, "person": {}},
-      "makes": {"story": {"for_age": 18, "pages": [4, null], "parts_missing": 0, "techniques": 5, "plot_lines": [2, null], "changes_of_order": [2, null], "unlinked": 0, "unclear": [0, 1], "style_slips": [0, 1]}, "revised_piece": {"for_age": 18, "pages": [1, null], "plan_missing": 0, "reader_misjudged": 0, "changes": [1, null], "changes_unexplained": 0, "unclear": [0, 1], "slips": [0, 1]}}
+      "makes": {"story": {"for_age": 18, "pages": [4, null], "parts_missing": 0, "techniques": 5, "plot_lines": [2, null], "changes_of_order": [2, null], "unlinked": 0, "unclear": [0, 1], "style_slips": [0, 1]}, "revised_piece": {"for_age": 18, "pages": [1, null], "missed": 0, "misjudged": 0, "unlinked": 0, "changes": [1, null], "weak_parts_left": 0, "unclear": [0, 1], "slips": [0, 1]}}
     },
     {
       "id": "tell-a-layered-story", "title": "Write a story of four pages or more: a problem or scene and why it matters, one or more points of view, a teller and characters, events that build on each other toward a tone and an outcome, with their order changed in two ways, such as a look back or two strands at once, talk, pace, description, thought, and two plot lines, telling and sensory details that paint people and places, and an end that looks back on what was lived or solved",
@@ -11892,7 +11893,7 @@
       "covers": ["W.9-10.4", "W.11-12.4", "W.9-10.5", "W.11-12.5"],
       "given": {"revised_piece": {"for_age": 14}},
       "with": {"paper": {}, "pencils": {}, "person": {}, "native_speaker": {}},
-      "makes": {"revised_piece": {"for_age": 18, "pages": [1, null], "plan_missing": 0, "reader_misjudged": 0, "changes": [1, null], "changes_unexplained": 0, "unclear": [0, 1], "slips": [0, 1]}},
+      "makes": {"revised_piece": {"for_age": 18, "pages": [1, null], "missed": 0, "misjudged": 0, "unlinked": 0, "changes": [1, null], "weak_parts_left": 0, "unclear": [0, 1], "slips": [0, 1]}},
       "costs": {"success": 0.8, "minutes": 180}, "practice_minutes": 1200
     },
     {
@@ -11928,14 +11929,14 @@
     {
       "id": "write-all-through-a-year", "title": "Write twelve pieces over a school year, some on how works grow from each other and how they reason", "field": "language and writing",
       "given": {"comparison": {"for_age": 14}, "critique": {"for_age": 14}, "writing_practice": {"for_age": 11}},
-      "with": {"argument_review": {"for_age": [18, null]}, "argument": {"for_age": [18, null]}, "revised_piece": {"for_age": [18, null]}, "texts": {"for_age": 18}, "retelling": {}, "paper": {}, "pencils": {}, "native_speaker": {}, "computer": {}},
-      "makes": {"writing_practice": {"for_age": 18, "pieces": 12, "subjects": 4, "purposes": 4, "kinds_of_reader": 4, "long_pieces": 6, "unrevised": 0, "months_missed": 0}, "critique": {"for_age": 18, "pages": 4, "missed": 0, "wrong": 0, "unproved": 0, "misquoted": 0, "unclear": [0, 1]}, "comparison": {"for_age": 18, "pairs": 4, "likenesses": [4, null], "differences": [4, null], "missed": 0, "details_missed": [0, 2], "wrong": 0, "unproved": 0}}
+      "with": {"argument_review": {"for_age": [18, null]}, "argument": {"for_age": [18, null]}, "revised_piece": {"for_age": [18, null]}, "texts": {"for_age": 18}, "retelling": {}, "art_prints": {}, "paper": {}, "pencils": {}, "native_speaker": {}, "computer": {}},
+      "makes": {"writing_practice": {"for_age": 18, "pieces": 12, "gaps": 0, "missed": 0, "subjects": 4, "purposes": 4, "kinds_of_reader": 4, "long_pieces": 6, "unrevised": 0}, "critique": {"for_age": 18, "pages": 4, "missed": 0, "wrong": 0, "unproved": 0, "misquoted": 0, "unclear": [0, 1]}, "comparison": {"for_age": 18, "pairs": 4, "likenesses": [4, null], "differences": [4, null], "missed": 0, "details_missed": [0, 2], "wrong": 0, "unproved": 0}}
     },
     {
       "id": "trace-a-work-to-its-roots", "title": "Say what two authors each took from an older work, such as a myth, a play, or a holy book, what each changed, and what the change does; then say how two scenes or subjects are each shown in two arts, such as a poem and a painting, and what each art stresses or leaves out",
       "covers": ["RL.9-10.9", "RL.9-10.7"],
       "given": {"comparison": {"for_age": 14}},
-      "with": {"texts": {"for_age": 18}, "retelling": {}, "paper": {}, "pencils": {}},
+      "with": {"texts": {"for_age": 18}, "retelling": {}, "art_prints": {}, "paper": {}, "pencils": {}},
       "makes": {"comparison": {"for_age": 18, "pairs": 4, "likenesses": [4, null], "differences": [4, null], "missed": 0, "details_missed": [0, 2], "wrong": 0, "unproved": 0}},
       "costs": {"success": 0.81, "minutes": 70}, "practice_minutes": 660
     },
@@ -11948,11 +11949,11 @@
       "costs": {"success": 0.79, "minutes": 180}, "practice_minutes": 900
     },
     {
-      "id": "write-all-year", "title": "Write twelve pieces over a school year, in four subjects, for four purposes and four kinds of reader, six in one sitting or two days and six over weeks with time to research, think, and revise",
+      "id": "write-all-year", "title": "Write twelve pieces over a school year, with no month without one, in four subjects, for four purposes and four kinds of reader, six in one sitting or two days and six over weeks with time to research, think, and revise",
       "covers": ["W.9-10.10", "W.11-12.10"],
       "given": {"writing_practice": {"for_age": 11}},
       "with": {"revised_piece": {"for_age": [18, null]}, "paper": {}, "pencils": {}, "native_speaker": {}},
-      "makes": {"writing_practice": {"for_age": 18, "pieces": 12, "subjects": 4, "purposes": 4, "kinds_of_reader": 4, "long_pieces": 6, "unrevised": 0, "months_missed": 0}},
+      "makes": {"writing_practice": {"for_age": 18, "pieces": 12, "gaps": 0, "missed": 0, "subjects": 4, "purposes": 4, "kinds_of_reader": 4, "long_pieces": 6, "unrevised": 0}},
       "costs": {"success": 0.82, "minutes": 1400}, "practice_minutes": 6000
     },
     {
