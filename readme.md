@@ -615,7 +615,9 @@ skill is a function from things to things:
   or junction for each minute.
 - A result that nobody can see at the end needs a property that lasts to the
   goal, or a learner skips its step: `roots` stay `loose` on a planted tree, and
-  a changed wheel has `unsafe_moves` 0. No check finds this one either.
+  a changed wheel has `unsafe_moves` 0. No check finds this one either. An
+  unsafe move is a car raised with no chocks or handbrake, a nut loosened in the
+  air, or a body part under the car.
 - A skill that lasts, such as watching the road, makes a stretch of time: a
   thing with `min` minutes, what has to be there, and a limit on each mistake.
   Nobody interrupts a route: a hazard that the driver misses is one mistake.
