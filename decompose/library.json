@@ -181,7 +181,7 @@
     "clip_model": {"play_off_mm": "number", "thin_walls": "count", "open_edges": "count"},
     "clips": {},
     "cloth": {"mm": "number", "width_mm": "number"},
-    "code": {"bugs": "count", "broken_tests": "count", "tests_lost": "count"},
+    "code": {"bugs": "count", "broken_checks": "count", "checks_lost": "count"},
     "code_editor": {},
     "coffee_beans": {"g": "number"},
     "coffee_grinder": {},
@@ -720,7 +720,7 @@
     "recovery_sheet": {"missing_codes": "count", "copies_on_laptop": "count", "place": ["safe"], "used_codes_left": "count"},
     "red_lentils": {"g": "number"},
     "rejoined": {"wrong_rows": "count"},
-    "repository": {"branch": ["main", "feature"], "merged": ["yes"], "conflict_marks": "count", "lost_changes": "count", "vague_messages": "count", "synced": ["yes"], "clashes": "count", "broken_tests": "count", "tests_lost": "count"},
+    "repository": {"branch": ["main", "feature"], "merged": ["yes"], "conflict_marks": "count", "lost_changes": "count", "vague_messages": "count", "synced": ["yes"], "clashes": "count", "broken_checks": "count", "checks_lost": "count"},
     "repro": {"fails": ["each time"]},
     "resistor": {"part_ohm": "number", "span_mm": "number"},
     "resistor_box": {},
@@ -793,7 +793,7 @@
     "shaft_drawing": {},
     "shared_multiple": {"off": "count"},
     "sharps_box": {},
-    "shed_roof": {"cover": ["bare", "laid"], "long_mm": "number", "slope_mm": "number", "lap_mm": "number", "uneven_nails": "count", "drips": "count", "hosed_mins": "count", "unsafe_moves": "count", "edge_drop_mm": "number"},
+    "shed_roof": {"cover": ["bare", "felt"], "long_mm": "number", "slope_mm": "number", "lap_mm": "number", "uneven_nails": "count", "drips": "count", "hosed_mins": "count", "unsafe_moves": "count", "edge_drop_mm": "number"},
     "sheet": {},
     "sheet_app": {},
     "sheet_song": {"verses": "count"},
@@ -3420,9 +3420,9 @@
     },
     {
       "id": "fix-a-bug", "title": "Fix a reported bug in a small program, with a test that failed first", "field": "computing",
-      "given": {"code": {"bugs": 1, "broken_tests": 0}},
+      "given": {"code": {"bugs": 1, "broken_checks": 0}},
       "with": {"bug_report": {}, "code_editor": {}},
-      "makes": {"code": {"bugs": 0, "broken_tests": 0, "tests_lost": 0}, "bug_test": {"old_code": "fails", "new_code": "passes"}}
+      "makes": {"code": {"bugs": 0, "broken_checks": 0, "checks_lost": 0}, "bug_test": {"old_code": "fails", "new_code": "passes"}}
     },
     {
       "id": "reproduce-bug", "title": "Turn a bug report into steps that fail each time",
@@ -3448,15 +3448,15 @@
       "id": "change-bad-line", "title": "Change code until a failing test passes",
       "given": {"code": {"bugs": 1}, "bug_test": {"old_code": "fails"}},
       "with": {"bug_cause": {"line": "named"}},
-      "makes": {"code": {"bugs": 0, "broken_tests": [0, 20]}, "bug_test": {"new_code": "passes"}},
+      "makes": {"code": {"bugs": 0, "broken_checks": [0, 20]}, "bug_test": {"new_code": "passes"}},
       "keeps": {"bug_test": ["old_code"]},
       "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 300
     },
     {
       "id": "mend-broken-tests", "title": "Run every test and check, and mend each one that a change broke",
-      "given": {"X": {"broken_tests": [0, 20]}},
+      "given": {"X": {"broken_checks": [0, 20]}},
       "with": {"code_editor": {}},
-      "makes": {"X": {"broken_tests": 0, "tests_lost": 0}},
+      "makes": {"X": {"broken_checks": 0, "checks_lost": 0}},
       "keeps": {"X": "rest"},
       "costs": {"success": 0.93, "minutes": 8}, "practice_minutes": 120,
       "tips": ["A formatter, a linter, and a type checker each count as a check."]
@@ -5111,7 +5111,7 @@
       "id": "merge-a-change", "title": "Make a change on a branch, settle a conflict, and merge it", "field": "computing",
       "given": {"repository": {"branch": "main", "clashes": [1, 3]}},
       "with": {"change_request": {}, "code_editor": {}},
-      "makes": {"repository": {"branch": "main", "merged": "yes", "conflict_marks": 0, "lost_changes": 0, "vague_messages": 0, "broken_tests": 0, "tests_lost": 0}}
+      "makes": {"repository": {"branch": "main", "merged": "yes", "conflict_marks": 0, "lost_changes": 0, "vague_messages": 0, "broken_checks": 0, "checks_lost": 0}}
     },
     {
       "id": "commit-on-branch", "title": "Commit one change on a branch, with a message that says why",
@@ -5125,16 +5125,16 @@
       "id": "settle-conflict", "title": "Settle a conflict so that both changes still work",
       "given": {"repository": {"branch": "feature", "clashes": [1, 3]}},
       "with": {"change_request": {}, "code_editor": {}},
-      "makes": {"repository": {"synced": "yes", "conflict_marks": 0, "lost_changes": 0, "broken_tests": [0, 20]}},
+      "makes": {"repository": {"synced": "yes", "conflict_marks": 0, "lost_changes": 0, "broken_checks": [0, 20]}},
       "keeps": {"repository": ["branch", "vague_messages"]},
       "costs": {"success": 0.84, "minutes": 10}, "practice_minutes": 180,
       "tips": ["Read both sides and their common start before you edit."]
     },
     {
       "id": "merge-branch", "title": "Merge a branch into main within an hour of its last sync",
-      "given": {"repository": {"branch": "feature", "synced": "yes", "synced_age_min": [0, 60], "broken_tests": 0, "tests_lost": 0}},
+      "given": {"repository": {"branch": "feature", "synced": "yes", "synced_age_min": [0, 60], "broken_checks": 0, "checks_lost": 0}},
       "makes": {"repository": {"branch": "main", "merged": "yes"}},
-      "keeps": {"repository": ["conflict_marks", "lost_changes", "broken_tests", "vague_messages", "tests_lost"]},
+      "keeps": {"repository": ["conflict_marks", "lost_changes", "broken_checks", "vague_messages", "checks_lost"]},
       "costs": {"success": 0.97, "minutes": 2}, "practice_minutes": 15
     },
     {
@@ -6519,7 +6519,7 @@
       "id": "felt-a-shed-roof", "title": "Cover a shed roof with felt that keeps a hose out", "field": "building and home",
       "given": {"shed_roof": {"long_mm": [2350, 2450], "slope_mm": [950, 1050], "cover": "bare"}, "roof_felt": {"mm": 8000}, "felt_nail": {"count": 160}, "felt_glue": {"g": 500}},
       "with": {"ladder": {"held": "yes"}, "hammer": {}, "knife": {}, "tape": {}, "garden_hose": {}},
-      "makes": {"shed_roof": {"lap_mm": [75, 120], "uneven_nails": 0, "drips": 0, "hosed_mins": [10, null], "unsafe_moves": 0, "edge_drop_mm": [40, 60], "cover": "laid"}}
+      "makes": {"shed_roof": {"lap_mm": [75, 120], "uneven_nails": 0, "drips": 0, "hosed_mins": [10, null], "unsafe_moves": 0, "edge_drop_mm": [40, 60], "cover": "felt"}}
     },
     {
       "id": "cut-felt", "title": "Cut felt into lengths that hang over each end by 50 mm",
@@ -6532,13 +6532,13 @@
       "id": "nail-felt", "title": "Nail and glue felt from the eaves up, each strip over the last, from a held ladder",
       "given": {"shed_roof": {"long_mm": [2350, 2450], "slope_mm": [950, 1050], "cover": "bare"}, "felt_strip": {"count": 3, "over_mm": [40, 60]}, "felt_nail": {"count": 160}, "felt_glue": {"g": 500}},
       "with": {"ladder": {"held": "yes"}, "hammer": {}},
-      "makes": {"shed_roof": {"lap_mm": [75, 120], "uneven_nails": 0, "unsafe_moves": 0, "edge_drop_mm": [40, 60], "cover": "laid"}},
+      "makes": {"shed_roof": {"lap_mm": [75, 120], "uneven_nails": 0, "unsafe_moves": 0, "edge_drop_mm": [40, 60], "cover": "felt"}},
       "costs": {"success": 0.84, "minutes": 60}, "practice_minutes": 90,
       "tips": ["Never stand on the roof; move the ladder instead."]
     },
     {
       "id": "hose-for-drips", "title": "Hose a roof for ten minutes, and look for drips inside",
-      "given": {"shed_roof": {"cover": "laid"}},
+      "given": {"shed_roof": {"cover": "felt"}},
       "with": {"garden_hose": {}},
       "makes": {"shed_roof": {"drips": 0, "hosed_mins": [10, null]}},
       "keeps": {"shed_roof": "rest"},
