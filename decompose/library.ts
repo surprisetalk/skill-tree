@@ -59,6 +59,8 @@ type Thing = {
 };
 export type Library = {
   things: Map<string, Thing>;
+  // Each base thing, with itself and its kinds.
+  kinds: Map<string, string[]>;
   wholes: Skill[];
   atoms: Atom[];
 };
@@ -368,8 +370,8 @@ export function decode(text: string): Library {
         if (!hasProp(noun, p)) {
           fail(here, `a property listed in things.${noun}`, p);
         }
-        const types = [...things].filter(([t]) => wild(noun) || t === noun)
-          .flatMap(([, t]) => t.props.get(p) ?? []);
+        const types = (wild(noun) ? [...things.values()] : [things.get(noun)!])
+          .flatMap((t) => t.props.get(p) ?? []);
         if (p === MIN && side === "need") {
           fail(here, "a stretch of time only in makes, as a result", p);
         }
@@ -652,14 +654,19 @@ export function decode(text: string): Library {
       whole: null,
     });
   }
-  return { things, wholes, atoms };
+  const kinds = new Map<string, string[]>();
+  for (const [t, { kind }] of things) {
+    kinds.set(kind, [...kinds.get(kind) ?? [], t]);
+  }
+  return { things, kinds, wholes, atoms };
 }
 
 // ---------- values ----------
 
 // Sums of tolerances leave a last digit: 0.89 × 1348.3 is not quite 1200.
 const near = (n: number) => 1e-6 * Math.max(1, Math.abs(n));
-const round = (n: number) => Number(n.toPrecision(9));
+const round = (n: number) =>
+  Number.isInteger(n) && Math.abs(n) < 1e9 ? n + 0 : Number(n.toPrecision(9));
 
 const within = (a: Val, b: Val): boolean =>
   "words" in a
@@ -779,8 +786,9 @@ const stepsOf = (p: Plan): Step[] => [
 
 // Each way to read the nouns: a skill on a board works on a leg, and X is
 // anything with the named properties. Each search asks again, so it is kept.
-const read = new WeakMap<Atom, { atom: Atom; m: Map<string, string> }[]>();
-function readingsOf(lib: Library, atom: Atom) {
+type Reading = { atom: Atom; m: Map<string, string>; made: string[] };
+const read = new WeakMap<Atom, Reading[]>();
+function readingsOf(lib: Library, atom: Atom): Reading[] {
   const old = read.get(atom);
   if (old) return old;
   const all = [...atom.given, ...atom.with, ...atom.makes];
@@ -792,20 +800,28 @@ function readingsOf(lib: Library, atom: Atom) {
     const props = all.filter((p) => p.noun === n).flatMap((
       p,
     ) => [...p.props.keys()]);
-    const as = [...lib.things].filter(([t, { kind, props: has }]) =>
-      /^[A-Z]$/.test(n)
-        ? !has.has(MIN) && props.every((p) => has.has(p))
-        // Only a thing that is there can be a kind of another: a skill that
-        // makes a board does not make a leg.
-        : t === n || (kind === n && needed.has(n))
-    ).map(([t]) => t);
+    const wild = /^[A-Z]$/.test(n);
+    // Only a thing that is there can be a kind of another: a skill that makes a
+    // board does not make a leg.
+    const as = !wild
+      ? needed.has(n) ? lib.kinds.get(n) ?? [n] : [n]
+      : [...lib.things].filter(([, { props: has }]) =>
+        !has.has(MIN) && props.every((p) => has.has(p))
+      ).map(([t]) => t);
     maps = maps.flatMap((m) =>
       (n === TOLD ? [TOLD] : as)
         .filter((t) => ![...m.values()].includes(t))
         .map((t) => new Map(m).set(n, t))
     );
   }
-  const out = maps.map((m) => ({ atom, m }));
+  // The first thing that a whole skill makes is what it is for: nobody bakes a
+  // pie to get a hot oven.
+  const makes = atom.whole ? atom.makes.slice(0, 1) : atom.makes;
+  const out = maps.map((m) => ({
+    atom,
+    m,
+    made: makes.map((p) => m.get(p.noun) ?? p.noun),
+  }));
   read.set(atom, out);
   return out;
 }
@@ -853,15 +869,16 @@ function moves(
   };
   want(goal, []);
   const readings = atoms.flatMap((atom) => readingsOf(lib, atom));
-  const out = new Map<string, Move>();
+  const out = new Map<string, Move>(), done = new Set<Reading>();
   while (grew) {
     grew = false;
-    for (const { atom, m } of readings) {
+    for (const reading of readings) {
+      const { atom, m, made } = reading;
+      // A skill with no size asks for the same things each time.
+      if (done.has(reading) || !made.some((n) => nouns.has(n))) continue;
       const noun = (n: string) => m.get(n) ?? n;
       const before = new Set(atom.given.map((p) => p.noun));
       if (
-        // The first thing that a whole skill makes is what it is for: nobody
-        // bakes a pie to get a hot oven.
         !(atom.whole ? atom.makes.slice(0, 1) : atom.makes).some((p) =>
           nouns.has(noun(p.noun)) &&
           (!before.has(p.noun) ||
@@ -938,6 +955,7 @@ function moves(
           tells: atom.tells.map(([n, p]) => [noun(n), p]),
         };
         out.set(key, move);
+        if (!atom.sizes.size) done.add(reading);
         want([...move.given, ...move.with], via);
         if (out.size > MAX_MOVES) {
           throw new Error(
