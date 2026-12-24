@@ -385,7 +385,7 @@
     "figure_answers": {"phrases": "count", "wrong": "count", "sorted_wrong": "count", "kinds": "count"},
     "filament": {"g": "number"},
     "filled_burette": {"air_bubbles": "count", "above_zero": "count"},
-    "filler": {"g": "number", "dries": ["in a day"]},
+    "filler": {"g": "number", "dries": ["in a day", "in an hour"]},
     "fillets": {"pieces": "count", "bones": "count", "scales": "count", "flesh_left_pct": "number", "gashes": "count", "warm_min_s": "number"},
     "filling": {"coated_pct": "number"},
     "film": {"stage": ["rough cut", "tight", "levelled", "captioned"], "missing_scenes": "count", "length_s": "number", "dead_air_s": "number", "jumps": "count", "loudness_off_pct": "number", "caption_errors": "count", "missed_words": "count", "misplaced_scenes": "count"},
@@ -405,7 +405,7 @@
     "fitted_rules": {"sets": "count", "poor_kind_of_rule": "count", "leftovers_misread": "count", "questions": "count", "wrong": "count"},
     "five_minute_times": {"times": "count", "wrong": "count", "am_pm_wrong": "count", "clocks": "count"},
     "flask": {},
-    "flat_blade": {"notch_mm": "number", "wide_mm": "number"},
+    "flat_blade": {"notch_mm": "number", "wide_mm": "number", "stiff": ["yes"]},
     "flat_car": {"engine": ["dead", "running"], "faults_missed": "count", "signs_checked": "count", "faults_false": "count"},
     "flex": {"cores": "count", "live": ["no"], "tester_proofs": "count", "cores_untested": "count"},
     "flex_end": {"cut_strands": "count", "cores_off_mm": "number", "nicked_cores": "count"},
@@ -612,7 +612,7 @@
     "labels": {},
     "ladder": {"held": ["yes"]},
     "laid_floor": {"edge_gap_mm": "number", "open_joints": "count", "joint_shift_mm": "number", "bounce_mm": "number", "chips": "count", "bare_spots": "count", "short_pieces": "count", "underlay_gaps": "count", "narrow_rows": "count"},
-    "lamp": {"light": ["uv"]},
+    "lamp": {"light": ["uv", "plant"]},
     "lamp_answers": {"wrong": "count", "missed": "count"},
     "lamp_readings": {"circuits": "count", "volts_off_pct": "number", "amps_off_pct": "number", "missed_readings": "count"},
     "last_reconciliation": {},
@@ -3213,7 +3213,7 @@
       "costs": {"success": 0.97, "minutes": 5}, "practice_minutes": 10
     },
     {
-      "id": "halve-bricks", "title": "Cut three bricks in half with a bolster",
+      "id": "halve-bricks", "title": "Cut three bricks in half with a wide chisel",
       "given": {"brick": {"count": 3}},
       "with": {"chisel": {"cuts": "brick"}},
       "makes": {"half_brick": {"count": 6, "length_mm": [98, 106]}},
@@ -3577,13 +3577,13 @@
     },
     {
       "id": "paint-a-wall", "title": "Fill and paint a wall in two coats with clean edges", "field": "building and home",
-      "given": {"wall": {"holes": [1, 10]}, "filler": {"g": 100}, "sandpaper": {"count": 1}, "paint": {"g": 3000}, "primer": {"g": 100}},
+      "given": {"wall": {"holes": [1, 10]}, "filler": {"g": 100, "dries": "in an hour"}, "sandpaper": {"count": 1}, "paint": {"g": 3000}, "primer": {"g": 100}},
       "with": {"flat_blade": {}, "brush": {"bristles": "soft"}, "roller": {"face": "wool"}},
       "makes": {"wall": {"holes": 0, "patch": "flush and primed", "coat": "second", "edge_off_mm": [0, 2], "misses": 0, "runs": 0}}
     },
     {
       "id": "fill-holes", "title": "Fill the holes in a wall a little proud",
-      "given": {"wall": {"holes": [1, 10]}, "filler": {"g": 100}},
+      "given": {"wall": {"holes": [1, 10]}, "filler": {"g": 100, "dries": "in an hour"}},
       "with": {"flat_blade": {}},
       "makes": {"wall": {"patch": "wet"}},
       "costs": {"success": 0.96, "minutes": 8}, "practice_minutes": 15
@@ -5672,7 +5672,7 @@
     {
       "id": "raise-tomato-plants", "title": "Raise six sturdy tomato plants from seed", "field": "garden, animals, outdoors",
       "given": {"tomato_seeds": {"count": 12}, "seed_compost": {"g": 3000}, "small_pot": {"count": 6}, "seed_tray": {}},
-      "with": {"watering_can": {}, "wet_mat": {"holds_days": [35, null]}, "ruler": {}, "marker_pen": {}, "lamp": {}},
+      "with": {"watering_can": {}, "wet_mat": {"holds_days": [35, null]}, "ruler": {}, "marker_pen": {}, "lamp": {"light": "plant"}},
       "makes": {"tomato_plants": {"plants": 6, "height_cm": [12, 25], "lean_deg": [0, 10], "pale_leaves": 0, "soft_stems": 0, "stem_mm": [4, null], "unlabelled": 0}}
     },
     {
@@ -5685,7 +5685,7 @@
     {
       "id": "light-seedlings", "title": "Stand seedlings on a wet mat close under a timed lamp on the day they show",
       "given": {"seedlings": {"sown_mm": [4, 8], "sown_mm_age_min": [7200, 14400], "unlabelled": 0}},
-      "with": {"wet_mat": {"holds_days": [35, null]}, "lamp": {}},
+      "with": {"wet_mat": {"holds_days": [35, null]}, "lamp": {"light": "plant"}},
       "makes": {"seedlings": {"lit": "yes", "soft_stems": 0, "up": [6, 12], "standing": "wet mat"}},
       "keeps": {"seedlings": ["unlabelled"]},
       "costs": {"success": 0.88, "minutes": 20}, "practice_minutes": 60
@@ -6147,13 +6147,13 @@
     {
       "id": "jump-start-a-car", "title": "Start a car with a flat battery from another car", "field": "vehicles and bikes",
       "given": {"flat_car": {"engine": "dead"}, "donor_car": {"engine": "off"}, "jump_leads": {"clamps": "none"}},
-      "with": {"safety_glasses": {}, "gloves": {"stop": "cuts"}},
+      "with": {"safety_glasses": {}, "gloves": {"stop": "liquid"}},
       "makes": {"flat_car": {"engine": "running", "faults_missed": 0, "signs_checked": 4, "faults_false": 0}, "donor_car": {"engine": "off"}, "jump_leads": {"clamps": "none", "order_slips": 0, "clamp_touches": 0}}
     },
     {
       "id": "check-flat-battery", "title": "Point to a battery's case, top, posts, and base, and say if it is cracked, swollen, frozen, or leaking",
       "given": {"flat_car": {"engine": "dead"}},
-      "with": {"safety_glasses": {}, "gloves": {"stop": "cuts"}},
+      "with": {"safety_glasses": {}, "gloves": {"stop": "liquid"}},
       "makes": {"flat_car": {"faults_missed": 0, "signs_checked": 4, "faults_false": 0}},
       "keeps": {"flat_car": ["engine"]},
       "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 10,
@@ -6162,7 +6162,7 @@
     {
       "id": "clamp-leads", "title": "Clamp red to flat, red to good, black to good, and black to bare metal on the flat car",
       "given": {"jump_leads": {"clamps": "none"}},
-      "with": {"flat_car": {"engine": "dead", "signs_checked": 4, "faults_missed": 0}, "donor_car": {"engine": "off"}, "safety_glasses": {}, "gloves": {"stop": "cuts"}},
+      "with": {"flat_car": {"engine": "dead", "signs_checked": 4, "faults_missed": 0}, "donor_car": {"engine": "off"}, "safety_glasses": {}, "gloves": {"stop": "liquid"}},
       "makes": {"jump_leads": {"clamps": "four", "order_slips": 0, "clamp_touches": 0}},
       "costs": {"success": 0.92, "minutes": 3}, "practice_minutes": 20,
       "tips": ["The last clamp goes far from the battery, since it sparks."]
@@ -6178,7 +6178,7 @@
     {
       "id": "unclamp-leads", "title": "Take the clamps off in the opposite order, and stop the good car",
       "given": {"jump_leads": {"clamps": "four", "order_slips": 0, "clamp_touches": 0}, "donor_car": {"engine": "running"}},
-      "with": {"flat_car": {"engine": "running"}, "safety_glasses": {}, "gloves": {"stop": "cuts"}},
+      "with": {"flat_car": {"engine": "running"}, "safety_glasses": {}, "gloves": {"stop": "liquid"}},
       "makes": {"jump_leads": {"clamps": "none", "order_slips": 0, "clamp_touches": 0}, "donor_car": {"engine": "off"}},
       "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 10
     },
@@ -8136,7 +8136,7 @@
     {
       "id": "inspect-a-beehive", "title": "Inspect a beehive, and find out if its queen lays", "field": "garden, animals, outdoors",
       "given": {"beehive": {"state": "shut"}, "smoker_fuel": {"g": 50}},
-      "with": {"bee_smoker": {}, "bee_suit": {}, "hive_notes": {}, "bucket": {}, "flat_blade": {}},
+      "with": {"bee_smoker": {}, "bee_suit": {}, "hive_notes": {}, "bucket": {}, "flat_blade": {"stiff": "yes"}},
       "makes": {"beehive": {"state": "shut", "crushed_bees": [0, 3], "frames_out_of_order": 0, "open_s": [0, 1200], "air_c": [14, 35]}, "hive_report": {"eggs_missed": 0, "diseases_missed": 0, "diseases_false": 0, "stores_off_pct": [0, 20], "queen_cells_missed": 0, "frames_read": 10, "eggs_false": 0, "queen_cells_false": 0}, "bee_smoker_state": {"embers": "out", "suit_gaps": 0}}
     },
     {
@@ -8150,7 +8150,7 @@
     {
       "id": "open-hive", "title": "Smoke the door, wait, and lift off the lid without a jerk on a warm, still day",
       "given": {"beehive": {"state": "shut"}},
-      "with": {"bee_smoker_state": {"embers": "glowing", "smoke_c": [10, 40], "suit_gaps": 0}, "bee_suit": {}, "flat_blade": {}},
+      "with": {"bee_smoker_state": {"embers": "glowing", "smoke_c": [10, 40], "suit_gaps": 0}, "bee_suit": {}, "flat_blade": {"stiff": "yes"}},
       "makes": {"beehive": {"state": "open", "crushed_bees": [0, 1], "air_c": [14, 35]}},
       "costs": {"success": 0.93, "minutes": 4}, "practice_minutes": 20,
       "tips": ["Below 14 degrees the brood gets cold; come back another day."]
@@ -8158,7 +8158,7 @@
     {
       "id": "read-frames", "title": "Lift out each frame, and note eggs, brood, disease, stores, and queen cells",
       "given": {"beehive": {"state": "open", "crushed_bees": [0, 1]}},
-      "with": {"bee_smoker_state": {"embers": "glowing", "suit_gaps": 0}, "bee_suit": {}, "hive_notes": {}, "flat_blade": {}},
+      "with": {"bee_smoker_state": {"embers": "glowing", "suit_gaps": 0}, "bee_suit": {}, "hive_notes": {}, "flat_blade": {"stiff": "yes"}},
       "makes": {"beehive": {"state": "read", "crushed_bees": [0, 3], "frames_out_of_order": 0}, "hive_report": {"eggs_missed": 0, "diseases_missed": 0, "diseases_false": 0, "stores_off_pct": [0, 20], "queen_cells_missed": 0, "frames_read": 10, "eggs_false": 0, "queen_cells_false": 0}},
       "keeps": {"beehive": ["air_c"]},
       "costs": {"success": 0.82, "minutes": 15}, "practice_minutes": 600,
@@ -8167,7 +8167,7 @@
     {
       "id": "close-hive", "title": "Close a hive within twenty minutes of opening it",
       "given": {"beehive": {"state": "read", "crushed_bees": [0, 3]}},
-      "with": {"bee_suit": {}, "hive_report": {"frames_read": 10}, "bee_smoker_state": {"embers": "glowing"}, "flat_blade": {}},
+      "with": {"bee_suit": {}, "hive_report": {"frames_read": 10}, "bee_smoker_state": {"embers": "glowing"}, "flat_blade": {"stiff": "yes"}},
       "makes": {"beehive": {"state": "shut", "open_s": [0, 1200], "crushed_bees": [0, 3]}},
       "keeps": {"beehive": ["frames_out_of_order", "air_c"]},
       "costs": {"success": 0.95, "minutes": 3}, "practice_minutes": 8
