@@ -2,8 +2,12 @@
   "things": {
     "abrasive_strip": {},
     "account_list": {},
+    "acid_flasks": {"samples": "count", "volume_off_pct": "number"},
+    "acid_sample": {"g": "number"},
+    "actor": {},
     "adhesive": {"g": "number", "lumps": "count"},
     "adhesive_powder": {"g": "number"},
+    "agar_plate": {},
     "alcohol": {},
     "amounts": {"flour_g": "number"},
     "angles": {"faces": "count", "err_s": "number", "sum_err_s": "number"},
@@ -13,6 +17,7 @@
     "area": {"err_pct": "number"},
     "argument": {"reasons": "count", "unsupported": "count", "false_facts": "count"},
     "arm": {"needles_in": "count", "drops": "count", "site": ["marked", "clean"]},
+    "attendees": {},
     "audience": {},
     "awl": {},
     "azimuth": {"north": ["grid", "magnetic"], "err_deg": "number"},
@@ -22,16 +27,24 @@
     "backing": {"off_flat_mm": "number"},
     "backup_disk": {},
     "backup_script": {"skipped_files": "count", "hidden_errors": "count"},
+    "ball_toss": {"in_hoop": "count", "too_low_cm": "number"},
     "bandage": {},
     "bands": {"code_ohm": "number"},
     "bank_lines": {"fixed_pct": "number"},
+    "bank_statement": {},
     "banknote": {"short_usd": "number"},
+    "barbell": {"load_pct_of_body_weight": "count"},
+    "barbell_rack": {"plates_left_out": "count"},
+    "base_solution": {"g": "number"},
+    "bay_check": {"things_in_bay": "count", "signals_agreed": ["yes"]},
     "beaten_eggs": {"streaks": "count", "shell_bits": "count"},
     "bed": {"sheet": ["spread", "tucked"], "creases": "count", "corner_gap_mm": "number", "duvet": ["covered"], "drop_off_mm": "number", "pillows": ["cased and square"]},
     "bench_hook": {},
     "bench_plane": {},
     "bevelled_plates": {"off_bevel_deg": "number", "root_gap_mm": "number", "step_mm": "number", "tacked": ["yes"]},
     "big_pan": {},
+    "bike_chain": {},
+    "bike_stand": {},
     "bike_wheel": {"place": ["on bike", "off bike"], "tyre": ["flat", "open", "closed", "firm"], "thorns": "count", "pinches": "count", "off_pressure_bar": "number", "drop_pct": "number", "rubs": "count", "axle": ["tight"], "brake": ["works"]},
     "billy_can": {},
     "blade": {"nicks": "count", "edge": ["slices end grain"]},
@@ -60,6 +73,7 @@
     "bug_cause": {"line": ["named"]},
     "bug_report": {},
     "bug_test": {"old_code": ["fails"], "new_code": ["passes"]},
+    "burette": {},
     "butt_weld": {"stage": ["root", "capped"], "root_mm": "number", "slag": "count", "cap_mm": "number", "undercut_mm": "number", "bend_crack_mm": "number", "bent_deg": "number", "step_mm": "number"},
     "butter": {"g": "number", "temp_c": "number"},
     "cable": {"mm": "number"},
@@ -70,8 +84,13 @@
     "car_wheel": {"tyre": ["flat", "firm"], "nuts": ["tight", "loose", "finger tight", "torqued"], "torque_off_pct": "number", "unsafe_moves": "count"},
     "carried_items": {"missed": "count"},
     "carrots": {"g": "number", "fork_g": "number", "thick_mm": "number"},
+    "cash_forecast": {"weeks": "count", "missed_items": "count", "wrong_weeks": "count", "opening_off_usd": "number", "sum_off_usd": "number", "low_point_wrong": "count", "late_low_wrong": "count", "typed_sums": "count"},
     "categories": {"missed": "count", "missorted": "count"},
+    "cell_drawing": {"missed_parts": "count", "wrong_labels": "count", "length_off_pct": "number", "height_mm": "number", "scale_bar_off_pct": "number"},
+    "cell_size": {"length_off_pct": "number"},
     "cement": {"g": "number"},
+    "chain_gauge": {},
+    "chain_tool": {},
     "chair": {},
     "chalk_line": {},
     "change": {"off_usd": "number"},
@@ -84,6 +103,7 @@
     "chicken_bones": {"g": "number"},
     "child": {"seen": ["no", "yes"], "seen_s": "number"},
     "chipping_hammer": {},
+    "chucked_bar": {"wobble_mm": "number", "stick_out_mm": "number", "length_off_mm": "number"},
     "circuit": {"fault": ["break", "short", "loose"], "live": ["yes", "no"], "faults": "count", "insulation_mohm": "number"},
     "clamps": {},
     "classifier": {"leaked_rows": "count", "above_guess_pct": "number", "score_off_pct": "number", "looks_at_test": "count", "test_pct": "number", "fitted": ["yes"]},
@@ -99,6 +119,9 @@
     "colour_note": {"missed_parts": "count", "wrong_parts": "count"},
     "comb": {},
     "compass": {},
+    "complaint_card": {},
+    "complaint_note": {"missed_facts": "count", "promises_missed": "count"},
+    "complaint_talk": {"interruptions": "count", "facts_missed": "count", "facts_wrong": "count", "blame_lines": "count", "broken_rules": "count", "offers": "count", "agreed": ["yes"], "mins": "count"},
     "computer": {"backups": "count", "nightly": ["yes"], "alarm_on_failure": ["yes"], "hidden_errors": "count"},
     "cooked_rice": {"hard_grains": "count", "stuck_g": "number", "loose_water_g": "number", "g": "number", "salted": ["yes"]},
     "cooking_oil": {"g": "number"},
@@ -113,6 +136,7 @@
     "cue_cards": {"missed": "count", "words": "count"},
     "cushion_cover": {"turned": ["inside out", "right side out"], "side_mm": "number", "open_seams": "count", "corner_gap_mm": "number", "creases": "count", "overlap_mm": "number", "raw_edges": "count"},
     "cut_arm": {"bleeding": ["yes", "no"], "unpressed_s": "number", "objects_pressed": "count", "bandaged": ["yes"], "objects": "count"},
+    "cut_chain": {"links_off": "count"},
     "cut_list": {"leg_mm": "number"},
     "cut_onion": {"side_mm": "number", "odd_pct": "number", "cooked": ["soft"], "burnt_pct": "number", "g": "number"},
     "cut_tile": {"gap_off_mm": "number"},
@@ -133,9 +157,11 @@
     "dish": {},
     "division_sum": {},
     "domain_name": {},
+    "donor_car": {"engine": ["off", "running"]},
     "dose_note": {"errors": "count", "missed": "count", "unchecked": "count"},
     "dose_order": {},
     "dough": {"stretch": ["pass"], "weight_g": "number", "dry_spots": "count", "place": ["jar"], "volume_x": "number"},
+    "drain_pan": {},
     "drawing": {"height_mm": "number"},
     "drawing_paper": {},
     "dressing": {},
@@ -160,6 +186,8 @@
     "fact_sheet": {},
     "factors": {"wrong": "count"},
     "fainted_person": {"lying": ["on back", "on side"], "response": ["unknown", "none"], "airway": ["open"], "checked_s": "number", "neck_twists": "count"},
+    "file_tool": {},
+    "filled_burette": {"air_bubbles": "count", "above_zero": "count"},
     "filler": {"g": "number"},
     "fillet_knife": {},
     "fillets": {"pieces": "count", "bones": "count", "scales": "count", "flesh_left_pct": "number", "gashes": "count", "warm_min_s": "number"},
@@ -169,23 +197,31 @@
     "firewood": {},
     "first_milk": {"clots_missed": "count"},
     "fish_tweezers": {},
+    "flask": {},
+    "flat_car": {"engine": ["dead", "running"], "faults_missed": "count", "checked": ["yes"]},
     "flex": {"cores": "count", "live": ["no"]},
     "flex_end": {"cut_strands": "count", "cores_off_mm": "number", "nicked_cores": "count"},
     "flour": {"g": "number", "grain_mm": "number"},
     "flux": {"g": "number"},
     "folded_sheets": {"pages": "count", "fold_off_mm": "number", "cover_off_mm": "number", "holes": "count", "holes_off_fold_mm": "number"},
     "footing": {"off_level_mm": "number"},
+    "forklift": {"state": ["parked", "loaded", "at rack", "unloaded"], "checks": ["none", "done"], "faults_missed": "count", "fast_kmh": "number", "near_people": "count", "bumps": "count", "belt_off": "count", "raised_travel_m": "number"},
     "fraction_pair": {"tops_off": "count", "shared_bottom": ["yes"]},
     "fraction_sum": {"off": "count", "common_factors": "count"},
     "frame": {"long_mm": "number", "short_mm": "number", "corner_gap_mm": "number", "diagonal_err_mm": "number", "clamped": ["no", "yes"]},
     "fresh_dressing": {},
+    "fresh_oil": {"g": "number"},
     "fridge": {},
     "front_panel": {"side_mm": "number"},
     "funnel": {},
     "fuse": {"off_rating_pct": "number"},
     "gap": {"length_s": "number"},
+    "gap_list": {"missed_gaps": "count", "wrong_gaps": "count", "unexplained": "count", "guessed_causes": "count"},
     "garden_tools": {"dirty_blades": "count"},
+    "gas_burner": {},
     "gauze": {},
+    "geared_bike": {"chain": ["worn", "new", "off"], "links_off": "count", "stiff_links": "count", "skips": "count", "missed_shifts": "count", "chain_drops": "count", "wrong_way_links": "count"},
+    "glass_slide": {},
     "gloves": {},
     "goat": {"udder": ["full", "soft"], "standing": ["in the pen", "on the stand"], "teats": ["dipped", "clean"], "kicks": "count"},
     "goat_feed": {"g": "number"},
@@ -197,6 +233,7 @@
     "grout_powder": {"g": "number"},
     "grow_lamp": {},
     "guitar": {"off_pitch_cents": "number"},
+    "gym_mat": {},
     "hair": {"state": ["dry", "damp", "sectioned"], "length_mm": "number", "uneven_mm": "number", "guide_mm": "number"},
     "hair_clips": {},
     "hair_dryer": {},
@@ -209,22 +246,30 @@
     "handsaw": {},
     "hard_words": {"unsounded": "count"},
     "hardcore": {"g": "number"},
+    "heard_complaint": {"interruptions": "count", "facts_missed": "count", "facts_wrong": "count"},
     "heat_mat": {},
+    "hi_vis_vest": {},
+    "hinge_drill": {"back_bend_deg": "number", "reps": "count"},
     "hob": {"lit": ["no", "yes"]},
     "holder": {},
     "hole_marks": {"off_level_mm": "number", "off_stud_mm": "number", "lines_behind": "count"},
     "honing_guide": {},
     "hot_jam": {"boil_c": "number", "burnt_pct": "number", "set_slump_mm": "number", "bad": "count"},
     "hot_jars": {"jars": "count", "unheated": "count"},
+    "hours_table": {"people": "count", "missed_hours": "count", "missed_overtime": "count"},
     "hulled_berries": {"bad": "count"},
     "hurt_forearm": {"moved_deg": "number", "splint_slip_mm": "number", "refill_s": "number", "bare_ends": "count", "hand_drop_mm": "number", "joints_held": "count", "refill_first_s": "number", "numb_fingers": "count", "still_fingers": "count"},
     "ice": {},
+    "incubator": {},
+    "indicator_drops": {},
     "injection_pad": {"dosed": ["no", "yes"], "dose_off_pct": "number", "site_off_mm": "number", "angle_off_deg": "number", "wiped": ["yes"]},
     "ink": {"g": "number"},
     "ink_roller": {},
     "inner_tube": {"place": ["in tyre", "out"], "damage": ["hole", "tear"], "glue": ["tacky"], "leaks": "count"},
+    "inoculation_loop": {},
     "insulation_tester": {},
     "invoices": {},
+    "iodine": {},
     "iron": {"lit": ["no", "yes"], "tip": ["tinned"]},
     "ironing_board": {},
     "jack": {"raised": ["no", "yes"]},
@@ -232,7 +277,11 @@
     "jar": {},
     "jars_of_jam": {"jars": "count", "set_slump_mm": "number", "burnt_pct": "number", "unsealed": "count", "unlabelled": "count", "bad": "count", "unheated": "count", "headspace_mm": "number"},
     "joint": {"tenon_mm": "number", "shoulder_gap_mm": "number", "clamped": ["no", "yes"], "fit": ["hand push"]},
+    "juggling": {"throws_in_a_row": "count", "steps_taken": "count", "handed_across": "count", "throw_low_cm": "number"},
+    "juggling_ball": {},
+    "juggling_film": {},
     "juices": {},
+    "jump_leads": {"clamps": ["none", "four"], "order_slips": "count", "clamp_touches": "count"},
     "keyboard": {},
     "kindling": {"sizes": "count", "damp_sticks": "count"},
     "knife": {},
@@ -240,13 +289,17 @@
     "knitting": {"stitches": "count", "tight_loops": "count", "dropped": "count", "wrong_stitches": "count", "side_off_mm": "number", "edge_stitches_off": "count"},
     "knitting_needles": {},
     "knots": {"wrong_ties": "count", "kinds": "count", "slip_mm": "number", "tie_s": "number", "short_tails": "count", "jammed": "count"},
+    "lab_bench": {"burette_left_full": "count", "spills_left": "count", "unwiped": "count", "flame_left_on": "count"},
+    "label_pen": {},
     "labelled_messages": {"rows": "count"},
+    "labelled_plate": {"unlabelled": "count"},
     "labels": {},
     "ladder": {},
     "ladle": {},
     "lamp": {"lit": ["yes"]},
     "laptop": {},
     "last_reconciliation": {},
+    "lathe_log": {"key_left_in_chuck": "count", "loose_sleeves": "count"},
     "laundry_iron": {},
     "lawn": {"grass_mm": "number", "stones": "count", "missed": "count", "fringe_mm": "number", "border_mm": "number"},
     "ledger": {"wrong_lines": "count", "missing_lines": "count"},
@@ -257,6 +310,8 @@
     "letter_brief": {},
     "letter_plan": {"requests": "count", "missed_facts": "count"},
     "lifeguard": {},
+    "lift_set": {"reps": "count", "load_pct_of_body_weight": "count", "back_bend_deg": "number", "bar_from_leg_mm": "number", "half_reps": "count", "drops": "count", "pain": "count"},
+    "lifter": {"warm": ["no", "yes"], "pain": "count"},
     "line_graph": {"points_off_mm": "number", "points": "count", "unlabelled": "count", "line_off_mm": "number", "crossings_off": "count", "crossings_missed": "count", "ticks_off_mm": "number"},
     "line_rule": {},
     "lino": {},
@@ -277,12 +332,19 @@
     "mayonnaise": {"split_pct": "number", "slump_mm": "number", "oil_g": "number", "shell_bits": "count", "salt_off_pct": "number", "vinegar_off_pct": "number"},
     "meal": {"g": "number"},
     "measurements": {"missed": "count", "typos": "count", "missing_units": "count"},
+    "meeting_film": {"mins": "count"},
+    "meeting_notes": {"missed_decisions": "count", "missed_actions": "count", "unclear_owners": "count"},
+    "metal_lathe": {},
     "meter": {},
     "metronome": {},
+    "micrometer": {},
+    "microscope": {},
+    "microscope_state": {"lens_scratches": "count", "stage_left_high": "count"},
     "milk_filter": {},
     "milk_pail": {},
     "milking_stand": {},
     "mill": {},
+    "minutes": {"missed_decisions": "count", "wrong_decisions": "count", "missed_actions": "count", "actions_without_owner_or_date": "count", "wrong_owners": "count", "words": "count", "opinions_added": "count", "age_hs": "count", "disputed_lines": "count"},
     "mirrors": {"set": ["yes"]},
     "mitre_box": {},
     "mitred_rails": {"long_mm": "number", "short_mm": "number", "mismatch_mm": "number"},
@@ -301,8 +363,11 @@
     "notes": {},
     "numeral": {"off": "count", "backwards": "count"},
     "oil": {"g": "number"},
+    "oil_filter": {},
     "omelette": {"runny_pct": "number", "browned_pct": "number", "tears": "count", "bare_pct": "number", "shell_bits": "count", "soft_onion_g": "number", "burnt_pct": "number", "streaks": "count"},
+    "one_ball": {"throws_in_a_row": "count", "throw_low_cm": "number"},
     "onion": {"g": "number"},
+    "open_bills": {},
     "open_items": {"missed": "count", "missorted": "count", "untraced": "count"},
     "order": {},
     "oven": {"lit": ["no", "yes"], "temp_c": "number"},
@@ -315,6 +380,8 @@
     "paint_brush": {},
     "paint_roller": {},
     "palette_knife": {},
+    "pallet": {"place": ["floor", "rack", "forks"], "load_kg": "number", "off_mm": "number", "overload_kg": "number"},
+    "pallet_rack": {},
     "pan": {},
     "panel": {"width_mm": "number", "step_mm": "number", "clamped": ["no", "yes"]},
     "paper": {},
@@ -333,6 +400,9 @@
     "path": {"covered_pct": "number"},
     "patient": {"confirmed": ["yes"]},
     "paving": {"slabs": "count", "rock_mm": "number", "step_mm": "number", "fall_off_mm": "number", "gap_off_mm": "number", "open_gaps": "count", "hollow_slabs": "count", "base_mm": "number"},
+    "pay_rates": {},
+    "payroll": {"people": "count", "gross_off_usd": "number", "tax_off_usd": "number", "net_off_usd": "number", "proof_off_usd": "number", "missed_hours": "count", "missed_overtime": "count"},
+    "payslips": {"payslips": "count", "wrong_lines": "count"},
     "pcb": {"span_mm": "number", "part_ohm": "number", "fill_pct": "number", "defects": "count", "lead_mm": "number", "defect": ["cold", "bridge", "starved"], "lift_mm": "number"},
     "peas": {"g": "number", "fork_g": "number"},
     "pencils": {},
@@ -375,6 +445,8 @@
     "price_tag": {},
     "primer": {"g": "number"},
     "prints": {"prints": "count", "mirrored_words": "count", "missed_parts": "count", "bare_pct": "number", "filled_lines": "count", "smudges": "count", "crooked_mm": "number", "stray_lines": "count", "unsafe_moves": "count"},
+    "project_brief": {"tasks": "count"},
+    "project_plan": {"missed_tasks": "count", "wrong_order_links": "count", "missed_links": "count", "finish_off_days": "count", "critical_missed": "count", "double_booked_people": "count", "tasks_without_owner": "count"},
     "protractor": {},
     "pruning_saw": {},
     "query": {"joins_wrong": "count", "groups_wrong": "count"},
@@ -434,9 +506,13 @@
     "seed_compost": {"g": "number"},
     "seed_tray": {},
     "seedlings": {"sown_mm": "number", "unlabelled": "count", "lit": ["yes"], "soft_stems": "count"},
+    "serve_drill": {"bent_arm_hits": "count", "fast_kmh": "number"},
     "server": {"open_ports": "count", "running": ["after a restart"], "padlock_faults": "count", "secrets_in_code": "count", "alarm_s": "number", "way_back_s": "number", "updates": ["on"], "password_logins": "count"},
     "service_code": {},
+    "service_pit": {},
     "sewing_machine": {"threaded": ["no", "yes"], "loops": "count"},
+    "shaft": {"size_off_mm": "number", "shoulder_off_mm": "number", "length_off_mm": "number", "chatter_marks": "count", "sharp_edges": "count", "taper_mm": "number", "unsafe_moves": "count"},
+    "shaft_drawing": {},
     "shared_multiple": {"off": "count"},
     "sharps_box": {},
     "sheet": {},
@@ -446,8 +522,10 @@
     "shirt": {"button": ["missing", "on"], "spot_off_mm": "number", "shank_mm": "number", "puckers": "count", "pulled_loose_mm": "number", "knots_in_front": "count"},
     "shirt_button": {},
     "shooting_board": {},
+    "shop_rules": {},
     "shopping": {},
     "shoulder_plane": {},
+    "side_film": {},
     "sides": {"along": ["slope", "level"], "err_mm": "number", "diagonal": ["taped"]},
     "sieve": {},
     "simmer": {"min": "number", "off_simmer_s": "number", "unstirred": "count"},
@@ -455,6 +533,7 @@
     "sitter": {},
     "slab": {"long_mm": "number", "wide_mm": "number"},
     "slice": {"slump_mm": "number"},
+    "slide": {"layers": "count", "bubbles": "count"},
     "sling_cloth": {},
     "small_pot": {},
     "smoothing_plane": {},
@@ -472,15 +551,21 @@
     "split_rows": {"leaked_rows": "count", "test_pct": "number"},
     "sponge": {},
     "spoon": {},
+    "spotter": {},
     "spray_bottle": {},
+    "stage_ruler": {},
     "stamp": {},
     "starch": {"g": "number"},
     "statement": {"missed": "count", "foot_gap_usd": "number"},
     "station": {"off_mark_mm": "number", "tilt_deg": "number"},
     "steak": {"g": "number", "thick_mm": "number", "cold_c": "number", "core_c": "number", "pale_pct": "number", "burnt_pct": "number", "plate_juice_g": "number", "salted": ["yes"], "pull_c": "number"},
+    "steel_bar": {},
     "steps": {"err_mm": "number"},
     "stethoscope": {},
     "stock": {"g": "number", "fat_pct": "number", "grit": "count", "boiled_s": "number", "cool_c": "number", "warm_s": "number", "yield_g": "number", "cloudy_pct": "number", "above_21_s": "number"},
+    "stock_count": {"wrong_counts": "count", "missed_kinds": "count", "recounts_missed": "count", "peeked": "count"},
+    "stock_records": {},
+    "stock_shelf": {"kinds": "count"},
     "stones": {},
     "stool": {"height_mm": "number", "holds_kg": "number", "rock_mm": "number", "splinters": "count"},
     "stopcock": {"water": ["on", "off"]},
@@ -490,6 +575,7 @@
     "story_questions": {"questions": "count"},
     "strap": {"tied": ["no", "yes"]},
     "strawberries": {"g": "number"},
+    "streaked_plate": {"single_colonies": "count", "strangers": "count", "gouges": "count", "unlabelled": "count", "lid_up": "count", "quarters": "count", "incubating": ["yes"]},
     "string_line": {},
     "stud_finder": {},
     "stud_marks": {"off_mm": "number", "lines_behind": "count"},
@@ -498,6 +584,7 @@
     "subnet_table": {"overlaps": "count", "short_of_hosts": "count", "parts": "count"},
     "sugar": {"g": "number"},
     "summary": {"mean_off_pct": "number", "spread_off_pct": "number"},
+    "sump_washer": {},
     "suspects": {"complete": ["yes"]},
     "swim": {"min": "number", "swum_m": "number", "stops": "count", "head_lifts": "count", "scissor_kicks": "count", "crawl_strokes": "count"},
     "swimmer": {"place": ["deck", "water"]},
@@ -507,7 +594,12 @@
     "tap": {"state": ["closed", "drained", "apart"], "drips": "count", "leaks": "count", "scratches": "count", "washer": ["new"]},
     "tap_washer": {},
     "tape": {},
+    "tax_table": {},
     "teat_dip": {},
+    "tennis_ball": {},
+    "tennis_court": {},
+    "tennis_racket": {},
+    "tennis_serves": {"serves": "count", "in_box": "count", "foot_faults": "count", "underarm": "count", "fast_kmh": "number", "double_bounces": "count"},
     "tenon": {"state": ["laid out", "cut"], "thick_mm": "number"},
     "tenon_saw": {},
     "tens": {"wrong_rows": "count", "left_over": "count", "missed": "count"},
@@ -523,7 +615,9 @@
     "tile_line": {"off_level_mm": "number", "least_cut_mm": "number"},
     "tiling": {"stage": ["field set", "all set", "grouted"], "lippage_mm": "number", "off_plumb_mm": "number", "joint_off_mm": "number", "least_cut_mm": "number", "hollow_tiles": "count", "open_joints": "count", "haze_pct": "number"},
     "till": {"off_usd": "number"},
+    "time_sheets": {"people": "count"},
     "tin": {},
+    "titration": {"runs": "count", "spread_g": "number", "end_colour_off": "count", "strength_off_pct": "number", "missed_readings": "count"},
     "toddler": {"place": ["playpen", "room"]},
     "toddler_film": {},
     "tomato_plants": {"plants": "count", "height_cm": "number", "lean_deg": "number", "pale_leaves": "count", "unlabelled": "count", "soft_stems": "count"},
@@ -533,7 +627,9 @@
     "top": "board",
     "torch": {},
     "torque_wrench": {},
+    "tow_car": {},
     "traffic": {},
+    "trailer": {"place": ["yard", "bay"], "hitched": ["yes", "no"], "off_centre_mm": "number", "angle_deg": "number", "cones_hit": "count", "pull_ups": "count", "chocked": ["yes"], "people_behind": "count"},
     "tree_hole": {"depth_mm": "number", "width_mm": "number"},
     "triangles": {"err_mm": "number"},
     "trimmer": {},
@@ -543,21 +639,27 @@
     "tube_paint": {"g": "number"},
     "tubes": {"full": ["no", "yes"], "mixed": ["yes"], "labelled": ["yes"]},
     "tuner": {},
+    "tweezers": {},
+    "two_balls": {"exchanges_in_a_row": "count", "handed_across": "count"},
     "typed_notes": {"differences": "count"},
     "typing": {"min": "number", "words": "count", "wrong_words": "count"},
     "tyre_levers": {},
     "tyre_pump": {},
     "udder_wipes": {},
     "uv_lamp": {},
+    "van": {"oil": ["old", "new", "drained"], "engine": ["off", "warm"], "filter": ["new"], "level_off_mm": "number", "leaks": "count", "plug_torque_off_pct": "number"},
     "vial": {"g": "number"},
     "vice": {},
     "video_editor": {},
+    "view": {"blurred_pct": "number", "lens_scratches": "count"},
     "vinegar": {"g": "number"},
     "vouchers": {},
     "wall": {"holes": "count", "patch": ["wet", "flush", "flush and primed"], "edge": ["wet"], "edge_off_mm": "number", "coat": ["first", "second"], "misses": "count", "runs": "count", "height_mm": "number"},
     "wall_tile": {},
     "wallpaper": {"mm": "number"},
+    "warehouse_floor": {},
     "waste_bag": {},
+    "waste_oil": {"spilt_g": "number", "stored": ["sealed drum"]},
     "watch": {"min": "number", "dangers_met": "count", "dangers_missed": "count", "dangers_false": "count", "out_of_sight_s": "number"},
     "water": {"g": "number", "temp_c": "number"},
     "watering_can": {},
@@ -581,9 +683,11 @@
     "work_folder": {"files": "count"},
     "work_gloves": {},
     "wound_model": {"dressing": ["old", "fresh", "none"], "touches": "count", "debris": "count", "edge_lift_mm": "number", "dated": ["yes"], "signs_missed": "count", "signs_false": "count", "dirty_moves": "count"},
+    "yard_cones": {},
     "yarn": {"g": "number"},
     "yarn_needle": {},
     "yeast": {"g": "number"},
+    "yeast_broth": {"g": "number"},
     "yolk": {"white_g": "number", "shell_bits": "count"},
     "yolk_base": {"streaks": "count", "shell_bits": "count", "salt_off_pct": "number", "vinegar_off_pct": "number"}
   },
@@ -5178,6 +5282,664 @@
       "makes": {"mixed_paint": {"hue_off_pct": [0, 3], "light_off_pct": [0, 3], "g": 40}},
       "keeps": {"mixed_paint": ["streaks"]},
       "costs": {"success": 0.88, "minutes": 8}, "practice_minutes": 60
+    },
+    {
+      "id": "change-engine-oil", "title": "Change the oil and filter of a van over a pit",
+      "given": {"van": {"oil": "old", "engine": "off"}, "fresh_oil": {"g": 4500}, "oil_filter": {"count": 1}, "sump_washer": {"count": 1}},
+      "with": {"spanner": {}, "torque_wrench": {}, "drain_pan": {}, "work_gloves": {}, "rags": {}, "service_pit": {}, "funnel": {}},
+      "makes": {"van": {"oil": "new", "filter": "new", "engine": "off", "level_off_mm": [0, 5], "leaks": 0, "plug_torque_off_pct": [0, 10]}, "waste_oil": {"spilt_g": [0, 20], "stored": "sealed drum"}}
+    },
+    {
+      "id": "warm-engine", "title": "Run an engine for five minutes in the open, and stop it",
+      "given": {"van": {"oil": "old", "engine": "off"}},
+      "with": {"service_pit": {}},
+      "makes": {"van": {"engine": "warm"}},
+      "keeps": {"van": ["oil"]},
+      "costs": {"success": 0.98, "minutes": 6}, "practice_minutes": 3
+    },
+    {
+      "id": "drain-oil", "title": "Take out a drain plug, and let the old oil run into a pan",
+      "given": {"van": {"oil": "old", "engine": "warm", "engine_age_min": [5, 30]}},
+      "with": {"spanner": {}, "drain_pan": {}, "work_gloves": {}, "service_pit": {}},
+      "makes": {"van": {"oil": "drained", "engine": "off"}, "waste_oil": {"spilt_g": [0, 20]}},
+      "costs": {"success": 0.93, "minutes": 15}, "practice_minutes": 20,
+      "tips": ["Warm oil is meant; hot oil burns through gloves."]
+    },
+    {
+      "id": "swap-oil-filter", "title": "Swap an oil filter, with oil on its new ring and the old ring gone",
+      "given": {"van": {"oil": "drained"}, "oil_filter": {"count": 1}},
+      "with": {"work_gloves": {}, "rags": {}, "service_pit": {}},
+      "makes": {"van": {"filter": "new"}},
+      "keeps": {"van": ["oil", "engine"]},
+      "costs": {"success": 0.93, "minutes": 5}, "practice_minutes": 15,
+      "tips": ["Two rings on one filter pour out all the oil."]
+    },
+    {
+      "id": "refit-sump-plug", "title": "Fit a drain plug with a new washer to its torque",
+      "given": {"van": {"filter": "new", "oil": "drained"}, "sump_washer": {"count": 1}},
+      "with": {"torque_wrench": {}, "service_pit": {}},
+      "makes": {"van": {"plug_torque_off_pct": [0, 10]}},
+      "keeps": {"van": "rest"},
+      "costs": {"success": 0.95, "minutes": 3}, "practice_minutes": 15
+    },
+    {
+      "id": "fill-and-check-oil", "title": "Fill new oil to its mark, run the engine, and look for leaks",
+      "given": {"van": {"filter": "new", "oil": "drained", "plug_torque_off_pct": [0, 10]}, "fresh_oil": {"g": 4500}},
+      "with": {"funnel": {}, "rags": {}},
+      "makes": {"van": {"oil": "new", "engine": "off", "level_off_mm": [0, 5], "leaks": 0}},
+      "keeps": {"van": ["plug_torque_off_pct", "filter"]},
+      "costs": {"success": 0.92, "minutes": 12}, "practice_minutes": 15
+    },
+    {
+      "id": "store-waste-oil", "title": "Seal old oil and its filter in a drum for the recycling point",
+      "given": {"waste_oil": {"spilt_g": [0, 20]}},
+      "with": {"funnel": {}, "work_gloves": {}},
+      "makes": {"waste_oil": {"stored": "sealed drum"}},
+      "keeps": {"waste_oil": ["spilt_g"]},
+      "costs": {"success": 0.98, "minutes": 3}, "practice_minutes": 2
+    },
+    {
+      "id": "jump-start-a-car", "title": "Start a car with a flat battery from another car",
+      "given": {"flat_car": {"engine": "dead"}, "donor_car": {"engine": "off"}, "jump_leads": {"clamps": "none"}},
+      "with": {"safety_glasses": {}, "work_gloves": {}},
+      "makes": {"flat_car": {"engine": "running", "faults_missed": 0, "checked": "yes"}, "donor_car": {"engine": "off"}, "jump_leads": {"clamps": "none", "order_slips": 0, "clamp_touches": 0}}
+    },
+    {
+      "id": "check-flat-battery", "title": "Look for a cracked, swollen, frozen, or leaking battery before you clamp it",
+      "given": {"flat_car": {"engine": "dead"}},
+      "with": {"safety_glasses": {}, "work_gloves": {}},
+      "makes": {"flat_car": {"faults_missed": 0, "checked": "yes"}},
+      "keeps": {"flat_car": ["engine"]},
+      "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 10,
+      "tips": ["Stop here if you find one; it can burst."]
+    },
+    {
+      "id": "clamp-leads", "title": "Clamp red to flat, red to good, black to good, and black to bare metal on the flat car",
+      "given": {"jump_leads": {"clamps": "none"}},
+      "with": {"flat_car": {"engine": "dead", "checked": "yes"}, "donor_car": {"engine": "off"}, "safety_glasses": {}, "work_gloves": {}},
+      "makes": {"jump_leads": {"clamps": "four", "order_slips": 0, "clamp_touches": 0}},
+      "costs": {"success": 0.92, "minutes": 3}, "practice_minutes": 20,
+      "tips": ["The last clamp goes far from the battery, since it sparks."]
+    },
+    {
+      "id": "start-from-donor", "title": "Run the good car for five minutes, and then start the flat one",
+      "given": {"flat_car": {"engine": "dead", "checked": "yes", "faults_missed": 0}, "donor_car": {"engine": "off"}},
+      "with": {"jump_leads": {"clamps": "four", "order_slips": 0}},
+      "makes": {"flat_car": {"engine": "running"}, "donor_car": {"engine": "running"}},
+      "keeps": {"flat_car": ["checked", "faults_missed"]},
+      "costs": {"success": 0.92, "minutes": 7}, "practice_minutes": 8
+    },
+    {
+      "id": "unclamp-leads", "title": "Take the clamps off in the opposite order, and stop the good car",
+      "given": {"jump_leads": {"clamps": "four", "order_slips": 0, "clamp_touches": 0}, "donor_car": {"engine": "running"}},
+      "with": {"flat_car": {"engine": "running"}, "work_gloves": {}},
+      "makes": {"jump_leads": {"clamps": "none"}, "donor_car": {"engine": "off"}},
+      "keeps": {"jump_leads": ["order_slips", "clamp_touches"]},
+      "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 10
+    },
+    {
+      "id": "replace-a-bike-chain", "title": "Fit a new bicycle chain, and tune the gears to it",
+      "given": {"geared_bike": {"chain": "worn"}, "bike_chain": {"count": 1}},
+      "with": {"chain_tool": {}, "chain_gauge": {}, "pliers": {}, "screwdriver": {}, "bike_stand": {}, "work_gloves": {}},
+      "makes": {"geared_bike": {"chain": "new", "links_off": 0, "stiff_links": 0, "skips": 0, "missed_shifts": 0, "chain_drops": 0, "wrong_way_links": 0}}
+    },
+    {
+      "id": "take-chain-off", "title": "Measure a chain, and take it off",
+      "given": {"geared_bike": {"chain": "worn"}},
+      "with": {"chain_gauge": {}, "chain_tool": {}, "bike_stand": {}, "work_gloves": {}},
+      "makes": {"geared_bike": {"chain": "off"}},
+      "costs": {"success": 0.95, "minutes": 4}, "practice_minutes": 15
+    },
+    {
+      "id": "cut-chain", "title": "Cut a new chain so that it passes big to big with two links over",
+      "given": {"bike_chain": {"count": 1}},
+      "with": {"geared_bike": {"chain": "off"}, "chain_tool": {}},
+      "makes": {"cut_chain": {"links_off": 0}},
+      "costs": {"success": 0.9, "minutes": 4}, "practice_minutes": 25
+    },
+    {
+      "id": "join-chain", "title": "Thread a chain the way its arrows point, and join it with no stiff link",
+      "given": {"geared_bike": {"chain": "off"}, "cut_chain": {"links_off": 0}},
+      "with": {"pliers": {}, "bike_stand": {}},
+      "makes": {"geared_bike": {"chain": "new", "links_off": 0, "stiff_links": 0, "wrong_way_links": 0}},
+      "costs": {"success": 0.9, "minutes": 5}, "practice_minutes": 20
+    },
+    {
+      "id": "index-gears", "title": "Set the end stops and the cable so that each click moves one gear",
+      "given": {"geared_bike": {"chain": "new", "stiff_links": 0}},
+      "with": {"screwdriver": {}, "bike_stand": {}},
+      "makes": {"geared_bike": {"skips": 0, "missed_shifts": 0, "chain_drops": 0}},
+      "keeps": {"geared_bike": "rest"},
+      "costs": {"success": 0.85, "minutes": 12}, "practice_minutes": 120,
+      "tips": ["A quarter turn of the barrel at a time."]
+    },
+    {
+      "id": "move-a-pallet", "title": "Lift a pallet with a forklift, and set it on a rack three metres up",
+      "given": {"forklift": {"state": "parked", "checks": "none"}, "pallet": {"place": "floor", "load_kg": 600}},
+      "with": {"pallet_rack": {}, "hi_vis_vest": {}, "warehouse_floor": {}},
+      "makes": {"forklift": {"state": "parked", "faults_missed": 0, "fast_kmh": [0, 8], "near_people": 0, "bumps": 0, "belt_off": 0, "raised_travel_m": [0, 1]}, "pallet": {"place": "rack", "off_mm": [0, 30], "overload_kg": 0}}
+    },
+    {
+      "id": "check-forklift", "title": "Check a forklift's tyres, forks, chains, horn, and brakes before use",
+      "given": {"forklift": {"state": "parked", "checks": "none"}},
+      "with": {"hi_vis_vest": {}},
+      "makes": {"forklift": {"faults_missed": 0, "checks": "done"}},
+      "keeps": {"forklift": ["state"]},
+      "costs": {"success": 0.94, "minutes": 5}, "practice_minutes": 30
+    },
+    {
+      "id": "lift-pallet", "title": "Drive the forks fully under a pallet, lift it, and tilt it back",
+      "given": {"pallet": {"place": "floor", "load_kg": 600}, "forklift": {"state": "parked", "checks": "done", "faults_missed": 0}},
+      "with": {"hi_vis_vest": {}, "pallet_rack": {}},
+      "makes": {"pallet": {"place": "forks", "overload_kg": 0}, "forklift": {"state": "loaded", "bumps": 0, "belt_off": 0}},
+      "keeps": {"forklift": ["faults_missed"]},
+      "costs": {"success": 0.9, "minutes": 2}, "practice_minutes": 240,
+      "tips": ["Read the load plate of the truck and of the rack first."]
+    },
+    {
+      "id": "drive-pallet", "title": "Drive a pallet 50 m with the forks low, and see the way ahead",
+      "given": {"forklift": {"state": "loaded", "bumps": 0, "belt_off": 0}},
+      "with": {"pallet": {"place": "forks"}, "warehouse_floor": {}, "hi_vis_vest": {}},
+      "makes": {"forklift": {"state": "at rack", "fast_kmh": [0, 8], "near_people": 0, "bumps": 0, "belt_off": 0}},
+      "keeps": {"forklift": ["faults_missed"]},
+      "costs": {"success": 0.92, "minutes": 2}, "practice_minutes": 300,
+      "tips": ["Drive backwards when the load hides the way."]
+    },
+    {
+      "id": "rack-pallet", "title": "Raise a pallet at the rack, set it down square, and back out",
+      "given": {"forklift": {"state": "at rack", "bumps": 0, "belt_off": 0}, "pallet": {"place": "forks", "overload_kg": 0}},
+      "with": {"pallet_rack": {}, "hi_vis_vest": {}},
+      "makes": {"pallet": {"place": "rack", "off_mm": [0, 30]}, "forklift": {"state": "unloaded", "bumps": 0, "belt_off": 0, "raised_travel_m": [0, 1]}},
+      "keeps": {"pallet": ["overload_kg"], "forklift": ["faults_missed", "fast_kmh", "near_people"]},
+      "costs": {"success": 0.84, "minutes": 3}, "practice_minutes": 480
+    },
+    {
+      "id": "park-forklift", "title": "Park a forklift with its forks on the floor, the brake on, and the key out",
+      "given": {"forklift": {"state": "unloaded"}},
+      "with": {"warehouse_floor": {}},
+      "makes": {"forklift": {"state": "parked"}},
+      "keeps": {"forklift": ["faults_missed", "fast_kmh", "near_people", "bumps", "belt_off", "raised_travel_m"]},
+      "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 10
+    },
+    {
+      "id": "turn-a-shaft", "title": "Turn a steel bar to a size and a shoulder on a lathe",
+      "given": {"steel_bar": {"count": 1}},
+      "with": {"metal_lathe": {}, "safety_glasses": {}, "micrometer": {}, "shaft_drawing": {}, "file_tool": {}},
+      "makes": {"shaft": {"size_off_mm": [0, 0.05], "shoulder_off_mm": [0, 0.2], "length_off_mm": [0, 0.2], "chatter_marks": 0, "sharp_edges": 0, "taper_mm": [0, 0.03], "unsafe_moves": 0}, "lathe_log": {"key_left_in_chuck": 0, "loose_sleeves": 0}}
+    },
+    {
+      "id": "chuck-bar", "title": "Clear loose sleeves and hair, chuck a bar, and take the key out",
+      "given": {"steel_bar": {"count": 1}},
+      "with": {"metal_lathe": {}, "safety_glasses": {}},
+      "makes": {"chucked_bar": {"wobble_mm": [0, 0.1], "stick_out_mm": [60, 90]}, "lathe_log": {"key_left_in_chuck": 0, "loose_sleeves": 0}},
+      "costs": {"success": 0.95, "minutes": 4}, "practice_minutes": 20
+    },
+    {
+      "id": "face-bar", "title": "Face the end of a bar flat, to its length",
+      "given": {"chucked_bar": {"wobble_mm": [0, 0.1], "stick_out_mm": [60, 90]}},
+      "with": {"metal_lathe": {}, "safety_glasses": {}, "lathe_log": {"key_left_in_chuck": 0, "loose_sleeves": 0}, "shaft_drawing": {}},
+      "makes": {"chucked_bar": {"length_off_mm": [0, 0.2], "wobble_mm": [0, 0.1]}},
+      "costs": {"success": 0.92, "minutes": 5}, "practice_minutes": 60
+    },
+    {
+      "id": "turn-to-size", "title": "Turn a bar to its size in cuts that get lighter, and measure before each last cut",
+      "given": {"chucked_bar": {"length_off_mm": [0, 0.2], "wobble_mm": [0, 0.1]}},
+      "with": {"metal_lathe": {}, "safety_glasses": {}, "micrometer": {}, "shaft_drawing": {}},
+      "makes": {"shaft": {"size_off_mm": [0, 0.05], "shoulder_off_mm": [0, 0.2], "length_off_mm": [0, 0.2], "chatter_marks": 0, "taper_mm": [0, 0.03], "unsafe_moves": 0}},
+      "costs": {"success": 0.82, "minutes": 20}, "practice_minutes": 480,
+      "tips": ["Stop the spindle before you measure."]
+    },
+    {
+      "id": "break-edges", "title": "Take the sharp edges off a turned part",
+      "given": {"shaft": {"size_off_mm": [0, 0.05]}},
+      "with": {"metal_lathe": {}, "safety_glasses": {}, "file_tool": {}},
+      "makes": {"shaft": {"sharp_edges": 0}},
+      "keeps": {"shaft": "rest"},
+      "costs": {"success": 0.96, "minutes": 3}, "practice_minutes": 15,
+      "tips": ["Hold the file handle in the left hand, so that no arm reaches over the chuck."]
+    },
+    {
+      "id": "reverse-a-trailer", "title": "Reverse a trailer into a bay, and unhitch it",
+      "given": {"trailer": {"place": "yard", "hitched": "yes"}},
+      "with": {"tow_car": {}, "yard_cones": {}, "wheel_chocks": {}, "spotter": {}},
+      "makes": {"trailer": {"place": "bay", "hitched": "no", "off_centre_mm": [0, 300], "angle_deg": [0, 5], "cones_hit": 0, "pull_ups": [0, 2], "chocked": "yes", "people_behind": 0}}
+    },
+    {
+      "id": "walk-bay", "title": "Walk the bay, move what is in it, and agree on hand signals with a spotter",
+      "with": {"yard_cones": {}, "spotter": {}},
+      "makes": {"bay_check": {"things_in_bay": 0, "signals_agreed": "yes"}},
+      "costs": {"success": 0.97, "minutes": 3}, "practice_minutes": 5
+    },
+    {
+      "id": "back-into-bay", "title": "Back a trailer into a bay with small, early turns of the wheel",
+      "given": {"trailer": {"place": "yard", "hitched": "yes"}},
+      "with": {"tow_car": {}, "bay_check": {"things_in_bay": 0, "signals_agreed": "yes"}, "spotter": {}, "yard_cones": {}},
+      "makes": {"trailer": {"place": "bay", "off_centre_mm": [0, 300], "angle_deg": [0, 5], "cones_hit": 0, "pull_ups": [0, 2], "people_behind": 0}},
+      "keeps": {"trailer": ["hitched"]},
+      "costs": {"success": 0.8, "minutes": 6}, "practice_minutes": 360,
+      "tips": ["Hold the wheel at the bottom, and move your hand the way that the trailer should go."]
+    },
+    {
+      "id": "unhitch-trailer", "title": "Chock a trailer, drop its leg, and unhitch it",
+      "given": {"trailer": {"place": "bay", "hitched": "yes"}},
+      "with": {"tow_car": {}, "wheel_chocks": {}},
+      "makes": {"trailer": {"hitched": "no", "chocked": "yes"}},
+      "keeps": {"trailer": ["place", "off_centre_mm", "angle_deg", "cones_hit", "pull_ups", "people_behind"]},
+      "costs": {"success": 0.95, "minutes": 4}, "practice_minutes": 15,
+      "tips": ["Chock it before you undo anything."]
+    },
+    {
+      "id": "take-minutes", "title": "Take the minutes of a 20 minute meeting, and settle them with those who were there",
+      "given": {},
+      "with": {"meeting_film": {"mins": 20}, "laptop": {}, "attendees": {}},
+      "makes": {"minutes": {"missed_decisions": 0, "wrong_decisions": 0, "missed_actions": 0, "actions_without_owner_or_date": 0, "wrong_owners": 0, "words": [100, 400], "opinions_added": 0, "age_hs": [0, 24], "disputed_lines": 0}}
+    },
+    {
+      "id": "note-decisions", "title": "Note each decision, action, owner, and date while people talk",
+      "with": {"meeting_film": {"mins": 20}, "laptop": {}},
+      "makes": {"meeting_notes": {"missed_decisions": 0, "missed_actions": 0, "unclear_owners": [0, 2]}},
+      "costs": {"success": 0.84, "minutes": 20}, "practice_minutes": 300,
+      "tips": ["Write \"DECIDED\" and \"WILL DO\" in the margin, and skip the rest."]
+    },
+    {
+      "id": "ask-owners", "title": "Ask at the end who does what by when, wherever your notes have a gap",
+      "given": {"meeting_notes": {"missed_decisions": 0, "missed_actions": 0, "unclear_owners": [0, 2]}},
+      "with": {"attendees": {}},
+      "makes": {"meeting_notes": {"missed_decisions": 0, "missed_actions": 0, "unclear_owners": 0}},
+      "costs": {"success": 0.93, "minutes": 3}, "practice_minutes": 30
+    },
+    {
+      "id": "write-minutes", "title": "Write minutes with decisions first, and actions in a table",
+      "with": {"meeting_notes": {"missed_decisions": 0, "missed_actions": 0, "unclear_owners": 0, "unclear_owners_age_min": [0, 1200]}, "laptop": {}},
+      "makes": {"minutes": {"missed_decisions": 0, "wrong_decisions": 0, "missed_actions": 0, "actions_without_owner_or_date": 0, "wrong_owners": 0, "words": [100, 400], "opinions_added": 0, "age_hs": [0, 24]}},
+      "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 90
+    },
+    {
+      "id": "settle-minutes", "title": "Show minutes to those who were there, and settle each line that they dispute",
+      "given": {"minutes": {"age_hs": [0, 24]}},
+      "with": {"attendees": {}, "laptop": {}},
+      "makes": {"minutes": {"disputed_lines": 0}},
+      "keeps": {"minutes": "rest"},
+      "costs": {"success": 0.93, "minutes": 8}, "practice_minutes": 20
+    },
+    {
+      "id": "run-a-payroll", "title": "Work out the pay of five people for a month, and prove the total",
+      "given": {},
+      "with": {"time_sheets": {"people": 5}, "pay_rates": {}, "tax_table": {}, "sheet_app": {}},
+      "makes": {"payroll": {"people": 5, "gross_off_usd": [0, 0.01], "tax_off_usd": [0, 0.01], "net_off_usd": [0, 0.01], "proof_off_usd": [0, 0.01], "missed_hours": 0, "missed_overtime": 0}, "payslips": {"payslips": 5, "wrong_lines": 0}}
+    },
+    {
+      "id": "check-time-sheets", "title": "Check time sheets for gaps, overlaps, and hours over the limit",
+      "with": {"time_sheets": {"people": 5}, "sheet_app": {}},
+      "makes": {"hours_table": {"people": 5, "missed_hours": 0, "missed_overtime": 0}},
+      "costs": {"success": 0.92, "minutes": 8}, "practice_minutes": 45
+    },
+    {
+      "id": "work-out-gross", "title": "Work out gross pay with overtime at its own rate",
+      "with": {"hours_table": {"people": 5, "missed_hours": 0, "missed_overtime": 0}, "pay_rates": {}, "sheet_app": {}},
+      "makes": {"payroll": {"people": 5, "gross_off_usd": [0, 0.01], "missed_hours": 0, "missed_overtime": 0}},
+      "costs": {"success": 0.93, "minutes": 6}, "practice_minutes": 60
+    },
+    {
+      "id": "take-off-tax", "title": "Take tax off gross pay from the right band of a table",
+      "given": {"payroll": {"people": 5, "gross_off_usd": [0, 0.01]}},
+      "with": {"tax_table": {}, "sheet_app": {}},
+      "makes": {"payroll": {"tax_off_usd": [0, 0.01], "net_off_usd": [0, 0.01]}},
+      "keeps": {"payroll": ["people", "gross_off_usd", "missed_hours", "missed_overtime"]},
+      "costs": {"success": 0.88, "minutes": 8}, "practice_minutes": 150
+    },
+    {
+      "id": "prove-payroll", "title": "Prove that net pay plus tax makes gross pay, for each person and in total",
+      "given": {"payroll": {"net_off_usd": [0, 0.01], "tax_off_usd": [0, 0.01], "gross_off_usd": [0, 0.01]}},
+      "with": {"sheet_app": {}},
+      "makes": {"payroll": {"proof_off_usd": [0, 0.01]}},
+      "keeps": {"payroll": "rest"},
+      "costs": {"success": 0.96, "minutes": 3}, "practice_minutes": 15
+    },
+    {
+      "id": "make-payslips", "title": "Make a payslip for each person with hours, rate, gross, tax, and net",
+      "with": {"payroll": {"people": 5, "proof_off_usd": [0, 0.01]}, "sheet_app": {}},
+      "makes": {"payslips": {"payslips": 5, "wrong_lines": 0}},
+      "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 20
+    },
+    {
+      "id": "plan-a-project", "title": "Plan a project of twelve tasks, and find what must not slip",
+      "given": {},
+      "with": {"project_brief": {"tasks": 12}, "sheet_app": {}},
+      "makes": {"project_plan": {"missed_tasks": 0, "wrong_order_links": 0, "missed_links": 0, "finish_off_days": 0, "critical_missed": 0, "double_booked_people": 0, "tasks_without_owner": 0}}
+    },
+    {
+      "id": "list-tasks", "title": "List tasks that each end in something you can see, with an owner",
+      "with": {"project_brief": {"tasks": 12}, "sheet_app": {}},
+      "makes": {"project_plan": {"missed_tasks": 0, "tasks_without_owner": 0}},
+      "costs": {"success": 0.9, "minutes": 12}, "practice_minutes": 90
+    },
+    {
+      "id": "link-tasks", "title": "Link each task to the tasks that it has to wait for",
+      "given": {"project_plan": {"missed_tasks": 0}},
+      "with": {"project_brief": {}, "sheet_app": {}},
+      "makes": {"project_plan": {"wrong_order_links": 0, "missed_links": 0}},
+      "keeps": {"project_plan": ["missed_tasks", "tasks_without_owner"]},
+      "costs": {"success": 0.87, "minutes": 8}, "practice_minutes": 120
+    },
+    {
+      "id": "find-critical-path", "title": "Add up the days along each path, and mark the longest",
+      "given": {"project_plan": {"wrong_order_links": 0, "missed_links": 0}},
+      "with": {"project_brief": {}, "sheet_app": {}},
+      "makes": {"project_plan": {"finish_off_days": 0, "critical_missed": 0}},
+      "keeps": {"project_plan": ["missed_tasks", "tasks_without_owner", "wrong_order_links", "missed_links"]},
+      "costs": {"success": 0.86, "minutes": 8}, "practice_minutes": 150
+    },
+    {
+      "id": "free-double-bookings", "title": "Move the tasks that can wait until no one has two at once",
+      "given": {"project_plan": {"finish_off_days": 0, "critical_missed": 0, "tasks_without_owner": 0}},
+      "with": {"sheet_app": {}},
+      "makes": {"project_plan": {"double_booked_people": 0}},
+      "keeps": {"project_plan": "rest"},
+      "costs": {"success": 0.88, "minutes": 8}, "practice_minutes": 90,
+      "tips": ["Never move a task on the longest path."]
+    },
+    {
+      "id": "count-stock", "title": "Count a shelf of stock, and explain each gap to the records",
+      "given": {},
+      "with": {"stock_shelf": {"kinds": [20, 60]}, "stock_records": {}, "pencils": {}, "paper": {}},
+      "makes": {"stock_count": {"wrong_counts": 0, "missed_kinds": 0, "recounts_missed": 0, "peeked": 0}, "gap_list": {"missed_gaps": 0, "wrong_gaps": 0, "unexplained": [0, 2], "guessed_causes": 0}}
+    },
+    {
+      "id": "count-blind", "title": "Count each kind of stock without a look at the records",
+      "with": {"stock_shelf": {"kinds": [20, 60]}, "pencils": {}, "paper": {}},
+      "makes": {"stock_count": {"wrong_counts": [0, 2], "missed_kinds": 0, "peeked": 0}},
+      "costs": {"success": 0.88, "minutes": 25}, "practice_minutes": 60,
+      "tips": ["Mark each bin as you go, from the top left to the bottom right."]
+    },
+    {
+      "id": "list-gaps", "title": "List each kind whose count differs from the record, with the difference",
+      "with": {"stock_count": {"missed_kinds": 0, "wrong_counts": [0, 2]}, "stock_records": {}, "paper": {}},
+      "makes": {"gap_list": {"missed_gaps": 0, "wrong_gaps": [0, 2]}},
+      "costs": {"success": 0.95, "minutes": 6}, "practice_minutes": 20
+    },
+    {
+      "id": "recount-gaps", "title": "Count each kind on a gap list again, and strike out the slips",
+      "given": {"stock_count": {"wrong_counts": [0, 2], "missed_kinds": 0}, "gap_list": {"missed_gaps": 0, "wrong_gaps": [0, 2]}},
+      "with": {"stock_shelf": {}, "pencils": {}},
+      "makes": {"stock_count": {"wrong_counts": 0, "recounts_missed": 0}, "gap_list": {"missed_gaps": 0, "wrong_gaps": 0}},
+      "keeps": {"stock_count": ["missed_kinds", "peeked"]},
+      "costs": {"success": 0.94, "minutes": 8}, "practice_minutes": 15
+    },
+    {
+      "id": "trace-gaps", "title": "Trace each gap to a sale, a delivery, a breakage, or a wrong bin",
+      "given": {"gap_list": {"missed_gaps": 0, "wrong_gaps": 0}},
+      "with": {"stock_records": {}, "stock_shelf": {}},
+      "makes": {"gap_list": {"unexplained": [0, 2], "guessed_causes": 0}},
+      "keeps": {"gap_list": ["missed_gaps", "wrong_gaps"]},
+      "costs": {"success": 0.85, "minutes": 20}, "practice_minutes": 180
+    },
+    {
+      "id": "settle-a-complaint", "title": "Settle the complaint of an angry customer who is played by a partner",
+      "given": {},
+      "with": {"complaint_card": {}, "shop_rules": {}, "actor": {}, "laptop": {}},
+      "makes": {"complaint_talk": {"interruptions": 0, "facts_missed": 0, "facts_wrong": 0, "blame_lines": 0, "broken_rules": 0, "offers": [1, 2], "agreed": "yes", "mins": [3, 15]}, "complaint_note": {"missed_facts": 0, "promises_missed": 0}}
+    },
+    {
+      "id": "hear-complaint", "title": "Hear a complaint to its end, and say it back until the person agrees",
+      "with": {"complaint_card": {}, "actor": {}},
+      "makes": {"heard_complaint": {"interruptions": 0, "facts_missed": 0, "facts_wrong": 0}},
+      "costs": {"success": 0.88, "minutes": 4}, "practice_minutes": 90
+    },
+    {
+      "id": "offer-remedy", "title": "Say sorry, and offer one or two remedies that the rules allow",
+      "with": {"heard_complaint": {"facts_missed": 0, "interruptions": 0, "facts_wrong": 0}, "shop_rules": {}, "actor": {}},
+      "makes": {"complaint_talk": {"interruptions": 0, "facts_missed": 0, "facts_wrong": 0, "blame_lines": 0, "broken_rules": 0, "offers": [1, 2], "agreed": "yes", "mins": [3, 15]}},
+      "costs": {"success": 0.86, "minutes": 4}, "practice_minutes": 120,
+      "tips": ["Say what you can do before what you cannot."]
+    },
+    {
+      "id": "note-complaint", "title": "Note what went wrong, what you promised, and by when",
+      "with": {"complaint_talk": {"agreed": "yes"}, "complaint_card": {}, "laptop": {}},
+      "makes": {"complaint_note": {"missed_facts": 0, "promises_missed": 0}},
+      "costs": {"success": 0.96, "minutes": 3}, "practice_minutes": 10
+    },
+    {
+      "id": "forecast-cash", "title": "Forecast the cash of a small firm for thirteen weeks, and find its low point",
+      "given": {},
+      "with": {"bank_statement": {}, "open_bills": {}, "sheet_app": {}},
+      "makes": {"cash_forecast": {"weeks": 13, "missed_items": 0, "wrong_weeks": 0, "opening_off_usd": [0, 0.01], "sum_off_usd": [0, 0.01], "low_point_wrong": 0, "late_low_wrong": 0, "typed_sums": 0}}
+    },
+    {
+      "id": "place-cash-items", "title": "Put each bill, wage, tax, and customer payment in the week when the cash moves",
+      "with": {"bank_statement": {}, "open_bills": {}, "sheet_app": {}},
+      "makes": {"cash_forecast": {"weeks": 13, "missed_items": 0, "wrong_weeks": 0, "opening_off_usd": [0, 0.01]}},
+      "costs": {"success": 0.86, "minutes": 20}, "practice_minutes": 150,
+      "tips": ["The day on the invoice is not the day of the cash."]
+    },
+    {
+      "id": "roll-balance", "title": "Roll a balance forward from week to week by formula, and mark its lowest week",
+      "given": {"cash_forecast": {"weeks": 13, "missed_items": 0, "opening_off_usd": [0, 0.01]}},
+      "with": {"sheet_app": {}},
+      "makes": {"cash_forecast": {"sum_off_usd": [0, 0.01], "low_point_wrong": 0, "typed_sums": 0}},
+      "keeps": {"cash_forecast": "rest"},
+      "costs": {"success": 0.93, "minutes": 6}, "practice_minutes": 30
+    },
+    {
+      "id": "test-late-payers", "title": "Work out the lowest week again with each customer three weeks late",
+      "given": {"cash_forecast": {"sum_off_usd": [0, 0.01], "typed_sums": 0}},
+      "with": {"sheet_app": {}},
+      "makes": {"cash_forecast": {"late_low_wrong": 0}},
+      "keeps": {"cash_forecast": "rest"},
+      "costs": {"success": 0.92, "minutes": 5}, "practice_minutes": 20
+    },
+    {
+      "id": "titrate-an-acid", "title": "Find the strength of an acid by titration to within 1 percent",
+      "given": {"acid_sample": {"g": 80}, "base_solution": {"g": 200}, "indicator_drops": {"count": 12}},
+      "with": {"burette": {}, "pipette": {}, "flask": {"count": 4}, "safety_glasses": {}, "white_tile": {}, "funnel": {}, "paper": {}, "pencils": {}, "running_water": {}},
+      "makes": {"titration": {"runs": 3, "spread_g": [0, 0.1], "end_colour_off": 0, "strength_off_pct": [0, 1], "missed_readings": 0}, "lab_bench": {"burette_left_full": 0, "spills_left": 0}}
+    },
+    {
+      "id": "fill-burette", "title": "Rinse a burette with its own solution, fill it, and clear the tip of air",
+      "given": {"base_solution": {"g": 200}},
+      "with": {"burette": {}, "safety_glasses": {}, "funnel": {}},
+      "makes": {"filled_burette": {"air_bubbles": 0, "above_zero": 0}},
+      "costs": {"success": 0.93, "minutes": 5}, "practice_minutes": 30,
+      "tips": ["Take the funnel out, or its drips add to the reading."]
+    },
+    {
+      "id": "pipette-acid", "title": "Measure four equal samples of acid into flasks with an indicator",
+      "given": {"acid_sample": {"g": 80}, "indicator_drops": {"count": 12}},
+      "with": {"pipette": {}, "flask": {"count": 4}, "safety_glasses": {}},
+      "makes": {"acid_flasks": {"samples": 4, "volume_off_pct": [0, 0.3]}},
+      "costs": {"success": 0.92, "minutes": 6}, "practice_minutes": 45,
+      "tips": ["Use a filler, never your mouth."]
+    },
+    {
+      "id": "run-to-end-point", "title": "Titrate one flask fast and three flasks drop by drop to the first lasting pink",
+      "given": {"filled_burette": {"air_bubbles": 0, "above_zero": 0}, "acid_flasks": {"samples": 4, "volume_off_pct": [0, 0.3]}},
+      "with": {"white_tile": {}, "safety_glasses": {}},
+      "makes": {"titration": {"runs": 3, "spread_g": [0, 0.1], "end_colour_off": 0, "missed_readings": 0}},
+      "costs": {"success": 0.84, "minutes": 20}, "practice_minutes": 180,
+      "tips": ["Read the bottom of the curve at eye level."]
+    },
+    {
+      "id": "work-out-strength", "title": "Work out the strength of an acid from a mean reading",
+      "given": {"titration": {"runs": 3, "spread_g": [0, 0.1], "missed_readings": 0}},
+      "with": {"paper": {}, "pencils": {}},
+      "makes": {"titration": {"strength_off_pct": [0, 1]}},
+      "keeps": {"titration": "rest"},
+      "costs": {"success": 0.9, "minutes": 5}, "practice_minutes": 120
+    },
+    {
+      "id": "clear-titration", "title": "Empty and rinse a burette, and wipe the bench",
+      "with": {"titration": {"runs": 3}, "burette": {}, "safety_glasses": {}, "running_water": {}},
+      "makes": {"lab_bench": {"burette_left_full": 0, "spills_left": 0}},
+      "costs": {"success": 0.98, "minutes": 4}, "practice_minutes": 3
+    },
+    {
+      "id": "streak-a-plate", "title": "Streak baker's yeast on a plate until single colonies grow",
+      "given": {"agar_plate": {"count": 1}, "yeast_broth": {"g": 1}},
+      "with": {"inoculation_loop": {}, "gas_burner": {}, "incubator": {}, "alcohol": {}, "safety_glasses": {}, "label_pen": {}, "magnifier": {}},
+      "makes": {"streaked_plate": {"single_colonies": [10, null], "strangers": 0, "gouges": 0, "unlabelled": 0, "lid_up": 0}, "lab_bench": {"unwiped": 0, "flame_left_on": 0}}
+    },
+    {
+      "id": "label-plate", "title": "Label the underside of a plate with name, date, and culture",
+      "given": {"agar_plate": {"count": 1}},
+      "with": {"label_pen": {}},
+      "makes": {"labelled_plate": {"unlabelled": 0}},
+      "costs": {"success": 0.99, "minutes": 0.5}, "practice_minutes": 1
+    },
+    {
+      "id": "streak-quadrants", "title": "Streak a plate in four parts, with a flamed and cooled loop for each",
+      "given": {"labelled_plate": {"unlabelled": 0}, "yeast_broth": {"g": 1}},
+      "with": {"inoculation_loop": {}, "gas_burner": {}, "safety_glasses": {}},
+      "makes": {"streaked_plate": {"gouges": 0, "unlabelled": 0, "quarters": 4}},
+      "costs": {"success": 0.82, "minutes": 5}, "practice_minutes": 120,
+      "tips": ["Let the loop cool for ten seconds, or it kills the cells."]
+    },
+    {
+      "id": "wipe-lab-bench", "title": "Turn a burner off, and once it is off wipe the bench with alcohol",
+      "with": {"streaked_plate": {"quarters": 4}, "gas_burner": {}, "alcohol": {}},
+      "makes": {"lab_bench": {"unwiped": 0, "flame_left_on": 0}},
+      "costs": {"success": 0.99, "minutes": 2}, "practice_minutes": 2
+    },
+    {
+      "id": "grow-colonies", "title": "Grow a plate lid down at 30 degrees for two days, and count single colonies",
+      "given": {"streaked_plate": {"quarters": 4, "quarters_age_min": [0, 60], "gouges": 0, "unlabelled": 0}},
+      "with": {"incubator": {}},
+      "makes": {"streaked_plate": {"incubating": "yes", "lid_up": 0}},
+      "keeps": {"streaked_plate": ["gouges", "unlabelled", "quarters"]},
+      "costs": {"success": 0.93, "minutes": 4}, "practice_minutes": 10
+    },
+    {
+      "id": "count-colonies", "title": "Count the single colonies on a grown plate, and look for strangers",
+      "given": {"streaked_plate": {"incubating": "yes", "incubating_age_min": [2400, 3600], "quarters": 4}},
+      "with": {"magnifier": {}},
+      "makes": {"streaked_plate": {"single_colonies": [10, null], "strangers": 0}},
+      "keeps": {"streaked_plate": ["gouges", "unlabelled", "lid_up"]},
+      "costs": {"success": 0.93, "minutes": 4}, "practice_minutes": 30
+    },
+    {
+      "id": "find-cells-under-a-microscope", "title": "Find onion cells under a microscope, and draw one to scale",
+      "given": {"onion": {"g": 10}, "iodine": {"count": 2}, "glass_slide": {"count": 1}},
+      "with": {"microscope": {}, "tweezers": {}, "pencils": {}, "drawing_paper": {}, "stage_ruler": {}, "gloves": {}},
+      "makes": {"cell_drawing": {"missed_parts": 0, "wrong_labels": 0, "length_off_pct": [0, 10], "height_mm": [80, null], "scale_bar_off_pct": [0, 5]}, "microscope_state": {"lens_scratches": 0, "stage_left_high": 0}}
+    },
+    {
+      "id": "mount-onion-skin", "title": "Mount one layer of onion skin in iodine, with no bubbles",
+      "given": {"onion": {"g": 10}, "iodine": {"count": 2}, "glass_slide": {"count": 1}},
+      "with": {"tweezers": {}, "gloves": {}},
+      "makes": {"slide": {"layers": 1, "bubbles": [0, 2]}},
+      "costs": {"success": 0.88, "minutes": 4}, "practice_minutes": 25,
+      "tips": ["Lower the cover glass at a slant."]
+    },
+    {
+      "id": "focus-microscope", "title": "Focus on cells from the lowest lens up, and never drive a lens down into the glass",
+      "with": {"slide": {"layers": 1, "bubbles": [0, 2]}, "microscope": {}},
+      "makes": {"view": {"blurred_pct": [0, 10], "lens_scratches": 0}},
+      "costs": {"success": 0.9, "minutes": 5}, "practice_minutes": 40,
+      "tips": ["Look from the side while the lens goes near the glass."]
+    },
+    {
+      "id": "measure-cell", "title": "Measure a cell with a ruler slide under the same lens",
+      "with": {"view": {"blurred_pct": [0, 10], "lens_scratches": 0}, "microscope": {}, "stage_ruler": {}},
+      "makes": {"cell_size": {"length_off_pct": [0, 10]}},
+      "costs": {"success": 0.88, "minutes": 5}, "practice_minutes": 60
+    },
+    {
+      "id": "draw-cell", "title": "Draw a cell in single lines, and add its labels and a scale bar",
+      "with": {"view": {"blurred_pct": [0, 10]}, "cell_size": {"length_off_pct": [0, 10]}, "microscope": {}, "pencils": {}, "drawing_paper": {}},
+      "makes": {"cell_drawing": {"missed_parts": 0, "wrong_labels": 0, "length_off_pct": [0, 10], "height_mm": [80, null], "scale_bar_off_pct": [0, 5]}},
+      "costs": {"success": 0.9, "minutes": 10}, "practice_minutes": 60
+    },
+    {
+      "id": "put-microscope-away", "title": "Lower the stage, turn to the lowest lens, and take the slide out",
+      "given": {"slide": {"layers": 1}},
+      "with": {"cell_drawing": {"missed_parts": 0}, "view": {"lens_scratches": 0}, "microscope": {}},
+      "makes": {"microscope_state": {"lens_scratches": 0, "stage_left_high": 0}},
+      "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 2
+    },
+    {
+      "id": "juggle-three-balls", "title": "Juggle three balls for thirty throws",
+      "given": {},
+      "with": {"juggling_ball": {"count": 3}, "juggling_film": {}},
+      "makes": {"juggling": {"throws_in_a_row": [30, null], "steps_taken": [0, 2], "handed_across": 0, "throw_low_cm": [0, 20]}}
+    },
+    {
+      "id": "throw-one-ball", "title": "Throw one ball from hand to hand at eye height, twenty times",
+      "with": {"juggling_ball": {"count": 1}},
+      "makes": {"one_ball": {"throws_in_a_row": [20, null], "throw_low_cm": [0, 15]}},
+      "costs": {"success": 0.95, "minutes": 1}, "practice_minutes": 15
+    },
+    {
+      "id": "exchange-two-balls", "title": "Throw a second ball when the first is at its top, twenty times",
+      "with": {"juggling_ball": {"count": 2}, "one_ball": {"throws_in_a_row": [20, null], "throw_low_cm": [0, 15]}},
+      "makes": {"two_balls": {"exchanges_in_a_row": [20, null], "handed_across": 0}},
+      "costs": {"success": 0.9, "minutes": 2}, "practice_minutes": 60,
+      "tips": ["Do not hand the second ball across; throw it."]
+    },
+    {
+      "id": "cascade-three", "title": "Keep three balls going for thirty throws",
+      "with": {"juggling_ball": {"count": 3}, "two_balls": {"exchanges_in_a_row": [20, null], "handed_across": 0}, "juggling_film": {}},
+      "makes": {"juggling": {"throws_in_a_row": [30, null], "steps_taken": [0, 2], "handed_across": 0, "throw_low_cm": [0, 20]}},
+      "costs": {"success": 0.8, "minutes": 2}, "practice_minutes": 420,
+      "tips": ["Practise in front of a wall; it stops you from walking."]
+    },
+    {
+      "id": "lift-a-barbell", "title": "Deadlift your own weight five times with a flat back",
+      "given": {"lifter": {"warm": "no", "pain": 0}},
+      "with": {"barbell": {"load_pct_of_body_weight": 100}, "side_film": {}, "gym_mat": {}},
+      "makes": {"lift_set": {"reps": 5, "load_pct_of_body_weight": 100, "back_bend_deg": [0, 10], "bar_from_leg_mm": [0, 30], "half_reps": 0, "drops": 0, "pain": 0}, "barbell_rack": {"plates_left_out": 0}}
+    },
+    {
+      "id": "warm-up-lift", "title": "Warm up with easy sets that rise to half of the load",
+      "given": {"lifter": {"warm": "no", "pain": 0}},
+      "with": {"barbell": {}, "gym_mat": {}},
+      "makes": {"lifter": {"warm": "yes", "pain": 0}},
+      "costs": {"success": 0.97, "minutes": 10}, "practice_minutes": 20,
+      "tips": ["Stop at any sharp pain."]
+    },
+    {
+      "id": "hinge-hips", "title": "Bend at the hips with a stick along the back, ten times",
+      "with": {"lifter": {"warm": "yes", "pain": 0}, "side_film": {}},
+      "makes": {"hinge_drill": {"back_bend_deg": [0, 10], "reps": 10}},
+      "costs": {"success": 0.92, "minutes": 3}, "practice_minutes": 60,
+      "tips": ["The stick touches the head, the upper back, and the tail bone all the way."]
+    },
+    {
+      "id": "deadlift-five", "title": "Lift a loaded bar five times close to the legs, and set each lift down",
+      "given": {"lifter": {"warm": "yes", "warm_age_min": [2, 20], "pain": 0}},
+      "with": {"barbell": {"load_pct_of_body_weight": 100}, "hinge_drill": {"back_bend_deg": [0, 10], "reps": 10}, "side_film": {}},
+      "makes": {"lift_set": {"reps": 5, "load_pct_of_body_weight": 100, "back_bend_deg": [0, 10], "bar_from_leg_mm": [0, 30], "half_reps": 0, "drops": 0, "pain": 0}},
+      "costs": {"success": 0.82, "minutes": 3}, "practice_minutes": 1800,
+      "tips": ["Raise the load week by week, and only while all five lifts stay flat."]
+    },
+    {
+      "id": "strip-barbell", "title": "Put each plate back on its rack",
+      "with": {"lift_set": {"reps": 5}, "barbell": {}},
+      "makes": {"barbell_rack": {"plates_left_out": 0}},
+      "costs": {"success": 0.99, "minutes": 2}, "practice_minutes": 1
+    },
+    {
+      "id": "serve-a-tennis-ball", "title": "Serve ten tennis balls overhead, and land seven in the box",
+      "given": {},
+      "with": {"tennis_racket": {}, "tennis_ball": {"count": 10}, "tennis_court": {}, "side_film": {}},
+      "makes": {"tennis_serves": {"serves": 10, "in_box": [7, 10], "foot_faults": 0, "underarm": 0, "fast_kmh": [70, null], "double_bounces": 0}}
+    },
+    {
+      "id": "toss-ball", "title": "Toss a ball so that it would land in a hoop by the front foot, ten times",
+      "with": {"tennis_ball": {"count": 10}, "tennis_court": {}},
+      "makes": {"ball_toss": {"in_hoop": [8, 10], "too_low_cm": [0, 10]}},
+      "costs": {"success": 0.92, "minutes": 2}, "practice_minutes": 60
+    },
+    {
+      "id": "hit-at-reach", "title": "Hit a tossed ball at full reach into the fence with a loose arm",
+      "with": {"ball_toss": {"in_hoop": [8, 10], "too_low_cm": [0, 10]}, "tennis_racket": {}, "tennis_ball": {"count": 10}, "side_film": {}},
+      "makes": {"serve_drill": {"bent_arm_hits": [0, 2], "fast_kmh": [70, null]}},
+      "costs": {"success": 0.88, "minutes": 4}, "practice_minutes": 180,
+      "tips": ["Throw the racket at the ball, but do not let go."]
+    },
+    {
+      "id": "serve-to-box", "title": "Serve from behind the line into the box across",
+      "with": {"serve_drill": {"bent_arm_hits": [0, 2], "fast_kmh": [70, null]}, "tennis_racket": {}, "tennis_ball": {"count": 10}, "tennis_court": {}, "side_film": {}},
+      "makes": {"tennis_serves": {"serves": 10, "in_box": [7, 10], "foot_faults": 0, "underarm": 0, "fast_kmh": [70, null], "double_bounces": 0}},
+      "costs": {"success": 0.82, "minutes": 5}, "practice_minutes": 900
     }
   ]
 }
