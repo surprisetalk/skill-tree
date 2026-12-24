@@ -1048,6 +1048,24 @@ Deno.test("library: a whole skill is one step of a bigger one", () => {
   );
   assert(typeof two !== "string" && two.whole.id === "one");
 
+  // One sheet of four is one sheet, and a skill for two toddlers minds two.
+  const sheet = last(
+    { paper: {}, toddler: {}, watch: { min: "number", missed_calls: "count" } },
+    [
+      ["w", 0, {
+        given: { paper: { count: 4 } },
+        with: { toddler: { count: 2 } },
+        makes: { watch },
+      }],
+      ["mind", 10, {
+        given: { paper: { count: 1 } },
+        with: { toddler: { count: 2 } },
+        makes: { watch },
+      }],
+    ],
+  );
+  assert(typeof sheet !== "string", String(sheet));
+
   // A search that gives up is a problem of its own skill, and of no other.
   const n = 14;
   const all = Array.from({ length: n }, (_, i) => `t${i}`);

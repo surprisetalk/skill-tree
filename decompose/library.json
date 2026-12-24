@@ -1767,13 +1767,13 @@
       "id": "roast-a-chicken", "title": "Roast a chicken in a hot oven until it is safe to eat",
       "given": {"chicken": {"g": 1500}, "cooking_oil": {"g": 15}, "salt": {"g": 10}},
       "with": {"oven": {"temp_c": [205, 235]}, "thermometer": {}, "soap": {}},
-      "makes": {"chicken": {"thigh_c": [75, 88], "off_colour_pct": [0, 15]}, "juices": {}}
+      "makes": {"chicken": {"thigh_c": [75, 88], "off_colour_pct": [0, 5]}, "juices": {}}
     },
     {
       "id": "roast-potatoes", "title": "Roast potatoes golden outside and soft inside",
       "given": {"potatoes": {"g": 1000, "peel": "on"}, "cooking_oil": {"g": 60}},
       "with": {"oven": {"temp_c": [205, 235]}, "hob": {"lit": "yes"}, "knife": {}, "pot": {}},
-      "makes": {"potatoes": {"off_colour_pct": [0, 15], "fork_g": [50, 300]}}
+      "makes": {"potatoes": {"off_colour_pct": [0, 5], "fork_g": [50, 300]}}
     },
     {
       "id": "cook-carrots", "title": "Cook sliced carrots until a fork goes in",
@@ -1785,7 +1785,7 @@
       "id": "serve-a-roast-dinner", "title": "Serve a roast chicken with potatoes, carrots, peas, and gravy, all hot",
       "given": {"chicken": {"g": 1500}, "potatoes": {"g": 1000, "peel": "on"}, "carrots": {"g": 500}, "peas": {"g": 300}, "flour": {"g": 20}, "stock": {"g": 400}, "cooking_oil": {"g": 75}, "salt": {"g": 10}, "oven": {}, "hob": {"lit": "no"}},
       "with": {"thermometer": {}, "knife": {}, "pot": {}, "pan": {}, "soap": {}},
-      "makes": {"dinner": {"coldest_c": [55, 90], "raw_pct": 0, "off_colour_pct": [0, 15], "lumps": 0, "missing_parts": 0}, "oven": {"lit": "no"}, "hob": {"lit": "no"}}
+      "makes": {"dinner": {"coldest_c": [55, 90], "raw_pct": 0, "off_colour_pct": [0, 5], "lumps": 0, "missing_parts": 0}, "oven": {"lit": "no"}, "hob": {"lit": "no"}}
     },
     {
       "id": "season-chicken", "title": "Dry, oil, and salt a chicken",
@@ -1806,13 +1806,13 @@
       "id": "take-chicken-out", "title": "Take a chicken out when its thigh is safe to eat",
       "given": {"chicken": {"place": "oven", "place_age_min": [65, 85]}},
       "with": {"oven": {"temp_c": [205, 235]}, "thermometer": {}},
-      "makes": {"chicken": {"thigh_c": [75, 88], "off_colour_pct": [0, 15]}, "juices": {}},
+      "makes": {"chicken": {"thigh_c": [75, 88], "off_colour_pct": [0, 5]}, "juices": {}},
       "costs": {"success": 0.93, "minutes": 2}, "practice_minutes": 15,
       "tips": ["Miss the bone with the probe; it reads too hot."]
     },
     {
       "id": "carve-chicken", "title": "Carve a rested chicken",
-      "given": {"chicken": {"thigh_c": [75, 88], "thigh_c_age_min": [10, 20], "off_colour_pct": [0, 15]}},
+      "given": {"chicken": {"thigh_c": [75, 88], "thigh_c_age_min": [10, 20], "off_colour_pct": [0, 5]}},
       "with": {"knife": {}},
       "makes": {"chicken": {"left_on_pct": [0, 10]}},
       "keeps": {"chicken": ["thigh_c"]},
@@ -1851,7 +1851,7 @@
       "id": "take-potatoes-out", "title": "Take potatoes out when they are golden and soft inside",
       "given": {"potatoes": {"place": "oven", "place_age_min": [45, 60]}},
       "with": {"oven": {"temp_c": [205, 235]}},
-      "makes": {"potatoes": {"off_colour_pct": [0, 15], "fork_g": [50, 300]}},
+      "makes": {"potatoes": {"off_colour_pct": [0, 5], "fork_g": [50, 300]}},
       "costs": {"success": 0.92, "minutes": 1}, "practice_minutes": 10
     },
     {
@@ -1891,8 +1891,8 @@
     },
     {
       "id": "plate-roast", "title": "Plate a roast dinner while each part is hot",
-      "given": {"chicken": {"left_on_pct": [0, 10], "left_on_pct_age_min": [0, 3], "thigh_c": [75, 88]}, "potatoes": {"off_colour_pct": [0, 15], "off_colour_pct_age_min": [0, 10], "fork_g": [50, 300]}, "carrots": {"fork_g": [100, 300], "fork_g_age_min": [0, 5]}, "peas": {"fork_g": [30, 100], "fork_g_age_min": [0, 5]}, "gravy": {"lumps": 0, "lumps_age_min": [0, 10], "run_off_s": [1, 8]}},
-      "makes": {"dinner": {"coldest_c": [55, 90], "raw_pct": 0, "off_colour_pct": [0, 15], "lumps": 0, "missing_parts": 0}},
+      "given": {"chicken": {"left_on_pct": [0, 10], "left_on_pct_age_min": [0, 3], "thigh_c": [75, 88]}, "potatoes": {"off_colour_pct": [0, 5], "off_colour_pct_age_min": [0, 10], "fork_g": [50, 300]}, "carrots": {"fork_g": [100, 300], "fork_g_age_min": [0, 5]}, "peas": {"fork_g": [30, 100], "fork_g_age_min": [0, 5]}, "gravy": {"lumps": 0, "lumps_age_min": [0, 10], "run_off_s": [1, 8]}},
+      "makes": {"dinner": {"coldest_c": [55, 90], "raw_pct": 0, "off_colour_pct": [0, 5], "lumps": 0, "missing_parts": 0}},
       "costs": {"success": 0.9, "minutes": 3}, "practice_minutes": 15,
       "tips": ["Warm the plates."]
     }

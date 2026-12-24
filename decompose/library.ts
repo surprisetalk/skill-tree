@@ -915,7 +915,7 @@ function moves(
         const makes = atom.makes.map((p) => fill(p, s, noun));
         const inner = atom.whole && planned(lib, atom.whole, s);
         // No route at this size, so it is no step at this size. `check` reports
-        // a failed search once, under the skill that it belongs to.
+        // a failed search under its own skill, at the sizes that it samples.
         if (inner && (!("whole" in inner) || inner.spills)) continue;
         const min = inner?.minutes ?? atom.minutes ?? lasting(makes)!;
         const move: Move = out.get(key) ?? {
@@ -1105,7 +1105,7 @@ function apply(run: Run, move: Move, scope: Scope): Run | null {
   // To mind two toddlers is not to mind one of them, nor each in turn.
   if (
     lasting(move.makes) !== undefined &&
-    needs.some((p) => countOf(found.get(p.noun)!) > 1)
+    needs.some((p) => !share(p) && countOf(found.get(p.noun)!) > 1)
   ) return null;
   const times = [...counts][0] ?? 1;
   for (const p of needs) {
