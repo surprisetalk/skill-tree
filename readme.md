@@ -762,13 +762,15 @@ skill is a function from things to things:
   3. Open `https://id.loc.gov/about/` in a browser and copy its terms for LCSH:
      it answers 403 to a script, and `loc.gov/legal` states none for metadata.
   4. Then add LCSH to Attributions.
-- TODO: Get the Korea NCS pass criteria without a `data.go.kr` key: its signup
-  form offers membership to Korean nationals and Korean businesses only.
-  1. Retry the agency's yearly database files, listed without a use limit at
-     `data.go.kr/data/15088888`. Their host, `ncs.go.kr`, timed out. Check that
-     they hold the criteria (수행준거).
-  2. If not, retry the practical test criteria PDFs on `q-net.or.kr`
-     (`data.go.kr/data/3039604`, no use limit).
+- TODO: Read the limits in Korea's practical test papers for the jobs that no
+  open test covers (`research.md`, "Open tests by occupation").
+  1. List them at `q-net.or.kr/cst006.do?id=cst00601s01&brdId=Q006&code=1204`,
+     which takes `page`, `schType=T`, and `schText=<trade>`. Read, do not copy:
+     each paper bars it.
+  2. Set each skill's own limit tighter than the paper's, which only
+     disqualifies.
+  3. Skip the NCS criteria (수행준거). Their host `ncs.go.kr` refuses
+     connections from here, and a sample of 418 elements held no work limit.
 - TODO: You: ASN standards that CSP lacks appear in `skills.tsv` (CSP is
   parked). Blocker: ASN's reply. You sent the bulk-access request through
   `asn.desire2learn.com/content/contact-us` (12 Nov).

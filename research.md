@@ -147,19 +147,27 @@ licence.
   two checklists above, and 4 to 7 sessions to teach discrete trials. Other
   hours are legal minimums.
 - A second search covered the jobs that the first one missed. Still nothing open
-  with a limit for: roof tiling, lift mechanics, potters, jewellers, stone
-  carvers, shoemakers, musicians, dancers, stage crews, photographers, livestock
-  keepers, sprayer operators, cashiers, shelvers, pickers, and process-plant
-  operators. For classroom teachers there are only observer rules.
+  to copy with a limit for: roof tiling, lift mechanics, potters, jewellers,
+  stone carvers, shoemakers, musicians, dancers, stage crews, photographers,
+  livestock keepers, sprayer operators, cashiers, shelvers, pickers, and
+  process-plant operators. For classroom teachers there are only observer rules.
 - Read only for those: Korea's skills competition sheets (stone within 1 mm,
   jewellery within 0.1 mm), the Piano Technicians Guild exam (80% a section),
   Japan's roof tile and scaffold contests, French CAP fashion papers (seams
   within 1 mm, non-commercial), 4-H ceramics sheets, Trinity music sheets
   (minimum tempos), a grafting contest, a beekeeper field exam, FFA tractor
   driving, and a USPS sorting test (95 of 100 cards in 8 minutes).
-- Worth one more try: Korea's `q-net.or.kr` practical papers, which showed an
-  outage page, and Taiwan's bank, for lifts, pottery, jewellery, and pest
-  control.
+- Read only: Korea's
+  [practical test papers](https://www.q-net.or.kr/cst006.do?id=cst00601&brdId=Q006&code=1204)
+  cover several of those jobs, with the task, the drawing, the materials, and
+  the time. The size error that disqualifies: plasterer 30 mm in 5 h 20 min,
+  bricklayer 20 mm, paperhanger 20 mm (2 mm at a butt seam), formwork 10 mm,
+  tiler 10 mm, potter 10 mm on 3 thrown pieces in 5 h 30 min, shoemaker 10 mm,
+  painter 5 mm, jeweller 3 mm on a ring in 5 h. A lift mechanic's rope end
+  stands 5 to 10 mm proud of its socket. The marks inside those limits are not
+  published. Each paper opened bars copying, though `data.go.kr` lists the set
+  as free of limits.
+- Worth one more try: Taiwan's bank, for pest control.
 
 ### Open, and names skills
 
@@ -168,6 +176,7 @@ licence.
 | [Ofqual register](https://find-a-qualification.services.ofqual.gov.uk/) (England, Northern Ireland)                                                | 305,158 units, 221,610 with learning outcomes: "Be able to saw cut to marked lines". Many are "Understand …" or management  | OGL 3.0 site footer; awarding bodies may claim the text | [Units.csv](https://downloads.find-a-qualification.services.ofqual.gov.uk/extracts/Units.csv), 116 MB |
 | [Korea NCS elements](https://www.data.go.kr/data/15153033/fileData.do)                                                                             | 51,715 rows, each a verb phrase. The finest grain found                                                                     | No restriction                                          | CSV, no key                                                                                           |
 | [Korea NCS units](https://www.data.go.kr/data/15083321/fileData.do)                                                                                | 13,442 units, each with a level and recommended training hours (median 40; set by the agency, not measured)                 | KOGL type 1 (attribution)                               | CSV in CP949, no key                                                                                  |
+| [Korea NCS training](https://www.data.go.kr/data/15175394/fileData.do)                                                                             | 13,782 units with the equipment, materials, and rooms each needs; 12,666 with a goal sentence                               | No restriction                                          | CSV, 48 MB, no key                                                                                    |
 | [RNCP](https://www.data.gouv.fr/datasets/repertoire-national-des-certifications-professionnelles-et-repertoire-specifique) (France)                | 5,190 active qualifications, 26,665 competence blocks, each with its exam format                                            | Licence Ouverte 2.0                                     | Daily XML zip                                                                                         |
 | ROME 4.0 (France), JobTech (Sweden), OaSIS (Canada)                                                                                                | 20,088 competence rows; 6,784 skills; 4,991 main duties (2022; a 2025 set exists)                                           | Licence Ouverte; CC0; OGL Canada                        | CSV, JSON API, CSV                                                                                    |
 | [German](https://www.gesetze-im-internet.de/gii-toc.xml) and Austrian training regulations                                                         | 306 German trades and 111 master exams; 195 Austrian regulations                                                            | Law, no copyright; CC BY 4.0                            | XML per law; RIS JSON API                                                                             |
