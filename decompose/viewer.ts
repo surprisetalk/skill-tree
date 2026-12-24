@@ -386,7 +386,7 @@ const picture = (() => {
     r: number;
     // How much room it takes, with the things that only this skill uses.
     room: number;
-    // The trade of all its skills, or -1 for a thing between trades.
+    // The field of all its skills, or -1 for a thing between fields.
     field: number;
     x: number;
     y: number;
@@ -468,8 +468,8 @@ const picture = (() => {
     d.y = d.to.reduce((n, i) => n + dots[i].y, 0) / d.to.length;
     dots.push(d);
   }
-  // Each trade is a disc that holds its skills and the things that only they
-  // share. No two discs overlap, and a thing of several trades lies outside.
+  // Each field is a disc that holds its skills and the things that only they
+  // share. No two discs overlap, and a thing of several fields lies outside.
   const discs = fields.map((_, f) => {
     const own = dots.filter((d) => d.field === f);
     return {
@@ -510,7 +510,7 @@ const picture = (() => {
         const x = a.x - b.x || .01, y = a.y - b.y, far = Math.hypot(x, y);
         const room = a.room + b.room;
         const push = heat * room / (far * far + 100) +
-          (far < room ? (room - far) / far * .45 : 0);
+          (far < room ? (room - far) / far * .8 : 0);
         a.dx += x * push;
         a.dy += y * push;
         b.dx -= x * push;
@@ -556,6 +556,21 @@ const picture = (() => {
         d.x = c.x + x * grow;
         d.y = c.y + y * grow;
       }
+    }
+  }
+  // The page says what lies in a disc, so the rounds have to end that way.
+  for (const c of discs) {
+    const wrong = discs.some((b) =>
+      b !== c && Math.hypot(b.x - c.x, b.y - c.y) < b.r + c.r
+    ) || dots.some((d) =>
+      c.own.includes(d) !== Math.hypot(d.x - c.x, d.y - c.y) < c.r
+    );
+    if (wrong) {
+      throw new Error(
+        `decompose/viewer.ts: expected discs apart, each with only its own dots, received a clash at "${
+          fields[discs.indexOf(c)].title
+        }" after ${ROUNDS} rounds. Raise ROUNDS.`,
+      );
     }
   }
   const singles = dots.filter((d) => d.kind === "skill").flatMap((s) =>
@@ -613,8 +628,12 @@ const picture = (() => {
   };
   discs.forEach(({ x, y, r }, f) => {
     const n = { text: fields[f].title, x, size: 22, big: true };
-    let up = y - r - 6;
-    while (!name({ ...n, y: up })) up -= 4;
+    const tries = Array.from({ length: 100 }, (_, i) => y - r - 6 - 4 * i);
+    if (!tries.some((up) => name({ ...n, y: up }))) {
+      throw new Error(
+        `decompose/viewer.ts: expected room for the name "${n.text}" above its disc, received none in ${tries.length} tries. Move the discs further apart.`,
+      );
+    }
   });
   for (const d of dots) {
     if (d.to.length < 5) continue;
@@ -626,7 +645,7 @@ const picture = (() => {
     d.to.map((i) => `M${d.x} ${d.y}L${dots[i].x} ${dots[i].y}`).join("")
   ).join("");
   const svg =
-    `<svg viewBox="0 0 ${wide} ${tall}" role="img" aria-label="Whole skills and the things that connect them. The list below has the same links.">${
+    `<svg viewBox="0 0 ${wide} ${tall}" role="img" aria-label="Whole skills and the things that connect them. The list below has the things that several skills use.">${
       discs.map(({ x, y, r }) =>
         `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r}"/>`
       ).join("")
@@ -783,7 +802,10 @@ const search = () => {
 };
 box.addEventListener("input", search);
 search();
-addEventListener("hashchange", () => scrollTo(0, 0));
+addEventListener("hashchange", () => { scrollTo(0, 0); show(null); });
+// The box stays put when the dot moves away. True: also a sideways scroll.
+addEventListener("scroll", () => show(null), true);
+addEventListener("pointerdown", (e) => { if (!svg.contains(e.target)) show(null); });
 
 const svg = document.querySelector("#picture svg"), tip = document.querySelector("#tip-name");
 const dots = [...svg.querySelectorAll("circle")].map((el) => ({ el, x: +el.getAttribute("cx"), y: +el.getAttribute("cy"), to: [] }));
@@ -802,14 +824,15 @@ const show = (d) => {
   tip.firstChild.textContent = document.getElementById(d.el.dataset.id).querySelector("h1").textContent;
   tip.lastChild.textContent = skill ? "uses " + n + " things, " + d.to.filter((o) => o.to.length > 1).length + " of them shared" : n > 1 ? "in " + n + " whole skills" : "in 1 whole skill";
 };
-// The closest dot within 24 pixels, since the small ones are hard to hit.
+// The closest dot within 24 pixels, since the small ones are hard to hit. Where
+// two overlap, the last one drawn is on top.
 const point = (e) => {
   const { left, top, width } = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / width;
   const x = (e.clientX - left) * k, y = (e.clientY - top) * k;
   let best = null, least = 24 * k;
   for (const d of dots) {
-    const far = Math.hypot(d.x - x, d.y - y) - d.el.r.baseVal.value;
-    if (far < least) [best, least] = [d, far];
+    const far = Math.max(0, Math.hypot(d.x - x, d.y - y) - d.el.r.baseVal.value);
+    if (far <= least) [best, least] = [d, far];
   }
   show(best);
   tip.style.left = Math.max(8, Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8)) + "px";
