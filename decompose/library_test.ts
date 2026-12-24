@@ -261,7 +261,7 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
         id: "meal-to-parts",
         title: "Make parts from meal",
         given: { wheat: { g: 540, stones: [1, null] } },
-        with: { mill: {}, strainer: { hole_mm: [0, 1] } },
+        with: { mill: {}, strainer: { hole_mm: [0, .5] } },
         makes: { flour: { g: 450, grain_mm: [0, .5] } },
         costs: { success: .9, minutes: 1 },
         practice_minutes: 5,

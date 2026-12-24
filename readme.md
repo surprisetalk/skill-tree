@@ -609,10 +609,12 @@ skill is a function from things to things:
 - A borrowed thing is named for what it does, and a property says what the step
   needs of it. A colander and a cheesecloth are both a `strainer`, with
   `hole_mm` up to 5 or up to 0.2, and a spade and a garden fork are both a
-  `digging_tool`. Give it a property only where a wrong one would fail the test.
-  Two things stay apart when one skill needs both at once and they differ, such
-  as a `knife` and a `hook_knife`, or when they carry knowledge:
-  `chance_stories` do not test what `percent_stories` do.
+  `digging_tool`. Give it a property only where a wrong one would fail the test
+  or hurt somebody: a scanner that finds only studs leaves a cable in the wall,
+  so `wall_scanner` says what it `finds`. Two things stay apart when one skill
+  needs both at once and they differ, such as a `knife` and a `hook_knife`, or
+  when they carry knowledge: `chance_stories` do not test what `percent_stories`
+  do.
 - NOTE: The learner brings a clean one that suits the trade, and no check sees
   it. Alternative: a property such as `food_safe` on each. It costs a property
   in most steps, and a step may name only a few.
