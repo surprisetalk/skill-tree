@@ -19,11 +19,13 @@
     "arm": {"needles_in": "count", "drops": "count", "site": ["marked", "clean"]},
     "attendees": {},
     "audience": {},
+    "authenticator": {},
     "awl": {},
     "azimuth": {"north": ["grid", "magnetic"], "err_deg": "number"},
     "baby_doll": {"nappy": ["dirty", "clean", "off"], "alone_s": "number", "dirt_spots": "count", "waist_gap_mm": "number", "turned_out_frills": "count", "back_to_front_wipes": "count", "place": ["cot"]},
     "baby_wipes": {},
     "back_panel": {"side_mm": "number", "hem": ["raw", "sewn"], "deep_mm": "number"},
+    "background_page": {},
     "backing": {"off_flat_mm": "number"},
     "backup_disk": {},
     "backup_script": {"skipped_files": "count", "hidden_errors": "count"},
@@ -37,9 +39,12 @@
     "barbell_rack": {"plates_left_out": "count"},
     "bare_room": {"long_mm": "number", "wide_mm": "number", "bumps_mm": "number"},
     "base_label": {},
+    "base_line": {"base_off_pct": "number", "slope_deg": "number"},
     "base_solution": {"g": "number"},
     "batten": {},
+    "battery_kit": {"wired": ["no", "side by side", "in a row"], "shorts": "count"},
     "bay_check": {"things_in_bay": "count", "signals_agreed": ["yes"]},
+    "beat_drill": {"lines": "count", "broken_beats": "count"},
     "beaten_eggs": {"streaks": "count", "shell_bits": "count"},
     "bed": {"sheet": ["spread", "tucked"], "creases": "count", "corner_gap_mm": "number", "duvet": ["covered"], "drop_off_mm": "number", "pillows": ["cased and square"]},
     "bench_hook": {},
@@ -70,6 +75,7 @@
     "breath_watch": {"min": "number", "breaths_counted": "count", "breaths_off": "count"},
     "brick": {},
     "brick_wall": {"stage": ["first course", "ends up", "full height"], "length_mm": "number", "off_level_mm": "number", "off_plumb_mm": "number", "off_gauge_mm": "number", "face_gap_mm": "number", "lap_off_mm": "number", "untooled": "count", "joint_defects": "count"},
+    "broken_functions": {"faults": "count"},
     "broom": {},
     "browser": {},
     "bucket": {},
@@ -82,13 +88,17 @@
     "butt_weld": {"stage": ["root", "capped"], "root_mm": "number", "slag": "count", "cap_mm": "number", "undercut_mm": "number", "bend_crack_mm": "number", "bent_deg": "number", "step_mm": "number"},
     "butter": {"g": "number", "temp_c": "number"},
     "cable": {"mm": "number"},
+    "calculator": {},
+    "caliper": {},
     "camera": {},
     "camera_settings": {"burnt_out_pct": "number", "black_pct": "number", "slowest_ok": "count", "card_shot": ["yes"]},
     "camp_field": {},
     "car": {"place": ["kerb", "space", "street", "main road", "far street", "left lane", "beside space"], "engine": ["off", "on"], "conflicts": "count", "kerb_gap_mm": "number", "speed_kmh": "number", "offset_cm": "number", "stop_m": "number", "line_gap_cm": "number", "side_gap_cm": "number"},
     "car_wheel": {"tyre": ["flat", "firm"], "nuts": ["tight", "loose", "finger tight", "torqued"], "torque_off_pct": "number", "unsafe_moves": "count"},
+    "card_deck": {"cards": "count"},
     "carried_items": {"missed": "count"},
     "carrots": {"g": "number", "fork_g": "number", "thick_mm": "number"},
+    "case_list": {"rules_untested": "count", "wrong_answers": "count"},
     "cash_forecast": {"weeks": "count", "missed_items": "count", "wrong_weeks": "count", "opening_off_usd": "number", "sum_off_usd": "number", "typed_sums": "count", "low_point_off_usd": "number", "late_low_off_usd": "number", "false_items": "count"},
     "categories": {"missed": "count", "missorted": "count"},
     "cell_drawing": {"missed_parts": "count", "wrong_labels": "count", "length_off_pct": "number", "height_mm": "number", "scale_bar_off_pct": "number"},
@@ -114,11 +124,16 @@
     "choke_trainer": {"plug": ["in", "out"], "first_act_s": "number", "back_blows": "count", "thrusts": "count", "off_spot_hits": "count", "blows_while_coughing": "count"},
     "chucked_bar": {"wobble_mm": "number", "stick_out_mm": "number", "length_off_mm": "number", "unsafe_moves": "count"},
     "circuit": {"fault": ["break", "short", "loose"], "live": ["yes", "no"], "faults": "count", "insulation_mohm": "number"},
+    "circuit_task": {},
+    "clamp_stand": {},
     "clamps": {},
+    "clash_list": {"clashes_missed": "count", "clashes_false": "count"},
     "classifier": {"leaked_rows": "count", "above_guess_pct": "number", "score_off_pct": "number", "looks_at_test": "count", "test_pct": "number", "fitted": ["yes"]},
     "clay": {"shape": ["lump", "collapsed", "ball", "centred", "opened", "cylinder"], "feel": ["workable", "soft"], "weight_g": "number", "height_cm": "number", "wall_mm": "number", "place": ["board"], "air_pockets": "count", "wobble_mm": "number", "floor_mm": "number"},
     "clean_lentils": {"stones": "count", "g": "number"},
     "clean_nappy": {},
+    "clinometer": {},
+    "clip_model": {"play_off_mm": "number", "thin_walls": "count", "open_edges": "count"},
     "clips": {},
     "cloth": {"mm": "number", "width_mm": "number"},
     "code": {"bugs": "count", "broken_tests": "count", "tests_lost": "count"},
@@ -136,6 +151,7 @@
     "complaint_note": {"missed_facts": "count", "promises_missed": "count", "wrong_lines": "count"},
     "complaint_talk": {"interruptions": "count", "facts_missed": "count", "facts_wrong": "count", "blame_lines": "count", "broken_rules": "count", "offers": "count", "agreed": ["yes"], "mins": "count", "apologies": "count"},
     "computer": {"backups": "count", "nightly": ["yes"], "alarm_on_failure": ["yes"], "hidden_errors": "count"},
+    "control_board": {"state": ["bare", "running alone", "wired", "reading", "running"], "wrong_wires": "count", "reading_off_c": "number", "fan_on_c": "number", "fan_off_c": "number", "chatter": "count", "sensor_loss_handled": ["yes"], "trials": "count"},
     "cooked_rice": {"hard_grains": "count", "stuck_g": "number", "loose_water_g": "number", "g": "number", "salted": ["yes"]},
     "cooking_oil": {"g": "number"},
     "copper_pipe": {"mm": "number"},
@@ -168,6 +184,7 @@
     "dependencies": {"missed": "count", "extra": "count"},
     "design": {"partial": "count", "transitive": "count"},
     "diagram": {},
+    "dictionary": {},
     "diluent": {"off_pct": "number"},
     "dilution_row": {"tubes": "count", "step_off_pct": "number", "unmixed": "count"},
     "diners": {"diners": "count", "allergies": "count"},
@@ -184,6 +201,7 @@
     "dough": {"stretch": ["pass"], "weight_g": "number", "dry_spots": "count", "place": ["jar"], "volume_x": "number"},
     "drain_pan": {},
     "drawing": {"height_mm": "number"},
+    "drawing_board": {},
     "drawing_paper": {},
     "dressing": {},
     "drive": {"min": "number", "driven_m": "number", "hazards_met": "count", "hazards_missed": "count", "hazards_false": "count", "conflicts": "count", "lane_touches": "count", "too_close_s": "number", "speeding_s": "number"},
@@ -206,6 +224,7 @@
     "espresso_machine": {"state": ["hot"], "dirty_parts": "count"},
     "essay": {"stage": ["draft", "revised"], "reasons": "count", "unsupported": "count", "off_topic": "count", "misspelled": "count", "words": "count", "false_facts": "count", "sides_taken": "count"},
     "essay_question": {},
+    "event_notes": {"key_facts_missed": "count", "facts_wrong": "count"},
     "extinguisher": {},
     "eye_chart": {},
     "eye_cover": {},
@@ -214,12 +233,14 @@
     "fact_sheet": {},
     "factors": {"wrong": "count"},
     "fainted_person": {"lying": ["on back", "on side"], "response": ["unknown", "none"], "airway": ["open"], "checked_s": "number", "neck_twists": "count"},
+    "fan_module": {},
     "felt_glue": {"g": "number"},
     "felt_nail": {},
     "felt_strip": {"over_mm": "number"},
     "fence": {"off_plumb_mm": "number", "post_depth_mm": "number", "lines_hit": "count", "off_level_mm": "number", "loose_screws": "count", "rock_mm": "number", "ground_gap_mm": "number", "span_off_mm": "number"},
     "fence_panel": {"state": ["loose"], "wide_mm": "number"},
     "fence_post": {"long_mm": "number"},
+    "filament": {"g": "number"},
     "file_tool": {},
     "filled_burette": {"air_bubbles": "count", "above_zero": "count"},
     "filler": {"g": "number"},
@@ -227,7 +248,9 @@
     "fillets": {"pieces": "count", "bones": "count", "scales": "count", "flesh_left_pct": "number", "gashes": "count", "warm_min_s": "number"},
     "filling": {"coated_pct": "number"},
     "film": {"stage": ["rough cut", "tight", "levelled", "captioned"], "missing_scenes": "count", "length_s": "number", "dead_air_s": "number", "jumps": "count", "loudness_off_pct": "number", "caption_errors": "count", "missed_words": "count", "misplaced_scenes": "count"},
+    "finger_spelling": {"words_signed": "count", "words_read": "count", "misspelled": "count", "misread": "count", "sheet_peeks": "count", "slowest_word_s": "number"},
     "fire_pit": {"state": ["bare", "cold", "burning"], "ash_left_g": "number", "strays": "count"},
+    "fire_safe": {},
     "firewood": {},
     "first_milk": {"clots_missed": "count", "clots_false": "count"},
     "fish_tweezers": {},
@@ -243,6 +266,7 @@
     "flux": {"g": "number"},
     "folded_sheets": {"pages": "count", "fold_off_mm": "number", "cover_off_mm": "number", "holes": "count", "holes_off_fold_mm": "number", "hole_gaps_off_mm": "number"},
     "footing": {"off_level_mm": "number"},
+    "foreign_text": {"words": "count"},
     "forklift": {"state": ["parked", "loaded", "at rack", "unloaded"], "faults_missed": "count", "fast_kmh": "number", "near_people": "count", "bumps": "count", "belt_off": "count", "raised_travel_m": "number", "points_checked": "count"},
     "fraction_pair": {"tops_off": "count", "shared_bottom": ["yes"]},
     "fraction_sum": {"off": "count", "common_factors": "count"},
@@ -252,6 +276,7 @@
     "fresh_oil": {"g": "number"},
     "fridge": {},
     "front_panel": {"side_mm": "number"},
+    "function_spec": {},
     "funnel": {},
     "fuse": {"off_rating_pct": "number"},
     "gap": {"length_s": "number"},
@@ -262,12 +287,16 @@
     "gas_burner": {},
     "gauze": {},
     "geared_bike": {"chain": ["worn", "new", "off"], "links_off": "count", "stiff_links": "count", "skips": "count", "missed_shifts": "count", "chain_drops": "count", "wrong_way_links": "count"},
+    "geometry_task": {},
+    "glass_plate": {},
     "glass_slide": {},
     "gloves": {},
     "goat": {"udder": ["full", "soft"], "standing": ["in the pen", "on the stand"], "teats": ["dipped", "clean"], "kicks": "count"},
     "goat_feed": {"g": "number"},
     "goat_milk": {"yield_g": "number", "hairs": "count", "clots_missed": "count", "cool_c": "number", "clots_false": "count", "dirty_moves": "count", "warm_s": "number"},
+    "good_function": {},
     "graph_paper": {},
+    "gravity_result": {"off_pct": "number", "lengths": "count", "wrong_readings": "count", "unlabelled": "count", "working_errors": "count", "swing_deg": "number"},
     "gravy": {"lumps": "count", "run_off_s": "number"},
     "grey_card": {},
     "grinder": {},
@@ -282,6 +311,7 @@
     "hair_scissors": {},
     "half_brick": {"length_mm": "number"},
     "hammer": {},
+    "hand_alphabet": {},
     "hand_drill": {},
     "hand_total": {"off_rows": "count"},
     "handbrake": {"set": ["yes"]},
@@ -289,6 +319,7 @@
     "handsaw": {},
     "hard_words": {"unsounded": "count"},
     "hardcore": {"g": "number"},
+    "heard_answers": {"answers": "count", "misheard": "count"},
     "heard_complaint": {"interruptions": "count", "facts_missed": "count", "facts_wrong": "count"},
     "heat_mat": {},
     "helped_person": {"place": ["bed edge", "wheelchair"], "feet": ["on rests"], "slips": "count", "pulls_on_arms": "count", "dizzy_missed": "count", "told_first": ["yes"], "belted": ["yes"]},
@@ -333,6 +364,7 @@
     "juggling_film": {},
     "juices": {},
     "jump_leads": {"clamps": ["none", "four"], "order_slips": "count", "clamp_touches": "count"},
+    "jumper_wires": {},
     "keyboard": {},
     "kindling": {"sizes": "count", "damp_sticks": "count"},
     "kitchen_knife": {"edge": ["dull", "sharp", "burred"], "chips": "count", "torn_cuts": "count", "cuts": "count", "edge_angle_off_deg": "number", "burr_spots": "count", "unsafe_moves": "count"},
@@ -342,6 +374,7 @@
     "knitting": {"stitches": "count", "tight_loops": "count", "dropped": "count", "wrong_stitches": "count", "side_off_mm": "number", "edge_stitches_off": "count", "side_cm": "number"},
     "knitting_needles": {},
     "knots": {"wrong_ties": "count", "kinds": "count", "slip_mm": "number", "tie_s": "number", "short_tails": "count", "jammed": "count", "peeks": "count", "load_kg": "number"},
+    "known_rules": {},
     "lab_bench": {"burette_left_full": "count", "spills_left": "count", "unwiped": "count", "flame_left_on": "count", "alcohol_near_flame": "count", "flasks_left_full": "count"},
     "label_pen": {},
     "labelled_messages": {"rows": "count", "classes": "count", "commonest_pct": "number"},
@@ -351,6 +384,8 @@
     "ladle": {},
     "laid_floor": {"edge_gap_mm": "number", "open_joints": "count", "joint_shift_mm": "number", "bounce_mm": "number", "chips": "count", "bare_spots": "count", "short_pieces": "count", "underlay_gaps": "count"},
     "lamp": {"lit": ["yes"]},
+    "lamp_answers": {"wrong": "count", "missed": "count"},
+    "lamp_readings": {"circuits": "count", "volts_off_pct": "number", "amps_off_pct": "number", "missed_readings": "count"},
     "laptop": {},
     "last_reconciliation": {},
     "lathe_log": {"key_left_in_chuck": "count", "loose_sleeves": "count"},
@@ -364,6 +399,7 @@
     "lentil_curry": {"g": "number", "hard_lentils": "count", "burnt_bits": "count", "raw_onion_pct": "number", "salt_off_pct": "number", "stones": "count", "spices_toasted": ["yes"]},
     "letter": {"requests": "count", "missed_facts": "count", "missing_parts": "count", "misspelled": "count", "rude_lines": "count", "place": ["envelope"]},
     "letter_brief": {},
+    "letter_drill": {"letters": "count", "wrong_shapes": "count", "sheet_peeks": "count"},
     "letter_plan": {"requests": "count", "missed_facts": "count"},
     "lifeguard": {},
     "lift_set": {"reps": "count", "load_pct_of_body_weight": "count", "back_bend_deg": "number", "bar_from_leg_mm": "number", "half_reps": "count", "drops": "count", "pain": "count", "warm_sets": "count", "loose_collars": "count"},
@@ -374,10 +410,12 @@
     "lino": {},
     "lino_block": {"mirrored_words": "count", "missed_parts": "count", "cut_depth_mm": "number", "unsafe_moves": "count", "stray_lines": "count"},
     "lino_gouges": {},
+    "listener": {},
     "loaf": {"centre_c": "number", "weight_g": "number", "seam": ["closed"], "poke": ["slow"], "place": ["oven"]},
     "lock": {},
     "lock_off_kit": {},
     "long_division": {"quotient_off": "count", "remainder_off": "count", "proof_off": "count"},
+    "long_tape": {},
     "magnifier": {},
     "mallet": {},
     "manikin": {"checked": ["yes"], "help": ["called"]},
@@ -420,15 +458,24 @@
     "mortise_chisel": {},
     "moulding": {"mm": "number"},
     "mower": {"oil": ["low", "full"], "engine_c": "number", "running": ["no", "yes"], "fuel": ["full"], "deck_mm": "number"},
+    "multimeter": {},
     "multiples": {"wrong": "count", "missed": "count"},
+    "native_reader": {},
+    "native_speaker": {},
     "needle": {"sterile": ["yes"], "place": ["sharps box"], "joined": ["yes"]},
     "network_plan": {"parts": "count", "open_pairs": "count", "shut_pairs": "count"},
     "new_switch": {},
+    "news_story": {"words": "count", "facts_wrong": "count", "key_facts_missed": "count", "quotes_wrong": "count", "witnesses_quoted": "count", "opinions_of_writer": "count", "names_misspelled": "count", "lead_words": "count"},
     "non_slip_mat": {},
     "nonslip_shoes": {},
     "notched_trowel": {},
+    "notebook": {},
     "notes": {},
     "numeral": {"off": "count", "backwards": "count"},
+    "odds_answer": {"off_pct": "number", "branches_missed": "count", "branches_wrong": "count", "sums_off": "count"},
+    "odds_question": {},
+    "odds_tree": {"branches_missed": "count", "branches_wrong": "count", "sums_off": "count"},
+    "odds_trial": {"draws": "count", "wrong_tallies": "count", "replaced_cards_wrongly": "count", "compared": ["yes"]},
     "oil": {"g": "number"},
     "oil_filter": {},
     "omelette": {"runny_pct": "number", "browned_pct": "number", "tears": "count", "bare_pct": "number", "shell_bits": "count", "soft_onion_g": "number", "burnt_pct": "number", "streaks": "count"},
@@ -458,8 +505,11 @@
     "paper_sheet": {},
     "paper_towel": {},
     "papered_wall": {"drops": "count", "seam_gap_mm": "number", "pattern_off_mm": "number", "off_plumb_mm": "number", "bubbles": "count", "edge_off_mm": "number", "paste_marks": "count", "tears": "count", "soak_off_s": "number"},
+    "part_drawing": {"views": "count", "missed_edges": "count", "false_edges": "count", "missed_sizes": "count", "repeated_sizes": "count", "wrong_sizes": "count", "scale_off_pct": "number", "questions_asked": "count"},
+    "part_sketch": {"missed_sizes": "count", "wrong_sizes": "count"},
     "partner_arm": {"refill_s": "number", "bandage_slip_mm": "number"},
     "parts": {"flour_g": "number", "water_g": "number"},
+    "password_manager": {},
     "pasta": {"g": "number", "place": ["pot"], "raw_core_mm": "number"},
     "paste": {"g": "number"},
     "paste_brush": {},
@@ -478,6 +528,7 @@
     "petrol": {"g": "number"},
     "photo_setup": {"things_behind_head": "count", "shadow_stops": "count"},
     "photometer": {},
+    "phrase_list": {"phrases": "count"},
     "picture_plan": {"words": "count"},
     "pie": {"pale_pct": "number", "burnt_pct": "number", "core_c": "number", "gaps": "count", "vents_mm": "number", "place": ["oven"]},
     "pillow": {"cased": ["no", "yes"]},
@@ -491,6 +542,7 @@
     "pipe_run": {"long_mm": "number", "short_mm": "number", "off_square_deg": "number", "burrs": "count", "fluxed": ["yes"], "gaps": "count", "flux_left": "count", "drop_pct": "number"},
     "pipette": {"off_pct": "number"},
     "plan": {"err_mm": "number"},
+    "plan_notes": {"slow_step_wrong": "count", "cause_wrong": "count", "old_ms_off_pct": "number"},
     "plan_points": {"err_mm": "number"},
     "plant_labels": {},
     "plaster": {},
@@ -504,6 +556,7 @@
     "plug": {},
     "plumb_bob": {},
     "plumb_line": {"off_plumb_mm": "number"},
+    "poem_theme": {},
     "point_table": {"wrong": "count", "points": "count"},
     "pole": {"lean_deg": "number"},
     "pool": {},
@@ -516,13 +569,19 @@
     "pot_water": {"temp_c": "number"},
     "pot_water_bath": {},
     "potatoes": {"g": "number", "peel": ["on", "off"], "off_colour_pct": "number", "fork_g": "number", "thick_mm": "number", "soft_edge_mm": "number", "place": ["oven"]},
+    "practice_accounts": {"accounts": "count", "shared_passwords": "count", "shortest_password": "count", "without_second_factor": "count", "old_sessions": "count", "locked_out": "count"},
     "pressure_readings": {"taken": "count", "off_mmhg": "number", "noted_errors": "count", "rested_s": "number", "gap_s": "number"},
     "price_tag": {},
     "primer": {"g": "number"},
+    "print_file": {"weak_direction": "count", "floating_parts": "count", "wrong_material": "count"},
+    "printed_clip": {"size_off_mm": "number", "holds_g": "number", "cracks": "count", "strings": "count", "support_left": "count", "g": "number", "grips_rod": ["yes"]},
+    "printer": {},
     "prints": {"prints": "count", "mirrored_words": "count", "missed_parts": "count", "bare_pct": "number", "filled_lines": "count", "smudges": "count", "crooked_mm": "number", "stray_lines": "count", "unsafe_moves": "count"},
     "probe_log": {"missed_pairs": "count", "wrong_lines": "count"},
     "project_brief": {"tasks": "count"},
     "project_plan": {"missed_tasks": "count", "wrong_order_links": "count", "missed_links": "count", "finish_off_days": "count", "critical_missed": "count", "double_booked_people": "count", "tasks_without_owner": "count", "critical_false": "count", "vague_tasks": "count"},
+    "proof": {"steps_missing": "count", "steps_false": "count", "reasons_missing": "count", "reasons_wrong": "count", "special_cases_used": "count", "unlabelled": "count"},
+    "proof_figure": {"unlabelled": "count", "special_cases_used": "count", "helper_line_wrong": "count"},
     "protractor": {},
     "proving_unit": {},
     "pruning_saw": {},
@@ -530,10 +589,12 @@
     "pulse_oximeter": {},
     "query": {"joins_wrong": "count", "groups_wrong": "count"},
     "query_answer": {"wrong_rows": "count", "missing_rows": "count"},
+    "quote_notes": {"witnesses_quoted": "count", "quotes_wrong": "count", "names_misspelled": "count"},
     "radiator": {"cold_top_pct": "number", "leaks": "count", "air": ["out"], "opened_c": "number"},
     "radiator_key": {},
     "rags": {},
     "rail": "board",
+    "raw_print": {"lifted_corners": "count", "missed_layers": "count"},
     "raw_readings": {},
     "reacting_actor": {"state": ["standing", "lying, legs up"], "signs_missed": "count", "signs_false": "count"},
     "reaction": {"wrong_formulas": "count", "missed_formulas": "count", "unbalanced_atoms": "count", "common_factors": "count"},
@@ -543,6 +604,7 @@
     "receipts": {},
     "recipe": {},
     "reconciliation": {"gap_usd": "number", "unsupported": "count"},
+    "recovery_sheet": {"missing_codes": "count", "copies_on_laptop": "count", "place": ["safe"]},
     "red_lentils": {"g": "number"},
     "rejoined": {"wrong_rows": "count"},
     "repository": {"branch": ["main", "feature"], "merged": ["yes"], "conflict_marks": "count", "lost_changes": "count", "broken_checks": "count", "vague_messages": "count", "synced": ["yes"], "clashes": "count", "skipped_checks": "count"},
@@ -554,6 +616,13 @@
     "rice": {"g": "number"},
     "rinsed_rice": {"cloudy_pct": "number"},
     "road_film": {},
+    "rock_key": {},
+    "rock_list": {"rocks": "count", "wrong_names": "count", "missed_tests": "count", "wrong_tests": "count", "rinsed_rocks": "count"},
+    "rock_notes": {"rocks": "count", "missed_tests": "count", "wrong_tests": "count", "acid_tests": "count", "rinsed_rocks": "count"},
+    "rock_tray": {"rocks": "count"},
+    "rod": {"dia_mm": "number"},
+    "rod_size": {"readings": "count", "off_mm": "number"},
+    "role_play": {"scenes": "count", "goals_missed": "count", "words_from_home": "count", "misheard": "count", "not_understood": "count", "longest_pause_s": "number"},
     "rolling_pin": {},
     "roof_felt": {"mm": "number"},
     "room": {"loose_dangers": "count"},
@@ -572,15 +641,18 @@
     "sale_price": {"discount_off_usd": "number", "price_off_usd": "number", "tax_off_usd": "number", "total_off_usd": "number"},
     "sales_chart": {"unlabelled": "count", "wrong_bars": "count", "missed_months": "count"},
     "sales_csv": {"rows": "count", "months": "count"},
+    "sales_db": {"speed": ["slow", "fast"], "times_faster": "count", "answer_rows_off": "count", "spare_indexes": "count", "write_slower_pct": "number", "timed_runs": "count"},
     "sales_sheet": {"rows_lost": "count", "text_numbers": "count", "wrong_totals": "count", "typed_totals": "count", "missed_months": "count"},
     "saline": {"g": "number"},
     "salt": {"g": "number"},
+    "sample_part": {"faces": "count"},
     "sand": {"g": "number"},
     "sandpaper": {},
     "sapling": {"place": ["pot", "ground"], "depth_mm": "number", "roots": ["bound", "loose"], "off_plumb_deg": "number", "planted_mm": "number", "soil_width_mm": "number", "watered": ["yes"]},
     "sauce": {"temp_c": "number", "reduced_pct": "number"},
     "scale": {},
     "scaled_fish": {"scales": "count"},
+    "scene_cards": {"scenes": "count", "new_to_learner": ["yes"]},
     "scissors": {},
     "scraper": {},
     "screwdriver": {},
@@ -614,7 +686,10 @@
     "sides": {"along": ["slope", "level"], "err_mm": "number", "diagonal": ["taped"]},
     "sieve": {},
     "sight_lane": {"distance_off_mm": "number", "glare_spots": "count"},
+    "sight_notes": {"sightings": "count", "wrong_readings": "count", "spread_deg": "number", "eye_height_missed": "count"},
     "sight_result": {"eyes": "count", "lines_off": "count", "distance_off_mm": "number", "peeks": "count", "referral_wrong": "count", "glasses_unasked": "count"},
+    "signed_words": {"words_signed": "count", "misspelled": "count", "slowest_word_s": "number", "sheet_peeks": "count"},
+    "signer": {},
     "simmer": {"min": "number", "off_simmer_s": "number", "unstirred": "count"},
     "sink": {"state": ["blocked", "joined", "trap off"], "drain_s": "number", "leaks": "count", "dirt_left_g": "number"},
     "sitter": {},
@@ -622,11 +697,17 @@
     "slice": {"slump_mm": "number"},
     "slide": {"layers": "count", "bubbles": "count"},
     "sling_cloth": {},
+    "slow_query": {"rows_read": "count"},
     "small_pot": {},
     "smoothing_plane": {},
     "soap": {},
     "solder": {"mm": "number"},
     "song_sheet": {},
+    "sonnet": {"lines": "count", "broken_beats": "count", "false_rhymes": "count", "turn_missing": "count", "off_theme_lines": "count", "copied_lines": "count", "filler_words": "count"},
+    "sonnet_plan": {"turn_missing": "count", "off_theme_lines": "count"},
+    "source_notes": {"who_when_why_wrong": "count", "who_when_why_missed": "count", "bias_missed": "count"},
+    "source_pair": {"sources": "count", "clashes": "count"},
+    "source_verdict": {"clashes_missed": "count", "clashes_false": "count", "bias_missed": "count", "claims_without_line": "count", "claims_beyond_sources": "count", "who_when_why_wrong": "count", "words": "count"},
     "space": {"length_m": "number"},
     "spacers": {},
     "spade": {},
@@ -639,11 +720,13 @@
     "spirit_level": {},
     "splint": {},
     "split_rows": {"leaked_rows": "count", "test_pct": "number"},
+    "spoken_phrases": {"phrases": "count", "not_understood": "count"},
     "sponge": {},
     "spoon": {},
     "spotter": {},
     "spray_bottle": {},
     "stage_ruler": {},
+    "staged_event": {},
     "stamp": {},
     "starch": {"g": "number"},
     "statement": {"missed": "count", "foot_gap_usd": "number"},
@@ -651,6 +734,7 @@
     "steak": {"g": "number", "thick_mm": "number", "cold_c": "number", "core_c": "number", "pale_pct": "number", "burnt_pct": "number", "plate_juice_g": "number", "salted": ["yes"], "pull_c": "number"},
     "steamed_milk": {"milk_c": "number", "big_bubbles": "count"},
     "steel_bar": {},
+    "steel_nail": {},
     "steps": {"err_mm": "number"},
     "stethoscope": {},
     "stock": {"g": "number", "fat_pct": "number", "grit": "count", "cool_c": "number", "warm_s": "number", "yield_g": "number", "cloudy_pct": "number", "above_21_s": "number", "simmered_s": "number"},
@@ -660,13 +744,16 @@
     "stones": {},
     "stool": {"height_mm": "number", "holds_kg": "number", "rock_mm": "number", "splinters": "count"},
     "stopcock": {"water": ["on", "off"]},
+    "stopwatch": {},
     "story_answers": {"wrong": "count", "missed": "count", "unproved": "count"},
     "story_board": {},
     "story_page": {"new_to_reader": ["yes"], "words": "count"},
     "story_questions": {"questions": "count"},
+    "stranger": {},
     "strap": {"tied": ["no", "yes"]},
     "strawberries": {"g": "number"},
     "streaked_plate": {"single_colonies": "count", "strangers": "count", "gouges": "count", "unlabelled": "count", "lid_up": "count", "quarters": "count", "incubating": ["yes"], "count_off_pct": "number"},
+    "string_and_bob": {"state": ["loose", "hung"], "length_off_mm": "number"},
     "string_line": {},
     "stud_finder": {},
     "stud_marks": {"off_mm": "number", "lines_behind": "count"},
@@ -680,11 +767,13 @@
     "suspects": {"complete": ["yes"]},
     "swim": {"min": "number", "swum_m": "number", "stops": "count", "head_lifts": "count", "scissor_kicks": "count", "crawl_strokes": "count"},
     "swimmer": {"place": ["deck", "water"]},
+    "swing_table": {"lengths": "count", "wrong_readings": "count", "swings_miscounted": "count", "swing_deg": "number"},
     "syringe": {"sterile": ["yes"], "place": ["sharps box"], "recapped": ["no"], "filled_off_pct": "number", "touches": "count"},
     "table": {"lists": "count", "clashes": "count"},
     "table_order": {"wrong_dishes": "count", "missed_dishes": "count", "allergies_missed": "count", "allergies_false": "count", "read_back_errors": "count"},
     "table_service": {"spills": "count", "wrong_seats": "count", "thumbs_in_food": "count", "plates_left": "count", "allergens_served": "count", "gap_between_first_and_last_s": "number"},
     "talk": {"min": "number", "words": "count", "fillers": "count", "eyes_down_s": "number", "points_lost": "count", "rushed_s": "number"},
+    "tall_tree": {"height_m": "number"},
     "tamper": {},
     "tap": {"state": ["closed", "drained", "apart"], "drips": "count", "leaks": "count", "scratches": "count", "washer": ["new"]},
     "tap_washer": {},
@@ -693,6 +782,7 @@
     "tax_table": {},
     "teat_dip": {},
     "teeth": {"state": ["coated", "clean", "flossed"], "dyed_pct": "number", "brushed_s": "number", "bleeding_spots_new": "count", "gaps_missed": "count"},
+    "temp_sensor": {},
     "tempered_chocolate": {"work_c": "number", "lumps": "count"},
     "tennis_ball": {},
     "tennis_court": {},
@@ -706,6 +796,7 @@
     "tent_site": {"risks_on_site": "count"},
     "test_person": {},
     "test_pump": {},
+    "test_suite": {"faults_caught": "count", "false_alarms": "count", "rules_untested": "count", "copied_code": "count", "run_s": "number", "vague_names": "count", "flaky_runs": "count"},
     "test_tube": {},
     "tester": {},
     "thermometer": {},
@@ -733,7 +824,9 @@
     "trailer": {"place": ["yard", "bay"], "hitched": ["yes", "no"], "off_centre_mm": "number", "angle_deg": "number", "pull_ups": "count", "people_behind": "count", "stands_on": ["chocks and leg"], "hits": "count", "unsafe_moves": "count"},
     "trainer_pen": {"state": ["capped", "fired"], "held_s": "number", "site_off_mm": "number", "thumb_on_end": "count", "fired_after_s": "number"},
     "transfer_belt": {},
+    "translation": {"missed_ideas": "count", "wrong_ideas": "count", "added_ideas": "count", "stiff_lines": "count", "misspelled": "count", "names_changed": "count"},
     "tray": {},
+    "tree_height": {"off_pct": "number", "sightings": "count", "wrong_readings": "count", "eye_height_missed": "count", "working_errors": "count"},
     "tree_hole": {"depth_mm": "number", "width_mm": "number"},
     "triangles": {"err_mm": "number"},
     "trimmer": {},
@@ -771,6 +864,7 @@
     "watch": {"min": "number", "dangers_met": "count", "dangers_missed": "count", "dangers_false": "count", "out_of_sight_s": "number"},
     "water": {"g": "number", "temp_c": "number"},
     "watering_can": {},
+    "weak_acid": {"g": "number"},
     "web_page": {"errors": "count", "missing_parts": "count", "broken_links": "count", "sideways_scroll": ["no"], "phone_text_mm": "number", "cut_off_parts": "count"},
     "weights": {},
     "welder": {},
@@ -791,7 +885,10 @@
     "wire_brush": {},
     "wire_stripper": {},
     "wired_plug": {"wrong_terminals": "count", "loose_cores": "count", "bare_mm": "number", "cut_strands": "count", "sheath_slip_mm": "number", "closed": ["yes"], "earth_ohm": "number", "fuse_off_pct": "number", "nicked_cores": "count"},
+    "witnesses": {"witnesses": "count"},
     "wood_glue": {"g": "number"},
+    "word_cards": {"words": "count", "new_to_learner": ["yes"]},
+    "word_notes": {"missed_words": "count", "wrong_senses": "count"},
     "work_folder": {"files": "count"},
     "work_gloves": {},
     "wound_model": {"dressing": ["old", "fresh", "none"], "touches": "count", "debris": "count", "edge_lift_mm": "number", "dated": ["yes"], "signs_missed": "count", "signs_false": "count", "dirty_moves": "count"},
@@ -6644,6 +6741,521 @@
       "makes": {"sight_result": {"referral_wrong": 0}},
       "keeps": {"sight_result": "rest"},
       "costs": {"success": 0.96, "minutes": 1}, "practice_minutes": 10
+    },
+    {
+      "id": "measure-a-tree", "title": "Measure the height of a tree from the ground with an angle and a distance",
+      "given": {},
+      "with": {"tall_tree": {"height_m": [8, 25]}, "clinometer": {}, "long_tape": {}, "paper": {}, "pencils": {}, "calculator": {}},
+      "makes": {"tree_height": {"off_pct": [0, 5], "sightings": 3, "wrong_readings": 0, "eye_height_missed": 0, "working_errors": 0}}
+    },
+    {
+      "id": "pace-off-base", "title": "Measure a level line of 15 to 30 m from the trunk to where you see the top",
+      "with": {"tall_tree": {"height_m": [8, 25]}, "long_tape": {}},
+      "makes": {"base_line": {"base_off_pct": [0, 1], "slope_deg": [0, 2]}},
+      "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 10
+    },
+    {
+      "id": "sight-treetop", "title": "Sight a treetop through a clinometer three times, and measure your eye height",
+      "with": {"tall_tree": {}, "base_line": {"base_off_pct": [0, 1], "slope_deg": [0, 2]}, "clinometer": {}, "long_tape": {}, "paper": {}},
+      "makes": {"sight_notes": {"sightings": 3, "wrong_readings": 0, "spread_deg": [0, 2], "eye_height_missed": 0}},
+      "costs": {"success": 0.9, "minutes": 5}, "practice_minutes": 30,
+      "tips": ["Let the string settle before you pinch it."]
+    },
+    {
+      "id": "work-out-height", "title": "Work out a height from a base line, a mean angle, and an eye height",
+      "with": {"base_line": {"base_off_pct": [0, 1], "slope_deg": [0, 2]}, "sight_notes": {"sightings": 3, "wrong_readings": 0, "spread_deg": [0, 2], "eye_height_missed": 0}, "calculator": {}, "paper": {}},
+      "makes": {"tree_height": {"off_pct": [0, 5], "sightings": 3, "wrong_readings": 0, "eye_height_missed": 0, "working_errors": 0}},
+      "costs": {"success": 0.88, "minutes": 4}, "practice_minutes": 150,
+      "tips": ["Height over base is the tangent; set the calculator to degrees."]
+    },
+    {
+      "id": "find-gravity-with-a-pendulum", "title": "Find the pull of gravity with a pendulum, to within 3 percent",
+      "given": {"string_and_bob": {"state": "loose"}},
+      "with": {"clamp_stand": {}, "ruler": {}, "stopwatch": {}, "graph_paper": {}, "pencils": {}, "calculator": {}},
+      "makes": {"gravity_result": {"off_pct": [0, 3], "lengths": 5, "wrong_readings": 0, "unlabelled": 0, "working_errors": 0, "swing_deg": [1, 10]}}
+    },
+    {
+      "id": "hang-pendulum", "title": "Hang a bob, and measure from the pivot to its middle",
+      "given": {"string_and_bob": {"state": "loose"}},
+      "with": {"clamp_stand": {}, "ruler": {}},
+      "makes": {"string_and_bob": {"state": "hung", "length_off_mm": [0, 2]}},
+      "costs": {"success": 0.93, "minutes": 4}, "practice_minutes": 12
+    },
+    {
+      "id": "time-swings", "title": "Time twenty small swings at each of five lengths",
+      "with": {"string_and_bob": {"state": "hung", "length_off_mm": [0, 2]}, "stopwatch": {}, "ruler": {}, "graph_paper": {}, "pencils": {}},
+      "makes": {"swing_table": {"lengths": 5, "wrong_readings": 0, "swings_miscounted": 0, "swing_deg": [1, 10]}},
+      "costs": {"success": 0.9, "minutes": 20}, "practice_minutes": 30,
+      "tips": ["Say \"nought\" as you start the watch, not \"one\"."]
+    },
+    {
+      "id": "graph-pendulum", "title": "Graph time squared against length, and work out gravity from the slope",
+      "with": {"swing_table": {"lengths": 5, "wrong_readings": 0, "swings_miscounted": 0, "swing_deg": [1, 10]}, "graph_paper": {}, "ruler": {}, "pencils": {}, "calculator": {}},
+      "makes": {"gravity_result": {"off_pct": [0, 3], "lengths": 5, "wrong_readings": 0, "unlabelled": 0, "working_errors": 0, "swing_deg": [1, 10]}},
+      "costs": {"success": 0.84, "minutes": 15}, "practice_minutes": 240
+    },
+    {
+      "id": "work-out-the-odds", "title": "Work out the odds of drawing two hearts, and test them with 100 draws",
+      "given": {},
+      "with": {"card_deck": {"cards": 52}, "odds_question": {}, "paper": {}, "pencils": {}},
+      "makes": {"odds_answer": {"off_pct": [0, 0.1], "branches_missed": 0, "branches_wrong": 0, "sums_off": 0}, "odds_trial": {"draws": 100, "wrong_tallies": 0, "replaced_cards_wrongly": 0, "compared": "yes"}}
+    },
+    {
+      "id": "draw-odds-tree", "title": "Draw a tree of each draw and its odds, with one card fewer the second time",
+      "with": {"odds_question": {}, "paper": {}, "pencils": {}},
+      "makes": {"odds_tree": {"branches_missed": 0, "branches_wrong": 0, "sums_off": 0}},
+      "costs": {"success": 0.88, "minutes": 5}, "practice_minutes": 120,
+      "tips": ["The odds on each fork add up to one."]
+    },
+    {
+      "id": "multiply-branches", "title": "Multiply along a branch, and add the branches that count",
+      "with": {"odds_tree": {"branches_missed": 0, "branches_wrong": 0, "sums_off": 0}, "odds_question": {}, "paper": {}, "pencils": {}},
+      "makes": {"odds_answer": {"off_pct": [0, 0.1], "branches_missed": 0, "branches_wrong": 0, "sums_off": 0}},
+      "costs": {"success": 0.92, "minutes": 3}, "practice_minutes": 60
+    },
+    {
+      "id": "try-the-odds", "title": "Shuffle and draw 100 times, tally the hits, and compare them with the odds",
+      "with": {"card_deck": {"cards": 52}, "odds_answer": {"off_pct": [0, 0.1]}, "paper": {}, "pencils": {}},
+      "makes": {"odds_trial": {"draws": 100, "wrong_tallies": 0, "replaced_cards_wrongly": 0, "compared": "yes"}},
+      "costs": {"success": 0.94, "minutes": 25}, "practice_minutes": 8
+    },
+    {
+      "id": "prove-an-angle-rule", "title": "Prove that the angles of any triangle add up to a straight line",
+      "given": {},
+      "with": {"geometry_task": {}, "known_rules": {}, "paper": {}, "pencils": {}, "ruler": {}},
+      "makes": {"proof": {"steps_missing": 0, "steps_false": 0, "reasons_missing": 0, "reasons_wrong": 0, "special_cases_used": 0, "unlabelled": 0}}
+    },
+    {
+      "id": "draw-proof-figure", "title": "Draw and label a figure that is not a special case, with the one line that helps",
+      "with": {"geometry_task": {}, "paper": {}, "pencils": {}, "ruler": {}},
+      "makes": {"proof_figure": {"unlabelled": 0, "special_cases_used": 0, "helper_line_wrong": 0}},
+      "costs": {"success": 0.9, "minutes": 3}, "practice_minutes": 60
+    },
+    {
+      "id": "chain-reasons", "title": "Write each step of a proof with the rule that allows it",
+      "with": {"proof_figure": {"unlabelled": 0, "special_cases_used": 0, "helper_line_wrong": 0}, "geometry_task": {}, "known_rules": {}, "paper": {}, "pencils": {}},
+      "makes": {"proof": {"steps_missing": 0, "steps_false": 0, "reasons_missing": 0, "reasons_wrong": 0, "special_cases_used": 0, "unlabelled": 0}},
+      "costs": {"success": 0.82, "minutes": 8}, "practice_minutes": 480,
+      "tips": ["Never use the thing that you are out to prove."]
+    },
+    {
+      "id": "light-two-lamps", "title": "Wire two lamps in a row and side by side, and explain the difference",
+      "given": {"battery_kit": {"wired": "no"}},
+      "with": {"multimeter": {}, "circuit_task": {}, "paper": {}},
+      "makes": {"battery_kit": {"wired": "side by side", "shorts": 0}, "lamp_readings": {"circuits": 2, "volts_off_pct": [0, 5], "amps_off_pct": [0, 5], "missed_readings": 0}, "lamp_answers": {"wrong": 0, "missed": 0}}
+    },
+    {
+      "id": "wire-in-a-row", "title": "Wire two lamps in a row from a drawing, and read volts and amps",
+      "given": {"battery_kit": {"wired": "no"}},
+      "with": {"multimeter": {}, "circuit_task": {}, "paper": {}},
+      "makes": {"battery_kit": {"wired": "in a row", "shorts": 0}, "lamp_readings": {"circuits": 1, "volts_off_pct": [0, 5], "amps_off_pct": [0, 5], "missed_readings": 0}},
+      "costs": {"success": 0.92, "minutes": 8}, "practice_minutes": 40,
+      "tips": ["The meter goes in the loop for amps, and across a lamp for volts."]
+    },
+    {
+      "id": "wire-side-by-side", "title": "Wire the same two lamps side by side, and read volts and amps",
+      "given": {"battery_kit": {"wired": "in a row", "shorts": 0}, "lamp_readings": {"circuits": 1, "missed_readings": 0, "volts_off_pct": [0, 5], "amps_off_pct": [0, 5]}},
+      "with": {"multimeter": {}, "circuit_task": {}, "paper": {}},
+      "makes": {"battery_kit": {"wired": "side by side", "shorts": 0}, "lamp_readings": {"circuits": 2, "volts_off_pct": [0, 5], "amps_off_pct": [0, 5], "missed_readings": 0}},
+      "costs": {"success": 0.9, "minutes": 8}, "practice_minutes": 40
+    },
+    {
+      "id": "explain-lamps", "title": "Say why the lamps differ in brightness, and what happens when one is unscrewed",
+      "with": {"lamp_readings": {"circuits": 2, "volts_off_pct": [0, 5], "amps_off_pct": [0, 5], "missed_readings": 0}, "circuit_task": {}},
+      "makes": {"lamp_answers": {"wrong": 0, "missed": 0}},
+      "costs": {"success": 0.88, "minutes": 4}, "practice_minutes": 60
+    },
+    {
+      "id": "name-ten-rocks", "title": "Name ten rocks by scratch, grain, and acid",
+      "given": {"weak_acid": {"g": 10}},
+      "with": {"rock_tray": {"rocks": 10}, "steel_nail": {}, "glass_plate": {}, "magnifier": {}, "rock_key": {}, "safety_glasses": {}, "running_water": {}},
+      "makes": {"rock_list": {"rocks": 10, "wrong_names": [0, 1], "missed_tests": 0, "wrong_tests": [0, 2], "rinsed_rocks": 10}}
+    },
+    {
+      "id": "scratch-and-look", "title": "Test each rock for hardness, and note its grain, layers, and colour",
+      "with": {"rock_tray": {"rocks": 10}, "steel_nail": {}, "glass_plate": {}, "magnifier": {}, "safety_glasses": {}},
+      "makes": {"rock_notes": {"rocks": 10, "missed_tests": 0, "wrong_tests": [0, 1], "acid_tests": 0}},
+      "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 60,
+      "tips": ["Lay the glass flat on the table; never hold it in your hand."]
+    },
+    {
+      "id": "drop-acid", "title": "Drop weak acid on each rock, watch for fizz, and rinse the rock",
+      "given": {"weak_acid": {"g": 10}, "rock_notes": {"rocks": 10, "missed_tests": 0, "wrong_tests": [0, 1], "acid_tests": 0}},
+      "with": {"rock_tray": {"rocks": 10}, "safety_glasses": {}, "running_water": {}},
+      "makes": {"rock_notes": {"rocks": 10, "missed_tests": 0, "wrong_tests": [0, 2], "acid_tests": 10, "rinsed_rocks": 10}},
+      "costs": {"success": 0.95, "minutes": 6}, "practice_minutes": 10
+    },
+    {
+      "id": "key-out-rocks", "title": "Follow a key from the tests to the name of each rock",
+      "with": {"rock_notes": {"rocks": 10, "missed_tests": 0, "wrong_tests": [0, 2], "acid_tests": 10, "rinsed_rocks": 10}, "rock_key": {}, "rock_tray": {}},
+      "makes": {"rock_list": {"rocks": 10, "wrong_names": [0, 1], "missed_tests": 0, "wrong_tests": [0, 2], "rinsed_rocks": 10}},
+      "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 120
+    },
+    {
+      "id": "translate-a-paragraph", "title": "Translate a paragraph of 100 words into your own language",
+      "given": {},
+      "with": {"foreign_text": {"words": 100}, "dictionary": {}, "laptop": {}, "native_reader": {}},
+      "makes": {"translation": {"missed_ideas": 0, "wrong_ideas": 0, "added_ideas": 0, "stiff_lines": [0, 1], "misspelled": 0, "names_changed": 0}}
+    },
+    {
+      "id": "look-up-words", "title": "Look up each word that you do not know, and pick the sense that fits its sentence",
+      "with": {"foreign_text": {"words": 100}, "dictionary": {}, "laptop": {}},
+      "makes": {"word_notes": {"missed_words": 0, "wrong_senses": 0}},
+      "costs": {"success": 0.88, "minutes": 12}, "practice_minutes": 1200
+    },
+    {
+      "id": "draft-translation", "title": "Turn each sentence into one that says the same, and leave no idea out",
+      "with": {"foreign_text": {"words": 100}, "word_notes": {"missed_words": 0, "wrong_senses": 0}, "laptop": {}},
+      "makes": {"translation": {"missed_ideas": 0, "wrong_ideas": 0, "added_ideas": 0, "names_changed": 0}},
+      "costs": {"success": 0.84, "minutes": 20}, "practice_minutes": 2400
+    },
+    {
+      "id": "smooth-translation", "title": "Read a translation aloud without its source, mend stiff lines, and check the ideas again",
+      "given": {"translation": {"missed_ideas": 0, "wrong_ideas": 0, "added_ideas": 0}},
+      "with": {"foreign_text": {"words": 100}, "native_reader": {}, "laptop": {}},
+      "makes": {"translation": {"stiff_lines": [0, 1], "misspelled": 0, "missed_ideas": 0, "wrong_ideas": 0, "added_ideas": 0}},
+      "keeps": {"translation": ["names_changed"]},
+      "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 240
+    },
+    {
+      "id": "get-by-in-a-new-language", "title": "Ask the way, buy a ticket, and tell the time in a new language",
+      "given": {},
+      "with": {"scene_cards": {"scenes": 3, "new_to_learner": "yes"}, "native_speaker": {}, "phrase_list": {"phrases": 60}},
+      "makes": {"role_play": {"scenes": 3, "goals_missed": 0, "words_from_home": 0, "misheard": [0, 2], "not_understood": [0, 2], "longest_pause_s": [0, 8]}}
+    },
+    {
+      "id": "say-phrases", "title": "Say sixty phrases so that a native speaker writes down what you meant",
+      "with": {"phrase_list": {"phrases": 60}, "native_speaker": {}},
+      "makes": {"spoken_phrases": {"phrases": 60, "not_understood": [0, 3]}},
+      "costs": {"success": 0.86, "minutes": 10}, "practice_minutes": 900
+    },
+    {
+      "id": "catch-answers", "title": "Hear sixty answers at normal speed, and point at their meaning",
+      "with": {"phrase_list": {"phrases": 60}, "native_speaker": {}},
+      "makes": {"heard_answers": {"answers": 60, "misheard": [0, 3]}},
+      "costs": {"success": 0.84, "minutes": 10}, "practice_minutes": 1200,
+      "tips": ["Numbers and times take the most practice."]
+    },
+    {
+      "id": "play-scenes", "title": "Play three scenes that you have not seen, with no word of your own language",
+      "with": {"spoken_phrases": {"phrases": 60, "not_understood": [0, 3]}, "heard_answers": {"answers": 60, "misheard": [0, 3]}, "scene_cards": {"scenes": 3, "new_to_learner": "yes"}, "native_speaker": {}},
+      "makes": {"role_play": {"scenes": 3, "goals_missed": 0, "words_from_home": 0, "misheard": [0, 2], "not_understood": [0, 2], "longest_pause_s": [0, 8]}},
+      "costs": {"success": 0.84, "minutes": 10}, "practice_minutes": 600,
+      "tips": ["Learn to say \"again, slowly, please\" first."]
+    },
+    {
+      "id": "write-a-sonnet", "title": "Write a sonnet on a given theme",
+      "given": {},
+      "with": {"poem_theme": {}, "paper": {}, "pencils": {}, "listener": {}},
+      "makes": {"sonnet": {"lines": 14, "broken_beats": [0, 2], "false_rhymes": 0, "turn_missing": 0, "off_theme_lines": 0, "copied_lines": 0, "filler_words": [0, 3]}}
+    },
+    {
+      "id": "beat-out-lines", "title": "Write ten lines of ten syllables that rise and fall in turn",
+      "with": {"paper": {}, "pencils": {}, "listener": {}},
+      "makes": {"beat_drill": {"lines": 10, "broken_beats": [0, 1]}},
+      "costs": {"success": 0.86, "minutes": 20}, "practice_minutes": 240,
+      "tips": ["Tap the table; the voice should land on each second tap."]
+    },
+    {
+      "id": "plan-sonnet", "title": "Plan what the first eight lines say, and how the last six turn on it",
+      "with": {"poem_theme": {}, "paper": {}, "pencils": {}},
+      "makes": {"sonnet_plan": {"turn_missing": 0, "off_theme_lines": 0}},
+      "costs": {"success": 0.88, "minutes": 15}, "practice_minutes": 90
+    },
+    {
+      "id": "draft-sonnet", "title": "Write fourteen lines that keep the beat, the rhymes, and the plan",
+      "with": {"sonnet_plan": {"turn_missing": 0, "off_theme_lines": 0}, "beat_drill": {"lines": 10, "broken_beats": [0, 1]}, "paper": {}, "pencils": {}},
+      "makes": {"sonnet": {"lines": 14, "broken_beats": [0, 3], "false_rhymes": 0, "turn_missing": 0, "off_theme_lines": 0, "copied_lines": 0}},
+      "costs": {"success": 0.8, "minutes": 60}, "practice_minutes": 600
+    },
+    {
+      "id": "mend-sonnet", "title": "Hear a sonnet read by someone else, and mend each line where they trip",
+      "given": {"sonnet": {"lines": 14, "broken_beats": [0, 3], "false_rhymes": 0}},
+      "with": {"listener": {}, "pencils": {}},
+      "makes": {"sonnet": {"broken_beats": [0, 2], "filler_words": [0, 3], "false_rhymes": 0}},
+      "keeps": {"sonnet": "rest"},
+      "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 60
+    },
+    {
+      "id": "weigh-two-sources", "title": "Weigh two old sources that disagree, and say what most likely happened",
+      "given": {},
+      "with": {"source_pair": {"sources": 2, "clashes": [2, 5]}, "background_page": {}, "paper": {}, "pencils": {}},
+      "makes": {"source_verdict": {"clashes_missed": 0, "clashes_false": 0, "bias_missed": 0, "claims_without_line": 0, "claims_beyond_sources": 0, "who_when_why_wrong": 0, "words": [150, 300]}}
+    },
+    {
+      "id": "question-source", "title": "Say who made a source, when, for whom, and why",
+      "with": {"source_pair": {"sources": 2, "clashes": [2, 5]}, "background_page": {}, "paper": {}, "pencils": {}},
+      "makes": {"source_notes": {"who_when_why_wrong": 0, "who_when_why_missed": 0, "bias_missed": 0}},
+      "costs": {"success": 0.9, "minutes": 8}, "practice_minutes": 90
+    },
+    {
+      "id": "line-up-clashes", "title": "List each point where two sources clash, with the line from each",
+      "with": {"source_pair": {"sources": 2, "clashes": [2, 5]}, "paper": {}, "pencils": {}},
+      "makes": {"clash_list": {"clashes_missed": 0, "clashes_false": 0}},
+      "costs": {"success": 0.92, "minutes": 8}, "practice_minutes": 45
+    },
+    {
+      "id": "write-verdict", "title": "Write what most likely happened, how sure you are, and which lines show it",
+      "with": {"source_notes": {"who_when_why_wrong": 0, "who_when_why_missed": 0, "bias_missed": 0}, "clash_list": {"clashes_missed": 0, "clashes_false": 0}, "source_pair": {}, "paper": {}, "pencils": {}},
+      "makes": {"source_verdict": {"clashes_missed": 0, "clashes_false": 0, "bias_missed": 0, "claims_without_line": 0, "claims_beyond_sources": 0, "who_when_why_wrong": 0, "words": [150, 300]}},
+      "costs": {"success": 0.84, "minutes": 20}, "practice_minutes": 300
+    },
+    {
+      "id": "write-a-news-story", "title": "Report a staged event in 250 words, with two witnesses quoted",
+      "given": {},
+      "with": {"staged_event": {}, "witnesses": {"witnesses": 2}, "notebook": {}, "laptop": {}},
+      "makes": {"news_story": {"words": [200, 300], "facts_wrong": 0, "key_facts_missed": 0, "quotes_wrong": 0, "witnesses_quoted": 2, "opinions_of_writer": 0, "names_misspelled": 0, "lead_words": [15, 35]}}
+    },
+    {
+      "id": "note-event", "title": "Note who, what, where, when, and how at an event as it happens",
+      "with": {"staged_event": {}, "notebook": {}},
+      "makes": {"event_notes": {"key_facts_missed": 0, "facts_wrong": 0}},
+      "costs": {"success": 0.9, "minutes": 10}, "practice_minutes": 60
+    },
+    {
+      "id": "question-witnesses", "title": "Ask two witnesses open questions, write down their words, and have them spell their names",
+      "with": {"witnesses": {"witnesses": 2}, "event_notes": {"key_facts_missed": 0, "facts_wrong": 0}, "notebook": {}},
+      "makes": {"quote_notes": {"witnesses_quoted": 2, "quotes_wrong": 0, "names_misspelled": 0}},
+      "costs": {"success": 0.88, "minutes": 12}, "practice_minutes": 120
+    },
+    {
+      "id": "write-lead-first", "title": "Write a story with the news in its first sentence, and the least important last",
+      "with": {"event_notes": {"key_facts_missed": 0, "facts_wrong": 0}, "quote_notes": {"witnesses_quoted": 2, "quotes_wrong": 0, "names_misspelled": 0}, "laptop": {}},
+      "makes": {"news_story": {"words": [200, 300], "key_facts_missed": 0, "witnesses_quoted": 2, "opinions_of_writer": 0, "lead_words": [15, 35]}},
+      "costs": {"success": 0.86, "minutes": 30}, "practice_minutes": 300
+    },
+    {
+      "id": "check-each-fact", "title": "Check each fact, quote, and name in a story against the notes",
+      "given": {"news_story": {"words": [200, 300], "key_facts_missed": 0}},
+      "with": {"event_notes": {"facts_wrong": 0}, "quote_notes": {"quotes_wrong": 0, "names_misspelled": 0}, "laptop": {}},
+      "makes": {"news_story": {"facts_wrong": 0, "quotes_wrong": 0, "names_misspelled": 0}},
+      "keeps": {"news_story": "rest"},
+      "costs": {"success": 0.94, "minutes": 8}, "practice_minutes": 20
+    },
+    {
+      "id": "spell-with-your-hands", "title": "Spell and read words in a hand alphabet with a signer",
+      "given": {},
+      "with": {"word_cards": {"words": 20, "new_to_learner": "yes"}, "signer": {}, "hand_alphabet": {}},
+      "makes": {"finger_spelling": {"words_signed": 10, "words_read": 10, "misspelled": [0, 1], "misread": [0, 1], "sheet_peeks": 0, "slowest_word_s": [0, 8]}}
+    },
+    {
+      "id": "shape-letters", "title": "Shape all 26 letters from memory when they are called in any order",
+      "with": {"hand_alphabet": {}, "signer": {}},
+      "makes": {"letter_drill": {"letters": 26, "wrong_shapes": [0, 1], "sheet_peeks": 0}},
+      "costs": {"success": 0.92, "minutes": 3}, "practice_minutes": 120,
+      "tips": ["Keep the hand still at the shoulder; only the fingers move."]
+    },
+    {
+      "id": "sign-words", "title": "Spell ten words so that a signer reads each one",
+      "with": {"letter_drill": {"letters": 26, "wrong_shapes": [0, 1], "sheet_peeks": 0}, "word_cards": {"words": 20, "new_to_learner": "yes"}, "signer": {}},
+      "makes": {"signed_words": {"words_signed": 10, "misspelled": [0, 1], "slowest_word_s": [0, 8], "sheet_peeks": 0}},
+      "costs": {"success": 0.9, "minutes": 3}, "practice_minutes": 120
+    },
+    {
+      "id": "read-hands", "title": "Read ten words from a signer's hand, and write them down",
+      "with": {"signed_words": {"words_signed": 10, "misspelled": [0, 1], "slowest_word_s": [0, 8], "sheet_peeks": 0}, "signer": {}, "word_cards": {"words": 20, "new_to_learner": "yes"}},
+      "makes": {"finger_spelling": {"words_signed": 10, "words_read": 10, "misspelled": [0, 1], "misread": [0, 1], "sheet_peeks": 0, "slowest_word_s": [0, 8]}},
+      "costs": {"success": 0.86, "minutes": 4}, "practice_minutes": 300,
+      "tips": ["Read the shape of the whole word, as in print."]
+    },
+    {
+      "id": "print-a-part", "title": "Draw and print a clip that fits a given rod",
+      "given": {"filament": {"g": 20}},
+      "with": {"rod": {"dia_mm": [18, 22]}, "caliper": {}, "laptop": {}, "printer": {}, "pliers": {}, "weights": {}},
+      "makes": {"printed_clip": {"size_off_mm": [0, 0.3], "holds_g": [500, null], "cracks": 0, "strings": 0, "support_left": 0, "g": [5, 20], "grips_rod": "yes"}}
+    },
+    {
+      "id": "measure-rod", "title": "Measure a rod at three places with a caliper",
+      "with": {"rod": {"dia_mm": [18, 22]}, "caliper": {}},
+      "makes": {"rod_size": {"readings": 3, "off_mm": [0, 0.05]}},
+      "costs": {"success": 0.96, "minutes": 2}, "practice_minutes": 15
+    },
+    {
+      "id": "model-clip", "title": "Model a clip from sizes, with 0.3 mm of play and no wall under 1.6 mm",
+      "with": {"rod_size": {"readings": 3, "off_mm": [0, 0.05]}, "laptop": {}},
+      "makes": {"clip_model": {"play_off_mm": [0, 0.1], "thin_walls": 0, "open_edges": 0}},
+      "costs": {"success": 0.85, "minutes": 30}, "practice_minutes": 300
+    },
+    {
+      "id": "slice-model", "title": "Slice a model with its layers across the pull, and as little support as it needs",
+      "with": {"clip_model": {"play_off_mm": [0, 0.1], "thin_walls": 0, "open_edges": 0}, "laptop": {}},
+      "makes": {"print_file": {"weak_direction": 0, "floating_parts": 0, "wrong_material": 0}},
+      "costs": {"success": 0.9, "minutes": 6}, "practice_minutes": 60
+    },
+    {
+      "id": "run-printer", "title": "Level a bed, watch the first layer, and print",
+      "given": {"filament": {"g": 20}},
+      "with": {"print_file": {"weak_direction": 0, "floating_parts": 0, "wrong_material": 0}, "printer": {}},
+      "makes": {"raw_print": {"lifted_corners": 0, "missed_layers": 0}},
+      "costs": {"success": 0.9, "minutes": 10}, "practice_minutes": 60,
+      "tips": ["The nozzle burns at 200 degrees; keep your hands out while it runs."]
+    },
+    {
+      "id": "clean-and-test-clip", "title": "Clean up a cold print, clip it on a rod, and hang 500 g from it",
+      "given": {"raw_print": {"lifted_corners": 0, "missed_layers": 0, "missed_layers_age_min": [60, null]}},
+      "with": {"pliers": {}, "rod": {"dia_mm": [18, 22]}, "weights": {}, "caliper": {}},
+      "makes": {"printed_clip": {"size_off_mm": [0, 0.3], "holds_g": [500, null], "cracks": 0, "strings": 0, "support_left": 0, "g": [5, 20], "grips_rod": "yes"}},
+      "costs": {"success": 0.92, "minutes": 8}, "practice_minutes": 20
+    },
+    {
+      "id": "read-a-sensor", "title": "Build a box that turns a fan on when it gets warm",
+      "given": {"control_board": {"state": "bare"}},
+      "with": {"temp_sensor": {}, "fan_module": {}, "jumper_wires": {}, "laptop": {}, "thermometer": {}, "hair_dryer": {}},
+      "makes": {"control_board": {"state": "running alone", "wrong_wires": 0, "reading_off_c": [0, 1], "fan_on_c": [29, 31], "fan_off_c": [26, 28], "chatter": 0, "sensor_loss_handled": "yes", "trials": 3}}
+    },
+    {
+      "id": "wire-sensor", "title": "Wire a sensor and a fan to an unpowered board from a drawing",
+      "given": {"control_board": {"state": "bare"}},
+      "with": {"temp_sensor": {}, "fan_module": {}, "jumper_wires": {}, "laptop": {}},
+      "makes": {"control_board": {"state": "wired", "wrong_wires": 0}},
+      "costs": {"success": 0.92, "minutes": 8}, "practice_minutes": 45,
+      "tips": ["Check power and ground twice before you plug it in."]
+    },
+    {
+      "id": "read-temperature", "title": "Print a temperature each second, and match it to a thermometer",
+      "given": {"control_board": {"state": "wired", "wrong_wires": 0}},
+      "with": {"laptop": {}, "thermometer": {}, "temp_sensor": {}},
+      "makes": {"control_board": {"state": "reading", "reading_off_c": [0, 1]}},
+      "keeps": {"control_board": ["wrong_wires"]},
+      "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 120
+    },
+    {
+      "id": "switch-with-gap", "title": "Turn a fan on at 30 degrees and off at 27, and off with a warning when the sensor is lost",
+      "given": {"control_board": {"state": "reading", "reading_off_c": [0, 1]}},
+      "with": {"laptop": {}, "fan_module": {}, "temp_sensor": {}},
+      "makes": {"control_board": {"state": "running", "chatter": 0, "sensor_loss_handled": "yes"}},
+      "keeps": {"control_board": ["wrong_wires", "reading_off_c"]},
+      "costs": {"success": 0.85, "minutes": 15}, "practice_minutes": 180,
+      "tips": ["One limit for both on and off makes the fan stutter."]
+    },
+    {
+      "id": "test-fan-box", "title": "Unplug a board from the laptop, and warm and cool it three times",
+      "given": {"control_board": {"state": "running", "chatter": 0, "sensor_loss_handled": "yes"}},
+      "with": {"hair_dryer": {}, "thermometer": {}},
+      "makes": {"control_board": {"state": "running alone", "fan_on_c": [29, 31], "fan_off_c": [26, 28], "trials": 3, "chatter": 0}},
+      "keeps": {"control_board": ["wrong_wires", "reading_off_c", "sensor_loss_handled"]},
+      "costs": {"success": 0.94, "minutes": 10}, "practice_minutes": 8
+    },
+    {
+      "id": "speed-up-a-query", "title": "Make a slow query ten times faster with the same answer",
+      "given": {"sales_db": {"speed": "slow"}},
+      "with": {"slow_query": {"rows_read": [100000, null]}, "laptop": {}},
+      "makes": {"sales_db": {"speed": "fast", "times_faster": [10, null], "answer_rows_off": 0, "spare_indexes": 0, "write_slower_pct": [0, 10], "timed_runs": 5}}
+    },
+    {
+      "id": "read-query-plan", "title": "Read a query plan, and name the step that reads too much",
+      "with": {"sales_db": {"speed": "slow"}, "slow_query": {"rows_read": [100000, null]}, "laptop": {}},
+      "makes": {"plan_notes": {"slow_step_wrong": 0, "cause_wrong": 0, "old_ms_off_pct": [0, 10]}},
+      "costs": {"success": 0.86, "minutes": 8}, "practice_minutes": 150
+    },
+    {
+      "id": "add-index", "title": "Add the one index that a query needs, or rewrite the part that hides a column from it",
+      "given": {"sales_db": {"speed": "slow"}},
+      "with": {"plan_notes": {"slow_step_wrong": 0, "cause_wrong": 0}, "slow_query": {}, "laptop": {}},
+      "makes": {"sales_db": {"speed": "fast", "spare_indexes": 0}},
+      "costs": {"success": 0.84, "minutes": 10}, "practice_minutes": 240,
+      "tips": ["A function round a column hides its index."]
+    },
+    {
+      "id": "time-fast-query", "title": "Compare every row with the old answer, and time five runs of the query and of a write",
+      "given": {"sales_db": {"speed": "fast", "spare_indexes": 0}},
+      "with": {"plan_notes": {"old_ms_off_pct": [0, 10]}, "slow_query": {}, "laptop": {}},
+      "makes": {"sales_db": {"times_faster": [10, null], "answer_rows_off": 0, "write_slower_pct": [0, 10], "timed_runs": 5}},
+      "keeps": {"sales_db": "rest"},
+      "costs": {"success": 0.94, "minutes": 8}, "practice_minutes": 30
+    },
+    {
+      "id": "lock-down-accounts", "title": "Give five practice accounts their own strong passwords and a second factor",
+      "given": {"practice_accounts": {"accounts": 5, "shared_passwords": [1, 5]}},
+      "with": {"password_manager": {}, "authenticator": {}, "laptop": {}, "fire_safe": {}, "paper": {}},
+      "makes": {"practice_accounts": {"accounts": 5, "shared_passwords": 0, "shortest_password": [16, null], "without_second_factor": 0, "old_sessions": 0, "locked_out": 0}, "recovery_sheet": {"missing_codes": 0, "copies_on_laptop": 0, "place": "safe"}}
+    },
+    {
+      "id": "make-long-passwords", "title": "Make a long master phrase, and let a password manager make the rest",
+      "given": {"practice_accounts": {"accounts": 5, "shared_passwords": [1, 5]}},
+      "with": {"password_manager": {}, "laptop": {}},
+      "makes": {"practice_accounts": {"accounts": 5, "shared_passwords": 0, "shortest_password": [16, null], "old_sessions": 0}},
+      "costs": {"success": 0.94, "minutes": 15}, "practice_minutes": 20,
+      "tips": ["Pick five words with dice, not with your head."]
+    },
+    {
+      "id": "add-second-factor", "title": "Add an authenticator to each account, and write down its recovery codes",
+      "given": {"practice_accounts": {"accounts": 5, "shared_passwords": 0}},
+      "with": {"authenticator": {}, "laptop": {}, "paper": {}},
+      "makes": {"practice_accounts": {"without_second_factor": 0}, "recovery_sheet": {"missing_codes": 0, "copies_on_laptop": 0}},
+      "keeps": {"practice_accounts": "rest"},
+      "costs": {"success": 0.93, "minutes": 12}, "practice_minutes": 20
+    },
+    {
+      "id": "test-recovery", "title": "Sign out, get back in with one recovery code, and put the sheet in a safe",
+      "given": {"practice_accounts": {"without_second_factor": 0}, "recovery_sheet": {"missing_codes": 0, "copies_on_laptop": 0}},
+      "with": {"laptop": {}, "fire_safe": {}},
+      "makes": {"practice_accounts": {"locked_out": 0}, "recovery_sheet": {"place": "safe"}},
+      "keeps": {"practice_accounts": "rest", "recovery_sheet": "rest"},
+      "costs": {"success": 0.95, "minutes": 6}, "practice_minutes": 5,
+      "tips": ["Each code works once; cross it off, or make a new set."]
+    },
+    {
+      "id": "draw-a-part", "title": "Draw a machined part in three views, so that a stranger can make it",
+      "given": {},
+      "with": {"sample_part": {"faces": [8, 20]}, "caliper": {}, "drawing_board": {}, "pencils": {}, "stranger": {}},
+      "makes": {"part_drawing": {"views": 3, "missed_edges": 0, "false_edges": 0, "missed_sizes": 0, "repeated_sizes": 0, "wrong_sizes": 0, "scale_off_pct": [0, 1], "questions_asked": 0}}
+    },
+    {
+      "id": "measure-part", "title": "Sketch a part by hand, and write each measured size on it",
+      "with": {"sample_part": {"faces": [8, 20]}, "caliper": {}, "pencils": {}},
+      "makes": {"part_sketch": {"missed_sizes": 0, "wrong_sizes": 0}},
+      "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 90
+    },
+    {
+      "id": "draw-three-views", "title": "Draw front, top, and side views in line with each other, with hidden edges dashed",
+      "with": {"part_sketch": {"missed_sizes": 0, "wrong_sizes": 0}, "sample_part": {"faces": [8, 20]}, "drawing_board": {}, "pencils": {}},
+      "makes": {"part_drawing": {"views": 3, "missed_edges": 0, "false_edges": 0, "scale_off_pct": [0, 1]}},
+      "costs": {"success": 0.84, "minutes": 30}, "practice_minutes": 480
+    },
+    {
+      "id": "put-sizes-on", "title": "Put each size on a drawing once, where the shape shows best",
+      "given": {"part_drawing": {"views": 3, "missed_edges": 0, "false_edges": 0}},
+      "with": {"part_sketch": {"missed_sizes": 0, "wrong_sizes": 0}, "drawing_board": {}, "pencils": {}},
+      "makes": {"part_drawing": {"missed_sizes": 0, "repeated_sizes": 0, "wrong_sizes": 0}},
+      "keeps": {"part_drawing": "rest"},
+      "costs": {"success": 0.86, "minutes": 15}, "practice_minutes": 240
+    },
+    {
+      "id": "hand-over-drawing", "title": "Have a stranger say each size of a part from its drawing alone, and mend each gap",
+      "given": {"part_drawing": {"missed_sizes": 0, "wrong_sizes": 0}},
+      "with": {"stranger": {}, "drawing_board": {}, "pencils": {}},
+      "makes": {"part_drawing": {"questions_asked": 0}},
+      "keeps": {"part_drawing": "rest"},
+      "costs": {"success": 0.92, "minutes": 8}, "practice_minutes": 15
+    },
+    {
+      "id": "test-a-function", "title": "Write tests that catch every planted fault in a function",
+      "given": {},
+      "with": {"function_spec": {}, "good_function": {}, "broken_functions": {"faults": 8}, "laptop": {}},
+      "makes": {"test_suite": {"faults_caught": 8, "false_alarms": 0, "rules_untested": 0, "copied_code": 0, "run_s": [0, 10], "vague_names": 0, "flaky_runs": 0}}
+    },
+    {
+      "id": "list-test-cases", "title": "List a plain case, an edge, and an error for each rule of a spec",
+      "with": {"function_spec": {}, "laptop": {}},
+      "makes": {"case_list": {"rules_untested": 0, "wrong_answers": 0}},
+      "costs": {"success": 0.88, "minutes": 12}, "practice_minutes": 120,
+      "tips": ["Empty, one, many, the limit, and one past it."]
+    },
+    {
+      "id": "write-tests", "title": "Write one test for each case, named for what it proves",
+      "with": {"case_list": {"rules_untested": 0, "wrong_answers": 0}, "good_function": {}, "laptop": {}},
+      "makes": {"test_suite": {"false_alarms": 0, "rules_untested": 0, "copied_code": 0, "vague_names": 0}},
+      "costs": {"success": 0.88, "minutes": 20}, "practice_minutes": 150,
+      "tips": ["Write the answer by hand; do not work it out with the same code."]
+    },
+    {
+      "id": "hunt-planted-faults", "title": "Run a suite on faulty copies, and add a test for each fault that gets through",
+      "given": {"test_suite": {"false_alarms": 0, "rules_untested": 0}},
+      "with": {"broken_functions": {"faults": 8}, "good_function": {}, "laptop": {}},
+      "makes": {"test_suite": {"faults_caught": 8, "run_s": [0, 10], "flaky_runs": 0, "false_alarms": 0, "vague_names": 0, "copied_code": 0}},
+      "keeps": {"test_suite": ["rules_untested"]},
+      "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 60
     }
   ]
 }
