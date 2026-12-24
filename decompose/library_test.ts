@@ -1,8 +1,15 @@
 import { assert, assertEquals, assertThrows } from "@std/assert";
-import { check, decode, type Plan } from "./library.ts";
+import { check, coverage, decode, type Plan } from "./library.ts";
 
 const HERE = new URL(".", import.meta.url).pathname;
 const TEXT = Deno.readTextFileSync(`${HERE}library.json`);
+
+// Both runs start here, so that they overlap with the tests below.
+const run = (file: string) =>
+  new Deno.Command(Deno.execPath(), {
+    args: ["run", "--cached-only", "--allow-read", `${HERE}${file}`],
+  }).output();
+const LISTED = run("library.ts"), VIEWED = run("viewer.ts");
 
 const REAL = check(decode(TEXT)).plans;
 const routeOf = (p: Plan): string[][] =>
@@ -14,8 +21,14 @@ type Json = {
   // deno-lint-ignore no-explicit-any
   skills: any[];
 };
-// The real library after one edit, less the whole skills that it cannot touch:
-// solving each of them again would slow every test with each new trade.
+// The real library after one edit, less the whole skills that it cannot touch,
+// and their steps: solving each of them again would slow every test with each new
+// trade.
+// NOTE: What is left has problems of its own, such as a thing whose users are
+// gone, so a test looks for the one problem that it means. A test of "on no
+// route" takes the full library. A new step that makes a shortcut for a step
+// which it shares no thing with goes unseen; the test of the real library sees
+// it. Alternative: check all of it each time. Then the suite takes over 10 s.
 const touches = (p: Plan): string[] => [
   p.whole.id,
   ...[...p.first, ...p.cases.flatMap((c) => c.steps)].flatMap(({ move }) =>
@@ -31,6 +44,36 @@ const edited = (edit: (l: Json) => void): string => {
   const far = new Set(
     REAL.filter((p) => !touches(p).some(changed)).map((p) => p.whole.id),
   );
+  const near = new Set(
+    REAL.filter((p) => !far.has(p.whole.id)).flatMap(touches),
+  );
+  for (const p of REAL) {
+    if (!far.has(p.whole.id)) continue;
+    for (const id of touches(p)) if (!near.has(id)) far.add(id);
+  }
+  // Another skill may now do the work of an edited one, with the steps before it.
+  const wanted = new Set<string>();
+  const names = (s: Json["skills"][0]) =>
+    [s.given, s.makes].flatMap((side) => Object.keys(side ?? {}));
+  for (const s of l.skills) {
+    if (changed(s.id)) { for (const n of names(s)) wanted.add(n); }
+  }
+  for (const [id, text] of was) {
+    if (changed(id)) { for (const n of names(JSON.parse(text))) wanted.add(n); }
+  }
+  for (const s of l.skills) {
+    if (names(s).some((n) => wanted.has(n))) far.delete(s.id);
+  }
+  for (let size = -1; size !== wanted.size;) {
+    size = wanted.size;
+    for (const s of l.skills) {
+      if (!s.costs || !Object.keys(s.makes ?? {}).some((n) => wanted.has(n))) {
+        continue;
+      }
+      far.delete(s.id);
+      for (const n of names(s)) wanted.add(n);
+    }
+  }
   l.skills = l.skills.filter((s) => !far.has(s.id));
   return JSON.stringify(l);
 };
@@ -50,19 +93,38 @@ const stepsOf = (text: string, id: string): string[][] => {
   return routeOf(p);
 };
 
-Deno.test("library: the real one is tidy, and each whole skill has steps", () => {
-  const { stdout, stderr, code } = new Deno.Command(Deno.execPath(), {
-    args: ["run", "--cached-only", "--allow-read", `${HERE}library.ts`],
-  }).outputSync();
+Deno.test("library: the real one is tidy, and each whole skill has steps", async () => {
+  const { stdout, stderr, code } = await LISTED;
   assertEquals(new TextDecoder().decode(stderr), "");
   assertEquals(code, 0);
   assert(new TextDecoder().decode(stdout).includes("Bake a loaf from flour"));
 });
 
-Deno.test("viewer: each link of the page leads to a section", () => {
-  const { stdout, stderr, code } = new Deno.Command(Deno.execPath(), {
-    args: ["run", "--cached-only", "--allow-read", `${HERE}viewer.ts`],
-  }).outputSync();
+Deno.test("library: its skills cover 80% of the Common Core maths standards", () => {
+  const { all, missing } = coverage(decode(TEXT));
+  assert(
+    missing.length <= 0.2 * all,
+    `expected skills for 80% of ${all} standards, received none for ${missing.length}. Write skills for some of: ${
+      missing.join(", ")
+    }`,
+  );
+});
+
+Deno.test("library: a code that is no standard stops the count", () => {
+  for (const code of ["4.NF.Z.9", "4.NF.B.3"]) {
+    assertThrows(
+      () =>
+        coverage(decode(edited((l) => {
+          skill(l, "bake-bread").covers = [code];
+        }))),
+      Error,
+      `received ${code}`,
+    );
+  }
+});
+
+Deno.test("viewer: each link of the page leads to a section", async () => {
+  const { stdout, stderr, code } = await VIEWED;
   assertEquals(new TextDecoder().decode(stderr), "");
   assertEquals(code, 0);
   const html = new TextDecoder().decode(stdout);
@@ -156,11 +218,6 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
     "set-all: expected a route to",
   ],
   [
-    "a skill on no route",
-    (l) => drop(l, "sketch-a-plot"),
-    "tape-sides: on no route",
-  ],
-  [
     "too many cases",
     (l) => {
       const marks = Array.from({ length: 7 }, (_, i) => `m${i}`);
@@ -246,6 +303,13 @@ for (const [name, edit, want] of UNTIDY) {
     assert(problems.some((p) => p.startsWith(want)), problems.join("\n"));
   });
 }
+
+Deno.test("library: fails on a skill on no route", () => {
+  const l: Json = JSON.parse(TEXT);
+  drop(l, "sketch-a-plot");
+  const { problems } = check(decode(JSON.stringify(l)));
+  assert(problems.some((p) => p.startsWith("tape-sides: on no route")));
+});
 
 Deno.test("library: a step loses what it does not keep", () => {
   // Planing to a thickness spoils a smooth face, so the smoothing comes after.

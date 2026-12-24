@@ -23,6 +23,7 @@ type Props = Record<string, unknown>;
 type Raw = {
   id: string;
   title: string;
+  covers?: string[];
   for?: Record<string, [number, number]>;
   given?: Record<string, Props>;
   with?: Record<string, Props>;
@@ -263,6 +264,8 @@ for (const p of plans) {
     }
   }
 }
+const covers = (r: Raw) =>
+  r.covers ? block("Common Core", `<p>${r.covers.join(", ")}</p>`) : "";
 const users = (id: string) => {
   const ids = [...usedIn.get(id) ?? []];
   return ids.length ? block("Used in", list(ids.map(skillLink))) : "";
@@ -291,7 +294,7 @@ const wholes = lib.wholes.map(({ id }) => {
         things("You start with", r.given)
       }${things("You borrow", r.with)}</div><div>${
         things("You pass when you have", r.makes)
-      }${users(id)}</div></div>`,
+      }${covers(r)}${users(id)}</div></div>`,
   );
 });
 
@@ -323,7 +326,8 @@ const atoms = lib.atoms.map((a) => {
       }${keeps.length ? block("Stays as it was", list(keeps)) : ""}${
         tells.length ? block("You find out", list(tells)) : ""
       }</div></div>` +
-      (parts.length ? block("Learn first", list(parts)) : "") + users(a.id),
+      (parts.length ? block("Learn first", list(parts)) : "") + covers(r) +
+      users(a.id),
   );
 });
 
