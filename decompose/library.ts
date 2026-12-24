@@ -199,7 +199,7 @@ const AMOUNTS = ["count", "g", "mm"];
 const MIN = "min";
 const AGE = "_age_min";
 const REST = "rest";
-const TOLD = "told";
+export const TOLD = "told";
 const MAX_STATES = 10_000;
 // Above the limit on a tidy route, so that a longer one still gets its count.
 const MAX_STEPS = 24;

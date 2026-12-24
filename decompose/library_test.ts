@@ -136,12 +136,22 @@ Deno.test("viewer: each link of the page leads to a section", async () => {
   const all = (re: RegExp) => [...html.matchAll(re)].map((m) => m[1]);
   const ids = all(/<section id="([^"]+)"/g),
     { things, skills } = JSON.parse(TEXT);
-  assertEquals(ids.length, skills.length + Object.keys(things).length);
+  // One more for the big picture.
+  assertEquals(ids.length, skills.length + Object.keys(things).length + 1);
   // The map shows each whole skill once.
   const map = html.match(/<div id="map"[^]*?<\/div><!--map-->/)![0];
   assertEquals(
     [...map.matchAll(/ href="#([^"]+)"/g)].map((m) => m[1]).sort(),
     REAL.map((p) => p.whole.id).sort(),
+  );
+  // The big picture shows each whole skill and each thing once.
+  const picture = html.match(/<section id="picture"[^]*?<!--picture-->/)![0];
+  assertEquals(
+    [...picture.matchAll(/ data-id="([^"]+)"/g)].map((m) => m[1]).sort(),
+    [
+      ...REAL.map((p) => p.whole.id),
+      ...Object.keys(things).map((t) => `thing-${t}`),
+    ].sort(),
   );
   const missing = new Set(all(/ href="#([^"]+)"/g)).difference(new Set(ids));
   assertEquals([...missing], []);

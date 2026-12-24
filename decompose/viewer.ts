@@ -5,7 +5,15 @@
 // one at a time. Alternative: a server with a page for each. It has to run
 // before you can look, and a phone cannot open it offline.
 import { escape } from "@std/html";
-import { check, decode, FIELDS, partsOf, type Plan, UNITS } from "./library.ts";
+import {
+  check,
+  decode,
+  FIELDS,
+  partsOf,
+  type Plan,
+  TOLD,
+  UNITS,
+} from "./library.ts";
 
 const TEXT = Deno.readTextFileSync(new URL("./library.json", import.meta.url));
 const lib = decode(TEXT);
@@ -367,8 +375,287 @@ const fields = FIELDS.map((field) => ({
   title: field[0].toUpperCase() + field.slice(1),
   ids: lib.wholes.filter((w) => w.field === field).map((w) => w.id),
 }));
+// The big picture: each whole skill, each thing, and a line for each use.
+// NOTE: The build works out the places, so the page opens at once and looks the
+// same each time. Alternative: a graph library that moves the dots in the
+// browser. It costs a dependency, and the picture changes on each visit.
+const picture = (() => {
+  type Dot = {
+    id: string;
+    kind: "skill" | "shared" | "single";
+    r: number;
+    // How much room it takes, with the things that only this skill uses.
+    room: number;
+    // The trade of all its skills, or -1 for a thing between trades.
+    field: number;
+    x: number;
+    y: number;
+    dx: number;
+    dy: number;
+    to: number[];
+  };
+  const usersOf = new Map<string, Set<string>>();
+  for (const p of plans) {
+    const sides = [
+      p.whole,
+      ...stepsOf(p).flatMap(({ move }) => [
+        move,
+        ...(move.atom.whole ? [] : partsOf(lib, move.atom)),
+      ]),
+    ];
+    for (const { given, with: borrowed, makes } of sides) {
+      for (const { noun } of [...given, ...borrowed, ...makes]) {
+        if (noun === TOLD) continue;
+        usersOf.set(noun, (usersOf.get(noun) ?? new Set()).add(p.whole.id));
+      }
+    }
+  }
+  const lost = [...lib.things.keys()].filter((t) => !usersOf.has(t));
+  if (lost.length) {
+    throw new Error(
+      `decompose/viewer.ts: expected a whole skill that uses each thing, received none for ${
+        lost.join(", ")
+      }. Remove the thing from library.json, or count its use here.`,
+    );
+  }
+  const owned = new Map<string, string[]>();
+  for (const [t, ids] of usersOf) {
+    if (ids.size > 1) continue;
+    const [id] = ids;
+    owned.set(id, [...owned.get(id) ?? [], t]);
+  }
+  // A sunflower: dot `i` of many, each about `gap` from the next.
+  const seed = (i: number, gap: number) => ({
+    x: gap * Math.sqrt(i) * Math.cos(i * 2.39996),
+    y: gap * Math.sqrt(i) * Math.sin(i * 2.39996),
+  });
+  const dot = (d: Pick<Dot, "id" | "kind" | "r" | "room" | "field">): Dot => ({
+    ...d,
+    x: 0,
+    y: 0,
+    dx: 0,
+    dy: 0,
+    to: [],
+  });
+  const PETAL = 4.6, CORE = 4;
+  const dots = fields.flatMap(({ ids }, field) =>
+    ids.map((id) =>
+      dot({
+        id,
+        kind: "skill",
+        r: 4,
+        room: 5 + PETAL * Math.sqrt((owned.get(id)?.length ?? 0) + CORE),
+        field,
+      })
+    )
+  );
+  const at = new Map(dots.map((d, i) => [d.id, i]));
+  dots.forEach((d, i) => Object.assign(d, seed(i, 26)));
+  const shared = [...usersOf].filter(([, ids]) => ids.size > 1)
+    .sort((a, b) => b[1].size - a[1].size);
+  for (const [t, ids] of shared) {
+    const r = 1.6 + Math.sqrt(ids.size);
+    const to = [...ids].map((id) => at.get(id)!), { field } = dots[to[0]];
+    const d = dot({
+      id: `thing-${t}`,
+      kind: "shared",
+      r,
+      room: r + 3,
+      field: to.every((i) => dots[i].field === field) ? field : -1,
+    });
+    d.to = to;
+    d.x = d.to.reduce((n, i) => n + dots[i].x, 0) / d.to.length;
+    d.y = d.to.reduce((n, i) => n + dots[i].y, 0) / d.to.length;
+    dots.push(d);
+  }
+  // Each trade is a disc that holds its skills and the things that only they
+  // share. No two discs overlap, and a thing of several trades lies outside.
+  const discs = fields.map((_, f) => {
+    const own = dots.filter((d) => d.field === f);
+    return {
+      x: 0,
+      y: 0,
+      own,
+      r: 10 + 1.08 * Math.hypot(...own.map((d) => d.room)),
+    };
+  });
+  const ROUNDS = 260;
+  for (let round = 0; round < ROUNDS; round++) {
+    const heat = 1 - round / ROUNDS;
+    for (const d of dots) {
+      d.dx = -d.x * .004;
+      d.dy = -d.y * .012;
+    }
+    for (const c of discs) {
+      for (const d of c.own) {
+        d.dx += (c.x - d.x) * .015;
+        d.dy += (c.y - d.y) * .015;
+      }
+    }
+    // A thing that all use pulls each of them less.
+    for (const d of dots) {
+      for (const i of d.to) {
+        const s = dots[i], pull = .25 / d.to.length;
+        const x = (d.x - s.x) * pull, y = (d.y - s.y) * pull;
+        s.dx += x;
+        s.dy += y;
+        d.dx -= x;
+        d.dy -= y;
+      }
+    }
+    for (let i = 0; i < dots.length; i++) {
+      for (let j = 0; j < i; j++) {
+        const a = dots[i], b = dots[j];
+        // Two dots on one spot part along x.
+        const x = a.x - b.x || .01, y = a.y - b.y, far = Math.hypot(x, y);
+        const room = a.room + b.room;
+        const push = heat * room / (far * far + 100) +
+          (far < room ? (room - far) / far * .45 : 0);
+        a.dx += x * push;
+        a.dy += y * push;
+        b.dx -= x * push;
+        b.dy -= y * push;
+      }
+    }
+    for (const d of dots) {
+      const cut = Math.min(1, (2 + 40 * heat) / (Math.hypot(d.dx, d.dy) || 1));
+      d.x += d.dx * cut;
+      d.y += d.dy * cut;
+    }
+    for (const c of discs) {
+      c.x = c.own.reduce((n, d) => n + d.x, 0) / c.own.length;
+      c.y = c.own.reduce((n, d) => n + d.y, 0) / c.own.length;
+      for (const d of c.own) {
+        const x = d.x - c.x, y = d.y - c.y;
+        const cut = Math.min(1, (c.r - d.room) / (Math.hypot(x, y) || 1));
+        d.x = c.x + x * cut;
+        d.y = c.y + y * cut;
+      }
+    }
+    for (let pass = 0; pass < 30; pass++) {
+      for (const a of discs) {
+        for (const b of discs) {
+          const x = a.x - b.x, y = a.y - b.y, far = Math.hypot(x, y) || 1;
+          // The gap leaves room for a name.
+          const over = a.r + b.r + 34 - far;
+          if (a === b || over <= 0) continue;
+          for (const [c, side] of [[a, .5], [b, -.5]] as const) {
+            for (const d of [c, ...c.own]) {
+              d.x += x / far * over * side;
+              d.y += y / far * over * side;
+            }
+          }
+        }
+      }
+    }
+    for (const d of dots) {
+      if (d.field >= 0) continue;
+      for (const c of discs) {
+        const x = d.x - c.x, y = d.y - c.y, far = Math.hypot(x, y) || 1;
+        const grow = Math.max(1, (c.r + d.room) / far);
+        d.x = c.x + x * grow;
+        d.y = c.y + y * grow;
+      }
+    }
+  }
+  const singles = dots.filter((d) => d.kind === "skill").flatMap((s) =>
+    (owned.get(s.id) ?? []).map((t, i) => {
+      const d = dot({
+        id: `thing-${t}`,
+        kind: "single",
+        r: 1.7,
+        room: 3,
+        field: -1,
+      });
+      const spot = seed(i + CORE, PETAL);
+      return { ...d, x: s.x + spot.x, y: s.y + spot.y, to: [at.get(s.id)!] };
+    })
+  );
+  const every = [...dots, ...singles];
+  const left =
+    Math.min(...discs.map((c) => c.x - c.r), ...dots.map((d) => d.x)) - 30;
+  const top =
+    Math.min(...discs.map((c) => c.y - c.r), ...dots.map((d) => d.y)) - 50;
+  const wide = Math.ceil(
+    Math.max(...discs.map((c) => c.x + c.r), ...dots.map((d) => d.x)) - left +
+      30,
+  );
+  const tall = Math.ceil(
+    Math.max(...discs.map((c) => c.y + c.r), ...dots.map((d) => d.y)) - top +
+      30,
+  );
+  for (const d of every) {
+    d.x = Math.round(d.x - left);
+    d.y = Math.round(d.y - top);
+  }
+  for (const c of discs) {
+    c.x = Math.round(c.x - left);
+    c.y = Math.round(c.y - top);
+    c.r = Math.round(c.r);
+  }
+  // The names, most used first, less those that would cover another name.
+  type Name = {
+    text: string;
+    x: number;
+    y: number;
+    size: number;
+    big: boolean;
+  };
+  const names: Name[] = [];
+  const name = (n: Name) => {
+    const half = (o: Name) => o.text.length * o.size * .29;
+    const free = !names.some((o) =>
+      Math.abs(o.x - n.x) < half(o) + half(n) + 4 &&
+      Math.abs(o.y - n.y) < (o.size + n.size) * .6
+    );
+    if (free) names.push(n);
+    return free;
+  };
+  discs.forEach(({ x, y, r }, f) => {
+    const n = { text: fields[f].title, x, size: 22, big: true };
+    let up = y - r - 6;
+    while (!name({ ...n, y: up })) up -= 4;
+  });
+  for (const d of dots) {
+    if (d.to.length < 5) continue;
+    const text = d.id.slice(6).replaceAll("_", " ");
+    const n = { text, x: d.x, size: 13, big: false };
+    if (!name({ ...n, y: d.y - d.r - 5 })) name({ ...n, y: d.y + d.r + 14 });
+  }
+  const lines = dots.map((d) =>
+    d.to.map((i) => `M${d.x} ${d.y}L${dots[i].x} ${dots[i].y}`).join("")
+  ).join("");
+  const svg =
+    `<svg viewBox="0 0 ${wide} ${tall}" role="img" aria-label="Whole skills and the things that connect them. The list below has the same links.">${
+      discs.map(({ x, y, r }) =>
+        `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r}"/>`
+      ).join("")
+    }<path d="${lines}"/><path id="near"/>${
+      every.map((d) =>
+        `<circle class="${d.kind}" cx="${d.x}" cy="${d.y}" r="${
+          d.r.toFixed(1)
+        }" data-id="${d.id}" data-to="${d.to.join(" ")}"/>`
+      ).join("")
+    }${
+      names.map((n) =>
+        `<text x="${Math.round(n.x)}" y="${Math.round(n.y)}"${
+          n.big ? ' class="big"' : ""
+        }>${escape(n.text)}</text>`
+      ).join("")
+    }</svg>`;
+  return `<section id="picture"><nav><a href="#">All skills</a></nav><h1>How things connect skills</h1>
+<p>${lib.wholes.length} whole skills and ${lib.things.size} things. ${shared.length} things serve more than one whole skill, and each sits between them. Those outside the discs connect different fields. Point at a dot to see its links, and click it to open it.</p>
+<p class="keys"><span class="skill">Whole skill</span><span class="shared">Thing that several skills use; bigger means more skills</span><span class="single">Thing that one skill uses, around that skill</span></p>
+<div class="scroll">${svg}</div><!--picture-->
+<p id="tip-name" hidden><b></b><small></small></p>
+<h2>Things that connect the most skills</h2><ul class="index">${
+    shared.map(([t, ids]) =>
+      `<li>${thing(t)}<small>in ${ids.size} whole skills</small></li>`
+    ).join("")
+  }</ul></section>`;
+})();
 const index = `<main id="index"><h1>Skill library</h1>
-<p>${lib.wholes.length} whole skills, ${lib.atoms.length} steps, ${lib.things.size} things. Each chance, time, and practice is an estimate.</p>
+<p>${lib.wholes.length} whole skills, ${lib.atoms.length} steps, ${lib.things.size} things. Each chance, time, and practice is an estimate. <a href="#picture">See how things connect the skills</a></p>
 <input type="search" placeholder="Search skills, steps, and things" aria-label="Search" autofocus>
 <div id="map">${
   fields.map(({ title, ids }) =>
@@ -445,6 +732,26 @@ circle { fill: var(--soft); }
 .key { color: var(--soft); font-size: .85rem; max-width: 46rem; }
 .key span { color: var(--hot); font-weight: 600; }
 @media (max-width: 40rem) { #map { grid-template-columns: 1fr; } #map h2 { margin-top: .75rem; } }
+body:has(#picture:target) { max-width: none; }
+#picture > p { max-width: 46rem; }
+#picture svg { width: 100%; min-width: 56rem; cursor: pointer; }
+#picture ellipse { fill: var(--box); }
+#picture path { stroke-width: 1; opacity: .13; }
+#picture #near { stroke: var(--ink); stroke-width: 1.5; opacity: .7; }
+#picture circle { stroke: var(--page); stroke-width: 1; }
+#picture .skill { fill: var(--link); }
+#picture .on circle:not(.lit) { opacity: .2; }
+#picture .on text { opacity: .25; }
+#picture text { fill: var(--ink); stroke: var(--page); stroke-width: 4; paint-order: stroke; stroke-linejoin: round; font-size: 13px; text-anchor: middle; pointer-events: none; }
+#picture .big { font-size: 22px; font-weight: 700; }
+#picture .keys { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; max-width: none; font-size: .85rem; }
+.keys span::before { content: ""; display: inline-block; width: .7em; height: .7em; margin-right: .4em; border-radius: 50%; background: var(--soft); }
+.keys span { color: var(--ink); }
+.keys .skill::before { background: var(--link); }
+.keys .shared::before { background: var(--hot); }
+.keys .single::before { width: .45em; height: .45em; }
+#picture #tip-name { position: fixed; max-width: 18rem; margin: 0; padding: .4rem .6rem; border: 1px solid var(--line); border-radius: 6px; background: var(--box); font-size: .9rem; line-height: 1.3; pointer-events: none; }
+#tip-name small { display: block; }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 0 2rem; }
 dl { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 0; }
 dd { margin: 0; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
@@ -461,10 +768,11 @@ path { fill: none; stroke: var(--soft); stroke-width: 1.5; }
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><marker id="tip" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z"/></marker></svg>
 ${index}
+${picture}
 ${[...wholes, ...atoms, ...nouns].join("\n")}
 <script>
 const box = document.querySelector("input"), $ = (q) => [...document.querySelectorAll(q)];
-const rows = $(".index li"), shapes = $("#map a");
+const rows = $("#index .index li"), shapes = $("#map a");
 const search = () => {
   const words = box.value.toLowerCase().split(/\\s+/).filter(Boolean);
   const hit = (text) => words.every((w) => text.toLowerCase().includes(w));
@@ -476,4 +784,40 @@ const search = () => {
 box.addEventListener("input", search);
 search();
 addEventListener("hashchange", () => scrollTo(0, 0));
+
+const svg = document.querySelector("#picture svg"), tip = document.querySelector("#tip-name");
+const dots = [...svg.querySelectorAll("circle")].map((el) => ({ el, x: +el.getAttribute("cx"), y: +el.getAttribute("cy"), to: [] }));
+for (const d of dots) for (const i of d.el.dataset.to.split(" ").filter(Boolean)) { d.to.push(dots[i]); dots[i].to.push(d); }
+let now = null, first = false;
+const show = (d) => {
+  if (d === now) return;
+  now = d;
+  for (const el of svg.querySelectorAll(".lit")) el.classList.remove("lit");
+  svg.classList.toggle("on", !!d);
+  tip.hidden = !d;
+  document.querySelector("#near").setAttribute("d", d ? d.to.map((o) => "M" + d.x + " " + d.y + "L" + o.x + " " + o.y).join("") : "");
+  if (!d) return;
+  for (const o of [d, ...d.to]) o.el.classList.add("lit");
+  const n = d.to.length, skill = d.el.matches(".skill");
+  tip.firstChild.textContent = document.getElementById(d.el.dataset.id).querySelector("h1").textContent;
+  tip.lastChild.textContent = skill ? "uses " + n + " things, " + d.to.filter((o) => o.to.length > 1).length + " of them shared" : n > 1 ? "in " + n + " whole skills" : "in 1 whole skill";
+};
+// The closest dot within 24 pixels, since the small ones are hard to hit.
+const point = (e) => {
+  const { left, top, width } = svg.getBoundingClientRect(), k = svg.viewBox.baseVal.width / width;
+  const x = (e.clientX - left) * k, y = (e.clientY - top) * k;
+  let best = null, least = 24 * k;
+  for (const d of dots) {
+    const far = Math.hypot(d.x - x, d.y - y) - d.el.r.baseVal.value;
+    if (far < least) [best, least] = [d, far];
+  }
+  show(best);
+  tip.style.left = Math.max(8, Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8)) + "px";
+  tip.style.top = Math.min(e.clientY + 14, innerHeight - tip.offsetHeight - 8) + "px";
+};
+// A finger cannot point, so its first tap shows the links and its second opens.
+svg.addEventListener("pointerdown", (e) => { const was = now; point(e); first = e.pointerType !== "mouse" && was !== now; });
+svg.addEventListener("pointermove", point);
+svg.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") show(null); });
+svg.addEventListener("click", () => { if (now && !first) location.hash = now.el.dataset.id; });
 </script></html>`);
