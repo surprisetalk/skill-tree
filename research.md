@@ -167,6 +167,7 @@ licence.
 | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | [Ofqual register](https://find-a-qualification.services.ofqual.gov.uk/) (England, Northern Ireland)                                                | 305,158 units, 221,610 with learning outcomes: "Be able to saw cut to marked lines". Many are "Understand …" or management  | OGL 3.0 site footer; awarding bodies may claim the text | [Units.csv](https://downloads.find-a-qualification.services.ofqual.gov.uk/extracts/Units.csv), 116 MB |
 | [Korea NCS elements](https://www.data.go.kr/data/15153033/fileData.do)                                                                             | 51,715 rows, each a verb phrase. The finest grain found                                                                     | No restriction                                          | CSV, no key                                                                                           |
+| [Korea NCS units](https://www.data.go.kr/data/15083321/fileData.do)                                                                                | 13,442 units, each with a level and recommended training hours (median 40; set by the agency, not measured)                 | KOGL type 1 (attribution)                               | CSV in CP949, no key                                                                                  |
 | [RNCP](https://www.data.gouv.fr/datasets/repertoire-national-des-certifications-professionnelles-et-repertoire-specifique) (France)                | 5,190 active qualifications, 26,665 competence blocks, each with its exam format                                            | Licence Ouverte 2.0                                     | Daily XML zip                                                                                         |
 | ROME 4.0 (France), JobTech (Sweden), OaSIS (Canada)                                                                                                | 20,088 competence rows; 6,784 skills; 4,991 main duties (2022; a 2025 set exists)                                           | Licence Ouverte; CC0; OGL Canada                        | CSV, JSON API, CSV                                                                                    |
 | [German](https://www.gesetze-im-internet.de/gii-toc.xml) and Austrian training regulations                                                         | 306 German trades and 111 master exams; 195 Austrian regulations                                                            | Law, no copyright; CC BY 4.0                            | XML per law; RIS JSON API                                                                             |
@@ -222,8 +223,9 @@ Nobody worked around a block.
   New Zealand and Victoria tolerance guides, NHBC Standards, US Marine Corps
   Training and Readiness manuals, Coast Guard STCW assessments, FP-24 road
   specifications, the ATUS activity list.
-- Needs a key or an agreement: Korea NCS criteria (free `data.go.kr` key),
-  Croatia HKO, CompetentNL, WGU skills library, CASE Network, Ego-Exo4D.
+- Needs a key or an agreement: Korea NCS criteria (`data.go.kr` key; the signup
+  form lists Korean nationals and businesses only), Croatia HKO, CompetentNL,
+  WGU skills library, CASE Network, Ego-Exo4D.
 - Sold or members only: NFPA, AWS, SkillsUSA, NCCCO, DACUM charts, BICSc.
 - wikiHow bars AI use without a contract.
 - No answer: Colombia SENA, Uganda, Rwanda, Nigeria, Ghana, Namibia, Mauritius,
