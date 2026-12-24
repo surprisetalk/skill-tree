@@ -11,6 +11,7 @@
     "apples": {"g": "number", "peel": ["on", "off"]},
     "area": {"err_pct": "number"},
     "arm": {"needles_in": "count", "drops": "count", "site": ["marked", "clean"]},
+    "azimuth": {"north": ["grid", "magnetic"], "err_deg": "number"},
     "back_panel": {"side_mm": "number", "hem": ["raw", "sewn"]},
     "backing": {"off_flat_mm": "number"},
     "bands": {"code_ohm": "number"},
@@ -21,14 +22,19 @@
     "board": {"length_mm": "number", "width_mm": "number", "thick_mm": "number", "face_gap_mm": "number", "edge_gap_mm": "number", "end_gap_mm": "number", "surface": ["oiled", "smooth"]},
     "board_pair": {"gap_mm": "number", "width_mm": "number"},
     "bolster": {},
+    "bracket": {},
     "braid": {"mm": "number"},
     "breaker": {"locked": ["no", "yes"]},
     "brick": {},
     "brick_wall": {"stage": ["first course", "ends up", "full height"], "off_level_mm": "number", "off_line_mm": "number", "off_plumb_mm": "number", "off_gauge_mm": "number", "face_gap_mm": "number", "joint_defects": "count"},
     "broom": {},
+    "bug_cause": {"line": ["named"]},
+    "bug_report": {},
+    "bug_test": {"fails": ["yes"]},
     "butter": {"g": "number", "temp_c": "number"},
     "cable": {"mm": "number"},
     "car": {"place": ["kerb", "space", "street", "main road", "far street", "left lane", "beside space"], "engine": ["off", "on"], "conflicts": "count", "kerb_gap_mm": "number", "speed_kmh": "number", "offset_cm": "number", "stop_m": "number", "line_gap_cm": "number", "side_gap_cm": "number"},
+    "car_wheel": {"tyre": ["flat", "firm"], "nuts": ["tight", "loose", "finger tight", "torqued"], "torque_off_pct": "number"},
     "carried_items": {"missed": "count"},
     "carrots": {"g": "number", "fork_g": "number", "thick_mm": "number"},
     "cement": {"g": "number"},
@@ -39,7 +45,9 @@
     "clamps": {},
     "clay": {"shape": ["lump", "collapsed", "ball", "centred", "opened", "cylinder"], "feel": ["workable", "soft"], "weight_g": "number", "height_cm": "number", "wall_mm": "number", "place": ["board"], "air_pockets": "count", "wobble_mm": "number", "floor_mm": "number"},
     "cloth": {"mm": "number"},
+    "code": {"bugs": "count", "broken_tests": "count"},
     "colander": {},
+    "compass": {},
     "cooking_oil": {"g": "number"},
     "copper_pipe": {"mm": "number"},
     "corners": {"err_mm": "number"},
@@ -55,6 +63,8 @@
     "dependencies": {"missed": "count", "extra": "count"},
     "design": {"partial": "count", "transitive": "count"},
     "diagram": {},
+    "diluent": {"off_pct": "number"},
+    "dilution_row": {"step_off_pct": "number", "unmixed": "count"},
     "dinner": {"coldest_c": "number", "raw_pct": "number", "off_colour_pct": "number", "lumps": "count", "missing_parts": "count"},
     "dish": {},
     "dough": {"stretch": ["pass"], "weight_g": "number", "dry_spots": "count", "place": ["jar"], "volume_x": "number"},
@@ -62,10 +72,12 @@
     "drive": {"min": "number", "driven_m": "number", "hazards_met": "count", "hazards_missed": "count", "hazards_false": "count", "conflicts": "count", "lane_touches": "count", "too_close_s": "number", "speeding_s": "number"},
     "duvet": {"covered": ["no", "yes"], "lumps": "count"},
     "duvet_cover": {},
+    "dye": {"g": "number"},
     "edge_line": {"at_mm": "number"},
     "elbow": {},
     "engine_oil": {"g": "number"},
     "entries": {"missed": "count", "wrong": "count", "gap_usd": "number"},
+    "filler": {"g": "number"},
     "filling": {"coated_pct": "number"},
     "flour": {"g": "number", "grain_mm": "number"},
     "flux": {"g": "number"},
@@ -85,12 +97,14 @@
     "handsaw": {},
     "hob": {"lit": ["no", "yes"]},
     "holder": {},
+    "hole_marks": {"off_level_mm": "number"},
     "honing_guide": {},
     "inner_tube": {"place": ["in tyre", "out"], "damage": ["hole", "tear"], "glue": ["tacky"], "leaks": "count"},
     "insulation_tester": {},
     "invoices": {},
     "iron": {"lit": ["no", "yes"], "tip": ["tinned"]},
     "ironing_board": {},
+    "jack": {"raised": ["no", "yes"]},
     "jar": {},
     "joint": {"tenon_mm": "number", "shoulder_gap_mm": "number", "clamped": ["no", "yes"], "fit": ["hand push"]},
     "juices": {},
@@ -103,13 +117,16 @@
     "lawn": {"grass_mm": "number", "stones": "count", "missed": "count", "fringe_mm": "number", "border_mm": "number"},
     "ledger": {"wrong_lines": "count", "missing_lines": "count"},
     "leg": "board",
+    "leg_length": {"err_m": "number"},
     "loaf": {"centre_c": "number", "weight_g": "number", "seam": ["closed"], "poke": ["slow"], "place": ["oven"]},
     "lock": {},
     "magnifier": {},
     "mallet": {},
     "manikin": {"checked": ["yes"], "help": ["called"]},
+    "map": {},
     "mark": {},
     "marked_course": {},
+    "marker": {"off_m": "number", "found": ["no", "yes"]},
     "marking_gauge": {},
     "meal": {"g": "number"},
     "meter": {},
@@ -129,6 +146,10 @@
     "open_items": {"missed": "count", "missorted": "count", "untraced": "count"},
     "order": {},
     "oven": {"lit": ["no", "yes"], "temp_c": "number"},
+    "pace_count": {"err_pct": "number"},
+    "paint": {"g": "number", "stirred": ["yes"]},
+    "paint_brush": {},
+    "paint_roller": {},
     "pan": {},
     "panel": {"width_mm": "number", "step_mm": "number", "clamped": ["no", "yes"]},
     "paper": {},
@@ -141,6 +162,7 @@
     "pcb": {"span_mm": "number", "part_ohm": "number", "fill_pct": "number", "defects": "count", "lead_mm": "number", "defect": ["cold", "bridge", "starved"], "lift_mm": "number"},
     "peas": {"g": "number", "fork_g": "number"},
     "petrol": {"g": "number"},
+    "photometer": {},
     "pie": {"pale_pct": "number", "burnt_pct": "number", "core_c": "number", "gaps": "count", "vents_mm": "number", "place": ["oven"]},
     "pillow": {"cased": ["no", "yes"]},
     "pillowcase": {},
@@ -149,6 +171,7 @@
     "pipe_cutter": {},
     "pipe_pieces": {"long_mm": "number", "short_mm": "number", "burrs": "count"},
     "pipe_run": {"long_mm": "number", "short_mm": "number", "off_square_deg": "number", "fluxed": ["yes"], "gaps": "count", "drop_pct": "number"},
+    "pipette": {"off_pct": "number"},
     "plan": {"err_mm": "number"},
     "plan_points": {"err_mm": "number"},
     "plaster": {},
@@ -159,12 +182,15 @@
     "pot": {},
     "pot_water": {"temp_c": "number"},
     "potatoes": {"g": "number", "peel": ["on", "off"], "off_colour_pct": "number", "fork_g": "number", "thick_mm": "number", "soft_edge_mm": "number", "place": ["oven"]},
+    "protractor": {},
     "rags": {},
     "rail": "board",
+    "readings": {"missed": "count", "off_line_pct": "number"},
     "receipts": {},
     "recipe": {},
     "reconciliation": {"gap_usd": "number", "unsupported": "count"},
     "rejoined": {"wrong_rows": "count"},
+    "repro": {"fails": ["each time"]},
     "resistor": {"part_ohm": "number", "span_mm": "number"},
     "resistor_box": {},
     "road_film": {},
@@ -179,11 +205,14 @@
     "sauce": {"temp_c": "number", "reduced_pct": "number"},
     "scale": {},
     "scissors": {},
+    "scraper": {},
     "screwdriver": {},
     "screws": {},
     "sewing_machine": {"threaded": ["no", "yes"], "loops": "count"},
     "sharps_box": {},
     "sheet": {},
+    "shelf": {"stage": ["brackets up", "seated"], "off_level_mm": "number", "holds_kg": "number", "wobble_mm": "number"},
+    "shelf_board": {},
     "shooting_board": {},
     "shoulder_plane": {},
     "sides": {"along": ["slope", "level"], "err_mm": "number", "diagonal": ["taped"]},
@@ -195,6 +224,7 @@
     "solder": {"mm": "number"},
     "space": {"length_m": "number"},
     "spare_tube": {},
+    "spare_wheel": {},
     "spirit_level": {},
     "sponge": {},
     "spoon": {},
@@ -207,6 +237,9 @@
     "stool": {"height_mm": "number", "holds_kg": "number", "rock_mm": "number", "splinters": "count"},
     "strap": {"tied": ["no", "yes"]},
     "string_line": {},
+    "stud_finder": {},
+    "stud_marks": {"off_mm": "number"},
+    "stud_wall": {"holes": ["drilled"], "holes_off_mm": "number"},
     "subledger": "statement",
     "sugar": {"g": "number"},
     "suspects": {"complete": ["yes"]},
@@ -215,6 +248,7 @@
     "tenon": {"state": ["laid out", "cut"], "thick_mm": "number"},
     "tenon_saw": {},
     "test_pump": {},
+    "test_tube": {},
     "tester": {},
     "thermometer": {},
     "thread": {},
@@ -227,6 +261,7 @@
     "tools": {},
     "top": "board",
     "torch": {},
+    "torque_wrench": {},
     "traffic": {},
     "triangles": {"err_mm": "number"},
     "trimmer": {},
@@ -239,11 +274,15 @@
     "tyre_levers": {},
     "tyre_pump": {},
     "vouchers": {},
+    "wall": {"holes": "count", "patch": ["wet", "flush"], "edge": ["wet"], "edge_off_mm": "number", "coat": ["first", "second"], "misses": "count", "runs": "count"},
     "wall_tile": {},
     "watch": {"min": "number", "dangers_met": "count", "dangers_missed": "count", "dangers_false": "count", "out_of_sight_s": "number"},
     "water": {"g": "number", "temp_c": "number"},
+    "weights": {},
     "wheat": {"g": "number", "stones": "count"},
     "wheel": {},
+    "wheel_brace": {},
+    "wheel_chocks": {"set": ["no", "yes"]},
     "winding_sticks": {},
     "wire": {},
     "wood_glue": {"g": "number"},
@@ -2315,6 +2354,290 @@
       "makes": {"bed": {"pillows": "set"}},
       "keeps": {"bed": ["creases", "corner_gap_mm", "drop_off_mm"]},
       "costs": {"success": 0.98, "minutes": 0.5}, "practice_minutes": 3
+    },
+    {
+      "id": "paint-a-wall", "title": "Fill and paint a wall in two coats with clean edges",
+      "given": {"wall": {"holes": [1, 10]}, "filler": {"g": 100}, "sandpaper": {"count": 1}, "paint": {"g": 3000}},
+      "with": {"scraper": {}, "paint_brush": {}, "paint_roller": {}},
+      "makes": {"wall": {"holes": 0, "coat": "second", "edge_off_mm": [0, 2], "misses": 0, "runs": 0}}
+    },
+    {
+      "id": "fill-holes", "title": "Fill the holes in a wall a little proud",
+      "given": {"wall": {"holes": [1, 10]}, "filler": {"g": 100}},
+      "with": {"scraper": {}},
+      "makes": {"wall": {"patch": "wet"}},
+      "costs": {"success": 0.96, "minutes": 8}, "practice_minutes": 15
+    },
+    {
+      "id": "sand-patches", "title": "Sand dry filler until a hand cannot feel its edge",
+      "given": {"wall": {"patch": "wet", "patch_age_min": [60, null]}, "sandpaper": {"count": 1}},
+      "makes": {"wall": {"patch": "flush", "holes": 0}},
+      "costs": {"success": 0.94, "minutes": 6}, "practice_minutes": 10,
+      "tips": ["Shine a lamp along the wall; a hollow throws a shadow."]
+    },
+    {
+      "id": "stir-paint", "title": "Stir paint until nothing sits on the bottom",
+      "given": {"paint": {}},
+      "makes": {"paint": {"stirred": "yes"}},
+      "keeps": {"paint": ["g"]},
+      "costs": {"success": 0.99, "minutes": 3}, "practice_minutes": 2
+    },
+    {
+      "id": "cut-in", "title": "Paint the edge of a wall with a brush and no tape",
+      "given": {"wall": {"patch": "flush", "holes": 0}, "paint": {"g": 300, "stirred": "yes"}},
+      "with": {"paint_brush": {}},
+      "makes": {"wall": {"edge": "wet", "edge_off_mm": [0, 2]}},
+      "keeps": {"wall": ["patch", "holes", "coat"]},
+      "costs": {"success": 0.85, "minutes": 18}, "practice_minutes": 240,
+      "tips": ["Push the brush up to the line, then draw it along in one long stroke."]
+    },
+    {
+      "id": "roll-first-coat", "title": "Roll a first coat onto a wall while its edge is wet",
+      "given": {"wall": {"edge": "wet", "edge_age_min": [0, 20]}, "paint": {"g": 1200, "stirred": "yes"}},
+      "with": {"paint_roller": {}},
+      "makes": {"wall": {"coat": "first"}},
+      "keeps": {"wall": ["patch", "holes", "edge_off_mm"]},
+      "costs": {"success": 0.95, "minutes": 15}, "practice_minutes": 30
+    },
+    {
+      "id": "roll-last-coat", "title": "Roll a last coat with no misses and no runs",
+      "given": {"wall": {"coat": "first", "coat_age_min": [240, null], "edge": "wet", "edge_age_min": [0, 20]}, "paint": {"g": 1200, "stirred": "yes"}},
+      "with": {"paint_roller": {}},
+      "makes": {"wall": {"coat": "second", "misses": 0, "runs": 0}},
+      "keeps": {"wall": ["holes", "edge_off_mm"]},
+      "costs": {"success": 0.88, "minutes": 15}, "practice_minutes": 90,
+      "tips": ["Finish each strip with light strokes in one direction."]
+    },
+    {
+      "id": "hang-a-shelf", "title": "Hang a shelf on a stud wall so that it holds 20 kg",
+      "given": {"stud_wall": {}, "shelf_board": {}, "bracket": {"count": 2}, "screws": {"count": 8}},
+      "with": {"stud_finder": {}, "spirit_level": {}, "hand_drill": {}, "screwdriver": {}, "weights": {}},
+      "makes": {"shelf": {"off_level_mm": [0, 2], "wobble_mm": [0, 1], "holds_kg": [20, null]}}
+    },
+    {
+      "id": "find-studs", "title": "Find and mark the middle of two studs",
+      "with": {"stud_wall": {}, "stud_finder": {}},
+      "makes": {"stud_marks": {"on": "stud_wall", "off_mm": [0, 8]}},
+      "costs": {"success": 0.93, "minutes": 4}, "practice_minutes": 20,
+      "tips": ["Mark both edges of a stud; its middle is halfway."]
+    },
+    {
+      "id": "mark-brackets", "title": "Mark the screw holes of two brackets level with each other",
+      "with": {"stud_wall": {}, "stud_marks": {"on": "stud_wall", "off_mm": [0, 10]}, "bracket": {"count": 2}, "spirit_level": {}},
+      "makes": {"hole_marks": {"on": "stud_wall", "off_level_mm": [0, 1]}},
+      "costs": {"success": 0.93, "minutes": 5}, "practice_minutes": 20
+    },
+    {
+      "id": "drill-pilots", "title": "Drill pilot holes on their marks",
+      "given": {"stud_wall": {}, "hole_marks": {"on": "stud_wall", "off_level_mm": [0, 1]}},
+      "with": {"hand_drill": {}},
+      "makes": {"stud_wall": {"holes": "drilled", "holes_off_mm": [0, 2]}},
+      "costs": {"success": 0.93, "minutes": 5}, "practice_minutes": 30,
+      "tips": ["Dent the mark first, so that the bit does not wander."]
+    },
+    {
+      "id": "screw-brackets", "title": "Screw two brackets to a wall",
+      "given": {"stud_wall": {"holes": "drilled", "holes_off_mm": [0, 2]}, "bracket": {"count": 2}, "screws": {"count": 4}},
+      "with": {"screwdriver": {}},
+      "makes": {"shelf": {"stage": "brackets up", "off_level_mm": [0, 2]}},
+      "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 15
+    },
+    {
+      "id": "seat-shelf", "title": "Screw a shelf to its brackets",
+      "given": {"shelf": {"stage": "brackets up"}, "shelf_board": {}, "screws": {"count": 4}},
+      "with": {"screwdriver": {}},
+      "makes": {"shelf": {"stage": "seated", "wobble_mm": [0, 1]}},
+      "keeps": {"shelf": ["off_level_mm"]},
+      "costs": {"success": 0.96, "minutes": 4}, "practice_minutes": 10
+    },
+    {
+      "id": "load-shelf", "title": "Prove a shelf with 20 kg for 10 minutes",
+      "given": {"shelf": {"stage": "seated"}},
+      "with": {"weights": {}},
+      "makes": {"shelf": {"holds_kg": [20, null]}},
+      "keeps": {"shelf": ["off_level_mm", "wobble_mm"]},
+      "costs": {"success": 0.97, "minutes": 12}, "practice_minutes": 2
+    },
+    {
+      "id": "change-a-car-wheel", "title": "Swap a flat car wheel for the spare",
+      "given": {"car_wheel": {"tyre": "flat", "nuts": "tight"}, "spare_wheel": {}},
+      "with": {"wheel_chocks": {"set": "no"}, "jack": {"raised": "no"}, "wheel_brace": {}, "torque_wrench": {}},
+      "makes": {"car_wheel": {"tyre": "firm", "nuts": "torqued", "torque_off_pct": [0, 10]}}
+    },
+    {
+      "id": "chock-wheels", "title": "Chock a car so that it cannot roll off its jack",
+      "given": {"wheel_chocks": {"set": "no"}},
+      "makes": {"wheel_chocks": {"set": "yes"}},
+      "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 3
+    },
+    {
+      "id": "crack-nuts", "title": "Loosen wheel nuts half a turn while the wheel is on the ground",
+      "given": {"car_wheel": {"nuts": "tight"}},
+      "with": {"jack": {"raised": "no"}, "wheel_chocks": {"set": "yes"}, "wheel_brace": {}},
+      "makes": {"car_wheel": {"nuts": "loose"}},
+      "keeps": {"car_wheel": ["tyre"]},
+      "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 10,
+      "tips": ["Push down on the brace with your weight; do not lift."]
+    },
+    {
+      "id": "raise-car", "title": "Jack a car up at its jacking point",
+      "given": {"jack": {"raised": "no"}},
+      "with": {"car_wheel": {"nuts": "loose"}, "wheel_chocks": {"set": "yes"}},
+      "makes": {"jack": {"raised": "yes"}},
+      "costs": {"success": 0.96, "minutes": 3}, "practice_minutes": 15,
+      "tips": ["Never put any part of yourself under the car."]
+    },
+    {
+      "id": "swap-wheel", "title": "Swap a wheel and run its nuts up by hand in a star",
+      "given": {"car_wheel": {"nuts": "loose"}, "spare_wheel": {}},
+      "with": {"jack": {"raised": "yes"}, "wheel_brace": {}},
+      "makes": {"car_wheel": {"tyre": "firm", "nuts": "finger tight"}},
+      "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 15
+    },
+    {
+      "id": "lower-car", "title": "Lower a car off its jack",
+      "given": {"jack": {"raised": "yes"}},
+      "with": {"car_wheel": {"nuts": "finger tight"}},
+      "makes": {"jack": {"raised": "no"}},
+      "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 3
+    },
+    {
+      "id": "torque-nuts", "title": "Tighten wheel nuts in a star to their torque",
+      "given": {"car_wheel": {"nuts": "finger tight"}},
+      "with": {"jack": {"raised": "no"}, "wheel_chocks": {"set": "yes"}, "torque_wrench": {}},
+      "makes": {"car_wheel": {"nuts": "torqued", "torque_off_pct": [0, 10]}},
+      "keeps": {"car_wheel": ["tyre"]},
+      "costs": {"success": 0.96, "minutes": 2}, "practice_minutes": 10
+    },
+    {
+      "id": "pull-chocks", "title": "Pull the chocks from a car that stands on its wheels",
+      "given": {"wheel_chocks": {"set": "yes"}},
+      "with": {"jack": {"raised": "no"}, "car_wheel": {"nuts": "torqued"}},
+      "makes": {"wheel_chocks": {"set": "no"}},
+      "costs": {"success": 0.99, "minutes": 0.5}, "practice_minutes": 1
+    },
+    {
+      "id": "walk-to-a-marker", "title": "Find a marker in a wood with a map and compass",
+      "given": {"marker": {"found": "no"}},
+      "with": {"map": {}, "protractor": {}, "compass": {}, "tape": {}},
+      "makes": {"marker": {"found": "yes"}}
+    },
+    {
+      "id": "measure-bearing", "title": "Measure the direction from one map point to another",
+      "with": {"map": {}, "protractor": {}},
+      "makes": {"azimuth": {"north": "grid", "err_deg": [0, 1]}},
+      "costs": {"success": 0.93, "minutes": 2}, "practice_minutes": 40
+    },
+    {
+      "id": "turn-to-magnetic", "title": "Turn a grid direction into a compass direction",
+      "given": {"azimuth": {"north": "grid"}},
+      "with": {"map": {}},
+      "makes": {"azimuth": {"north": "magnetic"}},
+      "keeps": {"azimuth": ["err_deg"]},
+      "costs": {"success": 0.9, "minutes": 1}, "practice_minutes": 30
+    },
+    {
+      "id": "scale-off-distance", "title": "Read the distance between two map points",
+      "with": {"map": {}},
+      "makes": {"leg_length": {"err_m": [0, 20]}},
+      "costs": {"success": 0.95, "minutes": 1.5}, "practice_minutes": 20
+    },
+    {
+      "id": "count-paces", "title": "Find how many of your paces make 100 metres",
+      "with": {"tape": {}},
+      "makes": {"pace_count": {"err_pct": [0, 3]}},
+      "costs": {"success": 0.95, "minutes": 10}, "practice_minutes": 30,
+      "tips": ["Walk it three times over ground like the ground ahead."]
+    },
+    {
+      "id": "walk-a-bearing", "title": "Walk a direction and a distance, and stop within 50 metres",
+      "given": {"marker": {"found": "no"}},
+      "with": {"azimuth": {"north": "magnetic", "err_deg": [0, 1]}, "leg_length": {"err_m": [0, 20]}, "pace_count": {"err_pct": [0, 3]}, "compass": {}},
+      "makes": {"marker": {"off_m": [0, 50]}},
+      "costs": {"success": 0.85, "minutes": 20}, "practice_minutes": 240,
+      "tips": ["Aim at a tree on your line, walk to it, and aim again."]
+    },
+    {
+      "id": "box-search", "title": "Search in a growing square until you see a marker",
+      "given": {"marker": {"off_m": [0, 60]}},
+      "with": {"compass": {}, "pace_count": {"err_pct": [0, 5]}},
+      "makes": {"marker": {"found": "yes"}},
+      "costs": {"success": 0.93, "minutes": 10}, "practice_minutes": 60
+    },
+    {
+      "id": "dilute-a-dye", "title": "Make a tenfold dilution series, and prove it with a straight line",
+      "given": {"dye": {"g": 1}, "water": {"g": 50}, "test_tube": {"count": 5}, "pipette": {}},
+      "with": {"scale": {}, "photometer": {}},
+      "makes": {"dilution_row": {"step_off_pct": [0, 5], "unmixed": 0}, "readings": {"missed": 0, "off_line_pct": [0, 5]}}
+    },
+    {
+      "id": "prove-pipette", "title": "Pipette water ten times within 1% by weight",
+      "given": {"pipette": {}, "water": {"g": 5}},
+      "with": {"scale": {}},
+      "makes": {"pipette": {"off_pct": [0, 1]}},
+      "costs": {"success": 0.9, "minutes": 6}, "practice_minutes": 60,
+      "tips": ["Press to the first stop to draw, and to the second to empty."]
+    },
+    {
+      "id": "fill-diluent", "title": "Fill five tubes with 9 grams of water each",
+      "given": {"water": {"g": 45}, "test_tube": {"count": 5}},
+      "with": {"pipette": {"off_pct": [0, 1]}},
+      "makes": {"diluent": {"off_pct": [0, 1]}},
+      "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 10
+    },
+    {
+      "id": "carry-dye", "title": "Carry 1 gram from tube to tube, and mix each one",
+      "given": {"dye": {"g": 1}, "diluent": {"off_pct": [0, 1]}},
+      "with": {"pipette": {"off_pct": [0, 1]}},
+      "makes": {"dilution_row": {"step_off_pct": [0, 5], "unmixed": 0}},
+      "costs": {"success": 0.88, "minutes": 6}, "practice_minutes": 45,
+      "tips": ["Take a fresh tip for each tube."]
+    },
+    {
+      "id": "read-row", "title": "Read a dilution row and plot it on a log scale",
+      "with": {"dilution_row": {"step_off_pct": [0, 5], "unmixed": 0}, "photometer": {}},
+      "makes": {"readings": {"missed": 0, "off_line_pct": [0, 5]}},
+      "costs": {"success": 0.92, "minutes": 12}, "practice_minutes": 60
+    },
+    {
+      "id": "fix-a-bug", "title": "Fix a reported bug in a small program, with a test that failed first",
+      "given": {"code": {"bugs": 1, "broken_tests": 0}},
+      "with": {"bug_report": {}},
+      "makes": {"code": {"bugs": 0, "broken_tests": 0}, "bug_test": {"fails": "yes"}}
+    },
+    {
+      "id": "reproduce-bug", "title": "Turn a bug report into steps that fail each time",
+      "with": {"code": {"bugs": 1}, "bug_report": {}},
+      "makes": {"repro": {"fails": "each time"}},
+      "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 120
+    },
+    {
+      "id": "write-failing-test", "title": "Write a test that a bug fails",
+      "with": {"code": {"bugs": 1}, "repro": {"fails": "each time"}},
+      "makes": {"bug_test": {"fails": "yes"}},
+      "costs": {"success": 0.92, "minutes": 10}, "practice_minutes": 120,
+      "tips": ["See it fail for the reason that you expect."]
+    },
+    {
+      "id": "find-bad-line", "title": "Name the line that causes a bug",
+      "with": {"code": {"bugs": 1}, "repro": {"fails": "each time"}},
+      "makes": {"bug_cause": {"line": "named"}},
+      "costs": {"success": 0.85, "minutes": 20}, "practice_minutes": 600,
+      "tips": ["Check the value halfway: each look should halve what is left."]
+    },
+    {
+      "id": "change-bad-line", "title": "Change code until a failing test passes",
+      "given": {"code": {"bugs": 1}},
+      "with": {"bug_cause": {"line": "named"}, "bug_test": {"fails": "yes"}},
+      "makes": {"code": {"bugs": 0}},
+      "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 300
+    },
+    {
+      "id": "mend-broken-tests", "title": "Run every test, and mend what a change broke",
+      "given": {"code": {"bugs": 0}},
+      "makes": {"code": {"broken_tests": 0}},
+      "keeps": {"code": ["bugs"]},
+      "costs": {"success": 0.93, "minutes": 8}, "practice_minutes": 120
     }
   ]
 }
