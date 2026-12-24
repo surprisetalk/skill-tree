@@ -8086,7 +8086,7 @@
       "makes": {"functions": {"for_age": 15.9, "tasks": 6, "off_units": [0, 0.01], "missed": 0, "wrong": 0}}
     },
     {
-      "id": "solve-any-quadratic", "title": "Solve any quadratic with a reason for each step, and read its graph from its form", "field": "maths and science",
+      "id": "solve-any-quadratic", "title": "Solve any quadratic and pairs of equations with a reason for each step, and read a graph from its form", "field": "maths and science",
       "given": {"equations": {"for_age": 14.4, "working_wrong": 0}, "functions": {"for_age": 15.9, "off_units": [0, 0.01]}},
       "with": {"pen_and_paper": {}, "questions": {}, "geometry_set": {}, "expressions": {"for_age": [15.5, null]}, "numbers": {"for_age": [16.1, null]}, "shapes": {"for_age": [14.4, null]}},
       "makes": {"equations": {"for_age": 16.6, "tasks": 4, "wrong": 0, "missed": 0, "working_wrong": 0}, "functions": {"for_age": 16.3, "tasks": 4, "wrong": 0, "missed": 0}}
@@ -8140,7 +8140,7 @@
       "makes": {"proofs": {"for_age": 16.4, "tasks": 4, "missed": 0, "wrong": 0, "working_wrong": 0}, "grid_points": {"for_age": 16.1, "tasks": 6, "wrong": 0, "missed": 0}}
     },
     {
-      "id": "design-with-solids", "title": "Design an object that meets limits on size, cost, or weight", "field": "maths and science",
+      "id": "design-with-solids", "title": "Say why the rules for circles and solids hold, find arcs and slices of a circle, and design an object that meets limits on size, cost, or weight", "field": "maths and science",
       "given": {"areas_and_volumes": {"for_age": 13.4, "off_mm": [0, 1], "off_deg": [0, 2]}},
       "with": {"shapes": {"for_age": [14.4, null]}, "calculator": {}, "questions": {}, "pen_and_paper": {}, "modelling_clay": {}, "knife": {}, "person": {}, "proofs": {"for_age": [16.2, null]}, "geometry_set": {}, "household_things": {}},
       "makes": {"areas_and_volumes": {"for_age": 17.2, "tasks": [3, null], "off_pct": [0, 5], "wrong": 0, "missed": 0}}
@@ -8612,7 +8612,7 @@
       "costs": {"success": 0.92, "minutes": 4}, "practice_minutes": 120
     },
     {
-      "id": "time-to-the-minute", "title": "Read and write the time to the minute, and solve six stories two that add minutes, two that take them away, and two that ask how long it is between two times, with a number line",
+      "id": "time-to-the-minute", "title": "Read and write the time to the minute, and solve six stories, two that add minutes, two that take them away, and two that ask how long it is between two times, with a number line",
       "covers": ["3.MD.A.1"],
       "given": {"measures": {"for_age": 8.5, "working_wrong": 0}},
       "with": {"sums": {"for_age": [8.3, null]}, "clock": {}, "questions": {}, "pen_and_paper": {}},
@@ -9251,7 +9251,7 @@
       "tips": ["Find 10 percent first."]
     },
     {
-      "id": "divide-ratios-of-fractions", "title": "Find a unit rate when both parts are fractions, such as 1/2 mile in 1/4 hour, for lengths, areas, and amounts in like and unlike units",
+      "id": "divide-ratios-of-fractions", "title": "Find a unit rate when both parts are fractions, such as 1/2 mile in 1/4 hour, for lengths, for two areas, for two pairs of like units, and for unlike units",
       "covers": ["7.RP.A.1"],
       "given": {"ratios": {"for_age": 12.4}},
       "with": {"fractions": {"for_age": [12.1, null]}, "questions": {}, "pen_and_paper": {}},
@@ -9760,7 +9760,7 @@
       "costs": {"success": 0.84, "minutes": 10}, "practice_minutes": 120
     },
     {
-      "id": "use-pythagoras", "title": "Find a missing side in real right triangles, flat and in a box, and how far apart the points of three pairs on a grid are",
+      "id": "use-pythagoras", "title": "Find a missing side in real right triangles, flat and two in a box, and how far apart the points of three pairs on a grid are",
       "covers": ["8.G.B.7", "8.G.B.8"],
       "given": {"shapes": {"for_age": 14.3}},
       "with": {"proofs": {"for_age": [14.2, null]}, "calculator": {}, "questions": {}, "pen_and_paper": {}},
@@ -10072,7 +10072,7 @@
       "costs": {"success": 0.86, "minutes": 12}, "practice_minutes": 90
     },
     {
-      "id": "shift-and-stretch", "title": "Say how f(x) + k, k f(x), f(kx), and f(x + k) move a graph for k above and below zero, and why, with a computer to show it, find k from two graphs, and tell odd and even functions from graphs and rules",
+      "id": "shift-and-stretch", "title": "Say how f(x) + k, k f(x), f(kx), and f(x + k) move a graph for eight values of k, four of them below zero, and why, with a computer to show it, find k from two graphs, and tell odd and even functions from graphs and rules",
       "covers": ["HSF-BF.B.3"],
       "given": {"functions": {"for_age": 15.6}},
       "with": {"computer": {}, "geometry_set": {}, "pen_and_paper": {}},
@@ -10128,7 +10128,7 @@
       "costs": {"success": 0.87, "minutes": 10}, "practice_minutes": 90
     },
     {
-      "id": "solve-for-time", "title": "Write the time of a growth story as a logarithm in base 2, in base 10, and in base e, work it out, and use logs and powers to undo each other six times",
+      "id": "solve-for-time", "title": "Write the times of four growth stories as logarithms, in base 2, 10, and e among them, work them out, and use logs and powers to undo each other six times",
       "covers": ["HSF-LE.A.4", "HSF-BF.B.5"],
       "given": {"functions": {"for_age": 17.5, "working_wrong": 0}},
       "with": {"calculator": {}, "questions": {}, "pen_and_paper": {}},
@@ -10152,7 +10152,7 @@
       "costs": {"success": 0.9, "minutes": 8}, "practice_minutes": 75
     },
     {
-      "id": "walk-round-unit-circle", "title": "Say why sine and cosine work for any number, as a walk of that length counterclockwise round the unit circle, and show on it why they and the tangent repeat and why each is odd or even",
+      "id": "walk-round-unit-circle", "title": "Say why sine and cosine work for any number, as a walk of that length counterclockwise round the unit circle, for six angles, and show on it why they and the tangent repeat and why each is odd or even",
       "covers": ["HSF-TF.A.2", "HSF-TF.A.4"],
       "given": {"functions": {"for_age": 18.1, "working_wrong": 0}},
       "with": {"shapes": {"for_age": [16.1, null]}, "person": {}, "pen_and_paper": {}},
@@ -10160,7 +10160,7 @@
       "costs": {"success": 0.85, "minutes": 14}, "practice_minutes": 150
     },
     {
-      "id": "mirror-special-angles", "title": "Get the exact sine, cosine, and tangent of the special angles from two triangles, and show on the unit circle how those of π − x, π + x, and 2π − x follow from those of any x",
+      "id": "mirror-special-angles", "title": "Get the exact sine, cosine, and tangent of the special angles from two triangles, and show on the unit circle how those of π − x, π + x, and 2π − x follow from those of any x, for six angles",
       "covers": ["HSF-TF.A.3"],
       "given": {"functions": {"for_age": 18.2}},
       "with": {"shapes": {"for_age": [16.2, null]}, "pen_and_paper": {}},
