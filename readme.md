@@ -616,9 +616,10 @@ skill is a function from things to things:
   goal: 3, 10, or 120 kg. A thing holds a load when it carries it for a minute
   with nothing cracked, bent, or pulled loose. When two trades disagree on the
   order or on a limit, the shared step takes the stricter one.
-- What a later step has to do starts at 1 or more, never at 0: a wall starts
-  with `lines_unmarked` 1 to 5, and minutes with `unagreed_lines` 1 or more.
-  From 0, a learner who skips the step meets the goal.
+- Where the end does not show whether a step was done, its count starts at 1 or
+  more, never at 0: a wall starts with `lines_unmarked` 1 to 5, and minutes with
+  `unagreed_lines` 1 or more. From 0, a learner who skips the step meets the
+  goal.
 - `core_faults` counts each core in the wrong terminal, loose, or trapped.
 - `tells` replaces `makes` in a skill that finds a value out and changes
   nothing.
@@ -638,8 +639,9 @@ skill is a function from things to things:
   the chocks, and with acid a pipette in the mouth. With any blade it is a body
   part in the path of the cut, at a forge gas opened before the flame or steel
   picked up untested, and with a horse a rope round the hand or a stand behind
-  its legs. A dirty move is an unwashed hand, a used glove on a clean wound, or
-  an old dressing left out of its bag.
+  its legs. A dirty move is an unwashed hand, a bare hand that wipes a site or
+  puts a needle in, a used glove on a clean wound, or an old dressing left out
+  of its bag.
 - A skill that lasts, such as watching the road, makes a stretch of time: a
   thing with `min` minutes, what has to be there, and a limit on each mistake.
   Nobody interrupts a route: a hazard that the driver misses is one mistake.
