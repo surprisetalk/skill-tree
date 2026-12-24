@@ -7,7 +7,7 @@
     "actor": {},
     "adhesive": {"g": "number", "lumps": "count"},
     "adhesive_powder": {"g": "number"},
-    "agar_plate": {"label": ["none", "name and date"]},
+    "agar_plate": {"unlabelled": "count"},
     "agenda": {"decision_named": ["yes"], "untimed_parts": "count", "options_listed": "count"},
     "alcohol": {},
     "amounts": {"flour_g": "number"},
@@ -94,7 +94,7 @@
     "bp_cuff": {},
     "bracket": {},
     "braid": {"mm": "number"},
-    "breaker": {"locked": ["no", "yes"]},
+    "breaker": {"locked": ["no", "yes"], "unlocked_while_open_s": "number"},
     "breath_count": {"told_breaths_counted": "count", "breaths_off": "count", "counted_s": "number"},
     "breath_watch": {"min": "number", "breaths_counted": "count", "breaths_off": "count"},
     "brick": {},
@@ -304,10 +304,10 @@
     "filled_burette": {"air_bubbles": "count", "above_zero": "count"},
     "filler": {"g": "number"},
     "fillet_knife": {},
-    "fillets": {"pieces": "count", "bones": "count", "scales": "count", "flesh_left_pct": "number", "gashes": "count", "cool_c": "number", "warm_s": "number", "dated": ["yes"], "chill": ["due"]},
+    "fillets": {"pieces": "count", "bones": "count", "scales": "count", "flesh_left_pct": "number", "gashes": "count", "warm_min_s": "number"},
     "filling": {"coated_pct": "number"},
     "film": {"stage": ["rough cut", "tight", "levelled", "captioned"], "missing_scenes": "count", "length_s": "number", "dead_air_s": "number", "jumps": "count", "loudness_off_pct": "number", "caption_errors": "count", "missed_words": "count", "misplaced_scenes": "count"},
-    "finger_spelling": {"words_signed": "count", "words_read": "count", "misspelled": "count", "misread": "count", "sheet_peeks": "count", "slowest_word_s": "number", "slowest_shown_s": "number", "repeats": "count", "wrong_letters": "count"},
+    "finger_spelling": {"words_signed": "count", "words_read": "count", "misread": "count", "sheet_peeks": "count", "slowest_word_s": "number", "slowest_shown_s": "number", "repeats": "count", "wrong_letters": "count"},
     "fire_blanket": {},
     "fire_pit": {"state": ["bare", "cold", "burning"], "ash_left_g": "number", "strays": "count"},
     "fire_safe": {},
@@ -420,7 +420,7 @@
     "hours_table": {"people": "count", "missed_hours": "count", "missed_overtime": "count", "wrong_hours": "count"},
     "hulled_berries": {"bad": "count"},
     "hurt_forearm": {"moved_deg": "number", "splint_slip_mm": "number", "refill_s": "number", "bare_ends": "count", "hand_drop_mm": "number", "joints_held": "count", "refill_first_s": "number", "numb_fingers": "count", "still_fingers": "count"},
-    "ice": {},
+    "ice": {"g": "number"},
     "incubator": {},
     "indicator_drops": {},
     "injection_pad": {"dosed": ["no", "yes"], "dose_off_pct": "number", "site_off_mm": "number", "angle_off_deg": "number", "wiped": ["yes"]},
@@ -437,7 +437,7 @@
     "jack": {"raised": ["no", "yes"]},
     "jam_jar": {"holds_g": "number"},
     "jar": {},
-    "jars_of_jam": {"jars": "count", "set_slump_mm": "number", "burnt_pct": "number", "unsealed": "count", "bad": "count", "unheated": "count", "headspace_mm": "number", "label": ["name and date", "none"]},
+    "jars_of_jam": {"jars": "count", "set_slump_mm": "number", "burnt_pct": "number", "unsealed": "count", "bad": "count", "unheated": "count", "headspace_mm": "number", "unlabelled": "count"},
     "job_items": {"items_missed": "count", "items_false": "count", "hours_off_pct": "number", "area_off_pct": "number"},
     "job_measure": {"area_off_pct": "number", "damage_missed": "count"},
     "job_quote": {"area_off_pct": "number", "items_missed": "count", "items_false": "count", "hours_off_pct": "number", "sums_off_usd": "number", "margin_pct": "number", "terms_missed": "count", "exclusions_missed": "count"},
@@ -484,6 +484,7 @@
     "lead_rope": {},
     "learnt_lines": {"lines_dropped": "count", "lines_wrong": "count", "said_s": "number"},
     "leather_glue": {"g": "number"},
+    "leather_needles": {},
     "leather_parts": {"parts": "count", "size_off_mm": "number", "stray_cuts": "count"},
     "leather_piece": {},
     "leather_strop": {},
@@ -500,7 +501,7 @@
     "lifeguard": {},
     "lift_set": {"reps": "count", "load_pct_of_body_weight": "count", "back_bend_deg": "number", "bar_from_leg_mm": "number", "half_reps": "count", "drops": "count", "pain": "count", "warm_sets": "count", "loose_collars": "count"},
     "lifter": {"warm": ["no", "yes"], "pain": "count", "warm_sets": "count"},
-    "light_switch": {"state": ["broken", "working", "closed"], "wrong_terminals": "count", "loose_cores": "count", "bare_mm": "number", "trapped_cores": "count", "live_touches": "count", "tester_proofs": "count", "cores_untested": "count", "live": ["yes", "no"]},
+    "light_switch": {"state": ["broken", "open", "closed", "working"], "wrong_terminals": "count", "loose_cores": "count", "bare_mm": "number", "trapped_cores": "count", "live_touches": "count", "tester_proofs": "count", "cores_untested": "count", "live": ["yes", "no"]},
     "limit_sheet": {"walk_away_off_pct": "number", "trades_ready": "count", "other_choice_missing": "count"},
     "line_graph": {"points_off_mm": "number", "unlabelled": "count", "line_off_mm": "number", "crossings_off": "count", "crossings_missed": "count", "ticks_off_mm": "number", "points_missed": "count"},
     "line_rule": {},
@@ -664,7 +665,7 @@
     "plumb_bob": {},
     "plumb_line": {"off_plumb_mm": "number"},
     "poem_theme": {},
-    "point_table": {"wrong": "count", "points": "count"},
+    "point_table": {"wrong": "count", "points": "count", "off_line_pct": "number"},
     "pole": {"lean_deg": "number"},
     "pool": {},
     "portrait_photo": {"eye_blur_px": "count", "burnt_out_pct": "number", "black_pct": "number", "skin_colour_off_pct": "number", "cut_off_parts": "count", "things_behind_head": "count", "height_px": "count", "shadow_stops": "count", "eyes_shut": "count"},
@@ -781,7 +782,7 @@
     "secateurs": {},
     "seed_compost": {"g": "number"},
     "seed_tray": {},
-    "seedlings": {"sown_mm": "number", "lit": ["yes"], "soft_stems": "count", "up": "count", "standing": ["wet mat"], "label": ["none", "name and date"]},
+    "seedlings": {"sown_mm": "number", "lit": ["yes"], "soft_stems": "count", "up": "count", "standing": ["wet mat"], "unlabelled": "count"},
     "seller_actor": {},
     "serve_drill": {"bent_arm_hits": "count", "fast_kmh": "number", "hits": "count"},
     "server": {"open_ports": "count", "running": ["after a restart"], "padlock_faults": "count", "secrets_in_code": "count", "alarm_s": "number", "way_back_s": "number", "updates": ["on"], "password_logins": "count", "versions_behind": "count"},
@@ -811,7 +812,7 @@
     "sight_lane": {"distance_off_mm": "number", "glare_spots": "count"},
     "sight_notes": {"sightings": "count", "wrong_readings": "count", "spread_deg": "number", "eye_height_missed": "count", "off_deg": "number"},
     "sight_result": {"eyes": "count", "lines_off": "count", "distance_off_mm": "number", "peeks": "count", "referral_wrong": "count", "glasses_unasked": "count", "referrals": "count"},
-    "signed_words": {"words_signed": "count", "misspelled": "count", "slowest_word_s": "number", "sheet_peeks": "count", "wrong_letters": "count"},
+    "signed_words": {"words_signed": "count", "slowest_word_s": "number", "sheet_peeks": "count", "wrong_letters": "count"},
     "signer": {},
     "simmer": {"min": "number", "off_simmer_s": "number", "unstirred": "count"},
     "singer_voice": {"warm": ["yes"], "strain_signs": "count"},
@@ -886,7 +887,7 @@
     "stranger": {},
     "strap": {"tied": ["no", "yes"]},
     "strawberries": {"g": "number"},
-    "streaked_plate": {"single_colonies": "count", "strangers": "count", "gouges": "count", "lid_up": "count", "quarters": "count", "incubating": ["yes"], "count_off_pct": "number", "label": ["name and date"]},
+    "streaked_plate": {"single_colonies": "count", "strangers": "count", "gouges": "count", "lid_up": "count", "quarters": "count", "incubating": ["yes"], "count_off_pct": "number", "unlabelled": "count"},
     "string_and_bob": {"state": ["loose", "hung"], "length_off_mm": "number"},
     "string_line": {},
     "stud_finder": {},
@@ -931,7 +932,7 @@
     "tenon": {"state": ["laid out", "cut"], "thick_mm": "number"},
     "tenon_saw": {},
     "tens": {"wrong_rows": "count", "left_over": "count", "missed": "count"},
-    "tent": {"state": ["packed", "pitched", "raised"], "risks_on_site": "count", "sag_mm": "number", "loose_pegs": "count", "drips": "count", "touching_sheets": "count", "pegs_in": "count", "cover": ["laid"], "hosed_mins": "count"},
+    "tent": {"state": ["packed", "pitched", "raised"], "risks_on_site": "count", "sag_mm": "number", "loose_pegs": "count", "drips": "count", "touching_sheets": "count", "pegs_in": "count", "poured_g": "number"},
     "tent_peg": {},
     "tent_site": {"risks_on_site": "count"},
     "test_person": {},
@@ -954,7 +955,7 @@
     "titration": {"runs": "count", "spread_g": "number", "end_colour_off": "count", "strength_off_pct": "number", "missed_readings": "count", "wrong_readings": "count", "unsafe_moves": "count"},
     "toddler": {"place": ["playpen", "room"]},
     "toddler_film": {},
-    "tomato_plants": {"plants": "count", "height_cm": "number", "lean_deg": "number", "pale_leaves": "count", "soft_stems": "count", "stem_mm": "number", "standing": ["wet mat"], "label": ["name and date"]},
+    "tomato_plants": {"plants": "count", "height_cm": "number", "lean_deg": "number", "pale_leaves": "count", "soft_stems": "count", "stem_mm": "number", "standing": ["wet mat"], "unlabelled": "count"},
     "tomato_seeds": {},
     "tongs": {},
     "tools": {},
@@ -969,7 +970,7 @@
     "transfer_belt": {},
     "translation": {"missed_ideas": "count", "wrong_ideas": "count", "added_ideas": "count", "stiff_lines": "count", "misspelled": "count", "names_changed": "count", "machine_lines": "count"},
     "tray": {},
-    "tree_height": {"off_pct": "number", "wrong_readings": "count", "working_errors": "count"},
+    "tree_height": {"off_pct": "number", "working_errors": "count"},
     "tree_hole": {"depth_mm": "number", "width_mm": "number"},
     "triangles": {"err_mm": "number"},
     "trimmer": {},
@@ -1013,6 +1014,7 @@
     "water_bucket": {},
     "watering_can": {},
     "wax_flakes": {"g": "number"},
+    "waxed_thread": {"mm": "number"},
     "weak_acid": {"g": "number"},
     "web_page": {"errors": "count", "missing_parts": "count", "broken_links": "count", "sideways_scroll": ["no"], "phone_text_mm": "number", "cut_off_parts": "count", "misspelled": "count"},
     "weights": {},
@@ -1150,7 +1152,7 @@
       "id": "make-a-stool", "title": "Make a step stool from a rough board", "field": "wood and craft",
       "for": {"H": [180, 300]},
       "given": {"board": {"length_mm": "2*H+700", "width_mm": 140, "thick_mm": 25}, "sandpaper": {"count": 4}, "screw_set": {"count": 1}},
-      "with": {"drawing": {"height_mm": "H"}, "bench_plane": {}, "winding_sticks": {}, "try_square": {}, "knife": {}, "handsaw": {}, "hand_drill": {}, "screwdriver": {}, "tape": {}, "weights": {}},
+      "with": {"drawing": {"height_mm": "H"}, "bench_plane": {}, "winding_sticks": {}, "try_square": {}, "knife": {}, "handsaw": {}, "hand_drill": {}, "screwdriver": {}, "tape": {}, "weights": {}, "clamps": {}},
       "makes": {"stool": {"height_mm": "H±5", "holds_kg": [120, null], "rock_mm": [0, 1], "splinters": 0, "bad_screws": 0}}
     },
     {
@@ -1478,7 +1480,7 @@
       "id": "lock-off", "title": "Switch a breaker off, lock it, and hang a tag on it",
       "given": {"breaker": {"locked": "no"}},
       "with": {"lock": {}},
-      "makes": {"breaker": {"locked": "yes"}},
+      "makes": {"breaker": {"locked": "yes", "unlocked_while_open_s": 0}},
       "costs": {"success": 0.99, "minutes": 3}, "practice_minutes": 20
     },
     {
@@ -1488,7 +1490,7 @@
       "makes": {"X": {"live": "no", "tester_proofs": 2, "cores_untested": 0}},
       "keeps": {"X": "rest"},
       "costs": {"success": 0.98, "minutes": 4}, "practice_minutes": 60,
-      "tips": ["Test the tester on a live source before and after."]
+      "tips": ["Test the tester on a live source before and after: one that died in between shows a live cable as dead."]
     },
     {
       "id": "list-suspects", "title": "List what could stop a lamp",
@@ -1803,10 +1805,9 @@
       "id": "clamp-stool", "title": "Clamp the parts of a stool square, and mark its screw holes",
       "for": {"H": [150, 400]},
       "given": {"leg": {"count": 2, "length_mm": "H-23.5±1"}, "top": {"length_mm": [349, 351], "thick_mm": [22, 25]}, "rail": {"length_mm": [249, 251]}},
-      "with": {"try_square": {}, "tape": {}},
+      "with": {"try_square": {}, "tape": {}, "clamps": {}},
       "makes": {"stool": {"height_mm": "H±3", "rock_mm": [0, 4], "fixing": "marked"}},
-      "costs": {"success": 0.93, "minutes": 10}, "practice_minutes": 45,
-      "tips": ["Drill a pilot hole, or the end splits."]
+      "costs": {"success": 0.93, "minutes": 10}, "practice_minutes": 45
     },
     {
       "id": "level-feet", "title": "Trim the feet of a stool until it stands still",
@@ -2546,7 +2547,7 @@
       "for": {"T": [1, 2]},
       "given": {"manikin": {"response": "unknown"}},
       "with": {},
-      "makes": {"cpr": {"min": "T", "presses": ["90*T", null], "off_rate_s": [0, "5*T"], "off_depth_presses": [0, "5*T"]}, "manikin": {"response": "none", "checked_s": [5, 10]}, "emergency_call": {"made": "yes", "missed_facts": 0, "delay_s": [0, 120]}}
+      "makes": {"cpr": {"min": "T", "presses": ["90*T", null], "off_rate_s": [0, "5*T"], "off_depth_presses": [0, "5*T"]}, "manikin": {"response": "none", "checked_s": [5, 10]}, "emergency_call": {"made": "yes", "missed_facts": 0, "delay_s": [0, 60]}}
     },
     {
       "id": "check-response", "title": "Tap, call, and look for normal breathing within 10 seconds",
@@ -2558,10 +2559,10 @@
     },
     {
       "id": "call-ambulance", "title": "Call an ambulance, say where you are and what is wrong, and stay on the line",
-      "with": {"X": {"help": "needed", "help_age_min": [0, 2]}},
-      "makes": {"emergency_call": {"made": "yes", "missed_facts": 0, "delay_s": [0, 120]}},
+      "with": {"X": {"help": "needed", "help_age_min": [0, 1]}},
+      "makes": {"emergency_call": {"made": "yes", "missed_facts": 0, "delay_s": [0, 60]}},
       "costs": {"success": 0.97, "minutes": 1}, "practice_minutes": 8,
-      "tips": ["Put the phone on speaker, and keep your hands on the person.", "Ask for a defibrillator when they do not breathe. Say \"anaphylaxis\" for a severe reaction.", "In practice, act the call out; never ring the real number."]
+      "tips": ["Put the phone on speaker, and keep your hands on the person.", "Ask for a defibrillator when they do not breathe. Say \"anaphylaxis\", and when the pen went in, for a severe reaction.", "In practice, act the call out; never ring the real number."]
     },
     {
       "id": "press-chest", "title": "Press a chest at 100 to 120 a minute and 5 to 6 cm deep",
@@ -3247,16 +3248,16 @@
       "makes": {"X": {"fixing": "drilled"}},
       "keeps": {"X": "rest"},
       "costs": {"success": 0.94, "minutes": 4}, "practice_minutes": 30,
-      "tips": ["Dent each mark first, so that the bit cannot walk.", "Wrap tape round the bit at the depth."]
+      "tips": ["Dent each mark first, so that the bit cannot walk.", "Wrap tape round the bit at the depth.", "Never skip it near the end of a board, or the end splits."]
     },
     {
-      "id": "drive-screws", "title": "Drive a set of screws home, with none loose, proud, or stripped",
+      "id": "drive-screws", "title": "Drive a set of screws home, with none loose, proud, stripped, or in split wood",
       "given": {"X": {"fixing": "drilled"}, "screw_set": {"count": 1}},
       "with": {"screwdriver": {}},
       "makes": {"X": {"fixing": "screwed", "bad_screws": 0}},
       "keeps": {"X": "rest"},
       "costs": {"success": 0.95, "minutes": 4}, "practice_minutes": 20,
-      "tips": ["Start every screw before you tighten any."]
+      "tips": ["Start every screw before you tighten any.", "On a door, drive one screw in each hinge, and test the swing before the rest."]
     },
     {
       "id": "seat-shelf", "title": "Set a shelf square on its brackets, and mark its screw holes from below",
@@ -3385,7 +3386,7 @@
       "id": "dilute-a-dye", "title": "Halve a dye five times in a row of tubes, and graph the readings as a straight line", "field": "maths and science",
       "given": {"dye": {"g": 1}, "water": {"g": 15}, "test_tube": {"count": 5}, "pipette": {}, "graph_paper": {}},
       "with": {"scale": {}, "photometer": {}, "ruler": {}, "pencils": {}, "calculator": {}},
-      "makes": {"dilution_row": {"tubes": 5, "step_off_pct": [0, 5], "unmixed": 0}, "point_table": {"wrong": 0, "points": 5}, "line_graph": {"unlabelled": 0, "points_off_mm": [0, 1], "points_missed": 0, "line_off_mm": [0, 1]}}
+      "makes": {"dilution_row": {"tubes": 5, "step_off_pct": [0, 5], "unmixed": 0}, "point_table": {"wrong": 0, "points": 5, "off_line_pct": [0, 5]}, "line_graph": {"unlabelled": 0, "points_off_mm": [0, 1], "points_missed": 0, "line_off_mm": [0, 1]}}
     },
     {
       "id": "prove-pipette", "title": "Pipette a gram of water ten times within 1% by weight",
@@ -3413,7 +3414,7 @@
     {
       "id": "read-row", "title": "Read each tube in a photometer, and take the logarithm of each reading",
       "with": {"dilution_row": {"tubes": 5, "step_off_pct": [0, 5], "unmixed": 0}, "photometer": {}, "calculator": {}, "pencils": {}},
-      "makes": {"point_table": {"wrong": 0, "points": 5}},
+      "makes": {"point_table": {"wrong": 0, "points": 5, "off_line_pct": [0, 5]}},
       "costs": {"success": 0.95, "minutes": 6}, "practice_minutes": 30,
       "tips": ["Wipe each tube, and blank the meter with water."]
     },
@@ -3452,12 +3453,13 @@
       "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 300
     },
     {
-      "id": "mend-broken-tests", "title": "Run every test, and mend each one that a change broke",
+      "id": "mend-broken-tests", "title": "Run every test and check, and mend each one that a change broke",
       "given": {"X": {"broken_tests": [0, 20]}},
       "with": {"code_editor": {}},
       "makes": {"X": {"broken_tests": 0, "tests_lost": 0}},
       "keeps": {"X": "rest"},
-      "costs": {"success": 0.93, "minutes": 8}, "practice_minutes": 120
+      "costs": {"success": 0.93, "minutes": 8}, "practice_minutes": 120,
+      "tips": ["A formatter, a linter, and a type checker each count as a check."]
     },
     {
       "id": "stop-a-bleed", "title": "Stop a heavy bleed on a training arm, and bandage a partner's arm as tight", "field": "health and care",
@@ -4430,8 +4432,8 @@
     {
       "id": "fillet-a-fish", "title": "Fillet a round fish into two boneless fillets", "field": "food",
       "given": {"whole_fish": {"g": 1000}, "chef_board": {}},
-      "with": {"fillet_knife": {}, "fish_tweezers": {}, "soap": {}, "fridge": {}, "thermometer": {}},
-      "makes": {"fillets": {"pieces": 2, "bones": 0, "scales": 0, "flesh_left_pct": [0, 10], "gashes": [0, 2], "cool_c": [0, 5], "warm_s": [0, 7200], "dated": "yes"}, "chef_board": {"washed": "yes"}}
+      "with": {"fillet_knife": {}, "fish_tweezers": {}, "soap": {}, "fridge": {}},
+      "makes": {"fillets": {"pieces": 2, "bones": 0, "scales": 0, "flesh_left_pct": [0, 10], "gashes": [0, 2], "warm_min_s": [0, 1800]}, "chef_board": {"washed": "yes"}}
     },
     {
       "id": "scale-fish", "title": "Scrape the scales off a fish, and rinse it",
@@ -4445,7 +4447,7 @@
       "id": "cut-fillets", "title": "Cut both fillets off the backbone in long strokes",
       "given": {"scaled_fish": {"scales": 0}},
       "with": {"fillet_knife": {}, "chef_board": {}},
-      "makes": {"fillets": {"pieces": 2, "scales": 0, "flesh_left_pct": [0, 10], "gashes": [0, 2], "chill": "due"}},
+      "makes": {"fillets": {"pieces": 2, "scales": 0, "flesh_left_pct": [0, 10], "gashes": [0, 2]}},
       "costs": {"success": 0.82, "minutes": 8}, "practice_minutes": 180,
       "tips": ["Let the blade ride on the bones; you should hear them."]
     },
@@ -4459,9 +4461,17 @@
       "tips": ["Pull towards the head end, or the flesh tears."]
     },
     {
+      "id": "chill-fillets", "title": "Chill fillets within 30 minutes of the first cut",
+      "given": {"fillets": {"bones": 0, "pieces": 2, "pieces_age_min": [0, 20]}},
+      "with": {"fridge": {}},
+      "makes": {"fillets": {"warm_min_s": [0, 1800]}},
+      "keeps": {"fillets": "rest"},
+      "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 2
+    },
+    {
       "id": "wash-board", "title": "Wash a board and knife in hot water and soap after raw fish",
       "given": {"chef_board": {}},
-      "with": {"fillets": {"bones": 0}, "soap": {}},
+      "with": {"fillets": {"warm_min_s": [0, 1800]}, "soap": {}},
       "makes": {"chef_board": {"washed": "yes"}},
       "costs": {"success": 0.99, "minutes": 2}, "practice_minutes": 2
     },
@@ -4533,7 +4543,7 @@
       "id": "make-jam", "title": "Make strawberry jam that sets, in sealed jars", "field": "food",
       "given": {"strawberries": {"g": 1000}, "sugar": {"g": 1000}, "lemon_juice": {"g": 60}, "jam_jar": {"count": 5, "holds_g": [300, 330]}, "hob": {"lit": "no"}, "oven": {}, "hands": {}, "paper_towel": {"count": 2}},
       "with": {"big_pan": {}, "spoon": {}, "thermometer": {}, "fridge": {}, "knife": {}, "funnel": {}, "soap": {}, "running_water": {}, "label_pen": {}},
-      "makes": {"jars_of_jam": {"jars": 5, "set_slump_mm": [0, 10], "burnt_pct": 0, "unsealed": 0, "bad": 0, "unheated": 0, "headspace_mm": [3, 10], "label": "name and date"}, "hob": {"lit": "no"}, "oven": {"lit": "no"}}
+      "makes": {"jars_of_jam": {"jars": 5, "set_slump_mm": [0, 10], "burnt_pct": 0, "unsealed": 0, "bad": 0, "unheated": 0, "headspace_mm": [3, 10], "unlabelled": 0}, "hob": {"lit": "no"}, "oven": {"lit": "no"}}
     },
     {
       "id": "hull-berries", "title": "Hull and halve strawberries, and throw out the bad ones",
@@ -4569,15 +4579,15 @@
       "id": "fill-jars", "title": "Fill hot jars with hot jam, and seal them",
       "given": {"hot_jam": {"set_slump_mm": [0, 10], "set_slump_mm_age_min": [0, 15], "burnt_pct": 0, "bad": 0}, "hot_jars": {"jars": 5, "jars_age_min": [15, 40], "unheated": 0}},
       "with": {"oven": {"lit": "yes"}, "funnel": {}},
-      "makes": {"jars_of_jam": {"jars": 5, "set_slump_mm": [0, 10], "burnt_pct": 0, "unsealed": 0, "bad": 0, "unheated": 0, "headspace_mm": [3, 10], "label": "none"}},
+      "makes": {"jars_of_jam": {"jars": 5, "set_slump_mm": [0, 10], "burnt_pct": 0, "unsealed": 0, "bad": 0, "unheated": 0, "headspace_mm": [3, 10], "unlabelled": 5}},
       "costs": {"success": 0.93, "minutes": 8}, "practice_minutes": 15,
       "tips": ["Glass cracks when hot meets cold, so fill them on a wooden board."]
     },
     {
-      "id": "label-it", "title": "Label a jar, dish, or tray with its name and the date",
-      "given": {"X": {"label": "none"}},
+      "id": "label-it", "title": "Label each jar, dish, or tray with its name and the date",
+      "given": {"X": {"unlabelled": [1, 20]}},
       "with": {"label_pen": {}},
-      "makes": {"X": {"label": "name and date"}},
+      "makes": {"X": {"unlabelled": 0}},
       "keeps": {"X": "rest"},
       "costs": {"success": 0.99, "minutes": 0.7}, "practice_minutes": 2,
       "tips": ["Mark the part that stays with the food or the culture, not the lid."]
@@ -4972,7 +4982,7 @@
       "id": "graph-a-line", "title": "Draw the graph of a straight line, and read where it crosses", "field": "maths and science",
       "given": {"graph_paper": {}},
       "with": {"line_rule": {}, "ruler": {}, "pencils": {}},
-      "makes": {"line_graph": {"points_off_mm": [0, 1], "unlabelled": 0, "line_off_mm": [0, 1], "crossings_off": 0, "crossings_missed": 0, "ticks_off_mm": [0, 0.5], "points_missed": 0}}
+      "makes": {"line_graph": {"points_off_mm": [0, 1], "unlabelled": 0, "line_off_mm": [0, 1], "crossings_off": 0, "crossings_missed": 0, "ticks_off_mm": [0, 0.5], "points_missed": 0}, "point_table": {"wrong": 0, "points": [3, null]}}
     },
     {
       "id": "table-of-points", "title": "Work out three points of a line",
@@ -5248,33 +5258,33 @@
       "id": "raise-tomato-plants", "title": "Raise six sturdy tomato plants from seed", "field": "garden, animals, outdoors",
       "given": {"tomato_seeds": {"count": 12}, "seed_compost": {"g": 3000}, "small_pot": {"count": 6}, "seed_tray": {}},
       "with": {"grow_lamp": {}, "watering_can": {}, "wet_mat": {"holds_days": [35, null]}, "ruler": {}, "label_pen": {}},
-      "makes": {"tomato_plants": {"plants": 6, "height_cm": [12, 25], "lean_deg": [0, 10], "pale_leaves": 0, "soft_stems": 0, "stem_mm": [4, null], "label": "name and date"}}
+      "makes": {"tomato_plants": {"plants": 6, "height_cm": [12, 25], "lean_deg": [0, 10], "pale_leaves": 0, "soft_stems": 0, "stem_mm": [4, null], "unlabelled": 0}}
     },
     {
       "id": "sow-seeds", "title": "Sow seeds 5 mm deep in damp compost",
       "given": {"tomato_seeds": {"count": 12}, "seed_compost": {"g": 1000}, "seed_tray": {}},
       "with": {"watering_can": {}},
-      "makes": {"seedlings": {"sown_mm": [4, 8], "label": "none"}},
+      "makes": {"seedlings": {"sown_mm": [4, 8], "unlabelled": 1}},
       "costs": {"success": 0.95, "minutes": 8}, "practice_minutes": 8
     },
     {
       "id": "light-seedlings", "title": "Stand seedlings on a wet mat close under a timed lamp on the day they show",
-      "given": {"seedlings": {"sown_mm": [4, 8], "sown_mm_age_min": [7200, 14400], "label": "name and date"}},
+      "given": {"seedlings": {"sown_mm": [4, 8], "sown_mm_age_min": [7200, 14400], "unlabelled": 0}},
       "with": {"grow_lamp": {}, "wet_mat": {"holds_days": [35, null]}},
       "makes": {"seedlings": {"lit": "yes", "soft_stems": 0, "up": [6, 12], "standing": "wet mat"}},
-      "keeps": {"seedlings": ["label"]},
+      "keeps": {"seedlings": ["unlabelled"]},
       "costs": {"success": 0.88, "minutes": 20}, "practice_minutes": 60
     },
     {
       "id": "prick-out", "title": "Move seedlings to pots by a leaf, never by the stem, and stand the pots on a wet mat under a timed lamp",
-      "given": {"seedlings": {"lit": "yes", "lit_age_min": [14400, 28800], "soft_stems": 0, "up": [6, 12], "standing": "wet mat", "label": "name and date"}, "seed_compost": {"g": 2000}, "small_pot": {"count": 6}},
+      "given": {"seedlings": {"lit": "yes", "lit_age_min": [14400, 28800], "soft_stems": 0, "up": [6, 12], "standing": "wet mat", "unlabelled": 0}, "seed_compost": {"g": 2000}, "small_pot": {"count": 6}},
       "with": {"wet_mat": {"holds_days": [35, null]}, "grow_lamp": {}},
-      "makes": {"tomato_plants": {"plants": 6, "soft_stems": 0, "standing": "wet mat", "label": "name and date"}},
+      "makes": {"tomato_plants": {"plants": 6, "soft_stems": 0, "standing": "wet mat", "unlabelled": 6}},
       "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 30
     },
     {
       "id": "grow-on", "title": "Judge potted plants by height, lean, stem, and leaf after three to five weeks",
-      "given": {"tomato_plants": {"plants": 6, "plants_age_min": [28800, 50400], "standing": "wet mat"}},
+      "given": {"tomato_plants": {"plants": 6, "plants_age_min": [28800, 50400], "standing": "wet mat", "unlabelled": 0}},
       "with": {"ruler": {}},
       "makes": {"tomato_plants": {"height_cm": [12, 25], "lean_deg": [0, 10], "pale_leaves": 0, "stem_mm": [4, null]}},
       "keeps": {"tomato_plants": "rest"},
@@ -5313,15 +5323,15 @@
     },
     {
       "id": "milk-a-goat", "title": "Milk a goat by hand into a clean pail", "field": "garden, animals, outdoors",
-      "given": {"goat": {"udder": "full", "standing": "in the pen"}, "teat_dip": {}, "goat_feed": {"g": 500}, "hands": {}, "paper_towel": {"count": 2}},
+      "given": {"goat": {"udder": "full", "standing": "in the pen"}, "teat_dip": {}, "goat_feed": {"g": 500}, "hands": {}, "paper_towel": {"count": 2}, "ice": {"g": 2000}},
       "with": {"milk_pail": {}, "milking_stand": {}, "udder_wipes": {}, "milk_filter": {}, "fridge": {}, "soap": {}, "running_water": {}, "thermometer": {}},
       "makes": {"goat": {"udder": "soft", "teats": "dipped", "standing": "in the pen", "kicks": [0, 1]}, "goat_milk": {"yield_g": [800, 2000], "hairs": 0, "clots_missed": 0, "cool_c": [0, 5], "clots_false": 0, "dirty_moves": 0, "warm_s": [0, 7200], "dated": "yes"}, "hands": {"scrubbed_s": [20, null]}}
     },
     {
       "id": "stand-goat", "title": "Lead a goat to its stand with feed, and shut its collar",
-      "given": {"goat": {"standing": "in the pen", "udder": "full"}, "goat_feed": {"g": 500}},
+      "given": {"goat": {"standing": "in the pen", "udder": "full"}, "goat_feed": {"g": 500}, "hands": {}},
       "with": {"milking_stand": {}},
-      "makes": {"goat": {"standing": "on the stand"}},
+      "makes": {"goat": {"standing": "on the stand"}, "hands": {}},
       "keeps": {"goat": ["udder"]},
       "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 20
     },
@@ -5351,8 +5361,8 @@
       "costs": {"success": 0.98, "minutes": 3}, "practice_minutes": 5
     },
     {
-      "id": "strain-milk", "title": "Strain milk through a filter into a clean jar",
-      "given": {"pail_milk": {"yield_g": [800, 2000], "clots_missed": 0, "clots_missed_age_min": [0, 30], "clots_false": 0, "dirty_moves": 0}},
+      "id": "strain-milk", "title": "Strain milk through a filter into a clean jar that stands in ice",
+      "given": {"pail_milk": {"yield_g": [800, 2000], "clots_missed": 0, "clots_missed_age_min": [0, 30], "clots_false": 0, "dirty_moves": 0}, "ice": {"g": 2000}},
       "with": {"milk_filter": {}},
       "makes": {"goat_milk": {"yield_g": [800, 2000], "hairs": 0, "clots_missed": 0, "clots_false": 0, "dirty_moves": 0, "chill": "due"}},
       "costs": {"success": 0.96, "minutes": 3}, "practice_minutes": 3
@@ -5405,8 +5415,8 @@
     {
       "id": "pitch-a-tent", "title": "Pitch a tent on good ground so that rain stays out and each peg holds", "field": "garden, animals, outdoors",
       "given": {"tent": {"state": "packed"}, "tent_peg": {"count": 12}},
-      "with": {"mallet": {}, "camp_field": {}, "garden_hose": {}},
-      "makes": {"tent": {"state": "pitched", "risks_on_site": 0, "sag_mm": [0, 30], "loose_pegs": 0, "drips": 0, "touching_sheets": 0, "pegs_in": 12, "cover": "laid", "hosed_mins": [10, null]}}
+      "with": {"mallet": {}, "camp_field": {}, "watering_can": {}},
+      "makes": {"tent": {"state": "pitched", "risks_on_site": 0, "sag_mm": [0, 30], "loose_pegs": 0, "drips": 0, "touching_sheets": 0, "pegs_in": 12, "poured_g": [10000, null]}}
     },
     {
       "id": "pick-tent-site", "title": "Pick a flat place with no dead branch above, no hollow, and no water near",
@@ -5426,10 +5436,18 @@
       "id": "tension-flysheet", "title": "Peg and tighten a flysheet clear of the inner tent",
       "given": {"tent": {"state": "raised"}, "tent_peg": {"count": 8}},
       "with": {"mallet": {}},
-      "makes": {"tent": {"state": "pitched", "sag_mm": [0, 30], "loose_pegs": 0, "touching_sheets": 0, "pegs_in": 12, "cover": "laid"}},
+      "makes": {"tent": {"state": "pitched", "sag_mm": [0, 30], "loose_pegs": 0, "touching_sheets": 0, "pegs_in": 12}},
       "keeps": {"tent": ["risks_on_site"]},
       "costs": {"success": 0.9, "minutes": 8}, "practice_minutes": 30,
       "tips": ["Lean each peg away from the tent."]
+    },
+    {
+      "id": "pour-on-tent", "title": "Pour ten litres over a tent, and look for drips inside",
+      "given": {"tent": {"state": "pitched", "touching_sheets": 0}},
+      "with": {"watering_can": {}},
+      "makes": {"tent": {"drips": 0, "poured_g": [10000, null]}},
+      "keeps": {"tent": "rest"},
+      "costs": {"success": 0.97, "minutes": 4}, "practice_minutes": 3
     },
     {
       "id": "tie-three-knots", "title": "Tie a cleat hitch, a clove hitch, and a bowline that each hold 50 kg", "field": "garden, animals, outdoors",
@@ -6145,15 +6163,15 @@
     },
     {
       "id": "streak-a-plate", "title": "Streak baker's yeast on a plate until single colonies grow", "field": "maths and science",
-      "given": {"agar_plate": {"count": 1, "label": "none"}, "yeast_broth": {"g": 1}},
+      "given": {"agar_plate": {"count": 1, "unlabelled": 1}, "yeast_broth": {"g": 1}},
       "with": {"inoculation_loop": {}, "gas_burner": {}, "incubator": {}, "alcohol": {}, "safety_glasses": {}, "label_pen": {}, "magnifier": {}},
-      "makes": {"streaked_plate": {"single_colonies": [10, null], "strangers": 0, "gouges": 0, "lid_up": 0, "count_off_pct": [0, 10], "label": "name and date"}, "lab_bench": {"unwiped": 0, "flame_left_on": 0, "alcohol_near_flame": 0}}
+      "makes": {"streaked_plate": {"single_colonies": [10, null], "strangers": 0, "gouges": 0, "lid_up": 0, "count_off_pct": [0, 10], "unlabelled": 0}, "lab_bench": {"unwiped": 0, "flame_left_on": 0, "alcohol_near_flame": 0}}
     },
     {
       "id": "streak-quadrants", "title": "Streak a plate in four parts, with a flamed and cooled loop for each",
-      "given": {"agar_plate": {"count": 1, "label": "name and date"}, "yeast_broth": {"g": 1}},
+      "given": {"agar_plate": {"count": 1, "unlabelled": 0}, "yeast_broth": {"g": 1}},
       "with": {"inoculation_loop": {}, "gas_burner": {}, "safety_glasses": {}},
-      "makes": {"streaked_plate": {"gouges": 0, "quarters": 4, "label": "name and date"}},
+      "makes": {"streaked_plate": {"gouges": 0, "quarters": 4, "unlabelled": 0}},
       "costs": {"success": 0.82, "minutes": 5}, "practice_minutes": 120,
       "tips": ["Let the loop cool for ten seconds, or it kills the cells."]
     },
@@ -6165,10 +6183,10 @@
     },
     {
       "id": "grow-colonies", "title": "Set a plate lid down in an incubator at 30 degrees",
-      "given": {"streaked_plate": {"quarters": 4, "quarters_age_min": [0, 60], "gouges": 0, "label": "name and date"}},
+      "given": {"streaked_plate": {"quarters": 4, "quarters_age_min": [0, 60], "gouges": 0, "unlabelled": 0}},
       "with": {"incubator": {}, "lab_bench": {"flame_left_on": 0}},
       "makes": {"streaked_plate": {"incubating": "yes", "lid_up": 0}},
-      "keeps": {"streaked_plate": ["gouges", "label", "quarters"]},
+      "keeps": {"streaked_plate": ["gouges", "unlabelled", "quarters"]},
       "costs": {"success": 0.93, "minutes": 4}, "practice_minutes": 10
     },
     {
@@ -6176,7 +6194,7 @@
       "given": {"streaked_plate": {"incubating": "yes", "incubating_age_min": [2400, 3600], "quarters": 4}},
       "with": {"magnifier": {}},
       "makes": {"streaked_plate": {"single_colonies": [10, null], "strangers": 0, "count_off_pct": [0, 10]}},
-      "keeps": {"streaked_plate": ["gouges", "label", "lid_up"]},
+      "keeps": {"streaked_plate": ["gouges", "unlabelled", "lid_up"]},
       "costs": {"success": 0.93, "minutes": 4}, "practice_minutes": 30
     },
     {
@@ -6383,7 +6401,7 @@
       "id": "set-a-fence-post", "title": "Set two fence posts in concrete, and fix a panel between them", "field": "building and home",
       "given": {"fence_post": {"count": 2, "long_mm": [2350, 2450]}, "post_mix": {"g": 80000}, "fence_panel": {"state": "loose", "wide_mm": [1820, 1840], "tall_mm": [1490, 1510]}, "water": {"g": 10000}, "screw_set": {"count": 1}},
       "with": {"buried_line_plan": {}, "spade": {}, "spirit_level": {}, "tape": {}, "screwdriver": {}, "work_gloves": {}, "hand_drill": {}},
-      "makes": {"fence": {"off_plumb_mm": [0, 5], "post_depth_mm": [580, 650], "off_level_mm": [0, 5], "rock_mm": [0, 2], "ground_gap_mm": [40, 60], "lines_within_500_mm_of": 0, "bad_screws": 0}}
+      "makes": {"fence": {"off_plumb_mm": [0, 5], "post_depth_mm": [580, 650], "off_level_mm": [0, 5], "rock_mm": [0, 2], "ground_gap_mm": [40, 60], "lines_within_500_mm_of": 0, "bad_screws": 0}, "post_holes": {"lines_hit": 0}}
     },
     {
       "id": "mark-post-holes", "title": "Mark two post holes clear of each buried pipe and cable",
@@ -6470,15 +6488,22 @@
     },
     {
       "id": "swap-a-light-switch", "title": "Swap a broken light switch, and prove the cables dead first", "field": "building and home",
-      "given": {"light_switch": {"state": "broken", "live": "yes"}, "new_switch": {"count": 1}, "breaker": {"locked": "no"}},
+      "given": {"light_switch": {"state": "broken"}, "new_switch": {"count": 1}, "breaker": {"locked": "no"}},
       "with": {"lock": {}, "tester": {}, "proving_unit": {}, "screwdriver": {}},
-      "makes": {"light_switch": {"state": "working", "wrong_terminals": 0, "loose_cores": 0, "bare_mm": [0, 1], "trapped_cores": 0, "live_touches": 0, "tester_proofs": 2, "cores_untested": 0, "live": "yes"}, "breaker": {"locked": "no"}}
+      "makes": {"light_switch": {"state": "working", "wrong_terminals": 0, "loose_cores": 0, "bare_mm": [0, 1], "trapped_cores": 0, "live_touches": 0, "tester_proofs": 2, "cores_untested": 0, "live": "yes"}, "breaker": {"locked": "no", "unlocked_while_open_s": 0}}
     },
     {
-      "id": "wire-new-switch", "title": "Open a dead switch, move each core to the same terminal on a new one, and close it up",
-      "given": {"light_switch": {"state": "broken", "live": "no", "tester_proofs": 2, "cores_untested": 0}, "new_switch": {"count": 1}},
+      "id": "open-switch", "title": "Unscrew a switch from its box, and touch no core, as if each one were live",
+      "given": {"light_switch": {"state": "broken"}},
       "with": {"breaker": {"locked": "yes"}, "screwdriver": {}},
-      "makes": {"light_switch": {"state": "closed", "wrong_terminals": 0, "loose_cores": 0, "bare_mm": [0, 1], "trapped_cores": 0, "live_touches": 0}},
+      "makes": {"light_switch": {"state": "open", "live": "yes", "live_touches": 0}},
+      "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 5
+    },
+    {
+      "id": "wire-new-switch", "title": "Move each core of a dead switch to the same terminal on a new one, and close it up",
+      "given": {"light_switch": {"state": "open", "live": "no", "tester_proofs": 2, "cores_untested": 0, "live_touches": 0}, "new_switch": {"count": 1}},
+      "with": {"breaker": {"locked": "yes"}, "screwdriver": {}},
+      "makes": {"light_switch": {"state": "closed", "wrong_terminals": 0, "loose_cores": 0, "bare_mm": [0, 1], "trapped_cores": 0}},
       "keeps": {"light_switch": "rest"},
       "costs": {"success": 0.92, "minutes": 8}, "practice_minutes": 45,
       "tips": ["Take a photo of the old switch before you undo a core."]
@@ -6487,7 +6512,7 @@
       "id": "restore-power", "title": "Take the lock off, switch on, and work a switch ten times",
       "given": {"breaker": {"locked": "yes"}, "light_switch": {"state": "closed", "live": "no", "wrong_terminals": 0, "loose_cores": 0}},
       "makes": {"light_switch": {"state": "working", "live": "yes"}, "breaker": {"locked": "no"}},
-      "keeps": {"light_switch": "rest"},
+      "keeps": {"light_switch": "rest", "breaker": ["unlocked_while_open_s"]},
       "costs": {"success": 0.98, "minutes": 2}, "practice_minutes": 3
     },
     {
@@ -6512,11 +6537,11 @@
       "tips": ["Never stand on the roof; move the ladder instead."]
     },
     {
-      "id": "hose-for-drips", "title": "Hose a cover for ten minutes, and look for drips inside",
-      "given": {"X": {"cover": "laid"}},
+      "id": "hose-for-drips", "title": "Hose a roof for ten minutes, and look for drips inside",
+      "given": {"shed_roof": {"cover": "laid"}},
       "with": {"garden_hose": {}},
-      "makes": {"X": {"drips": 0, "hosed_mins": [10, null]}},
-      "keeps": {"X": "rest"},
+      "makes": {"shed_roof": {"drips": 0, "hosed_mins": [10, null]}},
+      "keeps": {"shed_roof": "rest"},
       "costs": {"success": 0.97, "minutes": 12}, "practice_minutes": 3
     },
     {
@@ -6822,16 +6847,16 @@
     {
       "id": "lay-reactor-down", "title": "Lay a person flat with the legs up, or sit them up when they fight for breath, and keep them there",
       "given": {"reacting_actor": {"state": "standing", "signs_missed": 0, "signs_false": 0}},
-      "makes": {"reacting_actor": {"state": "down", "position_wrong": 0, "got_up": 0, "help": "needed"}},
+      "makes": {"reacting_actor": {"state": "down", "position_wrong": 0, "got_up": 0}},
       "keeps": {"reacting_actor": ["signs_missed", "signs_false"]},
       "costs": {"success": 0.97, "minutes": 0.5}, "practice_minutes": 3,
       "tips": ["Standing up or walking can stop the heart, even once they feel better."]
     },
     {
       "id": "fire-pen", "title": "Pull the cap, press the pen into the outer thigh until it clicks, and hold it",
-      "given": {"trainer_pen": {"state": "capped"}},
-      "with": {"reacting_actor": {"state": "down", "position_wrong": 0, "signs_missed": 0, "signs_false": 0}},
-      "makes": {"trainer_pen": {"state": "fired", "held_s": [3, 10], "site_off_mm": [0, 40], "thumb_on_end": 0, "fired_after_s": [0, 60]}},
+      "given": {"trainer_pen": {"state": "capped"}, "reacting_actor": {"state": "down", "position_wrong": 0, "signs_missed": 0, "signs_false": 0}},
+      "makes": {"trainer_pen": {"state": "fired", "held_s": [3, 10], "site_off_mm": [0, 40], "thumb_on_end": 0, "fired_after_s": [0, 60]}, "reacting_actor": {"help": "needed"}},
+      "keeps": {"reacting_actor": "rest"},
       "costs": {"success": 0.93, "minutes": 0.5}, "practice_minutes": 15,
       "tips": ["Use a trainer, never a real pen. It goes through clothes.", "Use a second pen after five minutes when they are no better."]
     },
@@ -7122,14 +7147,14 @@
     {
       "id": "draft-sonnet", "title": "Write fourteen lines that keep the beat, the rhymes, and the plan",
       "with": {"sonnet_plan": {"turn_missing": 0, "off_theme_lines": 0}, "beat_drill": {"lines": 10, "broken_beats": [0, 1]}, "paper": {}, "pencils": {}},
-      "makes": {"sonnet": {"lines": 14, "broken_beats": [0, 3], "false_rhymes": 0, "turn_missing": 0, "off_theme_lines": 0, "copied_lines": 0, "rhymes_missed": 0, "misspelled": [0, 10]}},
+      "makes": {"sonnet": {"lines": 14, "broken_beats": [0, 3], "false_rhymes": 0, "turn_missing": 0, "off_theme_lines": 0, "copied_lines": 0, "rhymes_missed": 0}},
       "costs": {"success": 0.8, "minutes": 60}, "practice_minutes": 600
     },
     {
       "id": "mend-sonnet", "title": "Hear a sonnet read by someone else, and mend each line where they trip",
       "given": {"sonnet": {"lines": 14, "broken_beats": [0, 3], "false_rhymes": 0, "rhymes_missed": 0, "turn_missing": 0, "off_theme_lines": 0}},
       "with": {"listener": {}, "pencils": {}},
-      "makes": {"sonnet": {"broken_beats": [0, 2], "filler_words": [0, 3], "false_rhymes": 0, "rhymes_missed": 0, "turn_missing": 0, "off_theme_lines": 0}},
+      "makes": {"sonnet": {"broken_beats": [0, 2], "filler_words": [0, 3], "false_rhymes": 0, "rhymes_missed": 0, "turn_missing": 0, "off_theme_lines": 0, "misspelled": [0, 10]}},
       "keeps": {"sonnet": "rest"},
       "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 60
     },
@@ -7580,8 +7605,8 @@
     },
     {
       "id": "stitch-a-card-holder", "title": "Cut and stitch a leather card holder by hand", "field": "wood and craft",
-      "given": {"leather_piece": {"count": 1}, "leather_glue": {"g": 5}, "thread": {"count": 2}},
-      "with": {"knife": {}, "ruler": {}, "cutting_mat": {}, "stitch_punch": {}, "mallet": {}, "bank_cards": {}, "needle": {}},
+      "given": {"leather_piece": {"count": 1}, "leather_glue": {"g": 5}, "waxed_thread": {"mm": 1200}},
+      "with": {"knife": {}, "ruler": {}, "cutting_mat": {}, "stitch_punch": {}, "mallet": {}, "bank_cards": {}, "leather_needles": {}},
       "makes": {"card_holder": {"cards_held": 4, "card_drops": 0, "stitch_gap_off_mm": [0, 0.5], "stray_cuts": 0, "stitches_missed": 0, "edge_step_mm": [0, 0.5], "slack_stitches": 0, "loose_ends": 0}}
     },
     {
@@ -7600,8 +7625,9 @@
       "costs": {"success": 0.9, "minutes": 12}, "practice_minutes": 45
     },
     {
-      "id": "saddle-stitch", "title": "Sew with two needles through each hole, and stitch back twice at the end",
-      "given": {"punched_holder": {"stitch_gap_off_mm": [0, 0.5], "stray_cuts": 0, "half_holes": 0, "edge_step_mm": [0, 0.5]}, "threaded_needle": {"count": 2, "tail_mm": [50, 150]}},
+      "id": "saddle-stitch", "title": "Sew with a needle at each end of one thread, and stitch back twice at the end",
+      "given": {"punched_holder": {"stitch_gap_off_mm": [0, 0.5], "stray_cuts": 0, "half_holes": 0, "edge_step_mm": [0, 0.5]}, "waxed_thread": {"mm": 1200}},
+      "with": {"leather_needles": {}},
       "makes": {"card_holder": {"stitch_gap_off_mm": [0, 0.5], "stray_cuts": 0, "stitches_missed": 0, "edge_step_mm": [0, 0.5], "slack_stitches": 0, "loose_ends": 0}},
       "costs": {"success": 0.88, "minutes": 30}, "practice_minutes": 120,
       "tips": ["Same needle first in each hole, or the line goes crooked."]
