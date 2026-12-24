@@ -613,6 +613,9 @@ skill is a function from things to things:
   brake or swerve, or that the driver breaks a traffic law, other than speed and
   distance, which have limits of their own. A `marked_course` has a light, sign,
   or junction for each minute.
+- A result that nobody can see at the end needs a property that lasts to the
+  goal, or a learner skips its step: `roots` stay `loose` on a planted tree, and
+  a changed wheel has `unsafe_moves` 0. No check finds this one either.
 - A skill that lasts, such as watching the road, makes a stretch of time: a
   thing with `min` minutes, what has to be there, and a limit on each mistake.
   Nobody interrupts a route: a hazard that the driver misses is one mistake.
