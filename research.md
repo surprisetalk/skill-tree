@@ -241,6 +241,40 @@ Nobody worked around a block.
   Ethiopia, Slovakia, Lithuania, Romania, Denmark AMU, Iceland, Italy Atlante,
   Sri Lanka, Iran, Cyprus, Malta.
 
+### GitHub and Hugging Face
+
+Searched by keyword through both APIs; the files named under "Use" were opened.
+
+- Use, for `minutes` and `chance`:
+  [CaptainCook4D](https://github.com/CaptainCook4D/annotations) (MIT). 384
+  filmed attempts at 24 recipes, 350 steps, each with 5 or more timings of clean
+  runs: peel a garlic clove, median 41 s, range 4 to 111 s. 2,574 labelled
+  mistakes by kind: order, technique, preparation, measurement, missing step,
+  timing, temperature. Many mistakes were scripted, so their rate is not a
+  natural one.
+- Use, for prerequisites and evidence:
+  [Marble](https://github.com/withmarbleapp/os-taxonomy) (ODbL data, CC BY-SA
+  text). About 1,800 primary-school topics and 3,800 prerequisite links, each
+  link with a reason, each topic with evidence such as "Answer any single-digit
+  addition fact within 3 seconds". Only 62 topics have a number with a unit. No
+  trades.
+- Use, for names: [Subskills](https://github.com/ihvou/subskills-taxonomy) (CC
+  BY 4.0), 554 techniques in 22 sports with a learning order. No pass criteria.
+- Non-commercial: [COIN](https://github.com/coin-dataset/annotations) (CC
+  BY-NC), 11,827 videos of 180 everyday and trade tasks with timed steps, such
+  as tiling, arc welding, and drawing blood; the videos are edited, so the times
+  run short. [MyFixit](https://github.com/rub-ksv/MyFixit-Dataset) (CC
+  BY-NC-SA), iFixit repair steps with the tool for each. Assembly101 and
+  EPIC-KITCHENS (CC BY-NC).
+- Read only:
+  [Ego4D Goal-Step](https://github.com/facebookresearch/ego4d-goalstep) (MIT
+  code and labels; the goals link to wikiHow), timed cooking steps. OpenPI (MIT)
+  tracks what each wikiHow step changes, so wikiHow's bar applies.
+- Rejected: GO2ABROAD SOP (143,729 "verified" procedures filled from a
+  template), GDPval (desk work), job-advert skill sets, robot demonstrations,
+  quiz banks.
+- Neither site returned a series of practice time to competence.
+
 ### Rejected
 
 DQR (levels of names only), Canada's Skills and Competencies Taxonomy, OPM

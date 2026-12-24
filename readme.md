@@ -762,6 +762,12 @@ skill is a function from things to things:
   3. Open `https://id.loc.gov/about/` in a browser and copy its terms for LCSH:
      it answers 403 to a script, and `loc.gov/legal` states none for metadata.
   4. Then add LCSH to Attributions.
+- TODO: The library's kitchen `minutes` match measured times.
+  1. Match kitchen skills to CaptainCook4D steps
+     (`github.com/CaptainCook4D/annotations`, MIT,
+     `annotation_csv/step_annotations.csv`; drop rows with a negative time).
+  2. Replace each guess that falls outside the measured range with the median of
+     the clean runs.
 - TODO: Read the limits in Korea's practical test papers for the jobs that no
   open test covers (`research.md`, "Open tests by occupation").
   1. List them at `q-net.or.kr/cst006.do?id=cst00601s01&brdId=Q006&code=1204`,
