@@ -668,7 +668,10 @@ skill is a function from things to things:
 - TODO: You look up a skill of any trade and get steps that you can test, down
   to elementary ones. `decompose/library.json` holds the first ones, and
   `deno run --allow-read decompose/library.ts` prints their steps.
-  1. This comes before every item below, and may replace the graph they improve.
+  1. This replaces the graph that the items below improve. Assume that the old
+     scripts go, and that their data sources stay for two jobs: to find skills
+     worth writing, and to grade the library. Decide how each source does either
+     before you delete a script.
   2. Agree on the words of a trade before anyone writes its skills. In a trial,
      one author wrote 5 whole carpentry skills and another 26 atomic ones,
      blind: 0 of 5 had a route, then 2 of 5 once one author's words were

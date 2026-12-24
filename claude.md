@@ -1,5 +1,9 @@
 # claude.md
 
+The library of testable skills, `decompose/library.json`, is the way forward.
+Assume that the pipeline below goes, and that its data sources stay to find
+skills and to grade the library (first readme `TODO:` item).
+
 skill-tree aggregates open datasets to build a skill prerequisite graph. See
 `TODO:` comments and readme `TODO:` items for the backlog, `research.md` for
 prior work, and `readme.md` for the dataset catalog, schemas, stage details, and
