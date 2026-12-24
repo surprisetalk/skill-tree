@@ -1071,100 +1071,100 @@
   },
   "skills": [
     {
-      "id": "survey-a-plot", "title": "Survey a four-sided plot",
+      "id": "survey-a-plot", "title": "Survey a four-sided plot", "field": "maths and science",
       "given": {"tripod": {}, "station": {}, "pole": {}, "paper": {}},
       "with": {"mark": {}, "plumb_bob": {}},
       "makes": {"area": {"err_pct": [0, 0.1]}, "plan": {"err_mm": [0, 0.5]}}
     },
     {
-      "id": "sketch-a-plot", "title": "Draw a plot to scale with only a tape",
+      "id": "sketch-a-plot", "title": "Draw a plot to scale with only a tape", "field": "maths and science",
       "given": {"paper": {}},
       "with": {"mark": {}, "tape": {}},
       "makes": {"plan": {"err_mm": [0, 0.5]}}
     },
     {
-      "id": "make-dough", "title": "Make a dough from flour",
+      "id": "make-dough", "title": "Make a dough from flour", "field": "food",
       "for": {"F": [300, 600]},
       "given": {"flour": {"g": "F", "grain_mm": [0, 0.5]}, "water": {"g": "0.7*F"}, "yeast": {"g": "0.01*F"}, "salt": {"g": "0.02*F"}},
       "with": {"recipe": {}, "scale": {}},
       "makes": {"dough": {"stretch": "pass", "weight_g": "1.73*F±3%"}}
     },
     {
-      "id": "bake-bread", "title": "Bake a loaf from flour",
+      "id": "bake-bread", "title": "Bake a loaf from flour", "field": "food",
       "for": {"F": [300, 600]},
       "given": {"flour": {"g": "F", "grain_mm": [0, 0.5]}, "water": {"g": "0.7*F"}, "yeast": {"g": "0.01*F"}, "salt": {"g": "0.02*F"}, "oven": {}},
       "with": {"recipe": {}, "scale": {}, "jar": {}, "tin": {}, "thermometer": {}},
       "makes": {"loaf": {"centre_c": [93, 99], "weight_g": "1.557*F±5%"}, "oven": {"lit": "no"}}
     },
     {
-      "id": "wheat-to-bread", "title": "Bake a loaf from wheat",
+      "id": "wheat-to-bread", "title": "Bake a loaf from wheat", "field": "food",
       "for": {"F": [300, 600]},
       "given": {"wheat": {"g": "1.2*F", "stones": [1, null]}, "water": {"g": "0.7*F"}, "yeast": {"g": "0.01*F"}, "salt": {"g": "0.02*F"}, "oven": {}},
       "with": {"mill": {}, "sieve": {}, "recipe": {}, "scale": {}, "jar": {}, "tin": {}, "thermometer": {}},
       "makes": {"loaf": {"centre_c": [93, 99], "weight_g": "1.557*F±5%"}, "oven": {"lit": "no"}}
     },
     {
-      "id": "draw-blood", "title": "Draw blood from a vein",
+      "id": "draw-blood", "title": "Draw blood from a vein", "field": "health and care",
       "given": {"patient": {}, "arm": {"needles_in": 0}, "gloves": {}, "needle": {"sterile": "yes"}, "holder": {}, "tubes": {"full": "no"}, "gauze": {}, "labels": {}},
       "with": {"strap": {"tied": "no"}, "order": {}, "soap": {}, "alcohol": {}, "sharps_box": {}},
       "makes": {"tubes": {"full": "yes", "mixed": "yes", "labelled": "yes"}, "arm": {"needles_in": 0, "drops": 0}, "needle": {"place": "sharps box"}}
     },
     {
-      "id": "fix-a-circuit", "title": "Find and fix a fault in a lamp circuit",
+      "id": "fix-a-circuit", "title": "Find and fix a fault in a lamp circuit", "field": "machines and electronics",
       "given": {"circuit": {"fault": ["break", "short", "loose"], "live": "yes"}, "lamp": {}, "cable": {"mm": 2000}},
       "with": {"breaker": {"locked": "no"}, "diagram": {}, "lock": {}, "tester": {}, "meter": {}, "insulation_tester": {}, "tools": {}},
       "makes": {"circuit": {"faults": 0}, "lamp": {"lit": "yes"}}
     },
     {
-      "id": "throw-a-cylinder", "title": "Throw a cylinder on a pottery wheel",
+      "id": "throw-a-cylinder", "title": "Throw a cylinder on a pottery wheel", "field": "wood and craft",
       "for": {"H": [12, 18]},
       "given": {"clay": {"shape": ["lump", "collapsed"], "feel": ["workable", "soft"], "weight_g": "45*H±5%"}},
       "with": {"plaster": {}, "wheel": {}, "wire": {}},
       "makes": {"clay": {"height_cm": "H±1", "wall_mm": [5, 7], "place": "board"}}
     },
     {
-      "id": "square-a-board", "title": "Square a rough board by hand",
+      "id": "square-a-board", "title": "Square a rough board by hand", "field": "wood and craft",
       "given": {"board": {"length_mm": 600, "width_mm": 140, "thick_mm": 25}},
       "with": {"bench_plane": {}, "winding_sticks": {}, "try_square": {}},
       "makes": {"board": {"face_gap_mm": [0, 0.5], "edge_gap_mm": [0, 0.5]}}
     },
     {
-      "id": "cut-to-size", "title": "Cut a square board to a length",
+      "id": "cut-to-size", "title": "Cut a square board to a length", "field": "wood and craft",
       "for": {"L": [200, 500]},
       "given": {"board": {"length_mm": 600, "width_mm": 140, "thick_mm": 25, "face_gap_mm": [0, 0.5], "edge_gap_mm": [0, 0.3]}},
       "with": {"knife": {}, "try_square": {}, "tape": {}, "handsaw": {}},
       "makes": {"board": {"length_mm": "L±1", "end_gap_mm": [0, 1]}}
     },
     {
-      "id": "glue-a-panel", "title": "Glue two rough boards into a wide panel",
+      "id": "glue-a-panel", "title": "Glue two rough boards into a wide panel", "field": "wood and craft",
       "for": {"W": [90, 150]},
       "given": {"board": {"count": 2, "length_mm": 600, "width_mm": "W", "thick_mm": 25}, "wood_glue": {"g": 20}},
       "with": {"bench_plane": {}, "winding_sticks": {}, "try_square": {}, "clamps": {}},
       "makes": {"panel": {"width_mm": "2*W-4±6", "step_mm": [0, 0.5], "clamped": "no"}}
     },
     {
-      "id": "make-a-picture-frame", "title": "Make a picture frame with mitred corners",
+      "id": "make-a-picture-frame", "title": "Make a picture frame with mitred corners", "field": "wood and craft",
       "for": {"A": [300, 500], "B": [200, 300]},
       "given": {"moulding": {"mm": "2*A+2*B+100"}, "blade": {"nicks": 0}, "wood_glue": {"g": 5}},
       "with": {"mitre_box": {}, "handsaw": {}, "shooting_board": {}, "bench_plane": {}, "stones": {}, "clamps": {}, "tape": {}},
       "makes": {"frame": {"long_mm": "A±1", "short_mm": "B±1", "corner_gap_mm": [0, 0.3], "diagonal_err_mm": [0, 1], "clamped": "no"}}
     },
     {
-      "id": "make-a-stool", "title": "Make a step stool from a rough board",
+      "id": "make-a-stool", "title": "Make a step stool from a rough board", "field": "wood and craft",
       "for": {"H": [180, 300]},
       "given": {"board": {"length_mm": "2*H+700", "width_mm": 140, "thick_mm": 25}, "screws": {"count": 8}, "sandpaper": {"count": 4}},
       "with": {"drawing": {"height_mm": "H"}, "bench_plane": {}, "winding_sticks": {}, "try_square": {}, "knife": {}, "handsaw": {}, "hand_drill": {}, "screwdriver": {}},
       "makes": {"stool": {"height_mm": "H±5", "holds_kg": [120, null], "rock_mm": [0, 1], "splinters": 0}}
     },
     {
-      "id": "join-two-rails", "title": "Join two square rails with a mortise and tenon",
+      "id": "join-two-rails", "title": "Join two square rails with a mortise and tenon", "field": "wood and craft",
       "for": {"M": [6, 12]},
       "given": {"board": {"count": 2, "face_gap_mm": [0, 0.3], "edge_gap_mm": [0, 0.3]}, "blade": {"nicks": 0}, "wood_glue": {"g": 5}},
       "with": {"marking_gauge": {}, "knife": {}, "mortise_chisel": {}, "mallet": {}, "tenon_saw": {}, "shoulder_plane": {}, "stones": {}, "honing_guide": {}, "clamps": {}},
       "makes": {"joint": {"tenon_mm": "M±0.5", "shoulder_gap_mm": [0, 0.2], "clamped": "no"}}
     },
     {
-      "id": "oil-a-board", "title": "Oil a board planed to a thickness",
+      "id": "oil-a-board", "title": "Oil a board planed to a thickness", "field": "wood and craft",
       "for": {"T": [16, 22]},
       "given": {"board": {"length_mm": 600, "width_mm": 140, "thick_mm": "T+5"}, "blade": {"nicks": 0}, "oil": {"g": 20}},
       "with": {"bench_plane": {}, "winding_sticks": {}, "try_square": {}, "marking_gauge": {}, "smoothing_plane": {}, "stones": {}, "rags": {}},
@@ -1828,13 +1828,13 @@
       "costs": {"success": 0.97, "minutes": 10}, "practice_minutes": 10
     },
     {
-      "id": "drive-across-town", "title": "Drive a car across town and park it",
+      "id": "drive-across-town", "title": "Drive a car across town and park it", "field": "vehicles and bikes",
       "given": {"car": {"place": "kerb", "engine": "off", "conflicts": 0}, "mirrors": {}, "handbrake": {}},
       "with": {"traffic": {}, "space": {"length_m": [6.5, 8]}},
       "makes": {"car": {"place": "space", "kerb_gap_mm": [0, 300], "engine": "off", "conflicts": 0}, "handbrake": {"set": "yes"}}
     },
     {
-      "id": "stop-for-a-child", "title": "Stop within 25 m of where a child runs into the street",
+      "id": "stop-for-a-child", "title": "Stop within 25 m of where a child runs into the street", "field": "vehicles and bikes",
       "given": {"car": {"place": "street", "engine": "on", "speed_kmh": [35, 45], "offset_cm": [0, 40], "conflicts": 0}, "child": {"seen": "no"}},
       "with": {},
       "makes": {"car": {"stop_m": [0, 25], "conflicts": 0}}
@@ -1948,14 +1948,14 @@
       "costs": {"success": 0.9, "minutes": 0.05}, "practice_minutes": 30
     },
     {
-      "id": "solder-a-resistor", "title": "Solder a resistor to a circuit board",
+      "id": "solder-a-resistor", "title": "Solder a resistor to a circuit board", "field": "machines and electronics",
       "for": {"R": [100, 10000], "P": [8, 15]},
       "given": {"pcb": {"span_mm": "P"}, "solder": {"mm": 60}, "iron": {"lit": "no"}},
       "with": {"resistor_box": {}, "pliers": {}, "cutters": {}, "sponge": {}},
       "makes": {"pcb": {"part_ohm": "R±13%", "fill_pct": [75, 100], "defects": 0, "lead_mm": [0, 2]}, "iron": {"lit": "no"}}
     },
     {
-      "id": "fix-a-solder-joint", "title": "Find and fix a bad solder joint",
+      "id": "fix-a-solder-joint", "title": "Find and fix a bad solder joint", "field": "machines and electronics",
       "given": {"pcb": {"defect": ["cold", "bridge", "starved"]}, "solder": {"mm": 30}, "braid": {"mm": 30}, "flux": {"g": 1}, "iron": {"lit": "no"}},
       "with": {"magnifier": {}, "sponge": {}},
       "makes": {"pcb": {"defects": 0, "fill_pct": [75, 100]}, "iron": {"lit": "no"}}
@@ -2058,7 +2058,7 @@
       "costs": {"success": 0.94, "minutes": 0.5}, "practice_minutes": 15
     },
     {
-      "id": "mow-a-lawn", "title": "Mow and trim a lawn of 200 square metres",
+      "id": "mow-a-lawn", "title": "Mow and trim a lawn of 200 square metres", "field": "garden, animals, outdoors",
       "for": {"H": [40, 80]},
       "given": {"lawn": {"grass_mm": "1.4*H", "stones": [0, 20]}, "mower": {"oil": ["low", "full"], "engine_c": 20, "running": "no"}, "petrol": {"g": 700}, "engine_oil": {"g": 100}, "path": {}},
       "with": {"trimmer": {}, "tape": {}, "broom": {}},
@@ -2152,13 +2152,13 @@
       "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 2
     },
     {
-      "id": "reconcile-account", "title": "Reconcile an account to a statement from outside it",
+      "id": "reconcile-account", "title": "Reconcile an account to a statement from outside it", "field": "work and service",
       "given": {"ledger": {"wrong_lines": [0, null], "missing_lines": [0, null]}},
       "with": {"statement": {"missed": 0, "foot_gap_usd": 0}, "last_reconciliation": {}, "vouchers": {}, "account_list": {}},
       "makes": {"ledger": {"wrong_lines": 0, "missing_lines": 0}, "reconciliation": {"gap_usd": 0, "unsupported": 0}}
     },
     {
-      "id": "reconcile-receivables", "title": "Reconcile a receivables account to its unpaid invoices",
+      "id": "reconcile-receivables", "title": "Reconcile a receivables account to its unpaid invoices", "field": "work and service",
       "given": {"ledger": {"wrong_lines": [0, null], "missing_lines": [0, null]}},
       "with": {"invoices": {}, "receipts": {}, "last_reconciliation": {}, "vouchers": {}, "account_list": {}},
       "makes": {"ledger": {"wrong_lines": 0, "missing_lines": 0}, "reconciliation": {"gap_usd": 0, "unsupported": 0}}
@@ -2228,7 +2228,7 @@
       "costs": {"success": 0.97, "minutes": 8}, "practice_minutes": 5
     },
     {
-      "id": "normalize-a-table", "title": "Split a flat table of 12 columns into third normal form",
+      "id": "normalize-a-table", "title": "Split a flat table of 12 columns into third normal form", "field": "computing",
       "given": {"table": {"lists": [1, null], "clashes": [0, null]}},
       "with": {"data_rules": {}},
       "makes": {"database": {"partial": 0, "transitive": 0, "missing_keys": 0, "rows_lost": 0}, "rejoined": {"wrong_rows": 0}}
@@ -2299,7 +2299,7 @@
       "costs": {"success": 0.92, "minutes": 10}, "practice_minutes": 180
     },
     {
-      "id": "bake-an-apple-pie", "title": "Bake an apple pie with a lid",
+      "id": "bake-an-apple-pie", "title": "Bake an apple pie with a lid", "field": "food",
       "given": {"flour": {"g": 350}, "butter": {"g": 225, "temp_c": [0, 8]}, "water": {"g": 90, "temp_c": [0, 8]}, "salt": {"g": 5}, "apples": {"g": 1300, "peel": "on"}, "sugar": {"g": 150}, "starch": {"g": 30}, "oven": {}},
       "with": {"scale": {}, "fridge": {}, "rolling_pin": {}, "dish": {}, "knife": {}, "thermometer": {}},
       "makes": {"pie": {"pale_pct": [0, 10], "burnt_pct": [0, 2], "core_c": [90, 105]}, "oven": {"lit": "no"}, "slice": {"slump_mm": [0, 20]}}
@@ -2401,7 +2401,7 @@
       "costs": {"success": 0.95, "minutes": 1}, "practice_minutes": 5
     },
     {
-      "id": "drive-in-traffic", "title": "Set off and drive in town traffic for a while",
+      "id": "drive-in-traffic", "title": "Set off and drive in town traffic for a while", "field": "vehicles and bikes",
       "for": {"T": [10, 60]},
       "given": {"car": {"place": "kerb", "engine": "off", "conflicts": 0}, "mirrors": {}},
       "with": {"traffic": {}},
@@ -2452,7 +2452,7 @@
       "costs": {"success": 0.88, "per_min": 10}, "practice_minutes": 240
     },
     {
-      "id": "simmer-a-sauce", "title": "Simmer a tomato sauce until it is thick",
+      "id": "simmer-a-sauce", "title": "Simmer a tomato sauce until it is thick", "field": "food",
       "for": {"T": [20, 60]},
       "given": {"sauce": {"temp_c": [5, 25]}, "hob": {"lit": "no"}},
       "with": {"pan": {}, "spoon": {}},
@@ -2495,7 +2495,7 @@
       "costs": {"success": 0.99, "minutes": 0.1}, "practice_minutes": 1
     },
     {
-      "id": "mind-a-toddler", "title": "Make a room safe, and mind a toddler in it",
+      "id": "mind-a-toddler", "title": "Make a room safe, and mind a toddler in it", "field": "health and care",
       "for": {"T": [20, 60]},
       "given": {"room": {"loose_dangers": [1, null]}, "toddler": {"place": "playpen"}},
       "with": {},
@@ -2537,7 +2537,7 @@
       "costs": {"success": 0.92, "per_min": 20}, "practice_minutes": 60
     },
     {
-      "id": "give-hand-only-cpr", "title": "Give hand-only CPR to a training manikin",
+      "id": "give-hand-only-cpr", "title": "Give hand-only CPR to a training manikin", "field": "health and care",
       "for": {"T": [1, 2]},
       "given": {"manikin": {}},
       "with": {},
@@ -2581,7 +2581,7 @@
       "costs": {"success": 0.9, "per_min": 2}, "practice_minutes": 15
     },
     {
-      "id": "type-up-notes", "title": "Type up notes at 40 words a minute, with no difference left",
+      "id": "type-up-notes", "title": "Type up notes at 40 words a minute, with no difference left", "field": "work and service",
       "for": {"T": [3, 15]},
       "given": {"notes": {}},
       "with": {"keyboard": {}},
@@ -2603,7 +2603,7 @@
       "costs": {"success": 0.9, "minutes": 5}, "practice_minutes": 60
     },
     {
-      "id": "serve-pasta", "title": "Serve pasta with a tomato sauce",
+      "id": "serve-pasta", "title": "Serve pasta with a tomato sauce", "field": "food",
       "given": {"sauce": {"temp_c": [5, 25]}, "pasta": {"g": 200}, "water": {"g": 3000}, "salt": {"g": 25}, "hob": {"lit": "no"}},
       "with": {"pan": {}, "pot": {}, "spoon": {}, "colander": {}},
       "makes": {"plate": {"temp_c": [60, 85], "bare_pct": [0, 5], "raw_core_mm": [0.1, 1], "watery_mm": [0, 5]}, "hob": {"lit": "no"}}
@@ -2638,25 +2638,25 @@
       "costs": {"success": 0.97, "minutes": 1}, "practice_minutes": 3
     },
     {
-      "id": "roast-a-chicken", "title": "Roast a chicken in a hot oven until it is safe to eat",
+      "id": "roast-a-chicken", "title": "Roast a chicken in a hot oven until it is safe to eat", "field": "food",
       "given": {"chicken": {"g": 1500}, "cooking_oil": {"g": 15}, "salt": {"g": 10}},
       "with": {"oven": {"temp_c": [205, 235]}, "thermometer": {}, "soap": {}},
       "makes": {"chicken": {"thigh_c": [75, 88], "off_colour_pct": [0, 5]}, "juices": {}}
     },
     {
-      "id": "roast-potatoes", "title": "Roast potatoes golden outside and soft inside",
+      "id": "roast-potatoes", "title": "Roast potatoes golden outside and soft inside", "field": "food",
       "given": {"potatoes": {"g": 1000, "peel": "on"}, "cooking_oil": {"g": 60}},
       "with": {"oven": {"temp_c": [205, 235]}, "hob": {"lit": "yes"}, "knife": {}, "pot": {}},
       "makes": {"potatoes": {"off_colour_pct": [0, 5], "fork_g": [50, 300]}}
     },
     {
-      "id": "cook-carrots", "title": "Cook sliced carrots until a fork goes in",
+      "id": "cook-carrots", "title": "Cook sliced carrots until a fork goes in", "field": "food",
       "given": {"carrots": {"g": 500}},
       "with": {"hob": {"lit": "yes"}, "knife": {}, "pot": {}},
       "makes": {"carrots": {"fork_g": [100, 300]}}
     },
     {
-      "id": "serve-a-roast-dinner", "title": "Serve a roast chicken with potatoes, carrots, peas, and gravy, all hot",
+      "id": "serve-a-roast-dinner", "title": "Serve a roast chicken with potatoes, carrots, peas, and gravy, all hot", "field": "food",
       "given": {"chicken": {"g": 1500}, "potatoes": {"g": 1000, "peel": "on"}, "carrots": {"g": 500}, "peas": {"g": 300}, "flour": {"g": 20}, "stock": {"g": 400}, "cooking_oil": {"g": 75}, "salt": {"g": 10}, "oven": {}, "hob": {"lit": "no"}},
       "with": {"thermometer": {}, "knife": {}, "pot": {}, "pan": {}, "soap": {}},
       "makes": {"dinner": {"coldest_c": [55, 90], "raw_pct": 0, "off_colour_pct": [0, 5], "lumps": 0, "missing_parts": 0}, "oven": {"lit": "no"}, "hob": {"lit": "no"}}
@@ -2771,7 +2771,7 @@
       "tips": ["Warm the plates."]
     },
     {
-      "id": "build-a-brick-wall", "title": "Build a brick wall eight bricks long and six courses high",
+      "id": "build-a-brick-wall", "title": "Build a brick wall eight bricks long and six courses high", "field": "building and home",
       "given": {"footing": {"off_level_mm": [0, 5]}, "brick": {"count": 48}, "sand": {"g": 32000}, "cement": {"g": 6000}, "water": {"g": 5000}},
       "with": {"chalk_line": {}, "string_line": {}, "tape": {}, "spirit_level": {}, "trowel": {}, "bolster": {}},
       "makes": {"brick_wall": {"stage": "full height", "length_mm": [1780, 1800], "lap_off_mm": [0, 10], "off_level_mm": [0, 4], "off_plumb_mm": [0, 4], "off_gauge_mm": [0, 4], "face_gap_mm": [0, 5], "joint_defects": [0, 8], "untooled": 0}}
@@ -2833,7 +2833,7 @@
       "costs": {"success": 0.88, "minutes": 12}, "practice_minutes": 90
     },
     {
-      "id": "tile-a-splashback", "title": "Tile and grout a splashback of forty tiles",
+      "id": "tile-a-splashback", "title": "Tile and grout a splashback of forty tiles", "field": "building and home",
       "given": {"backing": {"off_flat_mm": [0, 3]}, "wall_tile": {"count": 40}, "adhesive_powder": {"g": 5000}, "grout_powder": {"g": 800}, "water": {"g": 2000}},
       "with": {"tape": {}, "spirit_level": {}, "notched_trowel": {}, "tile_cutter": {}, "sponge": {}},
       "makes": {"tiling": {"lippage_mm": [0, 1], "off_plumb_mm": [0, 3], "joint_off_mm": [0, 2], "least_cut_mm": [40, null], "hollow_tiles": 0, "open_joints": 0, "haze_pct": [0, 1]}}
@@ -2895,7 +2895,7 @@
       "tips": ["Wring the sponge nearly dry."]
     },
     {
-      "id": "solder-a-pipe-corner", "title": "Solder two copper pipes into a corner that holds 3 bar",
+      "id": "solder-a-pipe-corner", "title": "Solder two copper pipes into a corner that holds 3 bar", "field": "building and home",
       "for": {"A": [500, 900], "B": [200, 450]},
       "given": {"copper_pipe": {"mm": "A+B+20"}, "elbow": {"centre_mm": [9, 11]}, "flux": {"g": 2}, "solder": {"mm": 40}},
       "with": {"pipe_cutter": {}, "tape": {}, "abrasive_strip": {}, "torch": {}, "try_square": {}, "test_pump": {}, "pipe_plug": {}, "heat_mat": {}, "extinguisher": {}, "rags": {}},
@@ -2954,7 +2954,7 @@
       "tips": ["Let all the air out before you pump."]
     },
     {
-      "id": "sew-a-cushion-cover", "title": "Sew a cushion cover that closes without a zip",
+      "id": "sew-a-cushion-cover", "title": "Sew a cushion cover that closes without a zip", "field": "wood and craft",
       "for": {"S": [300, 500]},
       "given": {"cloth": {"mm": "S+50", "width_mm": [1400, null]}, "sewing_machine": {"threaded": "no"}, "thread": {}},
       "with": {"tape": {}, "scissors": {}, "pins": {}, "laundry_iron": {}, "ironing_board": {}},
@@ -3018,7 +3018,7 @@
       "costs": {"success": 0.97, "minutes": 4}, "practice_minutes": 15
     },
     {
-      "id": "fix-a-puncture", "title": "Fix a flat bicycle tyre",
+      "id": "fix-a-puncture", "title": "Fix a flat bicycle tyre", "field": "vehicles and bikes",
       "given": {"bike_wheel": {"place": "on bike", "tyre": "flat", "thorns": [0, 2]}, "inner_tube": {"place": "in tyre", "damage": ["hole", "tear"]}, "spare_tube": {}, "patch": {}, "rubber_glue": {}},
       "with": {"tyre_levers": {}, "tyre_pump": {}, "abrasive_strip": {}},
       "makes": {"bike_wheel": {"place": "on bike", "tyre": "firm", "thorns": 0, "pinches": 0, "off_pressure_bar": [0, 0.5], "drop_pct": [0, 3], "axle": "tight", "rubs": 0, "brake": "works"}}
@@ -3109,7 +3109,7 @@
       "tips": ["Shut the brake again, and squeeze it before you ride."]
     },
     {
-      "id": "make-a-bed", "title": "Make a stripped bed as a hotel does",
+      "id": "make-a-bed", "title": "Make a stripped bed as a hotel does", "field": "building and home",
       "given": {"bed": {}, "sheet": {}, "duvet": {"covered": "no"}, "duvet_cover": {}, "pillow": {"count": 2, "cased": "no"}, "pillowcase": {"count": 2}},
       "with": {},
       "makes": {"bed": {"creases": 0, "corner_gap_mm": [0, 10], "drop_off_mm": [0, 30], "duvet": "covered", "pillows": "cased and square"}}
@@ -3154,7 +3154,7 @@
       "costs": {"success": 0.98, "minutes": 0.5}, "practice_minutes": 3
     },
     {
-      "id": "paint-a-wall", "title": "Fill and paint a wall in two coats with clean edges",
+      "id": "paint-a-wall", "title": "Fill and paint a wall in two coats with clean edges", "field": "building and home",
       "given": {"wall": {"holes": [1, 10]}, "filler": {"g": 100}, "sandpaper": {"count": 1}, "paint": {"g": 3000}, "primer": {"g": 100}},
       "with": {"scraper": {}, "paint_brush": {}, "paint_roller": {}},
       "makes": {"wall": {"holes": 0, "patch": "flush and primed", "coat": "second", "edge_off_mm": [0, 2], "misses": 0, "runs": 0}}
@@ -3215,7 +3215,7 @@
       "tips": ["Finish each strip with light strokes in one direction."]
     },
     {
-      "id": "hang-a-shelf", "title": "Hang a shelf on a stud wall so that it holds 20 kg",
+      "id": "hang-a-shelf", "title": "Hang a shelf on a stud wall so that it holds 20 kg", "field": "building and home",
       "given": {"stud_wall": {}, "shelf_board": {}, "bracket": {"count": 2}, "screws": {"count": 8}},
       "with": {"stud_finder": {}, "spirit_level": {}, "hand_drill": {}, "screwdriver": {}, "weights": {}},
       "makes": {"shelf": {"off_level_mm": [0, 3], "off_stud_mm": [0, 12], "wobble_mm": [0, 1], "holds_kg": [20, null], "lines_hit": 0}}
@@ -3265,7 +3265,7 @@
       "costs": {"success": 0.97, "minutes": 12}, "practice_minutes": 2
     },
     {
-      "id": "change-a-car-wheel", "title": "Swap a flat car wheel for the spare",
+      "id": "change-a-car-wheel", "title": "Swap a flat car wheel for the spare", "field": "vehicles and bikes",
       "given": {"car_wheel": {"tyre": "flat", "nuts": "tight"}, "spare_wheel": {"tyre": "firm"}},
       "with": {"handbrake": {"set": "yes"}, "wheel_chocks": {"set": "no"}, "jack": {"raised": "no"}, "wheel_brace": {}, "torque_wrench": {}},
       "makes": {"car_wheel": {"tyre": "firm", "nuts": "torqued", "torque_off_pct": [0, 10], "unsafe_moves": 0}}
@@ -3324,7 +3324,7 @@
       "costs": {"success": 0.99, "minutes": 0.5}, "practice_minutes": 1
     },
     {
-      "id": "walk-to-a-marker", "title": "Find a marker up to 500 metres off in a wood with a map and compass",
+      "id": "walk-to-a-marker", "title": "Find a marker up to 500 metres off in a wood with a map and compass", "field": "garden, animals, outdoors",
       "given": {"marker": {"found": "no", "away_m": [200, 500]}},
       "with": {"map": {}, "protractor": {}, "compass": {}, "tape": {}},
       "makes": {"marker": {"found": "yes"}}
@@ -3372,7 +3372,7 @@
       "costs": {"success": 0.93, "minutes": 10}, "practice_minutes": 60
     },
     {
-      "id": "dilute-a-dye", "title": "Halve a dye five times in a row of tubes, and prove it with a straight line",
+      "id": "dilute-a-dye", "title": "Halve a dye five times in a row of tubes, and prove it with a straight line", "field": "maths and science",
       "given": {"dye": {"g": 1}, "water": {"g": 15}, "test_tube": {"count": 5}, "pipette": {}},
       "with": {"scale": {}, "photometer": {}},
       "makes": {"dilution_row": {"tubes": 5, "step_off_pct": [0, 5], "unmixed": 0}, "readings": {"missed": 0, "off_line_pct": [0, 5]}}
@@ -3407,7 +3407,7 @@
       "costs": {"success": 0.92, "minutes": 12}, "practice_minutes": 60
     },
     {
-      "id": "fix-a-bug", "title": "Fix a reported bug in a small program, with a test that failed first",
+      "id": "fix-a-bug", "title": "Fix a reported bug in a small program, with a test that failed first", "field": "computing",
       "given": {"code": {"bugs": 1, "broken_tests": 0}},
       "with": {"bug_report": {}},
       "makes": {"code": {"bugs": 0, "broken_tests": 0, "tests_lost": 0}, "bug_test": {"old_code": "fails", "new_code": "passes"}}
@@ -3448,7 +3448,7 @@
       "costs": {"success": 0.93, "minutes": 8}, "practice_minutes": 120
     },
     {
-      "id": "stop-a-bleed", "title": "Stop a heavy bleed on a training arm, and bandage a partner's arm as tight",
+      "id": "stop-a-bleed", "title": "Stop a heavy bleed on a training arm, and bandage a partner's arm as tight", "field": "health and care",
       "given": {"cut_arm": {"bleeding": "yes", "objects": [0, 1]}, "partner_arm": {}, "dressing": {}, "bandage": {"count": 2}},
       "with": {},
       "makes": {"cut_arm": {"bleeding": "no", "bandaged": "yes", "unpressed_s": [0, 30], "objects_pressed": 0}, "partner_arm": {"refill_s": [0, 2], "bandage_slip_mm": [0, 5]}, "emergency_call": {"made": "yes"}}
@@ -3482,7 +3482,7 @@
       "tips": ["If it comes back late, loosen the bandage a little."]
     },
     {
-      "id": "play-a-song", "title": "Tune a guitar and strum a song in time",
+      "id": "play-a-song", "title": "Tune a guitar and strum a song in time", "field": "arts and stage",
       "for": {"T": [2, 4]},
       "given": {"guitar": {}},
       "with": {"tuner": {}, "song_sheet": {}, "metronome": {}},
@@ -3526,7 +3526,7 @@
       "costs": {"success": 0.9, "per_min": 3}, "practice_minutes": 480
     },
     {
-      "id": "trim-hair", "title": "Trim straight hair to one length",
+      "id": "trim-hair", "title": "Trim straight hair to one length", "field": "work and service",
       "for": {"L": [200, 400]},
       "given": {"hair": {"state": "dry", "length_mm": "L+30±10"}},
       "with": {"spray_bottle": {}, "comb": {}, "hair_clips": {}, "hair_scissors": {}, "hair_dryer": {}},
@@ -3584,7 +3584,7 @@
       "costs": {"success": 0.92, "minutes": 5}, "practice_minutes": 90
     },
     {
-      "id": "plant-a-tree", "title": "Plant a young tree from its pot",
+      "id": "plant-a-tree", "title": "Plant a young tree from its pot", "field": "garden, animals, outdoors",
       "for": {"D": [200, 350]},
       "given": {"sapling": {"place": "pot", "roots": "bound", "depth_mm": "D"}, "water": {"g": 15000}},
       "with": {"spade": {}, "tape": {}},
@@ -3621,7 +3621,7 @@
       "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 3
     },
     {
-      "id": "make-a-budget", "title": "Make a monthly budget from three months of bank lines",
+      "id": "make-a-budget", "title": "Make a monthly budget from three months of bank lines", "field": "work and service",
       "given": {},
       "with": {"bank_lines": {"fixed_pct": [0, 70]}},
       "makes": {"budget": {"missed": 0, "fixed_off_usd": 0, "income_off_usd": 0, "left_usd": [0, null], "averages_off_usd": 0}}
@@ -3647,7 +3647,7 @@
       "costs": {"success": 0.93, "minutes": 10}, "practice_minutes": 30
     },
     {
-      "id": "summarize-readings", "title": "Find the mean and sample standard deviation of forty readings, and chart them",
+      "id": "summarize-readings", "title": "Find the mean and sample standard deviation of forty readings, and chart them", "field": "maths and science",
       "given": {},
       "with": {"raw_readings": {}},
       "makes": {"summary": {"mean_off_pct": [0, 0.1], "spread_off_pct": [0, 1]}, "chart": {"unlabelled": 0, "misplotted": 0}}
@@ -3679,7 +3679,7 @@
       "costs": {"success": 0.93, "minutes": 8}, "practice_minutes": 60
     },
     {
-      "id": "add-fractions", "title": "Add two fractions with different bottoms, in lowest terms",
+      "id": "add-fractions", "title": "Add two fractions with different bottoms, in lowest terms", "field": "maths and science",
       "given": {"fraction_pair": {}},
       "with": {},
       "makes": {"fraction_sum": {"off": 0, "common_factors": 0}}
@@ -3713,7 +3713,7 @@
       "costs": {"success": 0.93, "minutes": 1}, "practice_minutes": 60
     },
     {
-      "id": "solve-a-quadratic", "title": "Solve a quadratic equation by factoring, and prove both roots",
+      "id": "solve-a-quadratic", "title": "Solve a quadratic equation by factoring, and prove both roots", "field": "maths and science",
       "given": {"equation": {"form": "mixed", "roots": "whole numbers"}},
       "with": {},
       "makes": {"roots": {"missed": 0, "wrong": 0}}
@@ -3747,7 +3747,7 @@
       "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 30
     },
     {
-      "id": "write-an-argument", "title": "Write an argument of 400 to 600 words with three reasons",
+      "id": "write-an-argument", "title": "Write an argument of 400 to 600 words with three reasons", "field": "language and writing",
       "given": {},
       "with": {"essay_question": {}, "fact_sheet": {}},
       "makes": {"essay": {"reasons": 3, "words": [400, 600], "unsupported": 0, "off_topic": 0, "misspelled": [0, 2], "false_facts": 0, "sides_taken": 1}}
@@ -3782,7 +3782,7 @@
       "tips": ["Read it from the last sentence to the first."]
     },
     {
-      "id": "query-two-tables", "title": "Answer a question from two tables in SQL, and prove it by hand",
+      "id": "query-two-tables", "title": "Answer a question from two tables in SQL, and prove it by hand", "field": "computing",
       "given": {},
       "with": {"db_tables": {}, "data_question": {}},
       "makes": {"query_answer": {"wrong_rows": 0, "missing_rows": 0}, "query": {"joins_wrong": 0, "groups_wrong": 0}}
@@ -3815,7 +3815,7 @@
       "costs": {"success": 0.95, "minutes": 3}, "practice_minutes": 20
     },
     {
-      "id": "build-a-web-page", "title": "Build a web page with a heading, a picture, a list, and three links",
+      "id": "build-a-web-page", "title": "Build a web page with a heading, a picture, a list, and three links", "field": "computing",
       "given": {},
       "with": {"page_copy": {}, "browser": {}},
       "makes": {"web_page": {"errors": 0, "missing_parts": 0, "broken_links": 0, "sideways_scroll": "no", "phone_text_mm": [2, null], "cut_off_parts": 0}}
@@ -3851,7 +3851,7 @@
       "costs": {"success": 0.97, "minutes": 3}, "practice_minutes": 10
     },
     {
-      "id": "give-a-talk", "title": "Give a talk from cue cards",
+      "id": "give-a-talk", "title": "Give a talk from cue cards", "field": "work and service",
       "for": {"T": [5, 15]},
       "given": {},
       "with": {"speech_notes": {}, "audience": {}},
@@ -3900,7 +3900,7 @@
       "costs": {"success": 0.93, "per_min": 10}, "practice_minutes": 60
     },
     {
-      "id": "swim-front-crawl", "title": "Get into a pool, swim front crawl without a stop, and climb out",
+      "id": "swim-front-crawl", "title": "Get into a pool, swim front crawl without a stop, and climb out", "field": "sport and games",
       "for": {"T": [4, 12]},
       "given": {"swimmer": {"place": "deck"}},
       "with": {"pool": {}, "lifeguard": {}},
@@ -3950,7 +3950,7 @@
       "costs": {"success": 0.99, "minutes": 0.5}, "practice_minutes": 5
     },
     {
-      "id": "weld-two-plates", "title": "Weld two steel plates edge to edge with a stick welder",
+      "id": "weld-two-plates", "title": "Weld two steel plates edge to edge with a stick welder", "field": "machines and electronics",
       "given": {"plate_steel": {"count": 2, "thick_mm": [5, 6]}, "electrodes": {"count": 6}},
       "with": {"grinder": {}, "clamps": {}, "welder": {}, "welding_mask": {}, "chipping_hammer": {}, "wire_brush": {}, "vice": {}, "safety_glasses": {}, "work_gloves": {}, "extinguisher": {}},
       "makes": {"butt_weld": {"stage": "capped", "root_mm": [0.5, 3], "cap_mm": [0, 3], "undercut_mm": [0, 0.8], "slag": 0, "bend_crack_mm": [0, 3], "bent_deg": [90, null], "step_mm": [0, 1]}}
@@ -4003,7 +4003,7 @@
       "costs": {"success": 0.95, "minutes": 15}, "practice_minutes": 20
     },
     {
-      "id": "count-a-heap", "title": "Count a heap of 20 to 60 things, and write the number",
+      "id": "count-a-heap", "title": "Count a heap of 20 to 60 things, and write the number", "field": "maths and science",
       "given": {"counters": {"heaped": [20, 60]}},
       "with": {"pencils": {}, "paper": {}},
       "makes": {"numeral": {"off": 0, "backwards": 0}, "tens": {"wrong_rows": 0, "left_over": [0, 9], "missed": 0}}
@@ -4030,7 +4030,7 @@
       "costs": {"success": 0.95, "minutes": 0.5}, "practice_minutes": 60
     },
     {
-      "id": "serve-at-a-till", "title": "Add up a customer's shopping, and give the right change from a banknote",
+      "id": "serve-at-a-till", "title": "Add up a customer's shopping, and give the right change from a banknote", "field": "work and service",
       "given": {"till": {"off_usd": 0}, "banknote": {"short_usd": 0}},
       "with": {"shopping": {}},
       "makes": {"sale": {"missed": 0, "total_off_usd": 0}, "change": {"off_usd": 0}, "till": {"off_usd": 0}}
@@ -4051,7 +4051,7 @@
       "tips": ["Leave the banknote in sight until the change is in the customer's hand."]
     },
     {
-      "id": "cook-an-omelette", "title": "Cook an onion omelette of three eggs that is set but not brown",
+      "id": "cook-an-omelette", "title": "Cook an onion omelette of three eggs that is set but not brown", "field": "food",
       "given": {"eggs": {"count": 3}, "onion": {"g": 120}, "butter": {"g": 25}, "salt": {"g": 1}, "hob": {"lit": "no"}},
       "with": {"knife": {}, "pan": {}, "spoon": {}},
       "makes": {"omelette": {"runny_pct": [0, 10], "browned_pct": [0, 10], "tears": [0, 1], "soft_onion_g": [60, null], "bare_pct": [0, 20], "shell_bits": 0, "burnt_pct": [0, 5], "streaks": 0}, "hob": {"lit": "no"}}
@@ -4087,7 +4087,7 @@
       "tips": ["Fold it while the top still looks wet; it goes on cooking."]
     },
     {
-      "id": "draw-a-face", "title": "Draw a face from a photo, with each feature in its place",
+      "id": "draw-a-face", "title": "Draw a face from a photo, with each feature in its place", "field": "arts and stage",
       "given": {"drawing_paper": {}},
       "with": {"face_photo": {}, "pencils": {}, "rubber": {}},
       "makes": {"face_sketch": {"stage": "shaded", "features_off_mm": [0, 5], "missing_parts": 0, "untoned_parts": 0, "guides_left": 0, "height_mm": [200, null], "tones": [3, null], "wrong_tones": 0}}
@@ -4127,7 +4127,7 @@
       "tips": ["Squint: the dark parts join into a few shapes."]
     },
     {
-      "id": "edit-a-film", "title": "Edit raw clips into a two-minute film with even sound and captions",
+      "id": "edit-a-film", "title": "Edit raw clips into a two-minute film with even sound and captions", "field": "arts and stage",
       "given": {},
       "with": {"clips": {}, "story_board": {}, "video_editor": {}},
       "makes": {"film": {"stage": "captioned", "length_s": [110, 130], "missing_scenes": 0, "dead_air_s": [0, 2], "jumps": 0, "loudness_off_pct": [0, 10], "caption_errors": 0, "missed_words": 0, "misplaced_scenes": 0}}
@@ -4164,7 +4164,7 @@
       "costs": {"success": 0.92, "minutes": 12}, "practice_minutes": 45
     },
     {
-      "id": "take-blood-pressure", "title": "Take a resting blood pressure twice by ear, and note it",
+      "id": "take-blood-pressure", "title": "Take a resting blood pressure twice by ear, and note it", "field": "health and care",
       "given": {"seated_person": {}},
       "with": {"chair": {}, "tape": {}, "bp_cuff": {}, "stethoscope": {}, "paper": {}},
       "makes": {"pressure_readings": {"taken": 2, "off_mmhg": [0, 4], "noted_errors": 0, "rested_s": [300, null], "gap_s": [60, null]}, "seated_person": {"cuff_off_mm": [0, 10], "arm_level_off_mm": [0, 50], "posture_faults": 0, "cuff_sizes_off": 0, "unsafe_arms": 0}}
@@ -4202,7 +4202,7 @@
       "costs": {"success": 0.98, "minutes": 0.5}, "practice_minutes": 3
     },
     {
-      "id": "wire-a-plug", "title": "Wire a three-pin plug onto a flex",
+      "id": "wire-a-plug", "title": "Wire a three-pin plug onto a flex", "field": "building and home",
       "given": {"flex": {"cores": 3, "live": "no"}, "plug": {}, "fuse": {"off_rating_pct": 0}},
       "with": {"wire_stripper": {}, "knife": {}, "screwdriver": {}, "meter": {}},
       "makes": {"wired_plug": {"wrong_terminals": 0, "loose_cores": 0, "bare_mm": [0, 1], "cut_strands": 0, "sheath_slip_mm": [0, 1], "closed": "yes", "earth_ohm": [0, 0.5], "fuse_off_pct": 0, "nicked_cores": 0}}
@@ -4240,7 +4240,7 @@
       "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 20
     },
     {
-      "id": "stop-a-dripping-tap", "title": "Stop a dripping tap with a new washer",
+      "id": "stop-a-dripping-tap", "title": "Stop a dripping tap with a new washer", "field": "building and home",
       "given": {"tap": {"state": "closed", "drips": [1, null]}, "stopcock": {"water": "on"}, "tap_washer": {}},
       "with": {"spanner": {}, "screwdriver": {}, "rags": {}},
       "makes": {"tap": {"state": "closed", "drips": 0, "leaks": 0, "scratches": 0, "washer": "new"}, "stopcock": {"water": "on"}}
@@ -4276,7 +4276,7 @@
       "costs": {"success": 0.96, "minutes": 6}, "practice_minutes": 3
     },
     {
-      "id": "clear-a-sink", "title": "Clear a blocked sink by its trap",
+      "id": "clear-a-sink", "title": "Clear a blocked sink by its trap", "field": "building and home",
       "given": {"sink": {"state": "blocked"}},
       "with": {"bucket": {}, "bottle_brush": {}, "work_gloves": {}, "rags": {}},
       "makes": {"sink": {"state": "joined", "drain_s": [0, 20], "leaks": 0, "dirt_left_g": [0, 5]}}
@@ -4313,7 +4313,7 @@
       "costs": {"success": 0.97, "minutes": 4}, "practice_minutes": 3
     },
     {
-      "id": "bleed-radiators", "title": "Let the air out of a cold-topped radiator, and set the boiler pressure",
+      "id": "bleed-radiators", "title": "Let the air out of a cold-topped radiator, and set the boiler pressure", "field": "building and home",
       "given": {"radiator": {"cold_top_pct": [10, 60]}, "boiler": {"heat": "on", "pressure_bar": [0.5, 2]}},
       "with": {"radiator_key": {}, "rags": {}},
       "makes": {"radiator": {"cold_top_pct": [0, 5], "leaks": 0, "opened_c": [0, 45]}, "boiler": {"heat": "on", "pressure_bar": [1, 2]}}
@@ -4350,7 +4350,7 @@
       "costs": {"success": 0.98, "minutes": 3}, "practice_minutes": 2
     },
     {
-      "id": "hang-wallpaper", "title": "Hang three drops of patterned wallpaper",
+      "id": "hang-wallpaper", "title": "Hang three drops of patterned wallpaper", "field": "building and home",
       "given": {"wall": {"patch": "flush and primed", "holes": 0, "height_mm": [2200, 2400]}, "wallpaper": {"mm": 9000}, "paste": {"g": 1500}},
       "with": {"paste_brush": {}, "paper_brush": {}, "plumb_bob": {}, "tape": {}, "scissors": {}, "knife": {}, "sponge": {}},
       "makes": {"papered_wall": {"drops": 3, "seam_gap_mm": [0, 1], "pattern_off_mm": [0, 2], "off_plumb_mm": [0, 3], "bubbles": 0, "edge_off_mm": [0, 2], "paste_marks": 0, "tears": 0, "soak_off_s": [0, 60]}}
@@ -4386,7 +4386,7 @@
       "tips": ["Use a new blade for each drop; a blunt one tears wet paper."]
     },
     {
-      "id": "lay-paving", "title": "Lay six paving slabs that drain and do not rock",
+      "id": "lay-paving", "title": "Lay six paving slabs that drain and do not rock", "field": "building and home",
       "given": {"ground": {"dug_mm": [180, 220]}, "hardcore": {"g": 400000}, "mortar_mix": {"g": 150000}, "slab": {"count": 6, "long_mm": [590, 610], "wide_mm": [440, 460]}},
       "with": {"spirit_level": {}, "string_line": {}, "plate_compactor": {}, "mallet": {}, "trowel": {}},
       "makes": {"paving": {"slabs": 6, "rock_mm": 0, "step_mm": [0, 3], "fall_off_mm": [0, 3], "gap_off_mm": [0, 3], "open_gaps": 0, "hollow_slabs": 0, "base_mm": [95, 115]}}
@@ -4415,7 +4415,7 @@
       "costs": {"success": 0.92, "minutes": 20}, "practice_minutes": 45
     },
     {
-      "id": "fillet-a-fish", "title": "Fillet a round fish into two boneless fillets",
+      "id": "fillet-a-fish", "title": "Fillet a round fish into two boneless fillets", "field": "food",
       "given": {"whole_fish": {"g": 1000}, "chef_board": {}},
       "with": {"fillet_knife": {}, "fish_tweezers": {}, "soap": {}, "fridge": {}},
       "makes": {"fillets": {"pieces": 2, "bones": 0, "scales": 0, "flesh_left_pct": [0, 10], "gashes": [0, 2], "warm_min_s": [0, 1800]}, "chef_board": {"washed": "yes"}}
@@ -4454,7 +4454,7 @@
       "costs": {"success": 0.98, "minutes": 3}, "practice_minutes": 3
     },
     {
-      "id": "make-mayonnaise", "title": "Make a mayonnaise that does not split",
+      "id": "make-mayonnaise", "title": "Make a mayonnaise that does not split", "field": "food",
       "given": {"eggs": {"count": 1}, "cooking_oil": {"g": 200}, "vinegar": {"g": 15}, "salt": {"g": 2}},
       "with": {"whisk": {}, "bowl": {}, "scale": {}},
       "makes": {"mayonnaise": {"split_pct": 0, "slump_mm": [0, 10], "oil_g": [195, 205], "shell_bits": 0, "salt_off_pct": [0, 10], "vinegar_off_pct": [0, 10]}}
@@ -4482,7 +4482,7 @@
       "tips": ["Use a pasteurized egg for anyone old, pregnant, or ill. If it splits, start again with a fresh yolk and whisk the split sauce in."]
     },
     {
-      "id": "cook-rice", "title": "Cook rice on a hob with no burnt bottom",
+      "id": "cook-rice", "title": "Cook rice on a hob with no burnt bottom", "field": "food",
       "given": {"rice": {"g": 300}, "water": {"g": 1450}, "salt": {"g": 3}, "hob": {"lit": "no"}},
       "with": {"sieve": {}, "pot": {}, "scale": {}, "spoon": {}},
       "makes": {"cooked_rice": {"hard_grains": [0, 2], "stuck_g": [0, 10], "loose_water_g": [0, 5], "g": [720, 800], "salted": "yes"}, "hob": {"lit": "no"}}
@@ -4518,7 +4518,7 @@
       "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 2
     },
     {
-      "id": "make-jam", "title": "Make strawberry jam that sets, in sealed jars",
+      "id": "make-jam", "title": "Make strawberry jam that sets, in sealed jars", "field": "food",
       "given": {"strawberries": {"g": 1000}, "sugar": {"g": 1000}, "lemon_juice": {"g": 60}, "jam_jar": {"count": 5, "holds_g": [300, 330]}, "hob": {"lit": "no"}, "oven": {}},
       "with": {"big_pan": {}, "spoon": {}, "thermometer": {}, "fridge": {}, "knife": {}, "funnel": {}},
       "makes": {"jars_of_jam": {"jars": 5, "set_slump_mm": [0, 10], "burnt_pct": 0, "unsealed": 0, "unlabelled": 0, "bad": 0, "unheated": 0, "headspace_mm": [3, 10]}, "hob": {"lit": "no"}, "oven": {"lit": "no"}}
@@ -4562,7 +4562,7 @@
       "tips": ["Glass cracks when hot meets cold, so fill them on a wooden board."]
     },
     {
-      "id": "make-chicken-stock", "title": "Make two litres of clear stock, and cool it safely",
+      "id": "make-chicken-stock", "title": "Make two litres of clear stock, and cool it safely", "field": "food",
       "given": {"chicken_bones": {"g": 1500}, "onion": {"g": 200}, "carrots": {"g": 200}, "water": {"g": 3000}, "hob": {"lit": "no"}},
       "with": {"pot": {}, "ladle": {}, "sieve": {}, "fridge": {}, "ice": {}, "thermometer": {}, "knife": {}, "spoon": {}},
       "makes": {"stock": {"fat_pct": [0, 2], "grit": 0, "cool_c": [0, 5], "warm_s": [0, 21600], "yield_g": [1800, 2200], "cloudy_pct": [0, 20], "above_21_s": [0, 7200], "simmered_s": [9000, 12600]}, "hob": {"lit": "no"}}
@@ -4605,7 +4605,7 @@
       "costs": {"success": 0.98, "minutes": 3}, "practice_minutes": 3
     },
     {
-      "id": "grill-a-steak", "title": "Fry a steak to medium rare, and rest it",
+      "id": "grill-a-steak", "title": "Fry a steak to medium rare, and rest it", "field": "food",
       "given": {"steak": {"g": 300, "thick_mm": [25, 30], "cold_c": [1, 5]}, "salt": {"g": 3}, "cooking_oil": {"g": 10}, "hob": {"lit": "no"}},
       "with": {"pan": {}, "tongs": {}, "thermometer": {}, "soap": {}},
       "makes": {"steak": {"core_c": [54, 58], "pale_pct": [0, 15], "burnt_pct": [0, 3], "plate_juice_g": [0, 10], "salted": "yes"}, "hob": {"lit": "no"}}
@@ -4636,7 +4636,7 @@
       "costs": {"success": 0.95, "minutes": 1}, "practice_minutes": 5
     },
     {
-      "id": "put-a-person-on-their-side", "title": "Check a fainted person who breathes, and turn them on their side",
+      "id": "put-a-person-on-their-side", "title": "Check a fainted person who breathes, and turn them on their side", "field": "health and care",
       "given": {"fainted_person": {"lying": "on back", "response": "unknown"}},
       "with": {},
       "makes": {"fainted_person": {"lying": "on side", "airway": "open", "response": "none", "checked_s": [5, 20], "neck_twists": 0}, "breath_watch": {"min": 2, "breaths_counted": [16, null], "breaths_off": [0, 2]}, "emergency_call": {"made": "yes", "missed_facts": 0, "delay_s": [0, 180]}}
@@ -4670,7 +4670,7 @@
       "costs": {"success": 0.96, "per_min": 2}, "practice_minutes": 8
     },
     {
-      "id": "dress-a-wound", "title": "Change the dressing on a wound model, and keep it clean",
+      "id": "dress-a-wound", "title": "Change the dressing on a wound model, and keep it clean", "field": "health and care",
       "given": {"wound_model": {"dressing": "old"}, "gloves": {"count": 2}, "fresh_dressing": {}, "saline": {"g": 50}, "gauze": {"count": 6}},
       "with": {"soap": {}, "waste_bag": {}, "alcohol": {}},
       "makes": {"wound_model": {"dressing": "fresh", "touches": 0, "debris": 0, "edge_lift_mm": [0, 2], "dated": "yes", "signs_missed": 0, "signs_false": 0, "dirty_moves": 0}}
@@ -4708,7 +4708,7 @@
       "costs": {"success": 0.92, "minutes": 2}, "practice_minutes": 20
     },
     {
-      "id": "give-an-injection", "title": "Give a dose into the thigh muscle of a training pad",
+      "id": "give-an-injection", "title": "Give a dose into the thigh muscle of a training pad", "field": "health and care",
       "given": {"injection_pad": {"dosed": "no"}, "vial": {"g": 5}, "syringe": {"sterile": "yes"}},
       "with": {"dose_order": {}, "alcohol": {}, "sharps_box": {}, "soap": {}},
       "makes": {"injection_pad": {"dosed": "yes", "dose_off_pct": [0, 3], "site_off_mm": [0, 15], "angle_off_deg": [0, 10], "wiped": "yes"}, "syringe": {"place": "sharps box", "recapped": "no", "touches": 0}, "dose_note": {"errors": 0, "missed": 0, "unchecked": 0}}
@@ -4753,7 +4753,7 @@
       "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 5
     },
     {
-      "id": "splint-a-forearm", "title": "Splint a partner's forearm, and sling it",
+      "id": "splint-a-forearm", "title": "Splint a partner's forearm, and sling it", "field": "health and care",
       "given": {"hurt_forearm": {"moved_deg": [0, 2]}, "splint": {}, "padding": {}, "bandage": {"count": 2}, "sling_cloth": {}},
       "with": {},
       "makes": {"hurt_forearm": {"moved_deg": [0, 10], "splint_slip_mm": [0, 10], "refill_s": [0, 2], "bare_ends": 0, "hand_drop_mm": [-50, 0], "joints_held": 2, "refill_first_s": [0, 2], "numb_fingers": 0, "still_fingers": 0}}
@@ -4787,7 +4787,7 @@
       "costs": {"success": 0.96, "minutes": 1}, "practice_minutes": 5
     },
     {
-      "id": "wash-hands-well", "title": "Wash hands so that no glow powder is left under a lamp",
+      "id": "wash-hands-well", "title": "Wash hands so that no glow powder is left under a lamp", "field": "health and care",
       "given": {"hands": {"state": "powdered"}, "paper_towel": {"count": 2}},
       "with": {"soap": {}, "running_water": {}, "uv_lamp": {}},
       "makes": {"hands": {"glow_pct": [0, 2], "wet": "no", "scrubbed_s": [20, null], "tap_touches": 0}}
@@ -4824,7 +4824,7 @@
       "costs": {"success": 0.95, "minutes": 0.5}, "practice_minutes": 3
     },
     {
-      "id": "change-a-nappy", "title": "Change a nappy on a baby doll without letting go",
+      "id": "change-a-nappy", "title": "Change a nappy on a baby doll without letting go", "field": "health and care",
       "given": {"baby_doll": {"nappy": "dirty"}, "clean_nappy": {}, "baby_wipes": {"count": 5}, "hands": {}, "paper_towel": {"count": 2}},
       "with": {"changing_mat": {}, "waste_bag": {}, "soap": {}, "running_water": {}},
       "makes": {"baby_doll": {"nappy": "clean", "alone_s": 0, "dirt_spots": 0, "waist_gap_mm": [5, 20], "turned_out_frills": 2, "back_to_front_wipes": 0, "place": "cot"}, "hands": {"scrubbed_s": [20, null], "wet": "no"}}
@@ -4853,7 +4853,7 @@
       "costs": {"success": 0.94, "minutes": 1}, "practice_minutes": 10
     },
     {
-      "id": "divide-on-paper", "title": "Divide a four-digit number by a two-digit one on paper, and prove it",
+      "id": "divide-on-paper", "title": "Divide a four-digit number by a two-digit one on paper, and prove it", "field": "maths and science",
       "given": {},
       "with": {"division_sum": {}, "paper": {}, "pencils": {}},
       "makes": {"long_division": {"quotient_off": 0, "remainder_off": 0, "proof_off": 0}}
@@ -4880,7 +4880,7 @@
       "costs": {"success": 0.94, "minutes": 2}, "practice_minutes": 30
     },
     {
-      "id": "work-out-a-discount", "title": "Work out a sale price and the tax on it",
+      "id": "work-out-a-discount", "title": "Work out a sale price and the tax on it", "field": "maths and science",
       "given": {},
       "with": {"price_tag": {}, "paper": {}, "pencils": {}},
       "makes": {"sale_price": {"discount_off_usd": [0, 0.01], "price_off_usd": [0, 0.01], "tax_off_usd": [0, 0.01], "total_off_usd": [0, 0.01]}}
@@ -4907,7 +4907,7 @@
       "tips": ["Tax goes on the sale price, not on the first one."]
     },
     {
-      "id": "balance-a-reaction", "title": "Write and balance the equation of a reaction from its name",
+      "id": "balance-a-reaction", "title": "Write and balance the equation of a reaction from its name", "field": "maths and science",
       "given": {},
       "with": {"reaction_name": {}, "periodic_table": {}, "paper": {}},
       "makes": {"reaction": {"wrong_formulas": 0, "missed_formulas": 0, "unbalanced_atoms": 0, "common_factors": 0}}
@@ -4937,7 +4937,7 @@
       "costs": {"success": 0.96, "minutes": 0.5}, "practice_minutes": 10
     },
     {
-      "id": "read-a-story-aloud", "title": "Read a story of 100 words aloud, and answer five questions on it",
+      "id": "read-a-story-aloud", "title": "Read a story of 100 words aloud, and answer five questions on it", "field": "language and writing",
       "given": {},
       "with": {"story_page": {"new_to_reader": "yes", "words": 100}, "story_questions": {"questions": 5}},
       "makes": {"reading_aloud": {"misread": [0, 5], "words_read": [95, null], "too_slow_s": [0, 10]}, "story_answers": {"wrong": [0, 1], "missed": 0, "unproved": [0, 1]}}
@@ -4962,7 +4962,7 @@
       "costs": {"success": 0.88, "minutes": 4}, "practice_minutes": 300
     },
     {
-      "id": "graph-a-line", "title": "Draw the graph of a straight line, and read where it crosses",
+      "id": "graph-a-line", "title": "Draw the graph of a straight line, and read where it crosses", "field": "maths and science",
       "given": {"graph_paper": {}},
       "with": {"line_rule": {}, "ruler": {}, "pencils": {}},
       "makes": {"line_graph": {"points_off_mm": [0, 1], "points": [3, null], "unlabelled": 0, "line_off_mm": [0, 1], "crossings_off": 0, "crossings_missed": 0, "ticks_off_mm": [0, 0.5]}}
@@ -4998,7 +4998,7 @@
       "costs": {"success": 0.93, "minutes": 1.5}, "practice_minutes": 30
     },
     {
-      "id": "write-a-polite-letter", "title": "Write a letter that asks for one thing, and address its envelope",
+      "id": "write-a-polite-letter", "title": "Write a letter that asks for one thing, and address its envelope", "field": "language and writing",
       "given": {"paper": {}, "envelope": {}, "stamp": {}},
       "with": {"letter_brief": {}, "pencils": {}},
       "makes": {"letter": {"requests": 1, "missed_facts": 0, "missing_parts": 0, "misspelled": 0, "rude_lines": 0, "place": "envelope"}, "envelope": {"address_errors": 0, "stamped": "yes", "sealed": "yes"}}
@@ -5034,7 +5034,7 @@
       "costs": {"success": 0.97, "minutes": 2}, "practice_minutes": 10
     },
     {
-      "id": "build-a-sheet", "title": "Build a spreadsheet that totals sales by month, and chart it",
+      "id": "build-a-sheet", "title": "Build a spreadsheet that totals sales by month, and chart it", "field": "computing",
       "given": {},
       "with": {"sales_csv": {"rows": [100, 500], "months": [6, 24]}, "sheet_app": {}},
       "makes": {"sales_sheet": {"rows_lost": 0, "text_numbers": 0, "wrong_totals": 0, "typed_totals": 0, "missed_months": 0}, "sales_chart": {"unlabelled": 0, "wrong_bars": 0, "missed_months": 0}}
@@ -5062,7 +5062,7 @@
       "costs": {"success": 0.95, "minutes": 4}, "practice_minutes": 30
     },
     {
-      "id": "back-up-a-folder", "title": "Back up a folder each night, and prove that it comes back",
+      "id": "back-up-a-folder", "title": "Back up a folder each night, and prove that it comes back", "field": "computing",
       "given": {"computer": {"backups": 0}},
       "with": {"work_folder": {"files": [50, 5000]}, "backup_disk": {}},
       "makes": {"computer": {"nightly": "yes", "alarm_on_failure": "yes", "hidden_errors": 0, "backups": [1, 2]}, "restored_copy": {"missing_files": 0, "changed_files": 0, "source": "backup disk"}}
@@ -5089,7 +5089,7 @@
       "costs": {"success": 0.94, "minutes": 8}, "practice_minutes": 30
     },
     {
-      "id": "merge-a-change", "title": "Make a change on a branch, settle a conflict, and merge it",
+      "id": "merge-a-change", "title": "Make a change on a branch, settle a conflict, and merge it", "field": "computing",
       "given": {"repository": {"branch": "main", "clashes": [1, 3]}},
       "with": {"change_request": {}, "code_editor": {}},
       "makes": {"repository": {"branch": "main", "merged": "yes", "conflict_marks": 0, "lost_changes": 0, "broken_checks": 0, "vague_messages": 0, "skipped_checks": 0}}
@@ -5127,7 +5127,7 @@
       "costs": {"success": 0.97, "minutes": 2}, "practice_minutes": 15
     },
     {
-      "id": "split-a-network", "title": "Split a network into four parts, and prove what can reach what",
+      "id": "split-a-network", "title": "Split a network into four parts, and prove what can reach what", "field": "computing",
       "given": {"router": {"subnets": 1}},
       "with": {"network_plan": {"parts": 4, "open_pairs": [2, null], "shut_pairs": [3, null]}, "laptop": {"count": 2}},
       "makes": {"router": {"subnets": 4, "overlaps": 0, "short_of_hosts": 0, "wrong_blocks": 0, "wrong_opens": 0}, "probe_log": {"missed_pairs": 0, "wrong_lines": 0}}
@@ -5164,7 +5164,7 @@
       "costs": {"success": 0.92, "minutes": 15}, "practice_minutes": 60
     },
     {
-      "id": "train-a-classifier", "title": "Train a model that sorts messages, and test it on messages it never saw",
+      "id": "train-a-classifier", "title": "Train a model that sorts messages, and test it on messages it never saw", "field": "computing",
       "given": {},
       "with": {"labelled_messages": {"rows": [5000, 20000], "classes": [3, 8], "commonest_pct": [15, 60]}, "laptop": {}},
       "makes": {"classifier": {"leaked_rows": 0, "above_guess_pct": [20, null], "score_off_pct": [0, 3], "looks_at_test": 1, "test_pct": [18, 22]}, "model_report": {"missed_classes": 0, "wrong_numbers": 0, "missed_mixups": 0}}
@@ -5197,7 +5197,7 @@
       "costs": {"success": 0.92, "minutes": 8}, "practice_minutes": 45
     },
     {
-      "id": "publish-a-service", "title": "Put a small web service on a server, with a lock, a check, and a way back",
+      "id": "publish-a-service", "title": "Put a small web service on a server, with a lock, a check, and a way back", "field": "computing",
       "given": {"server": {"open_ports": [3, 20]}},
       "with": {"service_code": {}, "domain_name": {}, "laptop": {}},
       "makes": {"server": {"open_ports": 2, "running": "after a restart", "padlock_faults": 0, "secrets_in_code": 0, "alarm_s": [0, 300], "way_back_s": [0, 300], "updates": "on", "password_logins": 0, "versions_behind": 0}, "certificate": {"renewal_faults": 0}}
@@ -5244,7 +5244,7 @@
       "costs": {"success": 0.92, "minutes": 8}, "practice_minutes": 30
     },
     {
-      "id": "raise-tomato-plants", "title": "Raise six sturdy tomato plants from seed",
+      "id": "raise-tomato-plants", "title": "Raise six sturdy tomato plants from seed", "field": "garden, animals, outdoors",
       "given": {"tomato_seeds": {"count": 12}, "seed_compost": {"g": 3000}, "small_pot": {"count": 6}, "seed_tray": {}},
       "with": {"grow_lamp": {}, "watering_can": {}, "plant_labels": {}, "wet_mat": {"holds_days": [35, null]}, "ruler": {}},
       "makes": {"tomato_plants": {"plants": 6, "height_cm": [12, 25], "lean_deg": [0, 10], "pale_leaves": 0, "unlabelled": 0, "soft_stems": 0, "stem_mm": [4, null]}}
@@ -5281,7 +5281,7 @@
       "tips": ["A thin or leaning stem had too little light; a pale leaf had too much water or too little feed."]
     },
     {
-      "id": "prune-an-apple-tree", "title": "Prune an apple tree in winter to an open shape",
+      "id": "prune-an-apple-tree", "title": "Prune an apple tree in winter to an open shape", "field": "garden, animals, outdoors",
       "given": {"apple_tree": {"dead_shoots": [1, null], "crossing_shoots": [1, null], "leaves": "fallen"}},
       "with": {"pruning_saw": {}, "secateurs": {}, "alcohol": {}, "ladder": {}, "work_gloves": {}},
       "makes": {"apple_tree": {"dead_shoots": 0, "crossing_shoots": 0, "cut_off_pct": [5, 20], "torn_cuts": 0, "stub_mm": [0, 8], "dirty_cuts": 0, "unsafe_moves": 0}, "garden_tools": {"dirty_blades": 0}, "cut_wood": {"left_on_grass": 0}}
@@ -5311,7 +5311,7 @@
       "costs": {"success": 0.98, "minutes": 10}, "practice_minutes": 3
     },
     {
-      "id": "milk-a-goat", "title": "Milk a goat by hand into a clean pail",
+      "id": "milk-a-goat", "title": "Milk a goat by hand into a clean pail", "field": "garden, animals, outdoors",
       "given": {"goat": {"udder": "full", "standing": "in the pen"}, "teat_dip": {}, "goat_feed": {"g": 500}, "ice": {"g": 2000}},
       "with": {"milk_pail": {}, "milking_stand": {}, "udder_wipes": {}, "milk_filter": {}, "fridge": {}},
       "makes": {"goat": {"udder": "soft", "teats": "dipped", "standing": "in the pen", "kicks": [0, 1]}, "goat_milk": {"yield_g": [800, 2000], "hairs": 0, "clots_missed": 0, "cool_c": [0, 5], "clots_false": 0, "dirty_moves": 0, "warm_s": [0, 7200]}}
@@ -5357,7 +5357,7 @@
       "costs": {"success": 0.96, "minutes": 5}, "practice_minutes": 5
     },
     {
-      "id": "light-a-campfire", "title": "Light a fire with one match, boil water on it, and leave no trace",
+      "id": "light-a-campfire", "title": "Light a fire with one match, boil water on it, and leave no trace", "field": "garden, animals, outdoors",
       "given": {"firewood": {}, "match": {"count": 1}, "fire_pit": {"state": "bare"}, "water": {"g": 6000}},
       "with": {"knife": {}, "billy_can": {}, "spade": {}},
       "makes": {"fire_pit": {"state": "cold", "ash_left_g": [0, 50], "strays": 0}, "boiled_water": {"boil_s": [60, null], "g": [800, 1000]}}
@@ -5402,7 +5402,7 @@
       "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 3
     },
     {
-      "id": "pitch-a-tent", "title": "Pitch a tent on good ground so that rain stays out and each peg holds",
+      "id": "pitch-a-tent", "title": "Pitch a tent on good ground so that rain stays out and each peg holds", "field": "garden, animals, outdoors",
       "given": {"tent": {"state": "packed"}, "tent_peg": {"count": 12}},
       "with": {"mallet": {}, "camp_field": {}, "watering_can": {}},
       "makes": {"tent": {"state": "pitched", "risks_on_site": 0, "sag_mm": [0, 30], "loose_pegs": 0, "drips": 0, "touching_sheets": 0, "pegs_in": 12, "poured_g": [10000, null]}}
@@ -5439,7 +5439,7 @@
       "costs": {"success": 0.97, "minutes": 4}, "practice_minutes": 3
     },
     {
-      "id": "tie-three-knots", "title": "Tie a cleat hitch, a clove hitch, and a bowline that each hold 50 kg",
+      "id": "tie-three-knots", "title": "Tie a cleat hitch, a clove hitch, and a bowline that each hold 50 kg", "field": "garden, animals, outdoors",
       "given": {"rope": {"count": 3}},
       "with": {"boat_cleat": {}, "post": {}, "weights": {}},
       "makes": {"knots": {"wrong_ties": 0, "kinds": 3, "slip_mm": [0, 30], "tie_s": [0, 60], "short_tails": 0, "jammed": 0, "peeks": 0, "load_kg": [50, null]}}
@@ -5468,7 +5468,7 @@
       "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 5
     },
     {
-      "id": "knit-a-square", "title": "Knit a flat square with even edges",
+      "id": "knit-a-square", "title": "Knit a flat square with even edges", "field": "wood and craft",
       "given": {"yarn": {"g": 30}},
       "with": {"knitting_needles": {}, "scissors": {}, "yarn_needle": {}, "tape": {}},
       "makes": {"knitted_square": {"side_off_mm": [0, 8], "side_cm": [14, 16], "dropped": 0, "wrong_stitches": [0, 2], "edge_stitches_off": 0, "loose_ends": 0, "curled_open": 0, "woven_cm": [5, null]}}
@@ -5504,7 +5504,7 @@
       "costs": {"success": 0.96, "minutes": 4}, "practice_minutes": 8
     },
     {
-      "id": "sew-on-a-button", "title": "Sew a button on a shirt so that it holds and closes flat",
+      "id": "sew-on-a-button", "title": "Sew a button on a shirt so that it holds and closes flat", "field": "wood and craft",
       "given": {"shirt": {"button": "missing"}, "shirt_button": {"count": 1}, "thread": {}},
       "with": {"needle": {}, "scissors": {}, "ruler": {}, "pencils": {}, "weights": {}},
       "makes": {"shirt": {"button": "on", "spot_off_mm": [0, 2], "shank_mm": [2, 4], "puckers": 0, "pulled_loose_mm": [0, 1], "knots_in_front": 0, "hung_g": [500, null]}}
@@ -5534,7 +5534,7 @@
       "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 2
     },
     {
-      "id": "bind-a-booklet", "title": "Fold and sew a booklet of 32 pages with a cover",
+      "id": "bind-a-booklet", "title": "Fold and sew a booklet of 32 pages with a cover", "field": "wood and craft",
       "given": {"paper_sheet": {"count": 8}, "cover_card": {"count": 1}, "thread": {}},
       "with": {"needle": {}, "ruler": {}, "awl": {}, "bone_folder": {}, "knife": {}, "cutting_mat": {}},
       "makes": {"booklet": {"pages": 32, "holes": 5, "edge_off_mm": [0, 1], "loose_pages": 0, "holes_off_fold_mm": [0, 0.5], "thread_slack_mm": [0, 1], "torn_holes": 0, "cover_off_mm": [0, 1], "hole_gaps_off_mm": [0, 2]}}
@@ -5572,7 +5572,7 @@
       "tips": ["Take several light cuts, with the ruler over the part you keep."]
     },
     {
-      "id": "print-a-linocut", "title": "Cut a picture with words in lino, and print five good copies",
+      "id": "print-a-linocut", "title": "Cut a picture with words in lino, and print five good copies", "field": "arts and stage",
       "given": {"lino": {"count": 1}, "ink": {"g": 20}, "paper_sheet": {"count": 5}},
       "with": {"lino_gouges": {}, "ink_roller": {}, "bench_hook": {}, "spoon": {}, "pencils": {}, "picture_plan": {"words": [1, 5]}},
       "makes": {"prints": {"prints": 5, "mirrored_words": 0, "missed_parts": 0, "bare_pct": [0, 5], "filled_lines": 0, "smudges": 0, "crooked_mm": [0, 3], "stray_lines": [0, 2], "unsafe_moves": 0}}
@@ -5603,7 +5603,7 @@
       "tips": ["The ink should hiss under the roller, not squelch."]
     },
     {
-      "id": "photograph-a-person", "title": "Take a portrait with sharp eyes and an even light",
+      "id": "photograph-a-person", "title": "Take a portrait with sharp eyes and an even light", "field": "arts and stage",
       "given": {},
       "with": {"camera": {}, "sitter": {}, "tripod": {}, "laptop": {}, "grey_card": {}},
       "makes": {"portrait_photo": {"eye_blur_px": [0, 3], "burnt_out_pct": [0, 1], "black_pct": [0, 1], "skin_colour_off_pct": [0, 5], "cut_off_parts": 0, "things_behind_head": 0, "height_px": [3000, null], "shadow_stops": [1, 2], "eyes_shut": 0}}
@@ -5636,7 +5636,7 @@
       "costs": {"success": 0.93, "minutes": 3}, "practice_minutes": 40
     },
     {
-      "id": "match-a-colour", "title": "Mix paint that matches a colour card once dry",
+      "id": "match-a-colour", "title": "Mix paint that matches a colour card once dry", "field": "arts and stage",
       "given": {"tube_paint": {"g": 60}},
       "with": {"colour_card": {}, "palette_knife": {}, "white_tile": {}, "hair_dryer": {}},
       "makes": {"mixed_paint": {"hue_off_pct": [0, 3], "light_off_pct": [0, 3], "streaks": 0, "g": 40}, "colour_note": {"missed_parts": 0, "wrong_parts": 0}}
@@ -5664,7 +5664,7 @@
       "costs": {"success": 0.88, "minutes": 8}, "practice_minutes": 60
     },
     {
-      "id": "change-engine-oil", "title": "Change the oil and filter of a van over a pit",
+      "id": "change-engine-oil", "title": "Change the oil and filter of a van over a pit", "field": "vehicles and bikes",
       "given": {"van": {"oil": "old", "engine": "off"}, "fresh_oil": {"g": 4500}, "oil_filter": {"count": 1}, "sump_washer": {"count": 1}},
       "with": {"spanner": {}, "torque_wrench": {}, "drain_pan": {}, "work_gloves": {}, "rags": {}, "service_pit": {}, "funnel": {}},
       "makes": {"van": {"oil": "new", "filter": "new", "engine": "off", "level_off_mm": [0, 5], "leaks": 0, "plug_torque_off_pct": [0, 10], "washer": "new"}, "waste_oil": {"spilt_g": [0, 20], "stored": "sealed drum", "drained_g": [4000, null], "filters": 1}}
@@ -5720,7 +5720,7 @@
       "costs": {"success": 0.98, "minutes": 3}, "practice_minutes": 2
     },
     {
-      "id": "jump-start-a-car", "title": "Start a car with a flat battery from another car",
+      "id": "jump-start-a-car", "title": "Start a car with a flat battery from another car", "field": "vehicles and bikes",
       "given": {"flat_car": {"engine": "dead"}, "donor_car": {"engine": "off"}, "jump_leads": {"clamps": "none"}},
       "with": {"safety_glasses": {}, "work_gloves": {}},
       "makes": {"flat_car": {"engine": "running", "faults_missed": 0, "signs_checked": 4, "faults_false": 0}, "donor_car": {"engine": "off"}, "jump_leads": {"clamps": "none", "order_slips": 0, "clamp_touches": 0}}
@@ -5758,7 +5758,7 @@
       "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 10
     },
     {
-      "id": "replace-a-bike-chain", "title": "Fit a new bicycle chain, and tune the gears to it",
+      "id": "replace-a-bike-chain", "title": "Fit a new bicycle chain, and tune the gears to it", "field": "vehicles and bikes",
       "given": {"geared_bike": {"chain": "worn"}, "bike_chain": {"count": 1}},
       "with": {"chain_tool": {}, "pliers": {}, "screwdriver": {}, "bike_stand": {}, "work_gloves": {}},
       "makes": {"geared_bike": {"chain": "new", "links_off": 0, "stiff_links": 0, "skips": 0, "missed_shifts": 0, "chain_drops": 0, "wrong_way_links": 0}}
@@ -5794,7 +5794,7 @@
       "tips": ["A quarter turn of the barrel at a time."]
     },
     {
-      "id": "move-a-pallet", "title": "Lift a pallet with a forklift, and set it on a rack three metres up",
+      "id": "move-a-pallet", "title": "Lift a pallet with a forklift, and set it on a rack three metres up", "field": "work and service",
       "given": {"forklift": {"state": "parked"}, "pallet": {"place": "floor", "load_kg": 600}},
       "with": {"pallet_rack": {}, "hi_vis_vest": {}, "warehouse_floor": {}},
       "makes": {"forklift": {"state": "parked", "faults_missed": 0, "fast_kmh": [0, 8], "near_people": 0, "bumps": 0, "belt_off": 0, "raised_travel_m": [0, 1], "points_checked": 5}, "pallet": {"place": "rack", "off_mm": [0, 30], "up_mm": [2900, 3100], "plates_misread": 0}}
@@ -5841,7 +5841,7 @@
       "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 10
     },
     {
-      "id": "turn-a-shaft", "title": "Turn a steel bar to a size and a shoulder on a lathe",
+      "id": "turn-a-shaft", "title": "Turn a steel bar to a size and a shoulder on a lathe", "field": "machines and electronics",
       "given": {"steel_bar": {"count": 1}},
       "with": {"metal_lathe": {}, "safety_glasses": {}, "micrometer": {}, "shaft_drawing": {}, "file_tool": {}},
       "makes": {"shaft": {"size_off_mm": [0, 0.05], "shoulder_off_mm": [0, 0.2], "length_off_mm": [0, 0.2], "chatter_marks": 0, "sharp_edges": 0, "taper_mm": [0, 0.03], "unsafe_moves": 0}, "lathe_log": {"key_left_in_chuck": 0, "loose_sleeves": 0}}
@@ -5878,7 +5878,7 @@
       "tips": ["Hold the file handle in the left hand, so that no arm reaches over the chuck."]
     },
     {
-      "id": "reverse-a-trailer", "title": "Reverse a trailer into a bay, and unhitch it",
+      "id": "reverse-a-trailer", "title": "Reverse a trailer into a bay, and unhitch it", "field": "vehicles and bikes",
       "given": {"trailer": {"place": "yard", "hitched": "yes"}},
       "with": {"tow_car": {}, "yard_cones": {}, "wheel_chocks": {}, "spotter": {}},
       "makes": {"trailer": {"place": "bay", "hitched": "no", "off_centre_mm": [0, 300], "angle_deg": [0, 5], "pull_ups": [0, 2], "people_behind": 0, "hits": 0, "stands_on": "chocks and leg", "unsafe_moves": 0}, "bay_check": {"things_in_bay": 0, "signals_agreed": "yes"}}
@@ -5908,7 +5908,7 @@
       "tips": ["Chock it before you undo anything."]
     },
     {
-      "id": "take-minutes", "title": "Take the minutes of a 20 minute meeting, and settle them with those who were there",
+      "id": "take-minutes", "title": "Take the minutes of a 20 minute meeting, and settle them with those who were there", "field": "work and service",
       "given": {},
       "with": {"meeting_film": {"mins": 20}, "laptop": {}, "attendees": {}},
       "makes": {"minutes": {"missed_decisions": 0, "missed_actions": 0, "actions_without_owner_or_date": 0, "wrong_owners": 0, "words": [100, 400], "opinions_added": 0, "age_hs": [0, 24], "disputed_lines": 0, "false_lines": 0}}
@@ -5942,7 +5942,7 @@
       "costs": {"success": 0.93, "minutes": 8}, "practice_minutes": 20
     },
     {
-      "id": "run-a-payroll", "title": "Work out the pay of five people for a month, and prove the total",
+      "id": "run-a-payroll", "title": "Work out the pay of five people for a month, and prove the total", "field": "work and service",
       "given": {},
       "with": {"time_sheets": {"people": 5}, "pay_rates": {}, "tax_table": {}, "sheet_app": {}},
       "makes": {"payroll": {"people": 5, "gross_off_usd": [0, 0.01], "tax_off_usd": [0, 0.01], "net_off_usd": [0, 0.01], "proof_off_usd": [0, 0.01], "missed_hours": 0, "missed_overtime": 0, "proof_sums": 6}, "payslips": {"payslips": 5, "wrong_lines": 0, "missed_lines": 0}}
@@ -5982,7 +5982,7 @@
       "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 20
     },
     {
-      "id": "plan-a-project", "title": "Plan a project of twelve tasks, and find what must not slip",
+      "id": "plan-a-project", "title": "Plan a project of twelve tasks, and find what must not slip", "field": "work and service",
       "given": {},
       "with": {"project_brief": {"tasks": 12}, "sheet_app": {}},
       "makes": {"project_plan": {"missed_tasks": 0, "wrong_order_links": 0, "missed_links": 0, "finish_off_days": 0, "critical_missed": 0, "double_booked_people": 0, "tasks_without_owner": 0, "critical_false": 0, "vague_tasks": 0}}
@@ -6019,7 +6019,7 @@
       "tips": ["Never move a task on the longest path."]
     },
     {
-      "id": "count-stock", "title": "Count a shelf of stock, and explain each gap to the records",
+      "id": "count-stock", "title": "Count a shelf of stock, and explain each gap to the records", "field": "work and service",
       "given": {},
       "with": {"stock_shelf": {"kinds": [20, 60], "gaps": [6, 12]}, "stock_records": {}, "pencils": {}, "paper": {}},
       "makes": {"stock_count": {"wrong_counts": 0, "missed_kinds": 0, "peeked": 0}, "gap_list": {"missed_gaps": 0, "wrong_gaps": 0, "unexplained": [0, 2], "guessed_causes": 0}}
@@ -6046,7 +6046,7 @@
       "costs": {"success": 0.85, "minutes": 20}, "practice_minutes": 180
     },
     {
-      "id": "settle-a-complaint", "title": "Settle the complaint of an angry customer who is played by a partner",
+      "id": "settle-a-complaint", "title": "Settle the complaint of an angry customer who is played by a partner", "field": "work and service",
       "given": {},
       "with": {"complaint_card": {}, "shop_rules": {}, "actor": {}, "laptop": {}},
       "makes": {"complaint_talk": {"interruptions": 0, "facts_missed": 0, "facts_wrong": 0, "blame_lines": 0, "broken_rules": 0, "offers": [1, 2], "agreed": "yes", "mins": [3, 15], "apologies": [1, 3]}, "complaint_note": {"missed_facts": 0, "promises_missed": 0, "wrong_lines": 0}}
@@ -6071,7 +6071,7 @@
       "costs": {"success": 0.96, "minutes": 3}, "practice_minutes": 10
     },
     {
-      "id": "forecast-cash", "title": "Forecast the cash of a small firm for thirteen weeks, and find its low point",
+      "id": "forecast-cash", "title": "Forecast the cash of a small firm for thirteen weeks, and find its low point", "field": "work and service",
       "given": {},
       "with": {"bank_statement": {}, "open_bills": {}, "sheet_app": {}},
       "makes": {"cash_forecast": {"weeks": 13, "missed_items": 0, "wrong_weeks": 0, "opening_off_usd": [0, 0.01], "sum_off_usd": [0, 0.01], "typed_sums": 0, "false_items": 0, "low_point_off_usd": [0, 0.01], "late_low_off_usd": [0, 0.01]}}
@@ -6100,7 +6100,7 @@
       "costs": {"success": 0.92, "minutes": 5}, "practice_minutes": 20
     },
     {
-      "id": "titrate-an-acid", "title": "Find the strength of an acid by titration to within 1 percent",
+      "id": "titrate-an-acid", "title": "Find the strength of an acid by titration to within 1 percent", "field": "maths and science",
       "given": {"acid_sample": {"g": 100}, "base_solution": {"g": 200}, "indicator_drops": {"count": 12}},
       "with": {"burette": {}, "pipette": {}, "flask": {"count": 4}, "safety_glasses": {}, "white_tile": {}, "funnel": {}, "paper": {}, "pencils": {}, "running_water": {}, "base_label": {}},
       "makes": {"titration": {"runs": 3, "spread_g": [0, 0.1], "end_colour_off": 0, "strength_off_pct": [0, 1], "missed_readings": 0, "wrong_readings": 0, "unsafe_moves": 0}, "lab_bench": {"burette_left_full": 0, "spills_left": 0, "flasks_left_full": 0}}
@@ -6144,7 +6144,7 @@
       "costs": {"success": 0.98, "minutes": 4}, "practice_minutes": 3
     },
     {
-      "id": "streak-a-plate", "title": "Streak baker's yeast on a plate until single colonies grow",
+      "id": "streak-a-plate", "title": "Streak baker's yeast on a plate until single colonies grow", "field": "maths and science",
       "given": {"agar_plate": {"count": 1}, "yeast_broth": {"g": 1}},
       "with": {"inoculation_loop": {}, "gas_burner": {}, "incubator": {}, "alcohol": {}, "safety_glasses": {}, "label_pen": {}, "magnifier": {}},
       "makes": {"streaked_plate": {"single_colonies": [10, null], "strangers": 0, "gouges": 0, "unlabelled": 0, "lid_up": 0, "count_off_pct": [0, 10]}, "lab_bench": {"unwiped": 0, "flame_left_on": 0, "alcohol_near_flame": 0}}
@@ -6187,7 +6187,7 @@
       "costs": {"success": 0.93, "minutes": 4}, "practice_minutes": 30
     },
     {
-      "id": "find-cells-under-a-microscope", "title": "Find onion cells under a microscope, and draw one to scale",
+      "id": "find-cells-under-a-microscope", "title": "Find onion cells under a microscope, and draw one to scale", "field": "maths and science",
       "given": {"onion": {"g": 10}, "iodine": {"count": 2}, "glass_slide": {"count": 1}},
       "with": {"microscope": {}, "tweezers": {}, "pencils": {}, "drawing_paper": {}, "stage_ruler": {}, "gloves": {}},
       "makes": {"cell_drawing": {"missed_parts": 0, "wrong_labels": 0, "length_off_pct": [0, 10], "height_mm": [80, null], "scale_bar_off_pct": [0, 5]}, "microscope_state": {"lens_scratches": 0, "stage_left_high": 0, "slides_left_on": 0, "high_lens_left_on": 0}}
@@ -6227,7 +6227,7 @@
       "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 2
     },
     {
-      "id": "juggle-three-balls", "title": "Juggle three balls for thirty throws",
+      "id": "juggle-three-balls", "title": "Juggle three balls for thirty throws", "field": "sport and games",
       "given": {},
       "with": {"juggling_ball": {"count": 3}, "juggling_film": {}},
       "makes": {"juggling": {"throws_in_a_row": [30, null], "steps_taken": [0, 2], "handed_across": 0, "throw_low_cm": [0, 20], "idle_balls": 0}}
@@ -6253,7 +6253,7 @@
       "tips": ["Practise in front of a wall; it stops you from walking."]
     },
     {
-      "id": "lift-a-barbell", "title": "Deadlift your own weight five times with a flat back",
+      "id": "lift-a-barbell", "title": "Deadlift your own weight five times with a flat back", "field": "sport and games",
       "given": {"lifter": {"warm": "no", "pain": 0}},
       "with": {"barbell": {}, "side_film": {}, "gym_mat": {}, "broom": {}},
       "makes": {"lift_set": {"reps": 5, "load_pct_of_body_weight": 100, "back_bend_deg": [0, 10], "bar_from_leg_mm": [0, 30], "half_reps": 0, "drops": 0, "pain": 0, "warm_sets": [3, 5], "loose_collars": 0}, "barbell_rack": {"plates_left_out": 0}}
@@ -6288,7 +6288,7 @@
       "costs": {"success": 0.99, "minutes": 2}, "practice_minutes": 1
     },
     {
-      "id": "serve-a-tennis-ball", "title": "Serve ten tennis balls overhead, and land seven in the box",
+      "id": "serve-a-tennis-ball", "title": "Serve ten tennis balls overhead, and land seven in the box", "field": "sport and games",
       "given": {},
       "with": {"tennis_racket": {}, "tennis_ball": {"count": 10}, "tennis_court": {}, "side_film": {}, "hoop": {}},
       "makes": {"tennis_serves": {"serves": 10, "in_box": [7, 10], "foot_faults": 0, "underarm": 0, "fast_kmh": [70, null], "double_bounces": 0}}
@@ -6313,7 +6313,7 @@
       "costs": {"success": 0.82, "minutes": 5}, "practice_minutes": 900
     },
     {
-      "id": "hang-a-door", "title": "Hang a door that closes with an even gap",
+      "id": "hang-a-door", "title": "Hang a door that closes with an even gap", "field": "building and home",
       "given": {"door": {"state": "loose"}, "hinge": {"count": 3}, "screws": {"count": 18}},
       "with": {"door_frame": {}, "bench_plane": {}, "mortise_chisel": {}, "screwdriver": {}, "door_wedges": {}, "gap_card": {}},
       "makes": {"door": {"state": "hung", "gap_mm": [2, 4], "hinges": 3, "proud_hinges": 0, "loose_screws": 0, "binds": 0, "drifts_mm": [0, 20], "unsafe_moves": 0}}
@@ -6353,7 +6353,7 @@
       "costs": {"success": 0.96, "minutes": 3}, "practice_minutes": 8
     },
     {
-      "id": "lay-a-laminate-floor", "title": "Lay a laminate floor in a room of 2 by 3 metres",
+      "id": "lay-a-laminate-floor", "title": "Lay a laminate floor in a room of 2 by 3 metres", "field": "building and home",
       "given": {"floorboard": {"count": 30, "long_mm": [1200, 1300], "wide_mm": [185, 200]}, "underlay": {"count": 1}},
       "with": {"bare_room": {"long_mm": [2950, 3050], "wide_mm": [1950, 2050], "bumps_mm": [0, 3]}, "handsaw": {}, "tape": {}, "mallet": {}, "spacers": {}},
       "makes": {"laid_floor": {"edge_gap_mm": [8, 12], "open_joints": 0, "joint_shift_mm": [300, null], "bounce_mm": [0, 2], "chips": [0, 2], "bare_spots": 0, "short_pieces": 0, "underlay_gaps": 0, "narrow_rows": 0}}
@@ -6388,7 +6388,7 @@
       "costs": {"success": 0.96, "minutes": 8}, "practice_minutes": 8
     },
     {
-      "id": "set-a-fence-post", "title": "Set two fence posts in concrete, and fix a panel between them",
+      "id": "set-a-fence-post", "title": "Set two fence posts in concrete, and fix a panel between them", "field": "building and home",
       "given": {"fence_post": {"count": 2, "long_mm": [2350, 2450]}, "post_mix": {"g": 80000}, "fence_panel": {"state": "loose", "wide_mm": [1820, 1840], "tall_mm": [1490, 1510]}, "screws": {"count": 8}, "water": {"g": 10000}},
       "with": {"buried_line_plan": {}, "spade": {}, "spirit_level": {}, "tape": {}, "screwdriver": {}, "work_gloves": {}},
       "makes": {"fence": {"off_plumb_mm": [0, 5], "post_depth_mm": [580, 650], "lines_hit": 0, "off_level_mm": [0, 5], "loose_screws": 0, "rock_mm": [0, 2], "ground_gap_mm": [40, 60], "lines_within_500_mm_of": 0}}
@@ -6422,7 +6422,7 @@
       "costs": {"success": 0.92, "minutes": 12}, "practice_minutes": 20
     },
     {
-      "id": "patch-a-hole-in-plasterboard", "title": "Patch a hole as wide as a hand in plasterboard, smooth enough to paint",
+      "id": "patch-a-hole-in-plasterboard", "title": "Patch a hole as wide as a hand in plasterboard, smooth enough to paint", "field": "building and home",
       "given": {"holed_wall": {"patch": "none", "hole_mm": [80, 150]}, "plasterboard": {"count": 1}, "batten": {"count": 2}, "screws": {"count": 8}, "joint_compound": {"g": 800}, "joint_tape": {}},
       "with": {"knife": {}, "screwdriver": {}, "taping_knife": {}, "sandpaper": {}, "dust_mask": {}, "pipe_finder": {}, "lamp": {}},
       "makes": {"holed_wall": {"patch": "smooth", "step_mm": [0, 0.5], "cracks": 0, "proud_screws": 0, "lines_hit": 0, "dusty_breaths": 0, "hollow_mm": [0, 1], "unscanned_cuts": 0}}
@@ -6469,7 +6469,7 @@
       "tips": ["Hold a lamp flat to the wall; it shows each ridge."]
     },
     {
-      "id": "swap-a-light-switch", "title": "Swap a broken light switch, and prove the cables dead first",
+      "id": "swap-a-light-switch", "title": "Swap a broken light switch, and prove the cables dead first", "field": "building and home",
       "given": {"light_switch": {"state": "broken"}, "new_switch": {"count": 1}, "supply": {"power": "on"}},
       "with": {"two_pole_tester": {}, "proving_unit": {}, "screwdriver": {}, "lock_off_kit": {}},
       "makes": {"light_switch": {"state": "working", "wrong_terminals": 0, "loose_cores": 0, "bare_mm": [0, 1], "trapped_cores": 0, "live_touches": 0, "tester_proofs": 2, "cores_untested": 0}, "supply": {"power": "on", "unlocked_while_open_s": 0}}
@@ -6507,7 +6507,7 @@
       "costs": {"success": 0.98, "minutes": 2}, "practice_minutes": 3
     },
     {
-      "id": "felt-a-shed-roof", "title": "Cover a shed roof with felt that keeps a hose out",
+      "id": "felt-a-shed-roof", "title": "Cover a shed roof with felt that keeps a hose out", "field": "building and home",
       "given": {"shed_roof": {"cover": "bare", "long_mm": [2350, 2450], "slope_mm": [950, 1050]}, "roof_felt": {"mm": 8000}, "felt_nail": {"count": 160}, "felt_glue": {"g": 500}},
       "with": {"ladder": {"held": "yes"}, "hammer": {}, "knife": {}, "tape": {}, "garden_hose": {}},
       "makes": {"shed_roof": {"cover": "felt", "lap_mm": [75, 120], "uneven_nails": 0, "drips": 0, "hosed_mins": [10, null], "unsafe_moves": 0, "edge_drop_mm": [40, 60]}}
@@ -6536,7 +6536,7 @@
       "costs": {"success": 0.97, "minutes": 12}, "practice_minutes": 3
     },
     {
-      "id": "pull-an-espresso", "title": "Pull an espresso, and top it with silky milk",
+      "id": "pull-an-espresso", "title": "Pull an espresso, and top it with silky milk", "field": "food",
       "given": {"coffee_beans": {"g": 18}, "milk": {"g": 150}, "espresso_machine": {"state": "hot", "dirty_parts": 0}},
       "with": {"coffee_grinder": {}, "scale": {}, "tamper": {}, "milk_jug": {}, "cup": {}, "thermometer": {}},
       "makes": {"milk_coffee": {"shot_g": [34, 38], "shot_s": [25, 32], "milk_c": [58, 65], "big_bubbles": 0, "foam_mm": [5, 10], "g": 180}, "espresso_machine": {"state": "hot", "dirty_parts": 0}}
@@ -6580,7 +6580,7 @@
       "tips": ["Milk bakes on in a minute."]
     },
     {
-      "id": "temper-chocolate", "title": "Temper dark chocolate so that it sets glossy and snaps",
+      "id": "temper-chocolate", "title": "Temper dark chocolate so that it sets glossy and snaps", "field": "food",
       "given": {"dark_chocolate": {"g": 300}},
       "with": {"thermometer": {}, "bowl": {}, "pot_water_bath": {}, "spatula": {}, "chocolate_mould": {}},
       "makes": {"chocolate_bars": {"bars": 3, "streaks": 0, "melt_marks_s": [5, null], "bent_breaks": 0, "bubbles": [0, 2], "g": 290}}
@@ -6608,7 +6608,7 @@
       "costs": {"success": 0.92, "minutes": 6}, "practice_minutes": 20
     },
     {
-      "id": "hone-a-kitchen-knife", "title": "Sharpen a dull kitchen knife on stones until it slices paper",
+      "id": "hone-a-kitchen-knife", "title": "Sharpen a dull kitchen knife on stones until it slices paper", "field": "food",
       "given": {"kitchen_knife": {"edge": "dull", "chips": 0}, "water": {"g": 1000}},
       "with": {"whetstones": {}, "marker_pen": {}, "leather_strop": {}, "paper": {}, "non_slip_mat": {}},
       "makes": {"kitchen_knife": {"edge": "sharp", "torn_cuts": 0, "cuts": 10, "edge_angle_off_deg": [0, 2], "burr_spots": 0, "chips": 0, "unsafe_moves": 0}}
@@ -6638,7 +6638,7 @@
       "costs": {"success": 0.97, "minutes": 2}, "practice_minutes": 5
     },
     {
-      "id": "cook-a-lentil-curry", "title": "Cook a lentil curry for four, with toasted spices",
+      "id": "cook-a-lentil-curry", "title": "Cook a lentil curry for four, with toasted spices", "field": "food",
       "given": {"red_lentils": {"g": 300}, "onion": {"g": 120}, "whole_spices": {"g": 12}, "tinned_tomatoes": {"g": 400}, "cooking_oil": {"g": 30}, "salt": {"g": 8}, "water": {"g": 900}, "hob": {"lit": "no"}},
       "with": {"pot": {}, "knife": {}, "spoon": {}, "sieve": {}},
       "makes": {"lentil_curry": {"g": 1500, "hard_lentils": 0, "burnt_bits": 0, "raw_onion_pct": [0, 2], "salt_off_pct": [0, 10], "stones": 0, "spices_toasted": "yes"}, "hob": {"lit": "no"}}
@@ -6673,7 +6673,7 @@
       "costs": {"success": 0.93, "minutes": 25}, "practice_minutes": 15
     },
     {
-      "id": "make-fresh-cheese", "title": "Make a soft white cheese from milk and lemon",
+      "id": "make-fresh-cheese", "title": "Make a soft white cheese from milk and lemon", "field": "food",
       "given": {"milk": {"g": 2000}, "lemon_juice": {"g": 60}, "salt": {"g": 4}, "hob": {"lit": "no"}},
       "with": {"pot": {}, "thermometer": {}, "cheesecloth": {}, "sieve": {}, "spoon": {}, "fridge": {}},
       "makes": {"fresh_cheese": {"g": 300, "whey_pct": [0, 5], "scorched_bits": 0, "peak_c": [85, 93], "salt_off_pct": [0, 10], "cool_c": [0, 5], "warm_s": [0, 7200], "dated": "yes"}, "hob": {"lit": "no"}}
@@ -6702,7 +6702,7 @@
       "costs": {"success": 0.98, "minutes": 2}, "practice_minutes": 2
     },
     {
-      "id": "wait-a-table", "title": "Take an order for four, and serve it with no mistake about an allergy",
+      "id": "wait-a-table", "title": "Take an order for four, and serve it with no mistake about an allergy", "field": "work and service",
       "given": {},
       "with": {"diners": {"diners": 4, "allergies": [1, 2]}, "menu": {}, "kitchen_staff": {}, "order_pad": {}, "tray": {}},
       "makes": {"table_order": {"wrong_dishes": 0, "missed_dishes": 0, "allergies_missed": 0, "allergies_false": 0, "read_back_errors": 0}, "table_service": {"spills": 0, "wrong_seats": 0, "thumbs_in_food": 0, "plates_left": 0, "allergens_served": 0, "gap_between_first_and_last_s": [0, 120], "seats_served": 4, "cleared_early": 0, "allergies_not_said_back": 0}}
@@ -6737,7 +6737,7 @@
       "costs": {"success": 0.97, "minutes": 3}, "practice_minutes": 10
     },
     {
-      "id": "help-someone-who-chokes", "title": "Clear a blocked airway on a choking trainer",
+      "id": "help-someone-who-chokes", "title": "Clear a blocked airway on a choking trainer", "field": "health and care",
       "given": {"choke_trainer": {"plug": "in"}},
       "with": {},
       "makes": {"choke_trainer": {"plug": "out", "first_act_s": [0, 15], "back_blows": 5, "thrusts": [1, 5], "off_spot_hits": 0, "blows_while_coughing": 0, "films": 10, "films_missed": 0, "films_false": 0}, "emergency_call": {"made": "yes", "missed_facts": 0, "delay_s": [0, 180]}}
@@ -6765,7 +6765,7 @@
       "tips": ["On a real person, call an ambulance as soon as five blows and five thrusts fail, and keep going. Start CPR if they pass out."]
     },
     {
-      "id": "read-vital-signs", "title": "Read the temperature, pulse, breathing, and oxygen of a resting person",
+      "id": "read-vital-signs", "title": "Read the temperature, pulse, breathing, and oxygen of a resting person", "field": "health and care",
       "given": {},
       "with": {"resting_person": {}, "ear_thermometer": {}, "pulse_oximeter": {}, "wristwatch": {}, "vital_chart": {"made_up_rows": 5}},
       "makes": {"vital_signs": {"pulse_off_bpm": [0, 4], "breaths_off": [0, 2], "temp_off_c": [0, 0.3], "oxygen_off_pct": [0, 2], "counted_s": [60, null], "missed_signs": 0, "out_of_range_missed": 0, "out_of_range_false": 0}, "breath_count": {"told_breaths_counted": 0}}
@@ -6791,7 +6791,7 @@
       "costs": {"success": 0.92, "minutes": 4}, "practice_minutes": 30
     },
     {
-      "id": "move-a-person-to-a-chair", "title": "Help a partner from a bed to a wheelchair",
+      "id": "move-a-person-to-a-chair", "title": "Help a partner from a bed to a wheelchair", "field": "health and care",
       "given": {"helped_person": {"place": "bed edge"}, "wheelchair": {"brakes": "off"}},
       "with": {"transfer_belt": {}, "nonslip_shoes": {}},
       "makes": {"helped_person": {"place": "wheelchair", "feet": "on rests", "slips": 0, "pulls_on_arms": 0, "dizzy_missed": 0, "told_first": "yes", "dizzy_false": 0, "unsafe_stands": 0}, "wheelchair": {"brakes": "on", "angle_off_deg": [0, 15], "side": "strong"}, "helper_back": {"twists": 0, "bent_back_lifts": 0}}
@@ -6829,7 +6829,7 @@
       "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 3
     },
     {
-      "id": "use-an-adrenaline-pen", "title": "Use a trainer pen for a severe allergic reaction",
+      "id": "use-an-adrenaline-pen", "title": "Use a trainer pen for a severe allergic reaction", "field": "health and care",
       "given": {"trainer_pen": {"state": "capped"}, "reacting_actor": {"state": "standing"}},
       "with": {},
       "makes": {"trainer_pen": {"state": "fired", "held_s": [3, 10], "site_off_mm": [0, 40], "thumb_on_end": 0, "fired_after_s": [0, 60]}, "reacting_actor": {"state": "down", "signs_missed": 0, "signs_false": 0, "position_wrong": 0, "got_up": 0}, "emergency_call": {"made": "yes", "missed_facts": 0, "delay_s": [0, 180]}}
@@ -6865,7 +6865,7 @@
       "tips": ["Use a second pen after five minutes when they are no better."]
     },
     {
-      "id": "clean-teeth-well", "title": "Clean teeth so that a dye tablet colours a tenth of them at most",
+      "id": "clean-teeth-well", "title": "Clean teeth so that a dye tablet colours a tenth of them at most", "field": "health and care",
       "given": {"teeth": {"state": "coated"}, "floss": {"mm": 450}, "fluoride_paste": {"g": 1}, "dye_tablet": {"count": 1}},
       "with": {"toothbrush": {}, "mirrors": {}, "wristwatch": {}},
       "makes": {"teeth": {"state": "clean", "dyed_pct": [0, 10], "brushed_s": [120, null], "bleeding_spots_new": 0, "gaps_missed": 0}}
@@ -6895,7 +6895,7 @@
       "costs": {"success": 0.96, "minutes": 2}, "practice_minutes": 5
     },
     {
-      "id": "test-eyesight", "title": "Test the sight of each eye at six metres, and say who needs an optician",
+      "id": "test-eyesight", "title": "Test the sight of each eye at six metres, and say who needs an optician", "field": "health and care",
       "given": {},
       "with": {"eye_chart": {}, "test_person": {}, "eye_cover": {}, "tape": {}, "lamp": {}, "sight_cards": {}},
       "makes": {"sight_result": {"eyes": 2, "lines_off": 0, "distance_off_mm": [0, 50], "peeks": 0, "referral_wrong": 0, "glasses_unasked": 0, "referrals": 7}}
@@ -6922,7 +6922,7 @@
       "costs": {"success": 0.96, "minutes": 3}, "practice_minutes": 10
     },
     {
-      "id": "measure-a-tree", "title": "Measure the height of a tree from the ground with an angle and a distance",
+      "id": "measure-a-tree", "title": "Measure the height of a tree from the ground with an angle and a distance", "field": "maths and science",
       "given": {},
       "with": {"tall_tree": {"height_m": [8, 25]}, "clinometer": {}, "long_tape": {}, "paper": {}, "pencils": {}, "calculator": {}},
       "makes": {"tree_height": {"off_pct": [0, 6], "sightings": 3, "wrong_readings": 0, "eye_height_missed": 0, "working_errors": 0}}
@@ -6948,7 +6948,7 @@
       "tips": ["Height over base is the tangent; set the calculator to degrees."]
     },
     {
-      "id": "find-gravity-with-a-pendulum", "title": "Find the pull of gravity with a pendulum, to within 3 percent",
+      "id": "find-gravity-with-a-pendulum", "title": "Find the pull of gravity with a pendulum, to within 3 percent", "field": "maths and science",
       "given": {"string_and_bob": {"state": "loose"}},
       "with": {"clamp_stand": {}, "ruler": {}, "stopwatch": {}, "graph_paper": {}, "pencils": {}, "calculator": {}},
       "makes": {"gravity_result": {"off_pct": [0, 3], "lengths": 5, "wrong_readings": 0, "unlabelled": 0, "working_errors": 0, "swing_deg": [1, 10], "span_mm": [700, 1000], "swings": 20, "swings_miscounted": 0}}
@@ -6974,7 +6974,7 @@
       "costs": {"success": 0.84, "minutes": 15}, "practice_minutes": 240
     },
     {
-      "id": "work-out-the-odds", "title": "Work out the odds of drawing two hearts, and test them with 100 draws",
+      "id": "work-out-the-odds", "title": "Work out the odds of drawing two hearts, and test them with 100 draws", "field": "maths and science",
       "given": {},
       "with": {"card_deck": {"cards": 52}, "odds_question": {}, "paper": {}, "pencils": {}},
       "makes": {"odds_answer": {"off_pct": [0, 0.1], "branches_missed": 0, "branches_wrong": 0, "sums_off": 0}, "odds_trial": {"draws": 100, "wrong_tallies": 0, "replaced_cards_wrongly": 0, "compared": "yes", "shuffles_missed": 0, "compared_wrongly": 0}}
@@ -6999,7 +6999,7 @@
       "costs": {"success": 0.94, "minutes": 25}, "practice_minutes": 8
     },
     {
-      "id": "prove-an-angle-rule", "title": "Prove that the angles of any triangle add up to a straight line",
+      "id": "prove-an-angle-rule", "title": "Prove that the angles of any triangle add up to a straight line", "field": "maths and science",
       "given": {},
       "with": {"geometry_task": {}, "known_rules": {}, "paper": {}, "pencils": {}, "ruler": {}},
       "makes": {"proof": {"steps_missing": 0, "steps_false": 0, "reasons_missing": 0, "reasons_wrong": 0, "special_cases_used": 0, "unlabelled": 0, "circular_steps": 0}}
@@ -7018,7 +7018,7 @@
       "tips": ["Never use the thing that you are out to prove."]
     },
     {
-      "id": "light-two-lamps", "title": "Wire two lamps in a row and side by side, and explain the difference",
+      "id": "light-two-lamps", "title": "Wire two lamps in a row and side by side, and explain the difference", "field": "maths and science",
       "given": {"battery_kit": {"wired": "no"}},
       "with": {"multimeter": {}, "circuit_task": {}, "paper": {}},
       "makes": {"battery_kit": {"wired": "side by side", "shorts": 0}, "lamp_readings": {"circuits": 2, "volts_off_pct": [0, 5], "amps_off_pct": [0, 5], "missed_readings": 0}, "lamp_answers": {"wrong": 0, "missed": 0}}
@@ -7045,7 +7045,7 @@
       "costs": {"success": 0.88, "minutes": 4}, "practice_minutes": 60
     },
     {
-      "id": "name-ten-rocks", "title": "Name ten rocks by scratch, grain, and acid",
+      "id": "name-ten-rocks", "title": "Name ten rocks by scratch, grain, and acid", "field": "maths and science",
       "given": {"weak_acid": {"g": 10}},
       "with": {"rock_tray": {"rocks": 10, "new_to_learner": "yes"}, "steel_nail": {}, "glass_plate": {}, "magnifier": {}, "rock_key": {}, "safety_glasses": {}, "running_water": {}},
       "makes": {"rock_list": {"rocks": 10, "wrong_names": [0, 1], "missed_tests": 0, "wrong_tests": [0, 1], "rinsed_rocks": 10, "unsafe_moves": 0}}
@@ -7071,7 +7071,7 @@
       "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 120
     },
     {
-      "id": "translate-a-paragraph", "title": "Translate a paragraph of 100 words into your own language",
+      "id": "translate-a-paragraph", "title": "Translate a paragraph of 100 words into your own language", "field": "language and writing",
       "given": {},
       "with": {"foreign_text": {"words": 100, "new_to_learner": "yes"}, "dictionary": {}, "laptop": {}, "native_reader": {}},
       "makes": {"translation": {"missed_ideas": 0, "wrong_ideas": 0, "added_ideas": 0, "stiff_lines": [0, 1], "misspelled": 0, "names_changed": 0, "machine_lines": 0}}
@@ -7096,7 +7096,7 @@
       "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 240
     },
     {
-      "id": "get-by-in-a-new-language", "title": "Ask the way, buy a ticket, and tell the time in a new language",
+      "id": "get-by-in-a-new-language", "title": "Ask the way, buy a ticket, and tell the time in a new language", "field": "language and writing",
       "given": {},
       "with": {"scene_cards": {"scenes": 3, "new_to_learner": "yes"}, "native_speaker": {}, "phrase_list": {"phrases": 60}},
       "makes": {"role_play": {"scenes": 3, "goals_missed": 0, "words_from_home": 0, "misheard": [0, 2], "not_understood": [0, 2], "longest_pause_s": [0, 8], "sheet_peeks": 0}}
@@ -7122,7 +7122,7 @@
       "tips": ["Learn to say \"again, slowly, please\" first."]
     },
     {
-      "id": "write-a-sonnet", "title": "Write a sonnet on a given theme",
+      "id": "write-a-sonnet", "title": "Write a sonnet on a given theme", "field": "language and writing",
       "given": {},
       "with": {"poem_theme": {}, "paper": {}, "pencils": {}, "listener": {}},
       "makes": {"sonnet": {"lines": 14, "broken_beats": [0, 2], "false_rhymes": 0, "turn_missing": 0, "off_theme_lines": 0, "copied_lines": 0, "filler_words": [0, 3], "rhymes_missed": 0}}
@@ -7155,7 +7155,7 @@
       "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 60
     },
     {
-      "id": "weigh-two-sources", "title": "Weigh two old sources that disagree, and say what most likely happened",
+      "id": "weigh-two-sources", "title": "Weigh two old sources that disagree, and say what most likely happened", "field": "language and writing",
       "given": {},
       "with": {"source_pair": {"sources": 2, "clashes": [2, 5], "new_to_learner": "yes"}, "background_page": {}, "paper": {}, "pencils": {}},
       "makes": {"source_verdict": {"clashes_missed": 0, "clashes_false": 0, "bias_missed": 0, "claims_without_line": 0, "claims_beyond_sources": 0, "who_when_why_wrong": 0, "words": [150, 300], "who_when_why_missed": 0, "clashes_undecided": 0}}
@@ -7179,7 +7179,7 @@
       "costs": {"success": 0.84, "minutes": 20}, "practice_minutes": 300
     },
     {
-      "id": "write-a-news-story", "title": "Report a staged event in 250 words, with two witnesses quoted",
+      "id": "write-a-news-story", "title": "Report a staged event in 250 words, with two witnesses quoted", "field": "language and writing",
       "given": {},
       "with": {"staged_event": {}, "witnesses": {"witnesses": 2}, "notebook": {}, "laptop": {}},
       "makes": {"news_story": {"words": [200, 300], "facts_wrong": 0, "key_facts_missed": 0, "quotes_wrong": 0, "witnesses_quoted": 2, "opinions_of_writer": 0, "names_misspelled": 0, "lead_words": [15, 35], "lead_facts_missed": 0}}
@@ -7211,7 +7211,7 @@
       "costs": {"success": 0.94, "minutes": 8}, "practice_minutes": 20
     },
     {
-      "id": "spell-with-your-hands", "title": "Spell and read words in a hand alphabet with a signer",
+      "id": "spell-with-your-hands", "title": "Spell and read words in a hand alphabet with a signer", "field": "language and writing",
       "given": {},
       "with": {"word_cards": {"words": 20, "new_to_learner": "yes", "letters": [4, 8]}, "signer": {}, "hand_alphabet": {}},
       "makes": {"finger_spelling": {"words_signed": 10, "words_read": 10, "misspelled": [0, 1], "misread": [0, 1], "sheet_peeks": 0, "slowest_word_s": [0, 8], "slowest_shown_s": [0, 8], "repeats": [0, 2]}}
@@ -7237,7 +7237,7 @@
       "tips": ["Read the shape of the whole word, as in print."]
     },
     {
-      "id": "print-a-part", "title": "Draw and print a clip that fits a given rod",
+      "id": "print-a-part", "title": "Draw and print a clip that fits a given rod", "field": "machines and electronics",
       "given": {"filament": {"g": 20}},
       "with": {"rod": {"dia_mm": [18, 22]}, "caliper": {}, "laptop": {}, "printer": {}, "pliers": {}, "weights": {}},
       "makes": {"printed_clip": {"size_off_mm": [0, 0.2], "holds_g": [500, null], "cracks": 0, "strings": 0, "support_left": 0, "g": [5, 15], "grips_rod": "yes", "held_s": [60, null]}}
@@ -7276,7 +7276,7 @@
       "costs": {"success": 0.92, "minutes": 8}, "practice_minutes": 20
     },
     {
-      "id": "read-a-sensor", "title": "Wire and program a board that turns a fan on when it gets warm, and off when it cools",
+      "id": "read-a-sensor", "title": "Wire and program a board that turns a fan on when it gets warm, and off when it cools", "field": "machines and electronics",
       "given": {"control_board": {"state": "bare"}},
       "with": {"temp_sensor": {}, "fan_module": {}, "jumper_wires": {}, "laptop": {}, "thermometer": {}, "hair_dryer": {}, "usb_charger": {}},
       "makes": {"control_board": {"state": "running alone", "wrong_wires": 0, "reading_off_c": [0, 1], "fan_on_c": [28, 32], "fan_off_c": [25, 29], "chatter": 0, "sensor_loss_handled": "yes", "trials": 3}}
@@ -7315,7 +7315,7 @@
       "costs": {"success": 0.94, "minutes": 10}, "practice_minutes": 8
     },
     {
-      "id": "speed-up-a-query", "title": "Make a slow query ten times faster with the same answer",
+      "id": "speed-up-a-query", "title": "Make a slow query ten times faster with the same answer", "field": "computing",
       "given": {"sales_db": {"speed": "slow"}},
       "with": {"slow_query": {"rows_read": [100000, null]}, "laptop": {}},
       "makes": {"sales_db": {"speed": "fast", "times_faster": [10, null], "answer_rows_off": 0, "spare_indexes": 0, "write_slower_pct": [0, 30], "timed_runs": 5, "stale_rows": 0}}
@@ -7343,7 +7343,7 @@
       "costs": {"success": 0.94, "minutes": 8}, "practice_minutes": 30
     },
     {
-      "id": "lock-down-accounts", "title": "Give five practice accounts their own strong passwords and a second factor",
+      "id": "lock-down-accounts", "title": "Give five practice accounts their own strong passwords and a second factor", "field": "computing",
       "given": {"practice_accounts": {"accounts": 5, "shared_passwords": [1, 5]}},
       "with": {"password_manager": {}, "authenticator": {}, "laptop": {}, "fire_safe": {}, "paper": {}},
       "makes": {"practice_accounts": {"accounts": 5, "shared_passwords": 0, "shortest_password": [16, null], "without_second_factor": 0, "old_sessions": 0, "locked_out": 0, "hand_made_passwords": 0, "master_words": [5, null], "recoveries": 5}, "recovery_sheet": {"missing_codes": 0, "copies_on_laptop": 0, "place": "safe", "used_codes_left": 0}}
@@ -7374,7 +7374,7 @@
       "tips": ["Each code works once."]
     },
     {
-      "id": "draw-a-part", "title": "Draw a machined part in three views, so that a stranger can read each size from it",
+      "id": "draw-a-part", "title": "Draw a machined part in three views, so that a stranger can read each size from it", "field": "machines and electronics",
       "given": {},
       "with": {"sample_part": {"faces": [8, 20]}, "caliper": {}, "drawing_board": {}, "pencils": {}, "stranger": {}},
       "makes": {"part_drawing": {"views": 3, "missed_edges": 0, "false_edges": 0, "missed_sizes": 0, "repeated_sizes": 0, "wrong_sizes": 0, "scale_off_pct": [0, 1], "size_off_mm": [0, 0.1], "sizes_unclear": 0}}
@@ -7408,7 +7408,7 @@
       "costs": {"success": 0.92, "minutes": 8}, "practice_minutes": 15
     },
     {
-      "id": "test-a-function", "title": "Write tests that catch every planted fault in a function",
+      "id": "test-a-function", "title": "Write tests that catch every planted fault in a function", "field": "computing",
       "given": {},
       "with": {"function_spec": {}, "good_function": {}, "broken_functions": {"faults": 8}, "laptop": {}},
       "makes": {"test_suite": {"faults_caught": 8, "false_alarms": 0, "rules_untested": 0, "copied_code": 0, "run_s": [0, 10], "vague_names": 0, "flaky_runs": 0, "runs": [5, null]}}
@@ -7436,7 +7436,7 @@
       "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 60
     },
     {
-      "id": "sew-a-zip-pouch", "title": "Sew a lined pouch with a zip",
+      "id": "sew-a-zip-pouch", "title": "Sew a lined pouch with a zip", "field": "wood and craft",
       "given": {"fabric_sheet": {"count": 2}, "zip": {"count": 1, "long_mm": [195, 205]}},
       "with": {"thread": {}, "sewing_machine_kit": {}, "fabric_scissors": {}, "ruler": {}, "pins": {}, "zip_foot": {}},
       "makes": {"zip_pouch": {"wide_mm": [190, 210], "raw_edges": 0, "skipped_stitches": 0, "crooked_mm": [0, 2], "holes": 0, "pins_left": 0, "smooth_zip_runs": 10, "high_mm": [130, 160], "lined": "yes"}}
@@ -7472,7 +7472,7 @@
       "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 2
     },
     {
-      "id": "weave-a-basket", "title": "Weave a round basket that stands flat",
+      "id": "weave-a-basket", "title": "Weave a round basket that stands flat", "field": "wood and craft",
       "given": {"willow_rod": {"count": 60, "long_mm": [900, 1200]}},
       "with": {"soak_trough": {}, "secateurs": {}, "bodkin": {}, "basket_weight": {}, "tape": {}, "weights": {}},
       "makes": {"basket": {"wide_mm": [190, 230], "high_mm": [90, 120], "rock_mm": [0, 3], "gaps_over_5_mm": 0, "cracked_rods": [0, 2], "loose_ends": 0, "carries_g": [3000, null], "out_of_round_mm": [0, 10]}}
@@ -7517,7 +7517,7 @@
       "costs": {"success": 0.87, "minutes": 30}, "practice_minutes": 90
     },
     {
-      "id": "forge-a-hook", "title": "Forge a wall hook from a steel rod",
+      "id": "forge-a-hook", "title": "Forge a wall hook from a steel rod", "field": "wood and craft",
       "given": {"steel_rod": {"count": 1}, "forge_state": {"fire": "out"}},
       "with": {"forge_kit": {}, "forge_tongs": {}, "safety_glasses": {}, "water_bucket": {}, "hand_file": {}, "weights": {}, "anvil_and_hammer": {}},
       "makes": {"wall_hook": {"taper_mm": [40, 60], "bend_off_mm": [0, 3], "burnt_spots": 0, "sharp_edges": 0, "twist_deg": [0, 3], "carries_g": [10000, null], "hot_steel_left": 0, "unsafe_moves": 0, "holes": 2}, "forge_state": {"fire": "out", "unsafe_moves": 0}}
@@ -7562,7 +7562,7 @@
       "costs": {"success": 0.95, "minutes": 10}, "practice_minutes": 10
     },
     {
-      "id": "carve-a-spoon", "title": "Carve a spoon from green wood",
+      "id": "carve-a-spoon", "title": "Carve a spoon from green wood", "field": "wood and craft",
       "given": {"green_blank": {"count": 1}, "food_oil": {"g": 10}},
       "with": {"axe": {}, "chopping_block": {}, "carving_knife": {}, "hook_knife": {}, "sandpaper": {}, "thigh_guard": {}, "caliper": {}},
       "makes": {"wooden_spoon": {"long_mm": [200, 260], "bowl_wall_mm": [3, 6], "holds_g": [8, 15], "cracks": 0, "rough_spots": 0, "oiled": "yes", "unsafe_moves": 0, "outline_off_mm": [0, 3]}}
@@ -7600,7 +7600,7 @@
       "tips": ["Dry an oily rag flat outdoors; in a heap it can catch fire by itself."]
     },
     {
-      "id": "stitch-a-card-holder", "title": "Cut and stitch a leather card holder by hand",
+      "id": "stitch-a-card-holder", "title": "Cut and stitch a leather card holder by hand", "field": "wood and craft",
       "given": {"leather_piece": {"count": 1}, "waxed_thread": {"mm": 1200}, "leather_glue": {"g": 5}},
       "with": {"knife": {}, "ruler": {}, "cutting_mat": {}, "stitch_punch": {}, "leather_needles": {}, "mallet": {}, "bank_cards": {}},
       "makes": {"card_holder": {"cards_held": 4, "card_drops": 0, "stitch_gap_off_mm": [0, 0.5], "stray_cuts": 0, "stitches_missed": 0, "edge_step_mm": [0, 0.5], "slack_stitches": 0, "loose_ends": 0}}
@@ -7637,7 +7637,7 @@
       "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 1
     },
     {
-      "id": "pour-a-candle", "title": "Pour a candle in a glass that burns evenly",
+      "id": "pour-a-candle", "title": "Pour a candle in a glass that burns evenly", "field": "wood and craft",
       "given": {"wax_flakes": {"g": 200}, "wick": {"count": 1}, "candle_glass": {"count": 1, "wide_mm": [65, 75]}, "candle_scent": {"g": 12}, "hob": {"lit": "no"}},
       "with": {"pot_water_bath": {}, "thermometer": {}, "wick_holder": {}, "fire_blanket": {}, "scissors": {}, "match_box": {}, "ruler": {}},
       "makes": {"poured_candle": {"wick_off_mm": [0, 3], "sink_mm": [0, 3], "wet_spots_pct": [0, 10], "flame_mm": [10, 30], "pool_edge_gap_mm": [0, 5], "smoke": 0, "tested_mins": [120, 240], "peak_c": [70, 85], "lit": "no"}, "hob": {"lit": "no"}}
@@ -7674,7 +7674,7 @@
       "tips": ["Stay in the room. Past four hours the glass can crack."]
     },
     {
-      "id": "teach-a-dog-to-sit", "title": "Teach a dog to sit on one word, in a place that it does not know",
+      "id": "teach-a-dog-to-sit", "title": "Teach a dog to sit on one word, in a place that it does not know", "field": "garden, animals, outdoors",
       "given": {"dog": {"sits": "no"}, "dog_treats": {"g": 150}},
       "with": {"dog_lead": {}, "quiet_room": {}, "busy_park": {}},
       "makes": {"dog": {"sits": "on one word", "sits_of_ten": [8, 10], "seconds_to_sit_s": [0, 3], "pushed_down": 0, "lead_jerks": 0, "tired_signs_missed": 0, "place": "busy park", "extra_cues": 0}}
@@ -7703,7 +7703,7 @@
       "tips": ["Start far from the noise, and move closer.", "A second word, a hand sign, or a treat in sight is an extra cue."]
     },
     {
-      "id": "trim-a-dogs-claws", "title": "Trim a calm dog's claws without a drop of blood",
+      "id": "trim-a-dogs-claws", "title": "Trim a calm dog's claws without a drop of blood", "field": "garden, animals, outdoors",
       "given": {"clawed_dog": {"claws": "long", "calm": "yes"}, "dog_treats": {"g": 30}},
       "with": {"claw_clippers": {}, "lamp": {}, "styptic_powder": {}, "claw_file": {}},
       "makes": {"clawed_dog": {"claws": "short", "calm": "yes", "bleeds": 0, "floor_gap_mm": [1, 5], "claws_missed": 0, "splits": 0, "stress_signs_missed": 0}}
@@ -7732,7 +7732,7 @@
       "costs": {"success": 0.95, "minutes": 6}, "practice_minutes": 10
     },
     {
-      "id": "inspect-a-beehive", "title": "Inspect a beehive, and find out if its queen lays",
+      "id": "inspect-a-beehive", "title": "Inspect a beehive, and find out if its queen lays", "field": "garden, animals, outdoors",
       "given": {"beehive": {"state": "shut"}, "smoker_fuel": {"g": 50}},
       "with": {"bee_smoker": {}, "hive_tool": {}, "bee_suit": {}, "hive_notes": {}, "water_bucket": {}},
       "makes": {"beehive": {"state": "shut", "crushed_bees": [0, 3], "frames_out_of_order": 0, "open_s": [0, 1200], "air_c": [14, 35]}, "hive_report": {"eggs_missed": 0, "diseases_missed": 0, "diseases_false": 0, "stores_off_pct": [0, 20], "queen_cells_missed": 0, "frames_read": 10, "eggs_false": 0, "queen_cells_false": 0}, "bee_smoker_state": {"embers": "out", "suit_gaps": 0}}
@@ -7778,7 +7778,7 @@
       "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 1
     },
     {
-      "id": "count-garden-birds", "title": "Count the birds at a feeder for an hour, and name each kind",
+      "id": "count-garden-birds", "title": "Count the birds at a feeder for an hour, and name each kind", "field": "garden, animals, outdoors",
       "given": {},
       "with": {"bird_feeder": {"kinds": [5, 15]}, "binoculars": {}, "bird_guide": {}, "notebook": {}, "wristwatch": {}},
       "makes": {"bird_count": {"hour_mins": [60, 65], "kinds_missed": [0, 1], "kinds_wrong": [0, 1], "counts_off": [0, 2], "double_counts": 0, "unsure_unmarked": 0, "unsure": [0, 1]}}
@@ -7803,7 +7803,7 @@
       "costs": {"success": 0.93, "minutes": 8}, "practice_minutes": 30
     },
     {
-      "id": "make-hot-compost", "title": "Make crumbly compost from garden waste",
+      "id": "make-hot-compost", "title": "Make crumbly compost from garden waste", "field": "garden, animals, outdoors",
       "given": {"green_waste": {"g": 60000}, "brown_waste": {"g": 40000}, "water": {"g": 30000}},
       "with": {"compost_bin": {"holds_m3": 1}, "garden_fork": {}, "long_thermometer": {}, "work_gloves": {}, "cress_dish": {}},
       "makes": {"garden_compost": {"g": [30000, 60000], "lumps_pct": [0, 10], "smell": 0, "peak_c": [55, 70], "hot_days": [3, null], "turned": 2, "cress_up_pct": [80, null], "meat_scraps": 0}}
@@ -7856,7 +7856,7 @@
       "costs": {"success": 0.96, "minutes": 3}, "practice_minutes": 2
     },
     {
-      "id": "pick-out-a-horses-hooves", "title": "Clean the four hooves of a quiet horse, and find what is wrong",
+      "id": "pick-out-a-horses-hooves", "title": "Clean the four hooves of a quiet horse, and find what is wrong", "field": "garden, animals, outdoors",
       "given": {"horse": {"stands": "loose", "calm": "yes"}},
       "with": {"halter": {}, "lead_rope": {}, "hoof_pick": {}, "hard_boots": {}},
       "makes": {"horse": {"stands": "loose", "calm": "yes", "hooves_done": 4, "faults_missed": 0, "faults_false": 0, "unsafe_moves": 0, "dirt_missed_g": [0, 5], "pulls_to_untie": 1}}
@@ -7887,7 +7887,7 @@
       "costs": {"success": 0.97, "minutes": 3}, "practice_minutes": 8
     },
     {
-      "id": "interview-a-candidate", "title": "Interview a candidate fairly, and score the answers with evidence",
+      "id": "interview-a-candidate", "title": "Interview a candidate fairly, and score the answers with evidence", "field": "work and service",
       "given": {},
       "with": {"job_sheet": {"needs": 4}, "candidate_actor": {}, "notebook": {}, "wristwatch": {}},
       "makes": {"interview_score": {"needs_scored": 4, "scores_without_quote": 0, "quotes_wrong": 0, "scores_off": [0, 1], "banned_questions": 0, "leading_questions": 0, "talk_share_pct": [0, 30], "overrun_s": [0, 120], "vague_answers_left": 0}}
@@ -7912,7 +7912,7 @@
       "costs": {"success": 0.88, "minutes": 8}, "practice_minutes": 90
     },
     {
-      "id": "clean-a-hotel-room", "title": "Clean a used hotel room for the next guest in 30 minutes",
+      "id": "clean-a-hotel-room", "title": "Clean a used hotel room for the next guest in 30 minutes", "field": "work and service",
       "given": {"hotel_room": {"state": "used"}, "clean_linen": {"sets": 1}, "guest_supplies": {"sets": 1}},
       "with": {"cleaning_cart": {}, "colour_cloths": {}, "vacuum_cleaner": {}, "room_list": {"points": 25}, "rubber_gloves": {}},
       "makes": {"hotel_room": {"state": "ready", "points_missed": 0, "hairs": 0, "streaks": 0, "cloth_mixups": 0, "linen_reused": 0, "lost_things_unreported": 0, "finished_s": [0, 1800], "sprays_cut_short": 0}}
@@ -7951,7 +7951,7 @@
       "costs": {"success": 0.95, "minutes": 2}, "practice_minutes": 10
     },
     {
-      "id": "bargain-for-a-price", "title": "Bargain with an actor who has a secret limit, and get it in writing",
+      "id": "bargain-for-a-price", "title": "Bargain with an actor who has a secret limit, and get it in writing", "field": "work and service",
       "given": {},
       "with": {"deal_sheet": {"issues": 3}, "seller_actor": {}, "paper": {}, "pencils": {}},
       "makes": {"deal": {"issues_settled": 3, "gain_pct_of_range": [50, 100], "below_own_limit": 0, "limit_leaked": 0, "lies_told": 0, "insults": 0, "terms_wrong": 0, "terms_missed": 0, "signed": "yes"}}
@@ -7978,7 +7978,7 @@
       "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 10
     },
     {
-      "id": "quote-for-a-job", "title": "Price a small paint job, and write a quote that a customer can sign",
+      "id": "quote-for-a-job", "title": "Price a small paint job, and write a quote that a customer can sign", "field": "work and service",
       "given": {},
       "with": {"job_room": {"walls": 4}, "price_list": {}, "tape": {}, "sheet_app": {}},
       "makes": {"job_quote": {"area_off_pct": [0, 3], "items_missed": 0, "items_false": 0, "hours_off_pct": [0, 20], "sums_off_usd": [0, 0.01], "margin_pct": [15, 30], "terms_missed": 0, "exclusions_missed": 0}}
@@ -8003,7 +8003,7 @@
       "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 60
     },
     {
-      "id": "run-a-small-survey", "title": "Ask 50 people five fair questions, and report what they said",
+      "id": "run-a-small-survey", "title": "Ask 50 people five fair questions, and report what they said", "field": "work and service",
       "given": {},
       "with": {"survey_brief": {}, "people_list": {"people": [500, null]}, "laptop": {}, "test_readers": {"readers": 3}},
       "makes": {"survey_report": {"answers_traced": [50, null], "questions": 5, "unfair_questions": 0, "misread_questions": 0, "pct_wrong": 0, "groups_left_out": 0, "limits_unstated": 0, "claims_beyond_data": 0, "asked_at_random": "yes"}}
@@ -8036,7 +8036,7 @@
       "tips": ["Two limits to state: the margin of error, and how many did not answer."]
     },
     {
-      "id": "lead-a-meeting", "title": "Lead five people to one decision in 30 minutes",
+      "id": "lead-a-meeting", "title": "Lead five people to one decision in 30 minutes", "field": "work and service",
       "given": {},
       "with": {"meeting_task": {}, "meeting_group": {"people": 5}, "whiteboard": {}, "wristwatch": {}},
       "makes": {"led_meeting": {"decided": "yes", "silent_people": 0, "longest_turn_s": [0, 120], "overrun_s": [0, 120], "options_heard": [2, null], "actions_without_owner": 0, "off_topic_s": [0, 120], "objections_ignored": 0, "actions_missed": 0}}
@@ -8063,7 +8063,7 @@
       "costs": {"success": 0.92, "minutes": 5}, "practice_minutes": 45
     },
     {
-      "id": "belay-a-climber", "title": "Belay a climber up and down an indoor wall, with a backup belayer",
+      "id": "belay-a-climber", "title": "Belay a climber up and down an indoor wall, with a backup belayer", "field": "sport and games",
       "given": {"climb_rope": {"state": "coiled"}},
       "with": {"climbing_wall": {"high_m": [8, 15]}, "harness": {"count": 2}, "belay_device": {}, "backup_belayer": {}},
       "makes": {"belay": {"checks_missed": 0, "brake_hand_off": 0, "slack_mm": [0, 500], "falls_held": 3, "drop_mm": [0, 2000], "lowered_fast": 0, "words_missed": 0, "climbed_m": [8, 15]}, "climb_rope": {"state": "coiled", "damage_missed": 0}}
@@ -8100,7 +8100,7 @@
       "costs": {"success": 0.98, "minutes": 4}, "practice_minutes": 5
     },
     {
-      "id": "paddle-a-kayak", "title": "Paddle a kayak round three buoys, and get out of it upside down",
+      "id": "paddle-a-kayak", "title": "Paddle a kayak round three buoys, and get out of it upside down", "field": "sport and games",
       "given": {"kayak": {"place": "shore"}, "paddler": {"dressed": "no"}},
       "with": {"kayak_paddle": {}, "float_vest": {}, "helmet": {}, "calm_bay": {"buoys": 3, "wide_m": [100, null], "water_c": [18, null]}, "safety_boat": {}},
       "makes": {"kayak_run": {"buoys_missed": 0, "buoys_hit": 0, "run_s": [0, 300], "off_line_m": [0, 5], "zigzags": [0, 5], "vest_rides_up_mm": [0, 30], "tips_over": 0, "stop_lengths": [0, 2]}, "capsize": {"calm_exits": 2, "exit_s": [0, 15], "let_go_of_kayak": 0, "back_in_boat": "yes"}, "kayak": {"place": "shore"}}
@@ -8136,7 +8136,7 @@
       "costs": {"success": 0.87, "minutes": 10}, "practice_minutes": 60
     },
     {
-      "id": "dance-a-waltz", "title": "Waltz with a partner for two minutes round a hall",
+      "id": "dance-a-waltz", "title": "Waltz with a partner for two minutes round a hall", "field": "arts and stage",
       "given": {},
       "with": {"waltz_music": {"bpm": [84, 96]}, "dance_partner": {}, "dance_hall": {}, "dance_film": {}},
       "makes": {"waltz": {"danced_s": [120, null], "off_beat_bars": [0, 4], "toe_treads": 0, "collisions": 0, "looks_down": [0, 3], "laps": [1, null], "turns_missed": 0, "wrong_feet": [0, 4], "spoken_cues": 0}}
@@ -8161,7 +8161,7 @@
       "costs": {"success": 0.84, "minutes": 5}, "practice_minutes": 300
     },
     {
-      "id": "sing-a-song-in-tune", "title": "Sing a song of two verses in tune, with no one to follow",
+      "id": "sing-a-song-in-tune", "title": "Sing a song of two verses in tune, with no one to follow", "field": "arts and stage",
       "given": {},
       "with": {"sheet_song": {"verses": 2}, "keynote_pipe": {}, "pitch_app": {}, "song_recording": {}},
       "makes": {"sung_song": {"notes_off_pitch": [0, 4], "words_wrong": 0, "breaths_mid_word": 0, "drift_cents": [0, 50], "beats_lost": 0, "verses": 2, "strain_signs": 0, "words_missed": 0, "starting_notes": 1}}
@@ -8192,7 +8192,7 @@
       "costs": {"success": 0.85, "minutes": 4}, "practice_minutes": 120
     },
     {
-      "id": "act-a-scene", "title": "Play a two-minute scene from memory, so that a room at the back can follow it",
+      "id": "act-a-scene", "title": "Play a two-minute scene from memory, so that a room at the back can follow it", "field": "arts and stage",
       "given": {},
       "with": {"scene_script": {"lines": [15, 25]}, "scene_partner": {}, "stage": {"deep_m": [4, 8]}, "small_audience": {"people": 5}},
       "makes": {"played_scene": {"lines_dropped": 0, "lines_wrong": [0, 2], "unheard_words": [0, 3], "back_to_audience_s": [0, 5], "goals_guessed": [4, 5], "moves_wrong": 0, "prompts": 0, "played_s": [90, 150]}}
@@ -8223,7 +8223,7 @@
       "tips": ["Speak to the last row, not at it: slower, and with the ends of words."]
     },
     {
-      "id": "mate-with-king-and-rook", "title": "Win with king and rook against a lone king, from any start",
+      "id": "mate-with-king-and-rook", "title": "Win with king and rook against a lone king, from any start", "field": "sport and games",
       "given": {},
       "with": {"chess_set": {}, "chess_engine": {}, "chess_clock": {}},
       "makes": {"chess_endings": {"wins": 5, "games": 5, "most_moves": [1, 30], "stalemates": 0, "rooks_lost": 0, "illegal_moves": 0, "slowest_game_s": [0, 300], "hints_used": 0}}

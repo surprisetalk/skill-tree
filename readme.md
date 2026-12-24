@@ -656,8 +656,9 @@ skill is a function from things to things:
   - A skill with several mistakes to avoid needs smaller ones that avoid some of
     them, for as long and as well. `library.ts` finds these parts by their words
     and adds their practice. They are no steps of a route.
-- A skill with no `costs` is whole: `library.ts` finds its steps, a route for
-  each case of its given, and the amounts that it uses.
+- A skill with no `costs` is whole, and names its `field`, one of `FIELDS`
+  (`library.ts`), for the map. `library.ts` finds its steps, a route for each
+  case of its given, and the amounts that it uses.
 - A step waits only for the steps that it needs, so a route is a graph, and two
   times come with it: all the work, and the soonest that it can be over. Nobody
   writes down that pasta can cook while a sauce simmers. An age holds between

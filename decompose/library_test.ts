@@ -70,6 +70,12 @@ Deno.test("viewer: each link of the page leads to a section", () => {
   const ids = all(/<section id="([^"]+)"/g),
     { things, skills } = JSON.parse(TEXT);
   assertEquals(ids.length, skills.length + Object.keys(things).length);
+  // The map shows each whole skill once.
+  const map = html.match(/<div id="map"[^]*?<\/div><!--map-->/)![0];
+  assertEquals(
+    [...map.matchAll(/ href="#([^"]+)"/g)].map((m) => m[1]).sort(),
+    REAL.map((p) => p.whole.id).sort(),
+  );
   const missing = new Set(all(/ href="#([^"]+)"/g)).difference(new Set(ids));
   assertEquals([...missing], []);
   assert(!/undefined|NaN|\[object/.test(html));
@@ -140,6 +146,7 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
       l.skills.push({
         id: "set-all",
         title: "Set each peg",
+        field: "food",
         with: { paper: {} },
         makes: Object.fromEntries(
           Array.from({ length: 17 }, (_, i) => [`peg${i}`, { set: "yes" }]),
@@ -324,7 +331,7 @@ const small = (things: Json["things"], skills: Small) =>
           },
           practice_minutes: 1,
         }
-        : {},
+        : { field: "food" },
     })),
   })));
 const LAMP = { lamp: { fault: ["a", "b"], lit: ["yes"] } };

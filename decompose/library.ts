@@ -38,6 +38,7 @@ type Skill = {
   with: Pattern<RawVal>[];
   makes: Pattern<RawVal>[];
 };
+type Whole = Skill & { field: string };
 type Atom = Skill & {
   // The properties that a remade thing carries over; REST is all of them.
   keeps: Map<string, string[]>;
@@ -61,7 +62,7 @@ export type Library = {
   things: Map<string, Thing>;
   // Each base thing, with itself and its kinds.
   kinds: Map<string, string[]>;
-  wholes: Skill[];
+  wholes: Whole[];
   atoms: Atom[];
 };
 // An atom with its nouns and sizes filled in.
@@ -169,6 +170,25 @@ export const UNITS =
     .split(
       " ",
     );
+// The parts of the map, `viewer.ts`, in its order.
+// NOTE: An author picks one field for each whole skill. Alternative: group the
+// skills by the steps and things that they share. Most share nothing, and paper,
+// tape, and a knife tie the rest into one lump.
+export const FIELDS = [
+  "food",
+  "health and care",
+  "building and home",
+  "wood and craft",
+  "machines and electronics",
+  "vehicles and bikes",
+  "garden, animals, outdoors",
+  "maths and science",
+  "language and writing",
+  "computing",
+  "work and service",
+  "sport and games",
+  "arts and stage",
+];
 // A given takes these away from what is there. "weight_g" only describes.
 const AMOUNTS = ["count", "g", "mm"];
 // A thing with this property is a stretch of time, such as 10 minutes of driving.
@@ -483,7 +503,7 @@ export function decode(text: string): Library {
     if (!mistakes) fail(at, "at least one mistake", [...p.props.keys()]);
   };
 
-  const wholes: Skill[] = [], atoms: Atom[] = [];
+  const wholes: Whole[] = [], atoms: Atom[] = [];
   const ids = new Set<string>();
   if (!Array.isArray(root.skills)) fail("skills", "a list", root.skills);
   for (const v of root.skills as unknown[]) {
@@ -496,7 +516,9 @@ export function decode(text: string): Library {
     const whole = r.costs === undefined;
     keys(id, r, [
       ...["id", "title", "for", "given", "with", "makes"],
-      ...whole ? [] : ["tells", "keeps", "costs", "practice_minutes", "tips"],
+      ...whole
+        ? ["field"]
+        : ["tells", "keeps", "costs", "practice_minutes", "tips"],
     ]);
     const sizes = new Map(
       Object.entries(record(`${id}.for`, r.for ?? {})).map(([k, x]) => {
@@ -571,7 +593,11 @@ export function decode(text: string): Library {
       if (needs.some((p) => p.ages.size || p.on)) {
         fail(id, "no age and no `on` in the start of a whole skill", nouns);
       }
-      wholes.push(skill);
+      const field = string(`${id}.field`, r.field);
+      if (!FIELDS.includes(field)) {
+        fail(`${id}.field`, `one of: ${FIELDS.join("; ")}`, field);
+      }
+      wholes.push({ ...skill, field });
       continue;
     }
     // The search works back from the goal, so an output has to fix each size.
@@ -1669,7 +1695,9 @@ function planned(lib: Library, whole: Skill, sizes: Sizes): Planned {
   const old = plans.get(at);
   if (old !== undefined) return old;
   const atoms = lib.atoms.filter((a) => !a.tells.length);
-  const big = lib.wholes.slice(0, lib.wholes.indexOf(whole)).map(asAtom);
+  const big = lib.wholes.slice(0, lib.wholes.findIndex((w) => w === whole)).map(
+    asAtom,
+  );
   const all = [...atoms, ...big];
   const [given, goal] = [[...whole.given, ...whole.with], whole.makes].map((
     ps,

@@ -5,7 +5,7 @@
 // one at a time. Alternative: a server with a page for each. It has to run
 // before you can look, and a phone cannot open it offline.
 import { escape } from "@std/html";
-import { check, decode, partsOf, type Plan, UNITS } from "./library.ts";
+import { check, decode, FIELDS, partsOf, type Plan, UNITS } from "./library.ts";
 
 const TEXT = Deno.readTextFileSync(new URL("./library.json", import.meta.url));
 const lib = decode(TEXT);
@@ -112,10 +112,62 @@ const things = (title: string, ps: Record<string, Props> = {}) =>
     : "";
 
 // The steps in rows, each one just above the first step that waits for it. An
-// arrow that skips a row gets a lane there, so it never runs behind a box.
-const BOX = { w: 230, x: 24, y: 40, lane: 16 };
+// arrow that skips a row gets a lane there, so it never runs behind a box. `x`
+// is the middle of a spot, and `row` counts down from the top.
+type Spot = { step: number | null; from: Spot[]; x: number; row: number };
+const place = (
+  steps: Plan["first"],
+  size: { w: number; lane: number; gap: number },
+) => {
+  const needs: Set<number>[] = [], direct: number[][] = [];
+  const depth: number[] = [];
+  steps.forEach(({ after, waits }, i) => {
+    const before = new Set([...after.keys(), ...waits.map((w) => w.step)]);
+    needs[i] = new Set([...before].flatMap((j) => [j, ...needs[j]]));
+    direct[i] = [...before].filter((j) =>
+      ![...before].some((k) => needs[k].has(j))
+    );
+    depth[i] = Math.max(0, ...direct[i].map((j) => depth[j] + 1));
+  });
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const next = depth.filter((_, k) => direct[k].includes(i));
+    if (next.length) depth[i] = Math.min(...next) - 1;
+  }
+  const rows = Array.from({ length: Math.max(...depth) + 1 }, (): Spot[] => []);
+  const add = (step: number | null, row: number, from: Spot[]) => {
+    const s = { step, from, x: 0, row };
+    rows[row].push(s);
+    return s;
+  };
+  const spots = steps.map((_, i) => add(i, depth[i], []));
+  spots.forEach((s, i) => {
+    for (const j of direct[i]) {
+      let from = spots[j];
+      for (let d = depth[j] + 1; d < depth[i]; d++) from = add(null, d, [from]);
+      s.from.push(from);
+    }
+  });
+  const width = (s: Spot) => (s.step === null ? size.lane : size.w) + size.gap;
+  const widths = rows.map((row) => row.reduce((n, s) => n + width(s), 0));
+  const wide = Math.max(...widths);
+  rows.forEach((row, d) => {
+    // Below what it comes from, so that few arrows cross.
+    const above = (s: Spot) =>
+      s.from.length
+        ? s.from.reduce((n, f) => n + f.x, 0) / s.from.length
+        : wide / 2;
+    const order = new Map(row.map((s) => [s, above(s)]));
+    row.sort((a, b) => order.get(a)! - order.get(b)!);
+    let x = (wide - widths[d]) / 2;
+    for (const s of row) {
+      s.x = x + width(s) / 2;
+      x += width(s);
+    }
+  });
+  return { all: rows.flat(), spots, wide, rows: rows.length };
+};
+const BOX = { w: 230, lane: 16, gap: 24 };
 const drawing = (steps: Plan["first"]): string => {
-  type Spot = { step: number | null; from: Spot[]; x: number; y: number };
   const notes = steps.map(({ move, times, waits }) =>
     [
       pct(move.success),
@@ -130,74 +182,22 @@ const drawing = (steps: Plan["first"]): string => {
   // Three lines of title, then about 30 letters of notes to a line.
   const high = 74 +
     15 * Math.max(...notes.map((n) => Math.ceil(n.length / 30)));
-  const needs: Set<number>[] = [],
-    direct: number[][] = [],
-    depth: number[] = [];
-  steps.forEach(({ after, waits }, i) => {
-    const before = new Set([...after.keys(), ...waits.map((w) => w.step)]);
-    needs[i] = new Set([...before].flatMap((j) => [j, ...needs[j]]));
-    direct[i] = [...before].filter((j) =>
-      ![...before].some((k) => needs[k].has(j))
-    );
-    depth[i] = Math.max(0, ...direct[i].map((j) => depth[j] + 1));
-  });
-  for (let i = steps.length - 1; i >= 0; i--) {
-    const next = depth.filter((_, k) => direct[k].includes(i));
-    if (next.length) depth[i] = Math.min(...next) - 1;
-  }
-  const rows: Spot[][] = Array.from(
-    { length: Math.max(...depth) + 1 },
-    () => [],
-  );
-  const spots: Spot[] = steps.map((_, i) => ({
-    step: i,
-    from: [],
-    x: 0,
-    y: 0,
-  }));
-  spots.forEach((s, i) => rows[depth[i]].push(s));
-  spots.forEach((s, i) => {
-    for (const j of direct[i]) {
-      let from = spots[j];
-      for (let d = depth[j] + 1; d < depth[i]; d++) {
-        from = { step: null, from: [from], x: 0, y: 0 };
-        rows[d].push(from);
-      }
-      s.from.push(from);
-    }
-  });
-  const width = (s: Spot) => (s.step === null ? BOX.lane : BOX.w) + BOX.x;
-  const widths = rows.map((row) => row.reduce((n, s) => n + width(s), 0));
-  const wide = Math.max(...widths), tall = rows.length * (high + BOX.y);
-  rows.forEach((row, d) => {
-    // Below what it comes from, so that few arrows cross.
-    const above = (s: Spot) =>
-      s.from.length
-        ? s.from.reduce((n, f) => n + f.x, 0) / s.from.length
-        : wide / 2;
-    const order = new Map(row.map((s) => [s, above(s)]));
-    row.sort((a, b) => order.get(a)! - order.get(b)!);
-    let x = (wide - widths[d]) / 2;
-    for (const s of row) {
-      s.x = x + width(s) / 2;
-      s.y = d * (high + BOX.y) + BOX.y / 2;
-      x += width(s);
-    }
-  });
-  const lines = rows.flat().flatMap((s) =>
+  const { all, spots, wide, rows } = place(steps, BOX);
+  const tall = rows * (high + 40), top = (s: Spot) => s.row * (high + 40) + 20;
+  const lines = all.flatMap((s) =>
     s.from.map((f) => {
-      const top = s.y - (s.step === null ? 0 : 6), y = f.y + high;
-      const mid = (y + top) / 2;
-      return `<path d="M${f.x} ${y}C${f.x} ${mid} ${s.x} ${mid} ${s.x} ${top}${
-        s.step === null ? `V${s.y + high}"` : `" marker-end="url(#tip)"`
+      const end = top(s) - (s.step === null ? 0 : 6), y = top(f) + high;
+      const mid = (y + end) / 2;
+      return `<path d="M${f.x} ${y}C${f.x} ${mid} ${s.x} ${mid} ${s.x} ${end}${
+        s.step === null ? `V${top(s) + high}"` : `" marker-end="url(#tip)"`
       }/>`;
     })
   );
   const boxes = steps.map(({ move }, i) => {
-    const { x, y } = spots[i], { id } = move.atom;
-    return `<foreignObject x="${
-      x - BOX.w / 2
-    }" y="${y}" width="${BOX.w}" height="${high}"><a class="box${
+    const { x } = spots[i], { id } = move.atom;
+    return `<foreignObject x="${x - BOX.w / 2}" y="${
+      top(spots[i])
+    }" width="${BOX.w}" height="${high}"><a class="box${
       move.plan ? " whole" : ""
     }" href="#${id}" title="${escape(rawOf.get(id)!.title)}"><span>${
       escape(rawOf.get(id)!.title)
@@ -206,6 +206,36 @@ const drawing = (steps: Plan["first"]): string => {
   return `<div class="scroll"><svg width="${wide}" height="${tall}" viewBox="0 0 ${wide} ${tall}">${
     lines.join("")
   }${boxes.join("")}</svg></div>`;
+};
+
+// A whole skill as dots, from left to right, with the steps of all its cases.
+const glyph = (p: Plan): string => {
+  const steps = [...p.first];
+  for (const c of p.cases) {
+    const cut = p.first.length, off = steps.length - cut;
+    const at = (j: number) => j < cut ? j : j + off;
+    steps.push(...c.steps.map((s) => ({
+      ...s,
+      after: new Map([...s.after].map(([j, n]) => [at(j), n])),
+      waits: s.waits.map((w) => ({ ...w, step: at(w.step) })),
+    })));
+  }
+  const { all, spots, wide, rows } = place(steps, { w: 9, lane: 1, gap: 3 });
+  const x = (s: Spot) => 6 + s.row * 14;
+  const lines = all.flatMap((s) =>
+    s.from.map((f) => `M${x(f)} ${f.x}L${x(s)} ${s.x}`)
+  ).join("");
+  const dots = steps.map(({ move: { atom, plan } }, i) => {
+    const shared = usedIn.get(atom.id)!.size > 1;
+    const r = Math.min(5, 1.8 + Math.sqrt(atom.practice) / 8);
+    return `<circle cx="${x(spots[i])}" cy="${spots[i].x}" r="${r.toFixed(1)}"${
+      shared || plan ? ` class="shared"` : ""
+    }/>`;
+  });
+  const w = rows * 14 - 2;
+  return `<svg width="${w}" height="${wide}" viewBox="0 0 ${w} ${wide}" aria-hidden="true"><path d="${lines}"/>${
+    dots.join("")
+  }</svg>`;
 };
 
 const stats = (items: [string, string][]) =>
@@ -321,21 +351,57 @@ const nouns = [...lib.things].map(([t, { kind }]) => {
   );
 });
 
+const shared = [...usedIn].filter(([, s]) => s.size > 1)
+  .sort((a, b) => b[1].size - a[1].size);
+const joined = new Set(shared.flatMap(([, s]) => [...s]));
+for (const id of usedIn.keys()) if (planOf.has(id)) joined.add(id);
+for (const p of plans) {
+  if (stepsOf(p).some((s) => s.move.plan)) joined.add(p.whole.id);
+}
+const fields = FIELDS.map((field) => ({
+  field,
+  title: field[0].toUpperCase() + field.slice(1),
+  ids: lib.wholes.filter((w) => w.field === field).map((w) => w.id),
+}));
 const index = `<main id="index"><h1>Skill library</h1>
 <p>${lib.wholes.length} whole skills, ${lib.atoms.length} steps, ${lib.things.size} things. Each chance, time, and practice is an estimate.</p>
 <input type="search" placeholder="Search skills, steps, and things" aria-label="Search" autofocus>
-<h2>Whole skills</h2><ul class="index">${
-  lib.wholes.map(({ id }) => {
-    const p = planOf.get(id)!;
-    return `<li>${skillLink(id)}<small>${pct(p.success)} · ${
-      time(p.minutes)
-    } · ${time(p.practice)} of practice</small></li>`;
-  }).join("")
-}</ul>
-<div class="found" hidden><h2>Steps</h2><ul class="index">${
+<div id="map">${
+  fields.map(({ title, ids }) =>
+    `<h2>${title} <small>${ids.length}</small></h2><p>${
+      ids.map((id) => {
+        const name = escape(rawOf.get(id)!.title);
+        return `<a href="#${id}" title="${name}" aria-label="${name}">${
+          glyph(planOf.get(id)!)
+        }</a>`;
+      }).join("")
+    }</p>`
+  ).join("")
+}</div><!--map-->
+<p class="key">Each shape is a whole skill, and each dot is a step, first to last. A bigger dot takes more practice. <span>Coloured dots</span> also serve another whole skill, or are whole skills themselves. ${
+  lib.wholes.length - joined.size
+} of the ${lib.wholes.length} share no step with any other.</p>
+${
+  fields.map(({ title, ids }) =>
+    `<div class="group"><h2>${title}</h2><ul class="index">${
+      ids.map((id) => {
+        const p = planOf.get(id)!;
+        return `<li>${skillLink(id)}<small>${pct(p.success)} · ${
+          time(p.minutes)
+        } · ${time(p.practice)} of practice</small></li>`;
+      }).join("")
+    }</ul></div>`
+  ).join("")
+}
+<div class="group"><h2>Most shared steps</h2><ul class="index">${
+  shared.map(([id, s]) =>
+    `<li>${skillLink(id)}<small>in ${s.size} whole skills</small></li>`
+  ).join("")
+}</ul></div>
+<div class="group found"><h2>Steps</h2><ul class="index">${
   lib.atoms.map((a) => `<li>${skillLink(a.id)}</li>`).join("")
 }</ul></div>
-<div class="found" hidden><h2>Things</h2><ul class="index">${
+<div class="group found"><h2>Things</h2><ul class="index">${
   [...lib.things.keys()].map((t) => `<li>${thing(t)}</li>`).join("")
 }</ul></div>
 <p id="none" hidden>Nothing matches. Try a shorter word.</p></main>`;
@@ -345,7 +411,7 @@ console.log(`<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skill library</title>
 <style>
-:root { color-scheme: light dark; --ink: light-dark(#17211b, #e6ece8); --soft: light-dark(#5b6860, #9aa8a0); --line: light-dark(#cfd8d2, #37423b); --page: light-dark(#fff, #131815); --box: light-dark(#f3f7f4, #1c2420); --link: light-dark(#0b6b3a, #6fd39b); }
+:root { color-scheme: light dark; --ink: light-dark(#17211b, #e6ece8); --soft: light-dark(#5b6860, #9aa8a0); --line: light-dark(#cfd8d2, #37423b); --page: light-dark(#fff, #131815); --box: light-dark(#f3f7f4, #1c2420); --link: light-dark(#0b6b3a, #6fd39b); --hot: light-dark(#c2410c, #ff9a5c); }
 * { box-sizing: border-box; }
 body { margin: 0 auto; max-width: 64rem; padding: 1.5rem 1rem 4rem; background: var(--page); color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
 a { color: var(--link); text-decoration: none; }
@@ -363,6 +429,18 @@ input { width: 100%; padding: .6rem .8rem; border: 1px solid var(--line); border
 .index { padding: 0; list-style: none; columns: 20rem; column-gap: 2rem; }
 .index li { padding: .35rem 0; break-inside: avoid; }
 .index small { display: block; }
+#map { display: grid; grid-template-columns: 11rem 1fr; gap: .25rem 1rem; margin-top: 1.5rem; }
+#map h2 { margin: .3rem 0 0; font-size: .85rem; font-weight: 600; line-height: 1.3; }
+#map p { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .35rem; margin: 0; padding-bottom: .35rem; border-bottom: 1px solid var(--line); }
+#map a { padding: .1rem .2rem; border-radius: 4px; }
+#map a:hover { background: var(--line); }
+#map a.dim { opacity: .12; }
+#map path { stroke-width: 1; opacity: .6; }
+circle { fill: var(--soft); }
+.shared { fill: var(--hot); }
+.key { color: var(--soft); font-size: .85rem; max-width: 46rem; }
+.key span { color: var(--hot); font-weight: 600; }
+@media (max-width: 40rem) { #map { grid-template-columns: 1fr; } #map h2 { margin-top: .75rem; } }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 0 2rem; }
 dl { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 0; }
 dd { margin: 0; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
@@ -381,11 +459,14 @@ path { fill: none; stroke: var(--soft); stroke-width: 1.5; }
 ${index}
 ${[...wholes, ...atoms, ...nouns].join("\n")}
 <script>
-const box = document.querySelector("input"), rows = [...document.querySelectorAll(".index li")];
+const box = document.querySelector("input"), $ = (q) => [...document.querySelectorAll(q)];
+const rows = $(".index li"), shapes = $("#map a");
 const search = () => {
   const words = box.value.toLowerCase().split(/\\s+/).filter(Boolean);
-  for (const r of rows) r.hidden = !words.every((w) => r.firstChild.textContent.toLowerCase().includes(w));
-  for (const d of document.querySelectorAll(".found")) d.hidden = !words.length || !d.querySelector("li:not([hidden])");
+  const hit = (text) => words.every((w) => text.toLowerCase().includes(w));
+  for (const r of rows) r.hidden = !hit(r.firstChild.textContent);
+  for (const a of shapes) a.classList.toggle("dim", !hit(a.title));
+  for (const g of $(".group")) g.hidden = !g.querySelector("li:not([hidden])") || g.matches(".found") && !words.length;
   document.querySelector("#none").hidden = rows.some((r) => !r.hidden);
 };
 box.addEventListener("input", search);
