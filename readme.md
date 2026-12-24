@@ -620,8 +620,11 @@ skill is a function from things to things:
   air, or a body part under the car. At a lathe it is a measurement while the
   spindle turns or an arm over the chuck, and in lino a hand in front of the
   blade. On a tree it is an unsteady ladder, with a trailer an unhitching before
-  the chocks, and with acid a pipette in the mouth. A dirty move is an unwashed
-  hand, a used glove on a clean wound, or an old dressing left out of its bag.
+  the chocks, and with acid a pipette in the mouth. With any blade it is a body
+  part in the path of the cut, at a forge gas opened before the flame or steel
+  picked up untested, and with a horse a rope round the hand or a stand behind
+  its legs. A dirty move is an unwashed hand, a used glove on a clean wound, or
+  an old dressing left out of its bag.
 - A skill that lasts, such as watching the road, makes a stretch of time: a
   thing with `min` minutes, what has to be there, and a limit on each mistake.
   Nobody interrupts a route: a hazard that the driver misses is one mistake.
