@@ -613,8 +613,13 @@ skill is a function from things to things:
   and plasterboard filler in a day, so they keep two sanding steps.
 - The state can carry a number. A basket, a hook, and a stool each start with
   `holds_g` 0, a load not tried yet, and `hold-a-load` takes its size from the
-  goal: 3, 10, or 120 kg. When two trades disagree on the order or on a limit,
-  the shared step takes the stricter one.
+  goal: 3, 10, or 120 kg. A thing holds a load when it carries it for a minute
+  with nothing cracked, bent, or pulled loose. When two trades disagree on the
+  order or on a limit, the shared step takes the stricter one.
+- What a later step has to do starts at 1 or more, never at 0: a wall starts
+  with `lines_unmarked` 1 to 5, and minutes with `unagreed_lines` 1 or more.
+  From 0, a learner who skips the step meets the goal.
+- `core_faults` counts each core in the wrong terminal, loose, or trapped.
 - `tells` replaces `makes` in a skill that finds a value out and changes
   nothing.
 - A goal states each result that a bad attempt could miss, since a list that is
