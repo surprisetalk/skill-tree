@@ -617,6 +617,10 @@ skill is a function from things to things:
   to fit the title, as `texts` are for reading. NOTE: One thing for all of them.
   Alternative: a thing for each kind, such as `chance_stories` and
   `percent_stories`. It gave each step a noun of its own and repeated its title.
+- Maths tools come as three sets: `geometry_set` is a ruler, a protractor, a
+  compass, and graph and tracing paper, `counters` are small things, sticks, and
+  blocks to count, and `chance_tools` are dice, a cup, and random digits. A step
+  that bars one of them says so in its title.
 - NOTE: The learner brings a clean one that suits the trade, and no check sees
   it. Alternative: a property such as `food_safe` on each. It costs a property
   in most steps, and a step may name only a few.

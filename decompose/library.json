@@ -208,7 +208,7 @@
     "cutting_board": {"washed": ["yes"]},
     "dance_hall": {},
     "dark_chocolate": {"g": "number", "melted": ["no", "yes"], "peak_c": "number", "lumps": "count", "water_drops": "count"},
-    "data": {"for_age": "count", "tasks": "count", "wrong": "count", "missed": "count", "working_wrong": "count", "off_units": "count", "off_mm": "number", "off_pct": "number"},
+    "data": {"for_age": "count", "tasks": "count", "wrong": "count", "missed": "count", "working_wrong": "count", "off_pct": "number", "off_mm": "number", "off_units": "count"},
     "data_question": {},
     "data_rules": {},
     "database": {"partial": "count", "transitive": "count", "missing_keys": "count", "rows_lost": "count"},
@@ -777,6 +777,7 @@
     "steel_bar": {},
     "steps": {"err_mm": "number"},
     "stethoscope": {},
+    "sticks": {},
     "stitch_punch": {},
     "stock": {"g": "number", "fat_pct": "number", "grit": "count", "cool_c": "number", "warm_s": "number", "cloudy_pct": "number", "simmered_s": "number", "dated": ["yes"], "chill": ["due"]},
     "stock_count": {"wrong_counts": "count", "missed_kinds": "count", "peeked": "count"},
@@ -7940,7 +7941,7 @@
     },
     {
       "id": "name-and-build-shapes", "title": "Name, build, and cut up shapes, flat and solid", "field": "maths and science",
-      "with": {"shape_set": {"flat": 6, "solid": 4}, "person": {}, "modelling_clay": {}, "counters": {}, "pen_and_paper": {}, "questions": {}, "scissors": {}},
+      "with": {"shape_set": {"flat": 6, "solid": 4}, "person": {}, "modelling_clay": {}, "sticks": {}, "pen_and_paper": {}, "questions": {}, "scissors": {}},
       "makes": {"shapes": {"for_age": 8.1, "tasks": 8, "wrong": 0, "missed": 0}, "fractions": {"for_age": 8.1, "tasks": 8, "missed": 0, "wrong": 0}}
     },
     {
@@ -7974,7 +7975,7 @@
     },
     {
       "id": "grow-two-patterns", "title": "Grow patterns from rules, plot them as pairs, and write their steps with brackets", "field": "maths and science",
-      "with": {"products": {"for_age": [9.4, null]}, "questions": {}, "pen_and_paper": {}, "geometry_set": {}, "shapes": {"for_age": [10.4, null]}},
+      "with": {"products": {"for_age": [9.4, null]}, "questions": {}, "pen_and_paper": {}, "geometry_set": {}, "shapes": {"for_age": [10.1, null]}},
       "makes": {"functions": {"for_age": 11.1, "tasks": 2, "off_mm": [0, 1], "wrong": 0, "missed": 0}, "grid_points": {"for_age": 11.1, "tasks": 10, "off_mm": [0, 1], "missed": 0, "wrong": 0}, "expressions": {"for_age": 11.1, "tasks": 6, "wrong": 0, "working_wrong": 0, "missed": 0}}
     },
     {
@@ -7998,7 +7999,7 @@
     {
       "id": "measure-angles-and-sort-shapes", "title": "Measure angles, and sort shapes into families by their sides and angles", "field": "maths and science",
       "given": {"shapes": {"for_age": 8.1}},
-      "with": {"angle_wedges": {}, "person": {}, "geometry_set": {}, "questions": {}, "pen_and_paper": {}, "shape_set": {}},
+      "with": {"geometry_set": {}, "questions": {}, "pen_and_paper": {}, "angle_wedges": {}, "person": {}, "shape_set": {}},
       "makes": {"shapes": {"for_age": 11.1, "tasks": 7, "wrong": 0, "working_wrong": 0, "missed": 0}}
     },
     {
@@ -8145,16 +8146,16 @@
       "makes": {"areas_and_volumes": {"for_age": 17.2, "tasks": [3, null], "off_pct": [0, 5], "wrong": 0, "missed": 0}}
     },
     {
-      "id": "describe-two-data-sets", "title": "Compare two sets of data, and find if two measures are linked", "field": "maths and science",
+      "id": "describe-two-data-sets", "title": "Compare sets of data by their middle, spread, and shape, and use the bell curve", "field": "maths and science",
       "given": {"data": {"for_age": 14.3}},
-      "with": {"calculator": {}, "questions": {}, "pen_and_paper": {}, "computer": {}, "functions": {"for_age": [17.3, null]}},
-      "makes": {"data": {"for_age": 16.2, "tasks": 5, "off_units": [0, 0.01], "missed": 0, "wrong": 0}}
+      "with": {"calculator": {}, "questions": {}, "pen_and_paper": {}, "computer": {}},
+      "makes": {"data": {"for_age": 15.2, "tasks": 5, "off_pct": [0, 1], "missed": 0, "wrong": 0}}
     },
     {
-      "id": "judge-a-study", "title": "Say what a survey or an experiment does and does not show", "field": "maths and science",
-      "given": {"data": {"for_age": 16.2, "off_units": [0, 0.01]}},
-      "with": {"questions": {}, "person": {}, "chances": {"for_age": [13.5, null]}, "computer": {}, "pen_and_paper": {}},
-      "makes": {"data": {"for_age": 17.3, "tasks": 1, "missed": 0, "wrong": [0, 1]}}
+      "id": "judge-a-study", "title": "Say what a survey, an experiment, or a link between two measures does and does not show", "field": "maths and science",
+      "given": {"data": {"for_age": 15.2, "off_pct": [0, 1]}},
+      "with": {"questions": {}, "person": {}, "chances": {"for_age": [13.5, null]}, "computer": {}, "functions": {"for_age": [17.3, null]}, "pen_and_paper": {}},
+      "makes": {"data": {"for_age": 17.5, "tasks": 1, "missed": 0, "wrong": [0, 1], "working_wrong": 0}}
     },
     {
       "id": "weigh-chances", "title": "Use chances to choose between two plans", "field": "maths and science",
@@ -8182,7 +8183,7 @@
       "tips": ["At 29, 39, and 49, stop and think which ten comes next."]
     },
     {
-      "id": "touch-and-count", "title": "Count 20 things in a line, a ring, and a grid, and 10 in a scatter, count out three numbers that a partner names, and say how many there are after they are moved or if you began at the other end",
+      "id": "touch-and-count", "title": "Count 20 things in a line, a ring, and a grid, and 10 in a scatter, count out three numbers that a partner names, and say how many there are after they are moved or if you began at the other end, without a new count",
       "covers": ["K.CC.B.4.a", "K.CC.B.4.b", "K.CC.B.5"],
       "given": {"numbers": {"for_age": 6.1}},
       "with": {"counters": {}, "person": {}},
@@ -8199,7 +8200,7 @@
       "costs": {"success": 0.93, "minutes": 3}, "practice_minutes": 120
     },
     {
-      "id": "write-digits", "title": "Write the numbers 0 to 20, and the number of things in ten groups, one of them empty",
+      "id": "write-digits", "title": "Write the numbers 0 to 20, each digit the right way round, and the number of things in ten groups, one of them empty",
       "covers": ["K.CC.A.3"],
       "given": {"numbers": {"for_age": 6.3, "working_wrong": 0}},
       "with": {"counters": {}, "pen_and_paper": {}},
@@ -8238,7 +8239,7 @@
       "costs": {"success": 0.94, "minutes": 2}, "practice_minutes": 90
     },
     {
-      "id": "chart-three-kinds", "title": "Draw a chart of three groups, answer how many in all, in each, how many more, and how many fewer, and ask two questions of your own",
+      "id": "chart-three-kinds", "title": "Draw a chart of three groups, with a title and labels, answer how many in all, in each, how many more, and how many fewer, and ask two questions of your own",
       "covers": ["1.MD.C.4"],
       "given": {"data": {"for_age": 6.1, "working_wrong": 0}},
       "with": {"numbers": {"for_age": [6.6, null]}, "questions": {}, "pen_and_paper": {}},
@@ -8359,7 +8360,7 @@
       "tips": ["The sign means \"is the same as\", not \"here comes the answer\"."]
     },
     {
-      "id": "add-to-20", "title": "Add and take away within 20 in 5 seconds each, and within 10 in 3, and say a trick used for four of them",
+      "id": "add-to-20", "title": "Work out twenty sums and ten take-aways within 20 in 5 seconds each, and within 10 in 3, and say a trick used for four of them",
       "covers": ["1.OA.C.6"],
       "given": {"sums": {"for_age": 7.5}},
       "with": {"questions": {}, "person": {}},
@@ -8494,7 +8495,7 @@
       "costs": {"success": 0.87, "minutes": 10}, "practice_minutes": 240
     },
     {
-      "id": "solve-two-step-stories", "title": "Solve eight stories within 100, four of them with two steps, with the unknown in any place, and check each answer against the story",
+      "id": "solve-two-step-stories", "title": "Solve eight stories within 100 that add to, take from, put together, take apart, and compare, four of them with two steps, with the unknown at the start, in the middle, and at the end, and check each answer against the story",
       "covers": ["2.OA.A.1"],
       "given": {"story_answers": {"for_age": 8.1}},
       "with": {"sums": {"for_age": [8.2, null]}, "questions": {}, "pen_and_paper": {}},
@@ -8510,7 +8511,7 @@
       "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 150
     },
     {
-      "id": "solve-length-stories", "title": "Solve six stories about lengths within 100, with a drawing and an equation for each",
+      "id": "solve-length-stories", "title": "Solve six stories about lengths within 100, with a drawing and an equation for each, and the unit in each answer",
       "covers": ["2.MD.B.5"],
       "given": {"story_answers": {"for_age": 8.2, "working_wrong": [0, 1]}},
       "with": {"sums": {"for_age": [8.3, null]}, "questions": {}, "pen_and_paper": {}},
@@ -8558,7 +8559,7 @@
       "id": "build-shapes", "title": "Build a square, a triangle, and a cube from sticks and clay, draw four flat shapes, and join small shapes into a bigger named one three times",
       "covers": ["K.G.B.5", "K.G.B.6"],
       "given": {"shapes": {"for_age": 6.2, "working_wrong": 0}},
-      "with": {"modelling_clay": {}, "counters": {}, "shape_set": {"flat": 6}, "pen_and_paper": {}},
+      "with": {"modelling_clay": {}, "sticks": {}, "shape_set": {"flat": 6}, "pen_and_paper": {}},
       "makes": {"shapes": {"for_age": 6.3, "tasks": 3, "wrong": 0, "missed": 0}},
       "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 120
     },
@@ -8611,7 +8612,7 @@
       "costs": {"success": 0.92, "minutes": 4}, "practice_minutes": 120
     },
     {
-      "id": "time-to-the-minute", "title": "Read and write the time to the minute, and solve six stories that add minutes, take them away, or ask how long it is between two times, with a number line",
+      "id": "time-to-the-minute", "title": "Read and write the time to the minute, and solve six stories two that add minutes, two that take them away, and two that ask how long it is between two times, with a number line",
       "covers": ["3.MD.A.1"],
       "given": {"measures": {"for_age": 8.5, "working_wrong": 0}},
       "with": {"sums": {"for_age": [8.3, null]}, "clock": {}, "questions": {}, "pen_and_paper": {}},
@@ -8667,15 +8668,15 @@
       "costs": {"success": 0.94, "minutes": 3}, "practice_minutes": 45
     },
     {
-      "id": "plot-whole-lengths", "title": "Measure ten things to the whole inch, and show them as crosses on a line plot marked in whole inches",
+      "id": "plot-whole-lengths", "title": "Measure ten things to the whole inch, and show them as crosses on a line plot marked in whole inches, with a title and labels",
       "covers": ["2.MD.D.9"],
       "given": {"data": {"for_age": 8.1, "working_wrong": 0}},
       "with": {"measures": {"for_age": [8.4, null]}, "geometry_set": {}, "household_things": {}, "pen_and_paper": {}},
-      "makes": {"data": {"for_age": 8.2, "tasks": 10, "missed": 0, "wrong": [0, 1]}},
+      "makes": {"data": {"for_age": 8.2, "tasks": 10, "missed": 0, "wrong": [0, 1], "working_wrong": 0}},
       "costs": {"success": 0.9, "minutes": 12}, "practice_minutes": 90
     },
     {
-      "id": "measure-quarter-inches", "title": "Measure ten things to the quarter inch, and show them on a line plot marked in quarters",
+      "id": "measure-quarter-inches", "title": "Measure ten things to the quarter inch, and show them on a line plot marked in quarters, with a title and labels",
       "covers": ["3.MD.B.4"],
       "given": {"data": {"for_age": 9.1, "working_wrong": 0}},
       "with": {"fractions": {"for_age": [9.2, null]}, "geometry_set": {}, "household_things": {}, "pen_and_paper": {}},
@@ -8683,7 +8684,7 @@
       "costs": {"success": 0.87, "minutes": 15}, "practice_minutes": 120
     },
     {
-      "id": "draw-bars-and-pictures", "title": "Draw a picture graph and a bar graph of up to four groups, and answer a put-together, a take-apart, and two compare questions on them",
+      "id": "draw-bars-and-pictures", "title": "Draw a picture graph and a bar graph of up to four groups, with a title and labels, and answer a put-together, a take-apart, and two compare questions on them",
       "covers": ["2.MD.D.10"],
       "given": {"data": {"for_age": 7.1, "working_wrong": 0}},
       "with": {"sums": {"for_age": [8.2, null]}, "geometry_set": {}, "questions": {}, "pen_and_paper": {}},
@@ -8691,9 +8692,9 @@
       "costs": {"success": 0.88, "minutes": 15}, "practice_minutes": 120
     },
     {
-      "id": "draw-scaled-graphs", "title": "Draw a picture graph and a bar graph where one mark stands for several, and answer four \"how many more\" and \"how many less\" questions, two with two steps",
+      "id": "draw-scaled-graphs", "title": "Draw a picture graph and a bar graph where one mark stands for several, with a title, labels, and a key, and answer four \"how many more\" and \"how many less\" questions, two with two steps",
       "covers": ["3.MD.B.3"],
-      "given": {"data": {"for_age": 8.2}},
+      "given": {"data": {"for_age": 8.2, "working_wrong": 0}},
       "with": {"products": {"for_age": [9.4, null]}, "geometry_set": {}, "questions": {}, "pen_and_paper": {}},
       "makes": {"data": {"for_age": 9.1, "tasks": 2, "missed": 0, "wrong": 0, "working_wrong": 0}},
       "costs": {"success": 0.86, "minutes": 18}, "practice_minutes": 150
@@ -8756,7 +8757,7 @@
       "costs": {"success": 0.85, "minutes": 18}, "practice_minutes": 240
     },
     {
-      "id": "solve-two-step-letter-stories", "title": "Solve five two-step stories with any of the four operations, with a letter for the unknown, and check each by rounding",
+      "id": "solve-two-step-letter-stories", "title": "Solve five two-step stories that use all four operations between them, with a letter for the unknown, and check each by rounding",
       "covers": ["3.OA.D.8"],
       "given": {"story_answers": {"for_age": 9.1, "working_wrong": [0, 1]}},
       "with": {"numbers": {"for_age": [9.1, null]}, "questions": {}, "pen_and_paper": {}},
@@ -8962,7 +8963,7 @@
       "costs": {"success": 0.87, "minutes": 14}, "practice_minutes": 150
     },
     {
-      "id": "add-unlike-mixed-numbers", "title": "Add and take away fractions and mixed numbers with different bottoms",
+      "id": "add-unlike-mixed-numbers", "title": "Add and take away fractions and mixed numbers with different bottoms, in lowest terms",
       "covers": ["5.NF.A.1"],
       "given": {"fractions": {"for_age": 10.5, "working_wrong": 0}},
       "with": {"questions": {}, "pen_and_paper": {}},
@@ -8978,7 +8979,7 @@
       "costs": {"success": 0.85, "minutes": 14}, "practice_minutes": 150
     },
     {
-      "id": "plot-eighths", "title": "Show a set of measures in halves, quarters, and eighths on a line plot, and solve five questions on it that add, take away, multiply, and share the total out evenly",
+      "id": "plot-eighths", "title": "Show a set of measures in halves, quarters, and eighths on a line plot, with a title and labels, and solve five questions on it that add, take away, multiply, and share the total out evenly",
       "covers": ["4.MD.B.4", "5.MD.B.2"],
       "given": {"data": {"for_age": 9.2, "working_wrong": 0}},
       "with": {"fractions": {"for_age": [11.5, null]}, "geometry_set": {}, "questions": {}, "pen_and_paper": {}},
@@ -9156,40 +9157,40 @@
     {
       "id": "draw-lines-and-angles", "title": "Draw a point, a line, a segment, a ray, three kinds of angle, and parallel and perpendicular lines, and find each in a figure",
       "covers": ["4.G.A.1"],
-      "given": {"shapes": {"for_age": 10.3, "working_wrong": 0}},
+      "given": {"shapes": {"for_age": 8.1}},
       "with": {"geometry_set": {}, "questions": {}, "pen_and_paper": {}},
-      "makes": {"shapes": {"for_age": 10.4, "tasks": 9, "missed": 0, "wrong": 0}},
+      "makes": {"shapes": {"for_age": 10.1, "tasks": 9, "missed": 0, "wrong": 0}},
       "costs": {"success": 0.9, "minutes": 10}, "practice_minutes": 90
     },
     {
       "id": "explain-degrees", "title": "Show an angle as a part of a circle drawn round its corner, say that one degree is 1/360 of the turn, and build three angles from one-degree and ten-degree wedges",
       "covers": ["4.MD.C.5.a"],
-      "given": {"shapes": {"for_age": 8.1}},
+      "given": {"shapes": {"for_age": 10.1}},
       "with": {"angle_wedges": {}, "person": {}},
-      "makes": {"shapes": {"for_age": 10.1, "tasks": 3, "wrong": 0, "working_wrong": 0, "missed": 0}},
+      "makes": {"shapes": {"for_age": 10.2, "tasks": 3, "wrong": 0, "working_wrong": 0, "missed": 0}},
       "costs": {"success": 0.9, "minutes": 6}, "practice_minutes": 45
     },
     {
       "id": "use-a-protractor", "title": "Measure six angles with a protractor, and draw four of a given size",
       "covers": ["4.MD.C.6"],
-      "given": {"shapes": {"for_age": 10.1, "working_wrong": 0}},
+      "given": {"shapes": {"for_age": 10.2, "working_wrong": 0}},
       "with": {"geometry_set": {}, "questions": {}, "pen_and_paper": {}},
-      "makes": {"shapes": {"for_age": 10.2, "tasks": 6, "off_deg": [0, 2], "wrong": 0, "missed": 0}},
+      "makes": {"shapes": {"for_age": 10.3, "tasks": 6, "off_deg": [0, 2], "wrong": 0, "missed": 0}},
       "costs": {"success": 0.9, "minutes": 10}, "practice_minutes": 90,
       "tips": ["Read the scale that starts at 0 on your line."]
     },
     {
       "id": "add-angles", "title": "Find an unknown angle in a figure and in two real things by an equation that adds or takes away the parts",
       "covers": ["4.MD.C.7"],
-      "given": {"shapes": {"for_age": 10.2, "off_deg": [0, 2]}},
+      "given": {"shapes": {"for_age": 10.3, "off_deg": [0, 2]}},
       "with": {"questions": {}, "pen_and_paper": {}},
-      "makes": {"shapes": {"for_age": 10.3, "tasks": 6, "wrong": 0, "working_wrong": 0, "missed": 0}},
+      "makes": {"shapes": {"for_age": 10.4, "tasks": 6, "wrong": 0, "working_wrong": 0, "missed": 0}},
       "costs": {"success": 0.92, "minutes": 5}, "practice_minutes": 45
     },
     {
       "id": "find-fold-lines", "title": "Draw each line of symmetry of a shape, and say which shapes have none",
       "covers": ["4.G.A.3"],
-      "given": {"shapes": {"for_age": 10.4}},
+      "given": {"shapes": {"for_age": 10.4, "working_wrong": 0}},
       "with": {"geometry_set": {}, "shape_set": {}, "pen_and_paper": {}},
       "makes": {"shapes": {"for_age": 10.5, "tasks": 8, "missed": 0, "wrong": 0}},
       "costs": {"success": 0.92, "minutes": 6}, "practice_minutes": 45
@@ -9211,9 +9212,9 @@
       "costs": {"success": 0.86, "minutes": 10}, "practice_minutes": 120
     },
     {
-      "id": "plot-first-corner", "title": "Draw two axes with an origin, plot ten points, and say what two of them mean in a story",
+      "id": "plot-first-corner", "title": "Draw two named axes with an origin, plot ten points, and say what two of them mean in a story",
       "covers": ["5.G.A.1", "5.G.A.2"],
-      "with": {"shapes": {"for_age": [10.4, null]}, "geometry_set": {}, "questions": {}, "pen_and_paper": {}},
+      "with": {"shapes": {"for_age": [10.1, null]}, "geometry_set": {}, "questions": {}, "pen_and_paper": {}},
       "makes": {"grid_points": {"for_age": 11.1, "tasks": 10, "off_mm": [0, 1], "missed": 0, "wrong": 0}},
       "costs": {"success": 0.9, "minutes": 10}, "practice_minutes": 75
     },
@@ -9327,11 +9328,11 @@
       "covers": ["6.NS.C.6.b", "6.NS.C.6.c"],
       "given": {"grid_points": {"for_age": 11.1, "off_mm": [0, 1]}},
       "with": {"numbers": {"for_age": [12.3, null]}, "geometry_set": {}, "questions": {}, "pen_and_paper": {}},
-      "makes": {"grid_points": {"for_age": 12.1, "tasks": 10, "off_mm": [0, 2], "wrong": 0, "missed": 0}},
+      "makes": {"grid_points": {"for_age": 12.1, "tasks": 10, "off_mm": [0, 1], "wrong": 0, "missed": 0}},
       "costs": {"success": 0.88, "minutes": 12}, "practice_minutes": 120
     },
     {
-      "id": "add-signed-numbers", "title": "Show sums of signed whole numbers, fractions, and decimals as moves on a line, take away by adding the opposite, give the distance of two as the size of their difference, tell what makes 0, say what two sums and a distance mean in a story, and reorder three sums to make them easy",
+      "id": "add-signed-numbers", "title": "Show twelve sums of signed numbers, six of them with fractions or decimals, as moves on a line, take away by adding the opposite, give the distance of two as the size of their difference, tell two stories that make 0, say what two sums and a distance mean in a story, and reorder three sums to make them easy",
       "covers": ["7.NS.A.1.a", "7.NS.A.1.b", "7.NS.A.1.c", "7.NS.A.1.d"],
       "given": {"sums": {"for_age": 10.1, "took_s": [0, 720], "working_wrong": 0}},
       "with": {"grid_points": {"for_age": [12.1, null]}, "fractions": {"for_age": [11.1, null]}, "questions": {}, "pen_and_paper": {}},
@@ -9509,7 +9510,7 @@
     {
       "id": "draw-polygon-on-grid", "title": "Draw polygons on a grid from their corners, and find the length of each side that runs along it, also for a plan of a field",
       "covers": ["6.G.A.3"],
-      "given": {"grid_points": {"for_age": 12.1, "off_mm": [0, 2]}},
+      "given": {"grid_points": {"for_age": 12.1, "off_mm": [0, 1]}},
       "with": {"geometry_set": {}, "questions": {}, "pen_and_paper": {}},
       "makes": {"grid_points": {"for_age": 12.2, "tasks": 4, "off_mm": [0, 1], "wrong": 0, "missed": 0}},
       "costs": {"success": 0.91, "minutes": 8}, "practice_minutes": 60
@@ -9539,7 +9540,7 @@
       "costs": {"success": 0.93, "minutes": 5}, "practice_minutes": 45
     },
     {
-      "id": "plot-a-spread", "title": "Draw a dot plot, a histogram, and a box plot of one set of numbers",
+      "id": "plot-a-spread", "title": "Draw a dot plot, a histogram, and a box plot of one set of numbers, with a title and labels",
       "covers": ["6.SP.B.4"],
       "given": {"data": {"for_age": 12.1, "working_wrong": 0}},
       "with": {"geometry_set": {}, "questions": {}, "pen_and_paper": {}},
@@ -9578,16 +9579,16 @@
       "costs": {"success": 0.94, "minutes": 4}, "practice_minutes": 45
     },
     {
-      "id": "toss-and-predict", "title": "Toss a thing 100 times, use the share to predict 600 tosses, and predict 600 rolls of a dice from its chances",
+      "id": "toss-and-predict", "title": "Toss a thing 100 times, use the share to predict 600 tosses to the nearest one, and predict 600 rolls of a dice from its chances",
       "given": {"chances": {"for_age": 13.1}},
       "with": {"ratios": {"for_age": [12.4, null]}, "chance_tools": {}, "pen_and_paper": {}},
-      "makes": {"chances": {"for_age": 13.2, "tasks": 2, "wrong": 0, "working_wrong": [0, 1], "missed": 0}},
+      "makes": {"chances": {"for_age": 13.2, "tasks": 2, "wrong": 0, "working_wrong": 0, "missed": 0}},
       "costs": {"success": 0.92, "minutes": 12}, "practice_minutes": 45
     },
     {
       "id": "model-a-chance", "title": "Build a model where all outcomes are equal and one from tallies, find six chances with them, and say why tallies and model differ",
       "covers": ["7.SP.C.7.a", "7.SP.C.7.b"],
-      "given": {"chances": {"for_age": 13.2, "working_wrong": [0, 1]}},
+      "given": {"chances": {"for_age": 13.2, "working_wrong": 0}},
       "with": {"chance_tools": {}, "person": {}, "pen_and_paper": {}},
       "makes": {"chances": {"for_age": 13.3, "tasks": 2, "wrong": 0, "missed": 0}},
       "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 90
@@ -9680,7 +9681,7 @@
       "costs": {"success": 0.88, "minutes": 14}, "practice_minutes": 150
     },
     {
-      "id": "compare-two-functions", "title": "Compare the rates and starts of two functions given in two forms",
+      "id": "compare-two-functions", "title": "Compare the rates and starts of four pairs of functions, each pair in two forms, with a rule, a graph, a table, and words all used",
       "covers": ["8.F.A.2"],
       "given": {"functions": {"for_age": 14.4, "working_wrong": 0}},
       "with": {"questions": {}, "pen_and_paper": {}},
@@ -9775,7 +9776,7 @@
       "costs": {"success": 0.87, "minutes": 14}, "practice_minutes": 90
     },
     {
-      "id": "plot-a-scatter", "title": "Plot 15 pairs of measures, and say if they cluster, rise or fall together, bend, or have odd ones out",
+      "id": "plot-a-scatter", "title": "Plot 15 pairs of measures on named axes, and say if they cluster, rise or fall together, bend, or have odd ones out",
       "covers": ["8.SP.A.1"],
       "given": {"data": {"for_age": 13.2}},
       "with": {"grid_points": {"for_age": [11.1, null]}, "geometry_set": {}, "questions": {}, "pen_and_paper": {}},
@@ -9895,7 +9896,7 @@
       "costs": {"success": 0.87, "minutes": 12}, "practice_minutes": 120
     },
     {
-      "id": "divide-polynomials", "title": "Write four fractions of polynomials as a whole part and a remainder over the bottom, add, take away, multiply, and divide eight pairs of such fractions, and say why each result is one again, as with number fractions",
+      "id": "divide-polynomials", "title": "Write four fractions of polynomials as a whole part and a remainder over the bottom, add, take away, multiply, and divide eight pairs of such fractions, say which values of x each one bars, and say why each result is one again, as with number fractions",
       "covers": ["HSA-APR.D.6", "HSA-APR.D.7"],
       "given": {"expressions": {"for_age": 15.4, "working_wrong": 0}},
       "with": {"pen_and_paper": {}},
@@ -10039,7 +10040,7 @@
       "costs": {"success": 0.86, "minutes": 16}, "practice_minutes": 120
     },
     {
-      "id": "compare-unlike-forms", "title": "Compare the peaks, zeros, and growth of two functions given in two forms",
+      "id": "compare-unlike-forms", "title": "Compare the peaks, zeros, and growth of four pairs of functions, each pair in two forms, with a rule, a graph, a table, and words all used",
       "covers": ["HSF-IF.C.9"],
       "given": {"functions": {"for_age": 15.5, "off_mm": [0, 1]}},
       "with": {"questions": {}, "pen_and_paper": {}},
@@ -10103,7 +10104,7 @@
       "costs": {"success": 0.93, "minutes": 5}, "practice_minutes": 45
     },
     {
-      "id": "build-growth-rules", "title": "Build a line, exponential, or sequence rule from a graph, a story, a table, or two pairs, and say what each number in it means",
+      "id": "build-growth-rules", "title": "Build six rules, line, exponential, and two for a sequence, from a graph, a story, a table, and two pairs, and say what each number in it means",
       "covers": ["HSF-LE.A.2", "HSF-LE.B.5"],
       "given": {"functions": {"for_age": 17.2}},
       "with": {"calculator": {}, "questions": {}, "pen_and_paper": {}},
@@ -10127,7 +10128,7 @@
       "costs": {"success": 0.87, "minutes": 10}, "practice_minutes": 90
     },
     {
-      "id": "solve-for-time", "title": "Write the time of a growth story as a logarithm in base 2, 10, or e, work it out, and use logs and powers to undo each other six times",
+      "id": "solve-for-time", "title": "Write the time of a growth story as a logarithm in base 2, in base 10, and in base e, work it out, and use logs and powers to undo each other six times",
       "covers": ["HSF-LE.A.4", "HSF-BF.B.5"],
       "given": {"functions": {"for_age": 17.5, "working_wrong": 0}},
       "with": {"calculator": {}, "questions": {}, "pen_and_paper": {}},
@@ -10199,7 +10200,7 @@
       "costs": {"success": 0.87, "minutes": 8}, "practice_minutes": 75
     },
     {
-      "id": "copy-and-halve", "title": "Copy and halve a segment and an angle, and draw a perpendicular, a middle perpendicular, and a parallel through a point, with a compass, and three of them once more by string and by folds",
+      "id": "copy-and-halve", "title": "Copy and halve a segment and an angle, and draw a perpendicular, a middle perpendicular, and a parallel through a point, with only a compass and a ruler and no use of its marks, and three of them once more by string and by folds",
       "covers": ["HSG-CO.D.12"],
       "given": {"shapes": {"for_age": 15.4}},
       "with": {"geometry_set": {}, "string_line": {}, "pen_and_paper": {}},
@@ -10207,7 +10208,7 @@
       "costs": {"success": 0.86, "minutes": 20}, "practice_minutes": 150
     },
     {
-      "id": "build-regular-shapes", "title": "Draw a triangle with equal sides, a square, and a regular hexagon with each corner on a circle",
+      "id": "build-regular-shapes", "title": "Draw a triangle with equal sides, a square, and a regular hexagon with each corner on a circle, with only a compass and a ruler, and no use of its marks",
       "covers": ["HSG-CO.D.13"],
       "given": {"shapes": {"for_age": 15.5, "off_mm": [0, 1]}},
       "with": {"geometry_set": {}, "pen_and_paper": {}},
@@ -10215,7 +10216,7 @@
       "costs": {"success": 0.89, "minutes": 10}, "practice_minutes": 75
     },
     {
-      "id": "circle-a-triangle", "title": "Draw the circle round a triangle and the circle inside it, and a tangent to a circle from a point outside, each centre and touch point found by arcs",
+      "id": "circle-a-triangle", "title": "Draw the circle round a triangle and the circle inside it, and a tangent to a circle from a point outside, each centre and touch point found by arcs, with only a compass and a ruler, and no use of its marks",
       "covers": ["HSG-C.A.4"],
       "given": {"shapes": {"for_age": 15.6, "off_mm": [0, 1]}},
       "with": {"geometry_set": {}, "pen_and_paper": {}},
@@ -10424,39 +10425,39 @@
     {
       "id": "fit-and-check-a-rule", "title": "Fit a line, and a curve where one fits better, to a scatter, plot what is left over, and answer three questions with it",
       "covers": ["HSS-ID.B.6.a", "HSS-ID.B.6.b", "HSS-ID.B.6.c"],
-      "given": {"data": {"for_age": 15.2, "off_pct": [0, 1]}},
+      "given": {"data": {"for_age": 17.2}},
       "with": {"functions": {"for_age": [17.3, null]}, "computer": {}, "questions": {}},
-      "makes": {"data": {"for_age": 16.1, "tasks": 2, "wrong": 0, "working_wrong": 0, "missed": 0}},
+      "makes": {"data": {"for_age": 17.3, "tasks": 2, "wrong": 0, "working_wrong": 0, "missed": 0}},
       "costs": {"success": 0.85, "minutes": 16}, "practice_minutes": 120
     },
     {
       "id": "judge-a-correlation", "title": "Work out the correlation of a set, say how strong it is, and name what else could cause five linked pairs",
       "covers": ["HSS-ID.C.8", "HSS-ID.C.9"],
-      "given": {"data": {"for_age": 16.1, "working_wrong": 0}},
+      "given": {"data": {"for_age": 17.3, "working_wrong": 0}},
       "with": {"computer": {}, "questions": {}},
-      "makes": {"data": {"for_age": 16.2, "tasks": 5, "off_units": [0, 0.01], "missed": 0, "wrong": 0}},
+      "makes": {"data": {"for_age": 17.4, "tasks": 5, "off_units": [0, 0.01], "missed": 0, "wrong": 0}},
       "costs": {"success": 0.89, "minutes": 10}, "practice_minutes": 75
     },
     {
       "id": "tell-studies-apart", "title": "Tell a survey, an experiment, and a watched group apart, and say what chance does in each and what each can prove",
       "covers": ["HSS-IC.A.1", "HSS-IC.B.3"],
-      "given": {"data": {"for_age": 16.2, "off_units": [0, 0.01]}},
+      "given": {"data": {"for_age": 15.2, "off_pct": [0, 1]}},
       "with": {"questions": {}, "person": {}},
-      "makes": {"data": {"for_age": 16.3, "tasks": 6, "wrong": 0, "working_wrong": 0, "missed": 0}},
+      "makes": {"data": {"for_age": 16.1, "tasks": 6, "wrong": 0, "working_wrong": 0, "missed": 0}},
       "costs": {"success": 0.89, "minutes": 10}, "practice_minutes": 90
     },
     {
       "id": "test-a-model-by-trials", "title": "Run 200 trials on a computer, and say if a result fits the model that a coin or a dice is fair",
       "covers": ["HSS-IC.A.2"],
-      "given": {"data": {"for_age": 16.3, "working_wrong": 0}},
+      "given": {"data": {"for_age": 16.1, "working_wrong": 0}},
       "with": {"chances": {"for_age": [13.5, null]}, "computer": {}},
-      "makes": {"data": {"for_age": 16.4, "tasks": 2, "wrong": 0, "missed": 0}},
+      "makes": {"data": {"for_age": 16.2, "tasks": 2, "wrong": 0, "missed": 0}},
       "costs": {"success": 0.88, "minutes": 12}, "practice_minutes": 75
     },
     {
       "id": "find-margin-of-error", "title": "Estimate a share and a mean for a crowd from one sample, with a margin found by trials",
       "covers": ["HSS-IC.B.4"],
-      "given": {"data": {"for_age": 16.4}},
+      "given": {"data": {"for_age": 16.2}},
       "with": {"computer": {}, "questions": {}},
       "makes": {"data": {"for_age": 17.1, "tasks": 2, "wrong": 0, "off_pct": [0, 20], "working_wrong": 0, "missed": 0}},
       "costs": {"success": 0.85, "minutes": 14}, "practice_minutes": 90
@@ -10470,11 +10471,11 @@
       "costs": {"success": 0.85, "minutes": 12}, "practice_minutes": 90
     },
     {
-      "id": "review-a-report", "title": "Find each weak spot in a report on data: its sample, its question, its graph, and its claim",
+      "id": "review-a-report", "title": "Find each weak spot in a report on data: its sample, its question, its graph, and its claim, and say what it does show",
       "covers": ["HSS-IC.B.6"],
-      "given": {"data": {"for_age": 17.2}},
+      "given": {"data": {"for_age": 17.4, "off_units": [0, 0.01]}},
       "with": {"questions": {}, "pen_and_paper": {}},
-      "makes": {"data": {"for_age": 17.3, "tasks": 1, "missed": 0, "wrong": [0, 1]}},
+      "makes": {"data": {"for_age": 17.5, "tasks": 1, "missed": 0, "wrong": [0, 1], "working_wrong": 0}},
       "costs": {"success": 0.85, "minutes": 14}, "practice_minutes": 120
     },
     {
@@ -11089,7 +11090,7 @@
       "costs": {"success": 0.86, "minutes": 70}, "practice_minutes": 600
     },
     {
-      "id": "keep-writing-for-twelve-weeks", "title": "Write twelve pieces in twelve weeks, for several purposes and readers, and write about what you read", "field": "language and writing",
+      "id": "keep-writing-for-twelve-weeks", "title": "Write twelve pieces in twelve weeks, with no week without one, in three subjects, for three purposes and three kinds of reader, six in one sitting and six over days, and write about what you read", "field": "language and writing",
       "given": {"revised_piece": {"for_age": 11}},
       "with": {"argument_review": {"for_age": [11, null]}, "causes": {"for_age": [11, null]}, "argument": {"for_age": [11, null]}, "texts": {"for_age": 11}, "pen_and_paper": {}, "native_speaker": {}},
       "makes": {"revised_piece": {"for_age": 11.1, "pieces": 12, "missed": 0}, "critique": {"for_age": 11, "pages": 2, "missed": 0, "wrong": 0, "unproved": 0, "misquoted": 0, "unclear": [0, 1]}}
@@ -11102,7 +11103,7 @@
       "costs": {"success": 0.82, "minutes": 80}, "practice_minutes": 600
     },
     {
-      "id": "write-every-week", "title": "Write twelve pieces of half a page or more in twelve weeks, in three school subjects, for three purposes and three kinds of reader, six in one sitting and six over days with time to research, think, and revise",
+      "id": "write-every-week", "title": "Write twelve pieces of half a page or more in twelve weeks, with no week without one, in three school subjects, for three purposes and three kinds of reader, six in one sitting and six over days with time to research, think, and revise",
       "covers": ["W.3.10", "W.4.10", "W.5.10", "W.6.10", "W.7.10", "W.8.10"],
       "given": {"revised_piece": {"for_age": 11}},
       "with": {"pen_and_paper": {}, "native_speaker": {}},
@@ -11295,7 +11296,7 @@
     },
     {
       "id": "write-a-story-with-pace", "title": "Write a story with talk, pace, and a turn of time, and rework it for its reader", "field": "language and writing",
-      "given": {"story": {"for_age": 11}, "revised_piece": {"for_age": 11}},
+      "given": {"story": {"for_age": 11}, "revised_piece": {"for_age": 11.1}},
       "with": {"view_effects": {"for_age": [14, null]}, "pen_and_paper": {}, "native_speaker": {}, "person": {}},
       "makes": {"story": {"for_age": 14, "pages": [2, null], "parts_missing": 0, "techniques": 4, "changes_of_order": [1, null], "unlinked": 0, "unclear": [0, 2]}, "revised_piece": {"for_age": 14, "pieces": 1, "missed": 0, "misjudged": 0, "unlinked": 0, "changes": [1, null], "unclear": [0, 1], "slips": [0, 2]}}
     },
@@ -11310,7 +11311,7 @@
     {
       "id": "rework-for-a-reader", "title": "Plan, draft, revise, and correct a clear, connected piece of a page or more whose order, content, and style fit a task, a purpose, and a reader that a partner names, try a new approach to one part, and show how each change serves the purpose or the reader",
       "covers": ["W.6.4", "W.7.4", "W.8.4", "W.6.5", "W.7.5", "W.8.5"],
-      "given": {"revised_piece": {"for_age": 11}},
+      "given": {"revised_piece": {"for_age": 11.1}},
       "with": {"pen_and_paper": {}, "person": {}, "native_speaker": {}},
       "makes": {"revised_piece": {"for_age": 14, "pieces": 1, "missed": 0, "misjudged": 0, "unlinked": 0, "changes": [1, null], "unclear": [0, 1], "slips": [0, 2]}},
       "costs": {"success": 0.81, "minutes": 120}, "practice_minutes": 900
@@ -11575,7 +11576,7 @@
       "costs": {"success": 0.83, "minutes": 150}, "practice_minutes": 480
     },
     {
-      "id": "write-all-through-a-year", "title": "Write twelve pieces over a school year, some on how works grow from each other and how they reason", "field": "language and writing",
+      "id": "write-all-through-a-year", "title": "Write twelve pieces over a school year, with no month without one, in four subjects, for four purposes and four kinds of reader, six in a sitting or two and six over weeks, and write on how works grow from each other and how they reason", "field": "language and writing",
       "given": {"comparison": {"for_age": 14}, "critique": {"for_age": 14}, "revised_piece": {"for_age": 18}},
       "with": {"argument_review": {"for_age": [18, null]}, "argument": {"for_age": [18, null]}, "texts": {"for_age": 18}, "retelling": {}, "art_prints": {}, "pen_and_paper": {}, "native_speaker": {}, "computer": {}},
       "makes": {"revised_piece": {"for_age": 18.1, "pieces": 12, "missed": 0}, "critique": {"for_age": 18, "pages": 4, "missed": 0, "wrong": 0, "unproved": 0, "misquoted": 0, "unclear": [0, 1]}, "comparison": {"for_age": 18, "pairs": 4, "likenesses": [4, null], "differences": [4, null], "missed": 0, "details_missed": [0, 2], "wrong": 0, "unproved": 0}}
