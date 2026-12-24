@@ -706,15 +706,42 @@ skill is a function from things to things:
   states each thing that it asks and `makes` counts each failure at it.
 - NOTE: A language is a borrowed thing, so one skill serves English and Korean.
   `texts` are texts that the learner has not seen, in the language that the
-  examiner picks, and `reader_age` is the age of the native readers who read
-  them: 8, 11, 14, or 18. The learner reads a work of over ten pages before the
-  test starts, except where the skill is to read it. A `native_speaker` judges
-  what the learner writes or says. Alternative: a copy of each skill for each
+  examiner picks. The learner reads a work of over ten pages before the test
+  starts, except where the skill is to read it. A `native_speaker` judges what
+  the learner writes or says. Alternative: a copy of each skill for each
   language. Spelling and grammar need that; finding the main point of a text
   does not.
 - The examiner plants what a learner could miss with nobody the wiser: an
   unclear remark for `unclear_unasked`, a false step for `planted_missed`, a
   find that changes the question for `refocus_missed`.
+- Reading, writing, and talk are a few core things, each named for what it does
+  and not for its form. `for_age` is the level: 8, 11, 14, or 18, the age of the
+  native speakers that a work, or a result about one, is made for.
+  - To understand a work is to answer: what does it say (`reading`,
+    `solo_reading`, `listening`), what does it come to (`gist`), what moves what
+    in it (`causes`), what do its words, build, teller, and pictures do
+    (`word_effects`, `form_effects`, `view_effects`, `media_effects`), how is it
+    like another (`comparison`), and does it hold (`argument_review`). A story
+    and a text of real life get the same questions, so one skill tests both.
+  - To make a work is to win a reader over (`argument`), to make a thing clear
+    (`explanation`), or to have somebody live through it (`story`). `speech`
+    says any of them aloud, `critique` argues about a work, `evidence` and
+    `research` find what to say, and `revised_piece` and `publication` bring it
+    to its readers.
+  - The faults share their names too. `missed` counts each thing that the title
+    asks for and that is not there or too few, and `details_missed` the small
+    ones that a good reader may miss. `wrong` is what the text does not bear
+    out, `unproved` a claim with no line that shows it, and `unbacked` a point
+    of your own with no true and fitting support. `unlinked` is a part out of
+    order or with no link, `unclear` a line that the reader or listener does not
+    follow, and `parts_missing` each part of a piece that the title names.
+- NOTE: A level grows from the one below it: `argue-a-claim` takes an `argument`
+  with `for_age` 11 and makes one with 14. Alternative: a thing for each level
+  and form, such as `opinion_piece` and `claim_essay`. It gave one idea four
+  names and hid that they are one road.
+- One thing at two stages has one name, and its state says how far it is: milk
+  in the pail and milk in the jar are both `goat_milk`, with `hairs` 0 once it
+  is strained.
 - `reasons_wrong` and `meanings_wrong` count a missing answer as a wrong one, so
   nobody passes in silence.
 - A drill is a result of its own, such as `times_facts`: fifty cards, at most
