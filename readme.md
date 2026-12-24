@@ -673,10 +673,11 @@ skill is a function from things to things:
   part in the path of the cut, at a forge gas opened before the flame or steel
   picked up untested, and with a horse a rope round the hand or a stand behind
   its legs. With a pesticide it is bare skin or a face over the concentrate, a
-  drop spilled, a hose in the tank, or rinse water poured away, and under a
-  truck a brake left off or an engine left on. A dirty move is an unwashed hand,
-  a bare hand that wipes a site or puts a needle in, a used glove on a clean
-  wound, or an old dressing left out of its bag.
+  drop spilled, a hose in the tank, rinse water poured away, an empty bottle not
+  rinsed three times or not punched, or spray clothes washed with others, and
+  under a truck a brake left off or an engine left on. A dirty move is an
+  unwashed hand, a bare hand that wipes a site or puts a needle in, a used glove
+  on a clean wound, or an old dressing left out of its bag.
 - A skill that lasts, such as watching the road, makes a stretch of time: a
   thing with `min` minutes, what has to be there, and a limit on each mistake.
   Nobody interrupts a route: a hazard that the driver misses is one mistake.

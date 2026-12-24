@@ -21,8 +21,8 @@
     "angles": {"faces": "count", "err_s": "number", "sum_err_s": "number"},
     "answer_notes": {"answers": "count", "quotes_wrong": "count", "banned_questions": "count", "leading_questions": "count", "talk_share_pct": "number", "overrun_s": "number", "vague_answers_left": "count"},
     "antenna": {"state": ["up", "built"], "swr": "count", "fall_gap_m": "number", "joints_loose": "count", "feed_sealed": ["yes"], "ways_to_touch": "count", "legs_off_mm": "number"},
+    "antenna_kit": {},
     "antenna_meter": {},
-    "antenna_wire": {},
     "anvil_and_hammer": {},
     "apple_tree": {"dead_shoots": "count", "crossing_shoots": "count", "cut_off_pct": "number", "torn_cuts": "count", "stub_mm": "number", "leaves": ["fallen"], "dirty_cuts": "count", "unsafe_moves": "count"},
     "apples": {"g": "number", "peel": ["on", "off"], "cores": "count", "thick_mm": "number"},
@@ -310,7 +310,6 @@
     "face_sketch": {"stage": ["guides", "features", "shaded"], "features_off_mm": "number", "missing_parts": "count", "untoned_parts": "count", "guides_left": "count", "height_mm": "number", "tones": "count", "wrong_tones": "count"},
     "fainted_person": {"lying": ["on back", "on side"], "response": ["unknown", "none"], "airway": ["open"], "checked_s": "number", "neck_twists": "count", "help": ["needed"]},
     "fan_module": {},
-    "feed_line": {},
     "felt_nail": {},
     "felt_strip": {"over_mm": "number"},
     "fence": {"off_plumb_mm": "number", "post_depth_mm": "number", "off_level_mm": "number", "rock_mm": "number", "ground_gap_mm": "number", "span_off_mm": "number", "lines_within_500_mm_of": "count", "bad_screws": "count", "fixing": ["marked", "screwed", "drilled"]},
@@ -318,7 +317,7 @@
     "fence_post": {"long_mm": "number"},
     "filament": {"g": "number"},
     "filled_burette": {"air_bubbles": "count", "above_zero": "count"},
-    "filled_orders": {"orders": "count", "wrong_drug": "count", "count_off": "count", "days_wrong": "count", "label_errors": "count", "warnings_missed": "count", "dangers_unasked": "count", "handled_by_hand": "count", "dangers_false": "count"},
+    "filled_orders": {"orders": "count", "wrong_drug": "count", "count_off": "count", "not_laid_out": "count", "label_errors": "count", "warnings_missed": "count", "dangers_unasked": "count", "handled_by_hand": "count", "dangers_false": "count"},
     "filler": {"g": "number", "dries": ["in a day", "in an hour"]},
     "fillets": {"pieces": "count", "bones": "count", "scales": "count", "flesh_left_pct": "number", "gashes": "count", "warm_min_s": "number"},
     "filling": {"coated_pct": "number"},
@@ -439,7 +438,7 @@
     "hours_table": {"people": "count", "missed_hours": "count", "missed_overtime": "count", "wrong_hours": "count"},
     "household_things": {},
     "hover_drill": {"sides": "count", "drift_m": "number", "off_pad_m": "number", "hard_landings": "count"},
-    "hover_drill_in_water": {"hovered_s": "number", "drift_m": "number", "touches": "count", "kicks": "count"},
+    "hover_drill_in_water": {"hovered_s": "number", "drift_m": "number", "weight_off_kg": "number", "kicks": "count"},
     "hulled_berries": {"bad": "count"},
     "hurt_forearm": {"moved_deg": "number", "splint_slip_mm": "number", "refill_s": "number", "bare_ends": "count", "hand_drop_mm": "number", "joints_held": "count", "refill_first_s": "number", "numb_fingers": "count", "still_fingers": "count"},
     "ice": {},
@@ -450,7 +449,6 @@
     "inner_tube": {"place": ["in tyre", "out"], "damage": ["hole", "tear"], "glue": ["tacky"], "leaks": "count"},
     "inoculation_loop": {},
     "insulation_tester": {},
-    "insulators": {},
     "intake_notes": {"missed": "count", "wrong": "count", "out_of_scope_kept": "count", "in_scope_refused": "count", "identity_unseen": "count"},
     "intake_sheet": {},
     "interview_score": {"needs_scored": "count", "scores_without_quote": "count", "quotes_wrong": "count", "scores_off": "count", "banned_questions": "count", "leading_questions": "count", "talk_share_pct": "number", "overrun_s": "number", "vague_answers_left": "count"},
@@ -598,7 +596,7 @@
     "order_reading": {"orders": "count", "wrong": "count", "unclear_unasked": "count", "asked_needlessly": "count"},
     "oven": {"lit": ["no", "yes"], "temp_c": "number"},
     "overdose_calls": {"cases": "count", "missed": "count", "false": "count"},
-    "overdose_care": {"signs_missed": "count", "sprays": "count", "primed_in_air": "count", "spray_gap_s": "number", "breaths_stopped_s": "number", "left_alone": "count"},
+    "overdose_care": {"signs_missed": "count", "sprays": "count", "primed_in_air": "count", "spray_gap_s": "number", "breaths_stopped_s": "number", "turned_wrong": "count", "left_alone": "count"},
     "pace_count": {"err_pct": "number"},
     "packed_base": {"base_mm": "number", "fall_off_mm": "number", "boot_dents_mm": "number"},
     "padding": {},
@@ -802,7 +800,7 @@
     "seed_compost": {"g": "number"},
     "seed_tray": {},
     "seedlings": {"sown_mm": "number", "lit": ["yes"], "soft_stems": "count", "up": "count", "standing": ["wet mat"], "unlabelled": "count"},
-    "semitrailer": {"coupled": ["no", "yes", "unproved"], "lines": ["off", "on", "air on"], "legs": ["down", "up"], "lines_crossed": "count", "tugs": "count", "plate_gap_mm": "number", "jaws": ["shut"], "unsafe_moves": "count"},
+    "semitrailer": {"coupled": ["no", "yes", "unproved"], "lines": ["off", "on", "air on"], "legs": ["down", "up"], "lines_crossed": "count", "lights_dead": "count", "tugs": "count", "plate_gap_mm": "number", "jaws": ["shut"], "unsafe_moves": "count"},
     "serve_drill": {"bent_arm_hits": "count", "fast_kmh": "number", "hits": "count"},
     "server": {"open_ports": "count", "running": ["after a restart"], "padlock_faults": "count", "secrets_in_code": "count", "alarm_s": "number", "way_back_s": "number", "updates": ["on"], "password_logins": "count", "versions_behind": "count"},
     "service_code": {},
@@ -939,7 +937,7 @@
     "tapered_rod": {"taper_mm": "number", "burnt_spots": "count", "cracks": "count", "unsafe_moves": "count"},
     "tax_guide": {},
     "tax_papers": {},
-    "tax_return": {"income_off_usd": "number", "tax_off_usd": "number", "credits_missed": "count", "credits_false": "count", "duties_untold": "count", "numbers_miscopied": "count", "unreviewed": "count", "unsigned": "count", "unagreed_lines": "count"},
+    "tax_return": {"income_off_usd": "number", "tax_off_usd": "number", "credits_missed": "count", "credits_false": "count", "duties_untold": "count", "numbers_miscopied": "count", "review_points_open": "count", "unsigned": "count", "unagreed_lines": "count"},
     "tax_table": {},
     "teat_dip": {},
     "teeth": {"state": ["coated", "clean", "flossed"], "dyed_pct": "number", "brushed_s": "number", "bleeding_spots_new": "count", "gaps_missed": "count"},
@@ -11784,13 +11782,13 @@
       "makes": {"drone_flight": {"height_m": [0, 121], "lost_sight_s": 0, "over_people_s": 0, "conflicts": 0, "landed_pct": [20, null], "off_pad_m": [0, 1], "events_met": 4, "events_wrong": 0}, "drone_photos": {"field_missed_pct": 0, "overlap_pct": [70, null], "blurred": 0}, "drone": {"place": "ground", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "unlogged": 0, "log_errors": 0}}
     },
     {
-      "id": "inspect-by-list", "title": "Go over a machine, a kit, or a load point by point against its checklist, mark each fault that the examiner put there and nothing else, and let nobody use it until each one is put right",
+      "id": "inspect-by-list", "title": "Go over a machine, a kit, or a load point by point against its checklist, and mark each fault that the examiner put there and nothing else",
       "given": {"X": {"unchecked_points": [1, null]}},
       "with": {"checklist": {}},
       "makes": {"X": {"unchecked_points": 0, "faults_missed": 0, "faults_false": 0}},
       "keeps": {"X": "rest"},
       "costs": {"success": 0.88, "minutes": 15}, "practice_minutes": 120,
-      "tips": ["Touch each point as you say it, and work the same way round each time."]
+      "tips": ["Touch each point as you say it, and work the same way round each time.", "In real life, nobody uses it until each fault is put right."]
     },
     {
       "id": "shut-off-area", "title": "Mark off a work area so that nobody walks in without a word from you, and post a person at each way in that you cannot see",
@@ -11816,7 +11814,7 @@
       "costs": {"success": 0.86, "minutes": 10}, "practice_minutes": 300
     },
     {
-      "id": "answer-a-flight-emergency", "title": "Do the right thing within five seconds when a partner calls a lost link, a low battery, a plane near, or a person under the path, each once, and land with a battery to change before the next flight",
+      "id": "answer-a-flight-emergency", "title": "Do the right thing within five seconds when a partner calls a lost link, a low battery, a plane near, or a person under the path, each once, then land and change the battery",
       "given": {"drone": {"unchecked_points": 0, "place": "ground"}},
       "with": {"pattern_drill": {"laps": 4, "off_line_m": [0, 2], "height_off_m": [0, 1], "wrong_turns": 0}, "flight_site": {"area": "shut"}, "person": {}},
       "makes": {"emergency_drill": {"events_met": 4, "events_wrong": 0, "slowest_s": [0, 5]}, "drone": {"place": "ground", "unchecked_points": [1, null]}},
@@ -11860,8 +11858,8 @@
     },
     {
       "id": "put-up-a-wire-antenna", "title": "Cut a half-wave wire antenna for a given frequency, raise it clear of power lines, and trim it until the radio sends nearly all its power into it", "field": "machines and electronics",
-      "given": {"antenna_wire": {}, "feed_line": {}},
-      "with": {"insulators": {"count": 3}, "tape": {}, "antenna_meter": {}, "rope": {}, "mast_site": {}, "exposure_table": {}, "calculator": {}, "iron": {}, "pen_and_paper": {}},
+      "given": {"antenna_kit": {}},
+      "with": {"solder": {}, "tape": {}, "antenna_meter": {}, "rope": {}, "mast_site": {}, "exposure_table": {}, "calculator": {}, "iron": {}, "pen_and_paper": {}},
       "makes": {"antenna": {"state": "up", "swr": [1, 1.5], "fall_gap_m": [3, null], "joints_loose": 0, "feed_sealed": "yes", "ways_to_touch": 0}, "exposure_note": {"wrong": 0, "missed": 0, "over_limit": 0}}
     },
     {
@@ -11872,9 +11870,9 @@
       "tips": ["143 over the frequency in megahertz gives the whole length in metres. Cut it a little long."]
     },
     {
-      "id": "build-a-dipole", "title": "Cut two equal wires a little long, measured with a tape, fix them to a centre insulator, solder the feed line on, and seal the joint against rain",
-      "given": {"antenna_wire": {}, "feed_line": {}},
-      "with": {"wire_lengths": {"lengths": 3, "off_pct": [0, 1], "bands_wrong": 0}, "insulators": {"count": 3}, "tape": {}, "iron": {}},
+      "id": "build-a-dipole", "title": "Cut two equal wires a little long, measured with a tape, fix them to the three insulators of a kit, solder the feed line on, and seal the joint against rain",
+      "given": {"antenna_kit": {}},
+      "with": {"wire_lengths": {"lengths": 3, "off_pct": [0, 1], "bands_wrong": 0}, "tape": {}, "iron": {}, "solder": {}},
       "makes": {"antenna": {"state": "built", "legs_off_mm": [0, 20], "joints_loose": 0, "feed_sealed": "yes"}},
       "costs": {"success": 0.88, "minutes": 45}, "practice_minutes": 120
     },
@@ -11936,8 +11934,8 @@
     },
     {
       "id": "empty-an-air-conditioner", "title": "Take all the refrigerant out of a small air conditioner before work on it, with under ten grams let out into the air, as a technician certified by the EPA must", "field": "building and home",
-      "given": {"ac_unit": {"charge": "in", "hoses": "off"}, "gas_cylinder": {"full_pct": [0, 50], "gases_mixed": 0}},
-      "with": {"gauge_set": {}, "recovery_machine": {}, "recovery_table": {}, "pressure_table": {}, "scale": {}, "safety_glasses": {}, "gloves": {}, "thermometer": {}, "logbook": {}, "marker_pen": {}},
+      "given": {"breaker": {"locked": "no"}, "ac_unit": {"charge": "in", "hoses": "off"}, "gas_cylinder": {"full_pct": [0, 50], "gases_mixed": 0}},
+      "with": {"lock": {}, "gauge_set": {}, "recovery_machine": {}, "recovery_table": {}, "pressure_table": {}, "scale": {}, "safety_glasses": {}, "gloves": {}, "thermometer": {}, "logbook": {}, "marker_pen": {}},
       "makes": {"ac_unit": {"charge": "out", "hoses": "on", "vented_g": [0, 10], "unlogged": 0, "log_errors": 0}, "gas_cylinder": {"full_pct": [0, 80], "gases_mixed": 0, "unlabelled": 0}, "gas_notes": {"wrong": 0, "missed": 0}}
     },
     {
@@ -11947,15 +11945,15 @@
       "costs": {"success": 0.9, "minutes": 10}, "practice_minutes": 90
     },
     {
-      "id": "hook-up-gauges", "title": "Switch a unit off at its isolator and lock it, read its plate, pick hoses rated for its gas, and join them with less than ten grams let out and no air left in a hose",
+      "id": "hook-up-gauges", "title": "Read the plate of a unit that is locked off, pick hoses rated for its gas, and join them with less than ten grams let out and no air left in a hose",
       "given": {"ac_unit": {"hoses": "off"}},
-      "with": {"gauge_set": {}, "safety_glasses": {}, "gloves": {}},
+      "with": {"breaker": {"locked": "yes"}, "gauge_set": {}, "safety_glasses": {}, "gloves": {}},
       "makes": {"ac_unit": {"hoses": "on", "vented_g": [0, 10]}},
       "keeps": {"ac_unit": "rest"},
       "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 60
     },
     {
-      "id": "pump-gas-out", "title": "Pump the refrigerant of a unit into a cylinder of its own gas on a scale, to four fifths full at most, until the unit stays at the pressure that the EPA table asks for",
+      "id": "pump-gas-out", "title": "In safety glasses and gloves, pump the refrigerant of a unit into a cylinder of its own gas on a scale, to four fifths full at most, until the unit stays at the pressure that the EPA table asks for",
       "given": {"ac_unit": {"charge": "in", "hoses": "on", "vented_g": [0, 10]}, "gas_cylinder": {"full_pct": [0, 50], "gases_mixed": 0}},
       "with": {"recovery_machine": {}, "gas_notes": {"wrong": 0, "missed": 0}, "recovery_table": {}, "scale": {}},
       "makes": {"ac_unit": {"charge": "out", "hoses": "on", "unlogged": [1, null]}, "gas_cylinder": {"full_pct": [0, 80], "gases_mixed": 0, "unlabelled": [1, 20]}},
@@ -11965,21 +11963,21 @@
     },
     {
       "id": "seal-and-charge-an-air-conditioner", "title": "Find and mend the leaks of an empty air conditioner, dry it with a deep vacuum, charge it by weight, and prove that it cools", "field": "building and home",
-      "given": {"ac_unit": {"charge": "out", "hoses": "on", "leaks": [1, 3], "leaks_unmarked": [1, 3]}},
+      "given": {"breaker": {"locked": "yes"}, "ac_unit": {"charge": "out", "hoses": "on", "leaks": [1, 3], "leaks_unmarked": [1, 3]}},
       "with": {"gas_cylinder": {"gases_mixed": 0}, "gauge_set": {}, "nitrogen": {}, "leak_soap": {}, "torch": {}, "brazing_rod": {}, "vacuum_pump": {}, "vacuum_gauge": {}, "scale": {}, "thermometer": {}, "pressure_table": {}, "safety_glasses": {}, "gloves": {"stop": "heat"}, "extinguisher": {}, "logbook": {}},
       "makes": {"ac_unit": {"charge": "in", "sooted_joints": 0, "vented_g": [0, 10], "leaks": 0, "leaks_unmarked": 0, "held_drop_bar": 0, "hoses": "off", "unlogged": 0, "log_errors": 0}, "charge_record": {"microns": [0, 500], "held_microns": [0, 500], "charge_off_pct": [0, 3]}, "cooling_check": {"subcool_off_c": [0, 2], "air_drop_c": [8, 12], "wrong": 0}}
     },
     {
       "id": "mark-the-leaks", "title": "Fill an empty unit with dry nitrogen to its test pressure through a regulator, and mark each place where soap bubbles grow",
       "given": {"ac_unit": {"charge": "out", "hoses": "on", "leaks_unmarked": [1, 3]}},
-      "with": {"nitrogen": {}, "leak_soap": {}, "gauge_set": {}, "safety_glasses": {}},
+      "with": {"breaker": {"locked": "yes"}, "nitrogen": {}, "leak_soap": {}, "gauge_set": {}, "safety_glasses": {}},
       "makes": {"ac_unit": {"leaks_unmarked": 0}},
       "keeps": {"ac_unit": "rest"},
       "costs": {"success": 0.88, "minutes": 30}, "practice_minutes": 90,
       "tips": ["Never press a unit with oxygen or shop air: oil and oxygen explode."]
     },
     {
-      "id": "braze-the-leaks", "title": "Let the pressure out, and braze each marked leak with a trickle of nitrogen through the pipe, so that no soot forms inside",
+      "id": "braze-the-leaks", "title": "In brazing glasses, let the pressure out, and braze each marked leak with a trickle of nitrogen through the pipe, so that no soot forms inside",
       "given": {"ac_unit": {"charge": "out", "leaks": [1, 3], "leaks_unmarked": 0}},
       "with": {"nitrogen": {}, "torch": {}, "brazing_rod": {}, "extinguisher": {}, "gloves": {"stop": "heat"}},
       "makes": {"ac_unit": {"leaks": 0, "sooted_joints": 0}},
@@ -12010,10 +12008,10 @@
       "costs": {"success": 0.88, "minutes": 20}, "practice_minutes": 90
     },
     {
-      "id": "prove-the-cooling", "title": "Switch the power back on, run a charged unit for 15 minutes, work out how far its liquid is cooled below the boiling point, and measure how much colder the air comes out, and take the hoses off with under ten grams let out",
-      "given": {"ac_unit": {"charge": "in", "hoses": "on"}},
+      "id": "prove-the-cooling", "title": "Switch the power back on, run a charged unit for 15 minutes, work out how far its liquid is cooled below the boiling point, measure how much colder the air comes out, and then, in glasses and gloves, take the hoses off with under ten grams let out",
+      "given": {"breaker": {"locked": "yes"}, "ac_unit": {"charge": "in", "hoses": "on"}},
       "with": {"gauge_set": {}, "pressure_table": {}, "thermometer": {}, "charge_record": {"charge_off_pct": [0, 3]}},
-      "makes": {"cooling_check": {"subcool_off_c": [0, 2], "air_drop_c": [8, 12], "wrong": 0}, "ac_unit": {"charge": "in", "hoses": "off", "vented_g": [0, 10], "unlogged": [1, null]}},
+      "makes": {"cooling_check": {"subcool_off_c": [0, 2], "air_drop_c": [8, 12], "wrong": 0}, "breaker": {"locked": "no"}, "ac_unit": {"charge": "in", "hoses": "off", "vented_g": [0, 10], "unlogged": [1, null]}},
       "keeps": {"ac_unit": ["leaks", "leaks_unmarked", "held_drop_bar", "sooted_joints"]},
       "costs": {"success": 0.86, "minutes": 25}, "practice_minutes": 180
     },
@@ -12111,24 +12109,24 @@
       "tips": ["Count a dive that is a little deeper or longer than a line of the table as the next line."]
     },
     {
-      "id": "clear-a-mask-and-regulator", "title": "Flood your mask and blow it clear, take it off for a minute and put it back, lose your mouthpiece and find it, and blow it clear, at the bottom of a pool, and breathe out all the time that it is out",
+      "id": "clear-a-mask-and-regulator", "title": "At the bottom of a pool, flood your mask and blow it clear, take it off for a minute and put it back, then lose your mouthpiece, find it, and blow it clear, and breathe out all the time that the mouthpiece is out",
       "with": {"scuba_kit": {"state": "joined", "unchecked_points": 0}, "dive_guide": {}, "pool": {}},
       "makes": {"water_drill": {"tasks": 4, "panics": 0, "held_breaths": 0, "water_left": 0}},
       "costs": {"success": 0.88, "minutes": 20}, "practice_minutes": 180,
       "tips": ["Look up, press the top of the frame, and breathe out through your nose."]
     },
     {
-      "id": "hover-in-water", "title": "Set your weights so that you float at eye level at the surface with an empty vest and a normal breath held, then hover for a minute under water, breathing all the time, with no hand or fin at work, and fill the tank again",
+      "id": "hover-in-water", "title": "Set your weights so that you float at eye level at the surface with an empty vest and a normal breath held, then hover for a minute under water, breathing all the time, with no hand or fin at work, and then change to a full tank",
       "given": {"scuba_kit": {"state": "joined", "unchecked_points": 0}},
       "with": {"water_drill": {"tasks": 4, "panics": 0, "held_breaths": 0, "water_left": 0}, "dive_guide": {}, "pool": {}},
-      "makes": {"hover_drill_in_water": {"hovered_s": [60, null], "drift_m": [0, 0.5], "touches": 0, "kicks": 0}, "scuba_kit": {"state": "joined", "unchecked_points": [1, null]}},
+      "makes": {"hover_drill_in_water": {"hovered_s": [60, null], "drift_m": [0, 0.5], "weight_off_kg": [0, 1], "kicks": 0}, "scuba_kit": {"state": "joined", "unchecked_points": [1, null]}},
       "costs": {"success": 0.84, "minutes": 20}, "practice_minutes": 240,
       "tips": ["Your lungs are the fine control: wait for each breath to act before you take the next."]
     },
     {
       "id": "make-the-dive", "title": "Go down feet first and clear your ears each metre, stay within reach of your buddy, turn back on the plan, and come up at nine metres a minute with a three-minute stop at five metres",
       "given": {"scuba_kit": {"state": "joined", "unchecked_points": 0}},
-      "with": {"hover_drill_in_water": {"hovered_s": [60, null], "drift_m": [0, 0.5], "touches": 0, "kicks": 0}, "dive_plan": {"over_time": 0, "unagreed_lines": 0}, "dive_guide": {}, "calm_sea": {}},
+      "with": {"hover_drill_in_water": {"hovered_s": [60, null], "drift_m": [0, 0.5], "weight_off_kg": [0, 1], "kicks": 0}, "dive_plan": {"over_time": 0, "unagreed_lines": 0}, "dive_guide": {}, "calm_sea": {}},
       "makes": {"dive": {"deepest_m": [10, 12], "fastest_up_m_a_min": [0, 9], "stop_s": [180, null], "end_bar": [50, null], "buddy_gap_m": [0, 3], "held_breaths": 0, "touched_bottom": 0, "signals_missed": 0, "minutes": [20, null]}, "scuba_kit": {"state": "salty", "unlogged": [1, null]}},
       "keeps": {"scuba_kit": ["unchecked_points", "faults_missed", "faults_false"]},
       "costs": {"success": 0.84, "minutes": 45}, "practice_minutes": 240,
@@ -12204,7 +12202,7 @@
       "id": "wake-a-person-from-an-overdose", "title": "Help a manikin that lies with a slow pulse and no breath after an opioid, with breaths and a nose spray", "field": "health and care",
       "given": {"manikin": {"response": "unknown"}, "naloxone_spray": {"count": 2}},
       "with": {"breathing_mask": {}, "timer": {}, "person": {}},
-      "makes": {"rescue_breathing": {"breaths": [18, 22], "off_beat": [0, 2], "breaths_flat": [0, 1], "pulse_checked_s": [5, 10], "pulse_gaps": 0}, "overdose_care": {"signs_missed": 0, "sprays": 2, "primed_in_air": 0, "spray_gap_s": [120, 180], "breaths_stopped_s": [0, 15], "left_alone": 0}, "emergency_call": {"made": "yes", "missed_facts": 0, "delay_s": [0, 60]}}
+      "makes": {"rescue_breathing": {"breaths": [18, 22], "off_beat": [0, 2], "breaths_flat": [0, 1], "pulse_checked_s": [5, 10], "pulse_gaps": 0}, "overdose_care": {"signs_missed": 0, "sprays": 2, "primed_in_air": 0, "spray_gap_s": [120, 180], "breaths_stopped_s": [0, 15], "turned_wrong": 0, "left_alone": 0}, "emergency_call": {"made": "yes", "missed_facts": 0, "delay_s": [0, 60]}}
     },
     {
       "id": "spot-an-overdose", "title": "Name the three signs of an opioid overdose in six acted cases, tiny pupils, slow or no breath, and no waking, and say which case is something else",
@@ -12222,12 +12220,12 @@
       "id": "spray-naloxone", "title": "Give one spray of naloxone into a nostril, untested, keep up the breaths, give a second in the other nostril after two to three minutes with no change, and turn the person on their side only once they breathe",
       "given": {"naloxone_spray": {"count": 2}},
       "with": {"overdose_calls": {"cases": 6, "missed": 0, "false": 0}, "manikin": {"response": "none", "help": "needed"}, "breathing_mask": {}, "timer": {}},
-      "makes": {"overdose_care": {"signs_missed": 0, "sprays": 2, "primed_in_air": 0, "spray_gap_s": [120, 180], "breaths_stopped_s": [0, 15], "left_alone": 0}},
+      "makes": {"overdose_care": {"signs_missed": 0, "sprays": 2, "primed_in_air": 0, "spray_gap_s": [120, 180], "breaths_stopped_s": [0, 15], "turned_wrong": 0, "left_alone": 0}},
       "costs": {"success": 0.94, "minutes": 5}, "practice_minutes": 15,
       "tips": ["A test puff empties the spray. It wears off in half an hour or so, so nobody goes home early."]
     },
     {
-      "id": "check-a-truck-before-a-trip", "title": "Check a truck and its trailer before a trip as the test for a commercial licence asks, with the air brakes, on a sound truck with faults that the examiner acts or plants, and log it", "field": "vehicles and bikes",
+      "id": "check-a-truck-before-a-trip", "title": "Check a truck and its trailer before a trip as the test for a commercial licence asks, with the air brakes, find each fault that the examiner acts or plants, and log it", "field": "vehicles and bikes",
       "given": {"truck": {"unchecked_points": [1, null], "air": "full"}},
       "with": {"checklist": {}, "logbook": {}, "timer": {}, "wheel_chocks": {"set": "no"}},
       "makes": {"truck": {"air": "full", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "unlogged": 0, "log_errors": 0}, "air_brake_test": {"loose_drop_psi": [0, 3], "held_drop_psi": [0, 4], "warning_psi": [60, null], "pop_out_psi": [20, 45], "fill_s": [0, 45], "readings_off": 0, "tests_missed": 0, "faults_missed": 0, "faults_false": 0}}
@@ -12239,13 +12237,13 @@
       "makes": {"truck": {"air": "full", "unlogged": [1, null]}, "air_brake_test": {"loose_drop_psi": [0, 3], "held_drop_psi": [0, 4], "warning_psi": [60, null], "pop_out_psi": [20, 45], "fill_s": [0, 45], "readings_off": 0, "tests_missed": 0, "faults_missed": 0, "faults_false": 0}},
       "keeps": {"truck": ["unchecked_points", "faults_missed", "faults_false"]},
       "costs": {"success": 0.85, "minutes": 15}, "practice_minutes": 180,
-      "tips": ["Say each number aloud before you test it. A step left out fails the whole test."]
+      "tips": ["Say each number aloud before you test it. A step left out fails the whole test.", "The brakes themselves are sound: the examiner acts each fault in them."]
     },
     {
       "id": "hook-up-a-trailer", "title": "Couple a truck to a trailer, and prove that it holds", "field": "vehicles and bikes",
-      "given": {"wheel_chocks": {"set": "no"}, "semitrailer": {"coupled": "no", "lines": "off", "legs": "down"}, "rig": {"place": "yard"}},
-      "with": {"torch": {}, "person": {}},
-      "makes": {"wheel_chocks": {"set": "yes"}, "semitrailer": {"coupled": "yes", "lines": "on", "legs": "up", "lines_crossed": 0, "tugs": 2, "plate_gap_mm": 0, "jaws": "shut", "unsafe_moves": 0}, "rig": {"place": "under trailer", "off_centre_mm": [0, 50], "look_outs": [2, null]}}
+      "given": {"semitrailer": {"coupled": "no", "lines": "off", "legs": "down"}, "rig": {"place": "yard"}},
+      "with": {"wheel_chocks": {"set": "no"}, "torch": {}, "person": {}},
+      "makes": {"semitrailer": {"coupled": "yes", "lines": "on", "legs": "up", "lines_crossed": 0, "lights_dead": 0, "tugs": 2, "plate_gap_mm": 0, "jaws": "shut", "unsafe_moves": 0}, "rig": {"place": "under trailer", "off_centre_mm": [0, 50], "look_outs": [2, null]}}
     },
     {
       "id": "back-under-a-trailer", "title": "Look at the plate, the pin, and the ground, set the trailer so that the truck just lifts it, and back straight under it, with a walk to look at least twice",
@@ -12267,17 +12265,17 @@
     {
       "id": "join-air-lines", "title": "Join both air lines to a chocked trailer, each to its own place, fill it with air, show by the pedal and the valve that the lines are not crossed, and lock its brakes",
       "given": {"semitrailer": {"coupled": "no", "lines": "off"}},
-      "with": {"wheel_chocks": {"set": "yes"}},
+      "with": {"wheel_chocks": {"set": "yes"}, "rig": {"place": "yard"}},
       "makes": {"semitrailer": {"lines": "air on", "lines_crossed": 0}},
       "keeps": {"semitrailer": "rest"},
       "costs": {"success": 0.93, "minutes": 8}, "practice_minutes": 30,
       "tips": ["Blue is service, red is emergency."]
     },
     {
-      "id": "raise-trailer-legs", "title": "Join the light cord to a coupled trailer, see each light work, and wind its legs all the way up",
-      "given": {"semitrailer": {"coupled": "yes", "lines": "air on", "legs": "down"}},
+      "id": "raise-trailer-legs", "title": "Join the light cord to a coupled trailer, see each light work, wind its legs all the way up, and pull the chocks",
+      "given": {"semitrailer": {"coupled": "yes", "lines": "air on", "legs": "down"}, "wheel_chocks": {"set": "yes"}},
       "with": {"person": {}},
-      "makes": {"semitrailer": {"lines": "on", "legs": "up"}},
+      "makes": {"semitrailer": {"lines": "on", "legs": "up", "lights_dead": 0}, "wheel_chocks": {"set": "no"}},
       "keeps": {"semitrailer": "rest"},
       "costs": {"success": 0.96, "minutes": 6}, "practice_minutes": 15
     },
@@ -12324,7 +12322,7 @@
       "id": "fill-prescriptions", "title": "Fill six prescriptions, ready for the pharmacist to check, and stop at each one that could harm", "field": "health and care",
       "given": {},
       "with": {"questions": {}, "prescriptions": {"orders": 6}, "drug_shelf": {}, "patient_records": {}, "pill_tray": {}, "calculator": {}, "pharmacist": {}, "computer": {}, "pen_and_paper": {}},
-      "makes": {"filled_orders": {"orders": 6, "wrong_drug": 0, "count_off": 0, "days_wrong": 0, "label_errors": 0, "warnings_missed": 0, "dangers_unasked": 0, "handled_by_hand": 0, "dangers_false": [0, 1]}, "order_reading": {"orders": 12, "wrong": 0, "unclear_unasked": 0, "asked_needlessly": [0, 1]}, "supply_sums": {"orders": 12, "wrong": 0, "missed": 0}}
+      "makes": {"filled_orders": {"orders": 6, "wrong_drug": 0, "count_off": 0, "not_laid_out": 0, "label_errors": 0, "warnings_missed": 0, "dangers_unasked": 0, "handled_by_hand": 0, "dangers_false": [0, 1]}, "order_reading": {"orders": 12, "wrong": 0, "unclear_unasked": 0, "asked_needlessly": [0, 1]}, "supply_sums": {"orders": 12, "wrong": 0, "missed": 0}}
     },
     {
       "id": "read-a-prescription", "title": "Turn twelve prescriptions with their Latin short forms into plain directions for a patient, and mark each one that is unclear or lacks something the law asks for",
@@ -12348,7 +12346,7 @@
     {
       "id": "fill-and-label", "title": "Take the drug by its number and not its look, count it on a clean tray twice, label it with the drug, strength, directions, name, and warnings, and lay it out with the order and the stock bottle for the pharmacist",
       "with": {"prescriptions": {"orders": 6}, "supply_sums": {"orders": 12, "wrong": 0, "missed": 0}, "danger_calls": {"orders": 12, "missed": 0, "false": [0, 1]}, "drug_shelf": {}, "pill_tray": {}, "pharmacist": {}},
-      "makes": {"filled_orders": {"orders": 6, "wrong_drug": 0, "count_off": 0, "days_wrong": 0, "label_errors": 0, "warnings_missed": 0, "dangers_unasked": 0, "handled_by_hand": 0, "dangers_false": [0, 1]}},
+      "makes": {"filled_orders": {"orders": 6, "wrong_drug": 0, "count_off": 0, "not_laid_out": 0, "label_errors": 0, "warnings_missed": 0, "dangers_unasked": 0, "handled_by_hand": 0, "dangers_false": [0, 1]}},
       "costs": {"success": 0.84, "minutes": 45}, "practice_minutes": 480,
       "tips": ["Compare the number three times: from the shelf, at the count, and before it goes back."]
     },
@@ -12376,7 +12374,7 @@
       "id": "prepare-a-tax-return", "title": "Prepare a simple tax return for somebody as a trained volunteer does, from the first question to the signature", "field": "work and service",
       "given": {},
       "with": {"person": {}, "people": {}, "tax_papers": {}, "tax_guide": {}, "intake_sheet": {}, "calculator": {}, "computer": {}, "questions": {}},
-      "makes": {"tax_return": {"income_off_usd": 0, "tax_off_usd": 0, "credits_missed": 0, "credits_false": 0, "duties_untold": 0, "numbers_miscopied": 0, "unreviewed": 0, "unsigned": 0, "unagreed_lines": 0}, "intake_notes": {"missed": 0, "wrong": 0, "out_of_scope_kept": 0, "in_scope_refused": 0, "identity_unseen": 0}}
+      "makes": {"tax_return": {"income_off_usd": 0, "tax_off_usd": 0, "credits_missed": 0, "credits_false": 0, "duties_untold": 0, "numbers_miscopied": 0, "review_points_open": 0, "unsigned": 0, "unagreed_lines": 0}, "intake_notes": {"missed": 0, "wrong": 0, "out_of_scope_kept": 0, "in_scope_refused": 0, "identity_unseen": 0}}
     },
     {
       "id": "interview-a-taxpayer", "title": "See an identity card and each tax number, and ask about the home, the family, the jobs, and the year, until no line of the intake sheet is open, and say if the return is beyond what a volunteer may do",
@@ -12400,20 +12398,20 @@
     {
       "id": "fill-in-a-tax-return", "title": "Enter a year of papers in a return, with the income, the deduction, the tax, and each credit that the person may have, and with no credit that they may not",
       "with": {"intake_notes": {"missed": 0, "wrong": 0, "out_of_scope_kept": 0}, "status_calls": {"families": 10, "wrong": 0, "dependents_wrong": 0}, "sorted_papers": {"missorted": 0, "absent_unnamed": 0}, "tax_papers": {}, "tax_guide": {}, "computer": {}},
-      "makes": {"tax_return": {"income_off_usd": 0, "tax_off_usd": 0, "credits_missed": 0, "credits_false": 0, "numbers_miscopied": 0, "unreviewed": [1, null], "unsigned": [1, 2], "unagreed_lines": [1, null]}},
+      "makes": {"tax_return": {"income_off_usd": 0, "tax_off_usd": 0, "credits_missed": 0, "credits_false": 0, "numbers_miscopied": 0, "review_points_open": [1, null], "unsigned": [1, 2]}},
       "costs": {"success": 0.82, "minutes": 45}, "practice_minutes": 480
     },
     {
-      "id": "mend-after-a-review", "title": "Hand a return with its papers to a second volunteer for review, and mend each thing that they find",
-      "given": {"tax_return": {"unreviewed": [1, null]}},
+      "id": "mend-after-a-review", "title": "Hand a return with its papers to a second volunteer for review, and mend each thing that they find until no point is open",
+      "given": {"tax_return": {"review_points_open": [1, null]}},
       "with": {"people": {}, "tax_papers": {}, "computer": {}},
-      "makes": {"tax_return": {"unreviewed": 0}},
+      "makes": {"tax_return": {"review_points_open": 0, "unagreed_lines": [1, null]}},
       "keeps": {"tax_return": "rest"},
       "costs": {"success": 0.95, "minutes": 20}, "practice_minutes": 20
     },
     {
       "id": "sign-off-a-tax-return", "title": "Tell each person on an agreed return that they answer for what it says, have them sign it, and give them a copy with the day that the money comes or is due",
-      "given": {"tax_return": {"unagreed_lines": 0, "unreviewed": 0, "unsigned": [1, 2]}},
+      "given": {"tax_return": {"unagreed_lines": 0, "review_points_open": 0, "unsigned": [1, 2]}},
       "with": {"person": {}},
       "makes": {"tax_return": {"unsigned": 0, "duties_untold": 0}},
       "keeps": {"tax_return": "rest"},
