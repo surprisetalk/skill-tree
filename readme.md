@@ -611,6 +611,10 @@ skill is a function from things to things:
   and then one `drill-pilots` and one `drive-screws` serve all three. Share it
   only where the same test passes in each trade. Wall filler dries in an hour
   and plasterboard filler in a day, so they keep two sanding steps.
+- The state can carry a number. A basket, a hook, and a stool each start with
+  `holds_g` 0, a load not tried yet, and `hold-a-load` takes its size from the
+  goal: 3, 10, or 120 kg. When two trades disagree on the order or on a limit,
+  the shared step takes the stricter one.
 - `tells` replaces `makes` in a skill that finds a value out and changes
   nothing.
 - A goal states each result that a bad attempt could miss, since a list that is

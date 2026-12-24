@@ -51,6 +51,10 @@ const edited = (edit: (l: Json) => void): string => {
     if (!far.has(p.whole.id)) continue;
     for (const id of touches(p)) if (!near.has(id)) far.add(id);
   }
+  // A step for any thing works on the edited one too.
+  for (const s of l.skills) {
+    if (/^[A-Z]$/.test(Object.keys(s.makes ?? {})[0])) far.delete(s.id);
+  }
   // Another skill may now do the work of an edited one, with the steps before it.
   const wanted = new Set<string>();
   const names = (s: Json["skills"][0]) =>
@@ -158,9 +162,9 @@ Deno.test("library: a loose goal takes the quick method, and an age forces an or
 Deno.test("library: the chance is the worst case's, and the practice is every case's", () => {
   const p = REAL.find((p) => p.whole.id === "fix-a-circuit")!;
   assertEquals(p.cases.length, 3);
-  const all = [.99, .98, .95, .9, .9, .98, .99].reduce((a, b) => a * b);
+  const all = [.99, .98, .95, .9, .9, .98, .99, .99].reduce((a, b) => a * b);
   assertEquals(p.success.toFixed(6), all.toFixed(6));
-  assertEquals(p.practice, 20 + 60 + 120 + 240 + 20 + 120 + 300 + 45 + 10);
+  assertEquals(p.practice, 20 + 60 + 120 + 240 + 20 + 120 + 300 + 45 + 10 + 2);
 });
 
 const UNTIDY: [string, (l: Json) => void, string][] = [
@@ -252,7 +256,7 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
         costs: { success: .9, minutes: 1 },
         practice_minutes: 5,
       }),
-    "meal-to-parts: not atomic, since clean-wheat > mill-wheat > sift-flour",
+    "meal-to-parts: not atomic, since pick-stones > mill-wheat > sift-flour",
   ],
   [
     "a twin",
@@ -294,7 +298,13 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
   [
     "a skill that needs too many things",
     (l) =>
-      skill(l, "power-up").with = { wheel: {}, tape: {}, jar: {}, tin: {} },
+      skill(l, "power-up").with = {
+        wheel: {},
+        tape: {},
+        jar: {},
+        tin: {},
+        wire: {},
+      },
     "power-up: expected at most 6 things that an atomic skill needs, received 7",
   ],
 ];
