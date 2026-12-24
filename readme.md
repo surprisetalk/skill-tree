@@ -612,9 +612,11 @@ skill is a function from things to things:
   `digging_tool`. Give it a property only where a wrong one would fail the test
   or hurt somebody: a scanner that finds only studs leaves a cable in the wall,
   so `wall_scanner` says what it `finds`. Two things stay apart when one skill
-  needs both at once and they differ, such as a `knife` and a `hook_knife`, or
-  when they carry knowledge: `chance_stories` do not test what `percent_stories`
-  do.
+  needs both at once and they differ, such as a `knife` and a `hook_knife`.
+- `questions` are the sheet, cards, stories, or figures that the examiner picks
+  to fit the title, as `texts` are for reading. NOTE: One thing for all of them.
+  Alternative: a thing for each kind, such as `chance_stories` and
+  `percent_stories`. It gave each step a noun of its own and repeated its title.
 - NOTE: The learner brings a clean one that suits the trade, and no check sees
   it. Alternative: a property such as `food_safe` on each. It costs a property
   in most steps, and a step may name only a few.
@@ -740,6 +742,26 @@ skill is a function from things to things:
     for four. `misjudged` is a choice that does not suit the task, the purpose,
     or the reader, and `weak_parts_left` a part that fails them and that nobody
     mended.
+- Maths is a few strands: `numbers`, `sums`, `products`, `fractions`, `ratios`,
+  `measures`, `shapes`, `areas_and_volumes`, `grid_points`, `data`, `chances`,
+  `expressions`, `equations`, `functions`, `vectors`, `proofs`, and
+  `story_answers`, which turn a real question into maths and solve it.
+  - A step moves its strand on. The whole part of `for_age` is the school age,
+    and the decimal is the place in that year: `numbers` with `for_age` 8.3 is
+    the third step at age 8. Its number promises each step before it.
+  - `tasks` is how many the learner does, and the title states each other
+    amount. `wrong` counts wrong answers, `working_wrong` a wrong way, reason,
+    drawing, or check, and `missed` what the title asks for and that is not
+    there.
+- NOTE: The steps of a strand are one line, in the order that a school year
+  takes them. Alternative: a thing for each result, such as `fitted_line` and
+  `two_way_table`, which lets a learner skip a step that the next one does not
+  need. It cost about 300 things that two or three skills used, and it hid that
+  they are one road.
+- NOTE: A drill is an early step of what it builds: beats, signs, and words come
+  before `reading_aloud` at 8, and the facts found in a book before `evidence`.
+  Alternative: a `sound_drill` and a `word_drill`. They name the exercise and
+  not what it is for.
 - NOTE: A level grows from the one below it: `argue-a-claim` takes an `argument`
   with `for_age` 11 and makes one with 14. Alternative: a thing for each level
   and form, such as `opinion_piece` and `claim_essay`. It gave one idea four
@@ -747,12 +769,12 @@ skill is a function from things to things:
 - One thing at two stages has one name, and its state says how far it is: milk
   in the pail and milk in the jar are both `goat_milk`, with `hairs` 0 once it
   is strained.
-- `reasons_wrong` and `meanings_wrong` count a missing answer as a wrong one, so
-  nobody passes in silence.
-- A drill is a result of its own, such as `times_facts`: fifty cards, at most
-  two wrong, 4 seconds each. A later step borrows it in `with`. A drill that
-  another whole skill teaches sits in the `with` of this one, so a route starts
-  there and not at counting to 20.
+- `working_wrong` counts a missing answer as a wrong one, so nobody passes in
+  silence.
+- A drill has a test of its own, such as the times tables, a step of `products`:
+  fifty cards, at most two wrong, 4 seconds each. A later step of another strand
+  borrows it in `with`. A drill that another whole skill teaches sits in the
+  `with` of this one, so a route starts there and not at counting to 20.
 - NOTE: A given is out of scope: no skill needs the skill that made it. So flour
   to bread is harder than flour to dough and than dough to bread. Alternative:
   need the makers of each given. Then every path runs back to raw materials.
