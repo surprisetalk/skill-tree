@@ -1,10 +1,12 @@
 # research
 
-A survey of open sources and prior work for skill-tree and sponge. Two workflows
-made it. The first swept 9 lanes and found 247 leads. The second checked the
-best leads at the primary source: it downloaded files, counted rows, and quoted
-licences. Counts below are from that check unless marked "stated", which means
-the publisher's count. The readme `TODO:` items hold the work.
+A survey of open sources and prior work for skill-tree and sponge. Three
+workflows made it. The first swept 9 lanes and found 247 leads. The second
+checked the best leads at the primary source: it downloaded files, counted rows,
+and quoted licences. The third made
+[Skill and qualification sources](#skill-and-qualification-sources). Counts
+below are from that check unless marked "stated", which means the publisher's
+count. The readme `TODO:` items hold the work.
 
 ## Verdict
 
@@ -24,6 +26,124 @@ the publisher's count. The readme `TODO:` items hold the work.
   for a goal: closure, outer fringe, and "what blocks this goal".
 - Learner modeling for sponge: Knowledge Space Theory, Math Academy, and FSRS
   give a small and proven design. See [Sponge](#sponge).
+
+## Skill and qualification sources
+
+The third workflow looked for sources that name skills, or that say how to test
+them, for `decompose/library.json`. It swept national qualification registers,
+occupational standards, licence tests, trade competitions, school curricula,
+hobby awards, and research sets. A second agent then opened most sources that it
+called useful. "Stated" and "sample" mark what was not counted in full.
+
+- A qualifications framework (EQF, AQF, SCQF) holds levels, not skills. The
+  skills sit in the registers and unit standards below it.
+- Most registers name skills or give pass/fail criteria, and few give numbers.
+  "According to procedure" is the usual criterion. The numbers sit in licence
+  tests, building tolerance guides, and competition marking schemes.
+- So no one source writes a library skill. A register says which skills exist; a
+  tolerance source says what passes.
+- Facts such as "4 mm in 2 m" can be read from any source that may be read. A
+  source whose terms bar copying gives no text to the library.
+
+### Open, and says what passes
+
+| Source                                                                                                                                     | Holds                                                                                                       | Licence                                          | Access                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| [FAA certification standards](https://www.faa.gov/training_testing/testing/acs)                                                            | Pilot, mechanic, and drone tests with limits: "Maintain altitude ±100 feet; maintain airspeed ±10 knots"    | US government work                               | 26 PDFs                                                                            |
+| [UFGS](https://legacy.wbdg.org/dod/ufgs)                                                                                                   | 682 building specifications. Tiled walls: 3 mm in 2.4 m. Also holds contractor duties, so filter            | US government work; none stated                  | [One 17 MB zip](https://legacy.wbdg.org/FFC/DOD/UFGS/UFGS_M.zip) of XML-like files |
+| [Queensland](https://www.qbcc.qld.gov.au/sites/default/files/documents/guide-standards-tolerances.pdf) and NSW tolerance guides            | When house work is defective: a wall over 4 mm off vertical in any 2 m                                      | CC BY; not the Standards Australia parts         | 2 PDFs                                                                             |
+| AC 43.13-1B, NASA-STD-8739.4A, USDA IMPS                                                                                                   | Aircraft repair, crimping and cables, meat cuts, each with numbers                                          | US government work; none stated                  | PDFs                                                                               |
+| [NZQA unit and skill standards](https://www.nzqa.govt.nz/framework/explore/index.do)                                                       | 12,457 standards over 1,251 domains, with numbered criteria. The widest open trade source. Numbers are rare | CC BY 4.0                                        | No bulk file. Crawl the 1,251 domain pages, then one PDF per standard              |
+| [Ukraine register](https://register.nqa.gov.ua/uk/standards)                                                                               | 600 professional standards, 10,724 qualifications                                                           | Footer says CC BY 4.0 and "all rights reserved"  | JSON at `/api/v1/public/professional-standards/`, then PDFs                        |
+| Vietnam occupational standards                                                                                                             | Criteria per task. The welding file alone has 143 sets                                                      | Legal documents, outside copyright (second-hand) | One file per trade; no index found                                                 |
+| [FEMA](https://rtlt.preptoolkit.fema.gov/Public/Combined) and [NWCG](https://www.nwcg.gov/training/nwcg-position-task-books-catalog) books | Task checklists for 111 and 100 emergency jobs                                                              | US government work; public domain (stated)       | PDFs                                                                               |
+| [Army STP](https://armypubs.army.mil/ProductMaps/PubForm/STP.aspx)                                                                         | 169 manuals of task, conditions, and standards, which is the shape of a library skill                       | Approved for public release                      | The site's robots.txt bars crawling, so fetch by hand                              |
+| [Open RN Nursing Skills](https://www.ncbi.nlm.nih.gov/books/NBK596735/)                                                                    | About 64 clinical checklists                                                                                | CC BY 4.0, less some figures                     | NCBI tar.gz                                                                        |
+| [DVSA standards](https://www.gov.uk/government/collections/national-driving-and-riding-standards) and examiner guide DT1                   | Driving, riding, and cycling. 31 elements for cars                                                          | OGL 3.0                                          | JSON under `gov.uk/api/content/`                                                   |
+| [BEHAVIOR-1K](https://github.com/StanfordVL/BEHAVIOR-1K)                                                                                   | 1,016 household chores, each with a checkable end state                                                     | MIT                                              | `bddl3/bddl/activity_definitions`                                                  |
+| [Adventist Youth Honors](https://en.wikibooks.org/wiki/Adventist_Youth_Honors_Answer_Book)                                                 | 421 hobby and outdoor awards with requirements                                                              | CC BY-SA 4.0; the church's own rights unread     | MediaWiki API                                                                      |
+
+### Open, and names skills
+
+| Source                                                                                                                                             | Holds                                                                                                                       | Licence                                                 | Access                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [Ofqual register](https://find-a-qualification.services.ofqual.gov.uk/) (England, Northern Ireland)                                                | 305,158 units, 221,610 with learning outcomes: "Be able to saw cut to marked lines". Many are "Understand …" or management  | OGL 3.0 site footer; awarding bodies may claim the text | [Units.csv](https://downloads.find-a-qualification.services.ofqual.gov.uk/extracts/Units.csv), 116 MB |
+| [Korea NCS elements](https://www.data.go.kr/data/15153033/fileData.do)                                                                             | 51,715 rows, each a verb phrase. The finest grain found                                                                     | No restriction                                          | CSV, no key                                                                                           |
+| [RNCP](https://www.data.gouv.fr/datasets/repertoire-national-des-certifications-professionnelles-et-repertoire-specifique) (France)                | 5,190 active qualifications, 26,665 competence blocks, each with its exam format                                            | Licence Ouverte 2.0                                     | Daily XML zip                                                                                         |
+| ROME 4.0 (France), JobTech (Sweden), OaSIS (Canada)                                                                                                | 20,088 competence rows; 6,784 skills; 4,991 main duties (2022; a 2025 set exists)                                           | Licence Ouverte; CC0; OGL Canada                        | CSV, JSON API, CSV                                                                                    |
+| [German](https://www.gesetze-im-internet.de/gii-toc.xml) and Austrian training regulations                                                         | 306 German trades and 111 master exams; 195 Austrian regulations                                                            | Law, no copyright; CC BY 4.0                            | XML per law; RIS JSON API                                                                             |
+| [Japan trade skill tests](https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/shokugyounouryoku/ability_skill/ginoukentei/syokusyu.html) | 112 PDFs with about 3,584 "can do" lines, and 57 industry files of ability standards                                        | PDL 1.0                                                 | PDF, XLS                                                                                              |
+| ISCO-08 definitions                                                                                                                                | Tasks of 436 unit groups, with farm, craft, and elementary work. Good for grading coverage                                  | CC BY 4.0                                               | XLSX                                                                                                  |
+| School curricula: Norway Grep, Sweden Skolverket, Japan jp-cos, England, Scotland benchmarks                                                       | 11,770 Norwegian aims; 1,235 Swedish subjects; art, craft, sport, and cooking, which US state sets mostly lack              | NLOD, CC0, CC BY 4.0, OGL, OGL                          | JSON APIs, Turtle, PDFs                                                                               |
+| Small lists                                                                                                                                        | Wikibooks recipes (3,836), CDC milestones, NMC nursing procedures, amateur radio questions, CNCF exams, NHTSA EMS standards | Open, each with its own terms                           | HTML, PDF                                                                                             |
+| [Maths prerequisite graph](https://zenodo.org/records/23451452)                                                                                    | 473 skills, 577 edges. A worksheet vendor made it; its method is unread                                                     | CC BY 4.0                                               | CSV                                                                                                   |
+
+### Read only
+
+The terms bar copying, or no terms were found. Use these to find skills and to
+grade the library.
+
+- Criteria for trades, in bulk: Indonesia SKKNI (40,308 units, API), South
+  Africa SAQA (15,699 unit standards; bars sale for profit), Estonia
+  Kutseregister (13,050 competences, XML), Poland ZRK (20,887 records, API),
+  Finland ePerusteet (3,575 units, API), Czechia NSK (1,448; each criterion
+  names its check), Turkey MYK (678), Trinidad (1,422), Pakistan NAVTTC (476),
+  Kenya CDACC (406), Nepal CTEVT (433), Bangladesh NSDA (399), Mozambique CNQP
+  (220), Canada Red Seal (56 trades), Netherlands SBB, Spain INCUAL, Chile,
+  Mexico CONOCER, Peru, Argentina, Quebec, Bulgaria, Hong Kong, India ITI,
+  China.
+- Kazakhstan has 715 standards, but its user agreement bars automated reading.
+- Australia, `training.gov.au`: units after 2011 are CC BY-ND, so the library
+  cannot adapt their text. The site was down for maintenance on both tries; its
+  bulk route is unread.
+- Measured: WorldSkills Europe marking schemes ("1414 mm ±0.9"), Korean skills
+  competition tasks (8,965 posts), City & Guilds manuals ("tenon accurately
+  marked out within 1 mm"), NREMT and nurse aide skill sheets, RSTC diving,
+  EFESC chainsaw, FIG gymnastics, IACS shipbuilding, ESA soldering, and the
+  tolerance guides of Western Australia, Ontario, British Columbia, and
+  Singapore.
+- Everyday and hobby: Scouting America (145 badges), Swim England, Washington's
+  Life Skills Inventory, 4-H and FFA judging, coffee championships, WHO ICF and
+  ICATUS (lists of daily activities, for coverage), CMS Section GG.
+- JAVADA publishes Japan's practical trade tests, but bars copying and limits
+  viewing to Japan. Nobody opened them.
+
+### Blocked
+
+A person may be able to open these; scripts get a 403, a timeout, or a login.
+Nobody worked around a block.
+
+- Worth a browser visit: UK National Occupational Standards
+  (`ukstandards.org.uk`), Singapore SkillsFuture, Philippines TESDA, India NQR,
+  New Zealand and Victoria tolerance guides, NHBC Standards, US Marine Corps
+  Training and Readiness manuals, Coast Guard STCW assessments, FP-24 road
+  specifications, the ATUS activity list.
+- Needs a key or an agreement: Korea NCS criteria (free `data.go.kr` key),
+  Croatia HKO, CompetentNL, WGU skills library, CASE Network, Ego-Exo4D.
+- Sold or members only: NFPA, AWS, SkillsUSA, NCCCO, DACUM charts, BICSc.
+- wikiHow bars AI use without a contract.
+- No answer: Colombia SENA, Uganda, Rwanda, Nigeria, Ghana, Namibia, Mauritius,
+  Ethiopia, Slovakia, Lithuania, Romania, Denmark AMU, Iceland, Italy Atlante,
+  Sri Lanka, Iran, Cyprus, Malta.
+
+### Rejected
+
+DQR (levels of names only), Canada's Skills and Competencies Taxonomy, OPM
+MOSAIC, and CanMEDS (abstract traits), CINTERFOR (links to national sources),
+VUSSC, HEART Jamaica, VETA Tanzania, EPIC-KITCHENS verbs, Tabiya (an old ESCO
+copy), Open Syllabus, BJCP, ETF DARYA.
+
+### Not reached
+
+- Registers: Armenia, Georgia, Serbia, North Macedonia, Bosnia, Montenegro,
+  Albania, Kosovo, Moldova, Belarus, Azerbaijan; Zambia, Zimbabwe, Malawi, and
+  French-speaking Africa; Uruguay, Ecuador, Paraguay, Dominican Republic,
+  Guatemala, Costa Rica; the Gulf states; Cambodia, Laos, Myanmar, Mongolia.
+- Kinds of source: manufacturer installation manuals, open trade textbooks
+  (BCcampus answers 403), Wikiversity, studies of practice time to competence,
+  and standard times per task (MTM). The last two would replace guessed
+  `practice_minutes` and `minutes`.
+- Awards: dance, martial arts, climbing, sailing, riding, chess.
 
 ## Ingest
 
@@ -70,7 +190,6 @@ provenance keep their rows out of a build.
 | LinkedIn, Coursera, Workday, ALEKS, IXL, Math Academy graphs              | Closed. Their designs are public, their data is not                                                                                                                     |
 | Kuperman AoA                                                              | The primary download is dead. The only copy is a 2,614-word CC BY-NC subset                                                                                             |
 | CEFR descriptors, Jump$tart, Lexile, EFCamDat, English Vocabulary Profile | Non-commercial, permission-only, or proprietary                                                                                                                         |
-| training.gov.au                                                           | The SOAP service needs an account. The data licence is unread                                                                                                           |
 | Cert Atlas `required_certification` edges                                 | Only 67 of 119 free-text names resolve to one exam. An exam-to-exam edge says nothing about which objective needs which, so it seeds noise. The objectives still ingest |
 
 ## Design lessons
@@ -221,8 +340,7 @@ The mechanisms below need only `skills.tsv` and one answer log.
 ## Open gaps
 
 - No machine-readable curriculum was found for Ontario, Singapore, New Zealand,
-  IB, China, Japan, Germany, or Scotland. ePerusteet (Finland, 927 curricula,
-  keyless API) has no stated licence.
+  IB, China, or Germany.
 - No open phonics scope and sequence, and no Dolch/Fry list with a clear
   licence. No structured CDC milestone feed: the checklists exist only as HTML
   and PDF.
