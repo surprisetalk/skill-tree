@@ -676,10 +676,22 @@ skill is a function from things to things:
   carrots, and the few steps between them. Its small steps count only where the
   big one does not fit. The bigger skill knows when each thing comes free: an
   oven is free when the pie is out, before it is cut.
-- `covers` lists the Common Core maths standards that a learner who passes the
-  skill has met in full. `library.ts` prints how many it covers, and
-  `library_test.ts` fails below 80%. Claim a standard only when the title states
-  each thing that it asks and `makes` counts each failure at it.
+- `covers` lists the Common Core standards that a learner who passes the skill
+  has met in full: maths, and literacy, which is reading (`RL`, `RI`), writing
+  (`W`), and speaking (`SL`). `library.ts` prints how many it covers of each,
+  and `library_test.ts` fails below 80%. Claim a standard only when the title
+  states each thing that it asks and `makes` counts each failure at it.
+- NOTE: A language is a borrowed thing, so one skill serves English and Korean.
+  `texts` are texts that the learner has not seen, in the language that the
+  examiner picks, and `reader_age` is the age of the native readers who read
+  them: 8, 11, 14, or 18. The learner reads a work of over ten pages before the
+  test starts, except where the skill is to read it. A `native_reader` or
+  `native_speaker` judges what the learner writes or says. Alternative: a copy
+  of each skill for each language. Spelling and grammar need that; finding the
+  main point of a text does not.
+- The examiner plants what a learner could miss with nobody the wiser: an
+  unclear remark for `unclear_unasked`, a false step for `planted_missed`, a
+  find that changes the question for `refocus_missed`.
 - `reasons_wrong` and `meanings_wrong` count a missing answer as a wrong one, so
   nobody passes in silence.
 - A drill is a result of its own, such as `times_facts`: fifty cards, at most
@@ -744,17 +756,6 @@ skill is a function from things to things:
       "needed". In a trial without the model-made ones, the median job path fell
       from 287 skills to 71 and unrelated topics from 44 to 4 of 230; needed
       topics fell from 59 to 57 of 70. Keep steps apart from teaching order.
-- TODO: You look up reading or writing in any language, and get steps that you
-  can test.
-  1. Write skills that hold for each language and script: hear the sounds, match
-     sign to sound, read aloud in time, find the main point, prove a claim from
-     the text, plan, draft, and mend a text.
-  2. Give the language as a borrowed thing, such as `text` with a `level`, so
-     one skill serves English and Korean. Leave English spelling and grammar
-     out.
-  3. The reading, writing, and speaking strands of Common Core (`RL`, `RI`, `W`,
-     `SL`) are the word list. Add them to `coverage`, `library.ts`, without the
-     language strand (`L`) and the letter strand (`RF`).
 - TODO: You build skill-tree from an ESCO spine: O\*NET maps onto it, and the
   education sources hang below it. Evals come first.
   1. NOTE: Rebuild in place, one stage at a time, and delete each old stage when

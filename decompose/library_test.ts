@@ -100,18 +100,19 @@ Deno.test("library: the real one is tidy, and each whole skill has steps", async
   assert(new TextDecoder().decode(stdout).includes("Bake a loaf from flour"));
 });
 
-Deno.test("library: its skills cover 80% of the Common Core maths standards", () => {
-  const { all, missing } = coverage(decode(TEXT));
-  assert(
-    missing.length <= 0.2 * all,
-    `expected skills for 80% of ${all} standards, received none for ${missing.length}. Write skills for some of: ${
-      missing.join(", ")
-    }`,
-  );
+Deno.test("library: its skills cover 80% of the Common Core standards", () => {
+  for (const [name, c] of Object.entries(coverage(decode(TEXT)))) {
+    assert(
+      c.missing.length <= 0.2 * c.all,
+      `expected skills for 80% of ${c.all} ${name} standards, received none for ${c.missing.length}. Write skills for some of: ${
+        c.missing.join(", ")
+      }`,
+    );
+  }
 });
 
 Deno.test("library: a code that is no standard stops the count", () => {
-  for (const code of ["4.NF.Z.9", "4.NF.B.3"]) {
+  for (const code of ["4.NF.Z.9", "4.NF.B.3", "W.4.1", "L.4.1.a"]) {
     assertThrows(
       () =>
         coverage(decode(edited((l) => {

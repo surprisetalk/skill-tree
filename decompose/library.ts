@@ -35,7 +35,7 @@ type Pattern<V> = {
 type Skill = {
   id: string;
   title: string;
-  // The Common Core maths standards that whoever passes it has met.
+  // The Common Core standards that whoever passes it has met.
   covers: string[];
   sizes: Map<string, Range>;
   given: Pattern<RawVal>[];
@@ -2174,12 +2174,29 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
 // NOTE: A skill lists the standards that it covers. Alternative: a table of
 // standards, each with its skills. A skill that then tests less leaves its claim
 // behind in another file.
-// NOTE: Maths only. Common Core's English standards mostly test English spelling
-// and grammar. Reading and writing in any language is a readme `TODO:` item.
+// NOTE: Literacy counts reading stories (RL) and texts of real life (RI), writing
+// (W), and speaking (SL), which hold for any language. The language strand (L) and
+// the letter strand (RF) stay out: they test English spelling and grammar.
+// Alternative: count them. The library then needs a copy for each language.
+// NOTE: The strands for other school subjects (RH, RST, WHST) stay out: they ask
+// for the same reading and writing again in history and science class. The anchor
+// standards (CCRA) are the headings of all strands. Alternative: count both. One
+// skill then counts three times.
+// NOTE: "Formal English" in a standard reads as the formal speech of the
+// learner's own language, and US founding texts and set authors stay uncovered.
 // NOTE: A standard with parts counts only as its parts, and the eight practices,
 // which hold for every grade, do not count. Alternative: count each row. A
 // parent then counts twice, and nobody can test "make sense of problems".
-export function coverage(lib: Library): { all: number; missing: string[] } {
+const STANDARDS = {
+  maths: { source: "Common Core Mathematics", codes: /^(?!MP\d$)/ },
+  literacy: {
+    source: "Common Core English Language Arts",
+    codes: /^(RL|RI|W|SL)\./,
+  },
+};
+export function coverage(
+  lib: Library,
+): Record<keyof typeof STANDARDS, { all: number; missing: string[] }> {
   const path = new URL(
     "../data/learningcommons/graph.jsonl.gz",
     import.meta.url,
@@ -2187,37 +2204,47 @@ export function coverage(lib: Library): { all: number; missing: string[] } {
   const rows = new TextDecoder().decode(gunzipSync(Deno.readFileSync(path)))
     .trimEnd().split("\n").map((l) => JSON.parse(l));
   const sources: string[] = rows.find((r) => r.k === "attributions").statements;
-  const codes = new Set<string>(
-    rows.filter((r) =>
-      r.k === "item" && r.code && r.type !== "Content Standard" &&
-      sources[r.attribution].includes("Common Core Mathematics") &&
-      !/^MP\d$/.test(r.code)
-    ).map((r) => r.code),
-  );
-  const parents = new Set(
-    [...codes].flatMap((c) => {
-      const parts = c.split(".");
-      return parts.map((_, i) => parts.slice(0, i).join("."));
-    }),
-  );
-  const leaves = [...codes].filter((c) => !parents.has(c));
-  if (!leaves.length) {
-    throw new Error(
-      `${path}: expected standards whose attribution holds "Common Core Mathematics", received none. Download the extract again: data/download.ts.`,
-    );
-  }
   const claimed = new Set(
     [...lib.wholes, ...lib.atoms].flatMap((s) => s.covers),
   );
-  const strange = [...claimed].filter((c) => !leaves.includes(c));
-  if (strange.length) {
+  const strange = new Set(claimed);
+  const count = ({ source, codes }: { source: string; codes: RegExp }) => {
+    const found = new Set<string>(
+      rows.filter((r) =>
+        r.k === "item" && r.code && r.type !== "Content Standard" &&
+        sources[r.attribution].includes(source) && codes.test(r.code)
+      ).map((r) => r.code),
+    );
+    const parents = new Set(
+      [...found].flatMap((c) => {
+        const parts = c.split(".");
+        return parts.map((_, i) => parts.slice(0, i).join("."));
+      }),
+    );
+    const leaves = [...found].filter((c) => !parents.has(c));
+    if (!leaves.length) {
+      throw new Error(
+        `${path}: expected standards whose attribution holds "${source}", received none. Download the extract again: data/download.ts.`,
+      );
+    }
+    for (const c of leaves) strange.delete(c);
+    return {
+      all: leaves.length,
+      missing: leaves.filter((c) => !claimed.has(c)),
+    };
+  };
+  const out = {
+    maths: count(STANDARDS.maths),
+    literacy: count(STANDARDS.literacy),
+  };
+  if (strange.size) {
     throw new Error(
-      `${PATH}: covers: expected codes of Common Core maths standards that have no parts, received ${
-        strange.join(", ")
+      `${PATH}: covers: expected codes of Common Core maths, reading (RL, RI), writing (W), or speaking (SL) standards that have no parts, received ${
+        [...strange].join(", ")
       }. Take each code from ${path}.`,
     );
   }
-  return { all: leaves.length, missing: leaves.filter((c) => !claimed.has(c)) };
+  return out;
 }
 
 if (import.meta.main) {
@@ -2326,8 +2353,10 @@ if (import.meta.main) {
     );
     Deno.exit(1);
   }
-  const { all, missing } = coverage(lib);
-  console.log(
-    `\nCovers ${all - missing.length} of ${all} Common Core maths standards`,
-  );
+  console.log();
+  for (const [name, { all, missing }] of Object.entries(coverage(lib))) {
+    console.log(
+      `Covers ${all - missing.length} of ${all} Common Core ${name} standards`,
+    );
+  }
 }
