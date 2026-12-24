@@ -639,6 +639,17 @@ skill is a function from things to things:
   more, never at 0: a wall starts with `lines_unmarked` 1 to 5, and minutes with
   `unagreed_lines` 1 or more. From 0, a learner who skips the step meets the
   goal.
+- A licence is mostly a few duties that many trades share, so each duty is one
+  property with one step that changes it: `inspect-by-list` brings
+  `unchecked_points` to 0 on a drone, a truck, a dive kit, a sprayer, or a
+  delivery, `read-it-back` does it to `unagreed_lines`, `log-the-work` to
+  `unlogged`, `label-it` to `unlabelled`, and `shut-off-area` turns an open
+  `area` shut. The checklist, the logbook, and the rule book are borrowed, so
+  the step stays the same when a rule changes.
+- NOTE: A limit that a law sets is a number in `makes`, such as `height_m` up to
+  121 for a drone. Alternative: only "inside the rules". It cannot be graded
+  without the rule book, and a learner does not see what to hold. A number that
+  changes each year, such as a tax rate, stays in the borrowed guide.
 - `core_faults` counts each core in the wrong terminal, loose, or trapped.
 - `tells` replaces `makes` in a skill that finds a value out and changes
   nothing.
