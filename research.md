@@ -165,8 +165,8 @@ licence.
   tiler 10 mm, potter 10 mm on 3 thrown pieces in 5 h 30 min, shoemaker 10 mm,
   painter 5 mm, jeweller 3 mm on a ring in 5 h. A lift mechanic's rope end
   stands 5 to 10 mm proud of its socket. The marks inside those limits are not
-  published. Each paper opened bars copying, though `data.go.kr` lists the set
-  as free of limits.
+  published. All but the jeweller's bar copying, though `data.go.kr` lists the
+  set as free of limits.
 - Worth one more try: Taiwan's bank, for pest control.
 
 ### Open, and names skills

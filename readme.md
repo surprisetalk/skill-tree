@@ -766,7 +766,7 @@ skill is a function from things to things:
   open test covers (`research.md`, "Open tests by occupation").
   1. List them at `q-net.or.kr/cst006.do?id=cst00601s01&brdId=Q006&code=1204`,
      which takes `page`, `schType=T`, and `schText=<trade>`. Read, do not copy:
-     each paper bars it.
+     nearly every paper bars it.
   2. Set each skill's own limit tighter than the paper's, which only
      disqualifies.
   3. Skip the NCS criteria (수행준거). Their host `ncs.go.kr` refuses
