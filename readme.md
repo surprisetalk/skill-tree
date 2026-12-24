@@ -606,6 +606,11 @@ skill is a function from things to things:
   works on a leg, and a skill that makes a board does not make a leg. A noun of
   one capital letter is any thing with the named properties: one `unclamp`
   serves a panel, a frame, and a joint.
+- An act that several trades share is one step for any thing, hooked on a state
+  that each trade sets: a shelf, a door, and a stool each get `fixing` "marked",
+  and then one `drill-pilots` and one `drive-screws` serve all three. Share it
+  only where the same test passes in each trade. Wall filler dries in an hour
+  and plasterboard filler in a day, so they keep two sanding steps.
 - `tells` replaces `makes` in a skill that finds a value out and changes
   nothing.
 - A goal states each result that a bad attempt could miss, since a list that is
