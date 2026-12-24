@@ -28,6 +28,8 @@ section lists the commit that holds each parked source.
 - `deno run --allow-read decompose/library.ts` prints the steps, chance, times,
   and practice time of each whole skill in `decompose/library.json`, and exits 1
   when the library is untidy (`LIMITS`, `library.ts`). `deno task test` runs it.
+- `deno task view` writes `build/library.html`, one page to explore the library
+  (`decompose/viewer.ts`). Run it again after a change to the library.
 - `deno task audit` serves `audit.ts` on port 8000. Its verdicts append to
   `data/_gold_edges.tsv`.
 - `.githooks/pre-commit` makes no network call and reads only committed files.

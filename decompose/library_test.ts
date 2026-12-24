@@ -59,6 +59,22 @@ Deno.test("library: the real one is tidy, and each whole skill has steps", () =>
   assert(new TextDecoder().decode(stdout).includes("Bake a loaf from flour"));
 });
 
+Deno.test("viewer: each link of the page leads to a section", () => {
+  const { stdout, stderr, code } = new Deno.Command(Deno.execPath(), {
+    args: ["run", "--cached-only", "--allow-read", `${HERE}viewer.ts`],
+  }).outputSync();
+  assertEquals(new TextDecoder().decode(stderr), "");
+  assertEquals(code, 0);
+  const html = new TextDecoder().decode(stdout);
+  const all = (re: RegExp) => [...html.matchAll(re)].map((m) => m[1]);
+  const ids = all(/<section id="([^"]+)"/g),
+    { things, skills } = JSON.parse(TEXT);
+  assertEquals(ids.length, skills.length + Object.keys(things).length);
+  const missing = new Set(all(/ href="#([^"]+)"/g)).difference(new Set(ids));
+  assertEquals([...missing], []);
+  assert(!/undefined|NaN|\[object/.test(html));
+});
+
 Deno.test("library: a loose goal takes the quick method, and an age forces an order", () => {
   assertEquals(stepsOf(TEXT, "sketch-a-plot")[0][0], "tape-sides");
   assert(stepsOf(TEXT, "survey-a-plot")[0].includes("level-station"));

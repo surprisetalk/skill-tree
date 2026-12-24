@@ -13,6 +13,8 @@
     // cache fails here and does not download. Fix: deno install, online.
     "check": "deno fmt --check && deno lint && deno check --cached-only *.ts data/*.ts decompose/*.ts",
     "test": "deno test --parallel --cached-only -A pipeline_test.ts decompose/library_test.ts",
+    // Explore the skill library: open build/library.html in a browser.
+    "view": "deno run --allow-read=decompose decompose/viewer.ts > build/library.html",
     // Prints the report that stage status stored at the end of the last build.
     "status": "deno run -A pipeline.ts report",
     // Audit viewer on http://localhost:8000; verdicts append to data/_gold_edges.tsv.

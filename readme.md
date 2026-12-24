@@ -15,6 +15,7 @@ sh chain.sh                        # the full build, then status (load .env firs
 deno run -A pipeline.ts seed-edges # one stage
 deno task check                    # fmt, lint, typecheck
 deno task test                     # runs stage list for real, in seconds
+deno task view && open build/library.html # explore the skill library
 deno task status                   # prints the grades of the last build; exits 1 on a failing condition
 sh chain.sh prereq                 # that stage, then every later one
 deno task audit                    # audit viewer on http://localhost:8000

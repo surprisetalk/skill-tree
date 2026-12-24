@@ -164,10 +164,11 @@ const LIMITS = {
   "words for one property": 8,
   "tips on one skill": 4,
 };
-const UNITS = "mm cm m g kg bar c s pct x deg cents ohm mohm kmh mmhg usd"
-  .split(
-    " ",
-  );
+export const UNITS =
+  "mm cm m g kg bar c s pct x deg cents ohm mohm kmh mmhg usd"
+    .split(
+      " ",
+    );
 // A given takes these away from what is there. "weight_g" only describes.
 const AMOUNTS = ["count", "g", "mm"];
 // A thing with this property is a stretch of time, such as 10 minutes of driving.
@@ -735,7 +736,7 @@ const mistakes = (p: Pattern<RawVal>): Set<string> =>
 // and as well. A learner passes each one before all of them at once.
 // NOTE: The words find the parts. Alternative: a list of parts in each skill. It
 // goes stale when a mistake is added.
-function partsOf(lib: Library, atom: Atom): Atom[] {
+export function partsOf(lib: Library, atom: Atom): Atom[] {
   const all = stretchOf(atom);
   if (!all) return [];
   const whole = fill(all, samples(atom.sizes)[0], (n) => n);
