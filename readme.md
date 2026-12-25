@@ -650,15 +650,23 @@ skill is a function from things to things:
   it off with nothing dirty on the skin. One `rule_book` serves each trade, and
   the title says which rule counts.
 - A result belongs to the thing that it is about, not to a noun of its own.
-  Judged welds are `welds` with `missed` and `false` at 0, not `weld_calls`, and
-  a practised swim is on the `swimmer`. A drill is an early state of what it
-  leads to: one ball, then two, then three are all `juggling`. Where no thing is
-  at hand, paper holds it: `answers` for judged cases, `notes` for what was read
-  or worked out, `written_plan` for what will be done, each with an `about`, and
-  `acted_people` for people on film or acted, with what they are `acting`.
-- The counts have one set of names: `cases` met, `missed` and left out, `false`
-  alarms, and `wrong` answers. A second count on one thing says what it counts,
-  as `symbols_wrong` does on `welds`.
+  Judged welds are `welds` with `missed` and `false` at 0, not `weld_calls`. A
+  drill is an early state of what it leads to where the properties fit: one
+  ball, then two, then three are all `juggling`. Where no thing is at hand,
+  paper holds it: `answers` for judged cases, `notes` for what was read or
+  worked out, and `written_plan` for what will be done, with an `about` that
+  says of what. `acted_people` are on film or acted, with what they are
+  `acting`.
+- Two results stay apart when a limit on one is false for the other. The long
+  swim bars the back, and the brick has to be carried on it, so `brick_swim` is
+  not on the `swimmer`.
+- NOTE: Two steps that write on one thing wait for each other. Alternative: a
+  noun for each result. It lets them overlap, which shortens "at least" for a
+  few skills, and costs a noun for each.
+- A new count takes one of these names: `cases` met, `missed` and left out,
+  `false` alarms, and `wrong` answers. A second count on one thing says what it
+  counts, as `symbols_wrong` does on `welds`, and so does one that a learner
+  could miss, as `zeros_unsafe` does on a dose.
 - NOTE: At most eight subjects for each `about`. Alternative: no limit on it.
   One `answers` with forty subjects hides forty nouns in a word list. At the
   limit, look for the thing that the result is about.
