@@ -10,9 +10,8 @@
     "agar_plate": {"unlabelled": "count"},
     "agenda": {"decision_named": ["yes"], "untimed_parts": "count", "options_listed": "count"},
     "air_blower": {},
-    "air_brake_test": {"loose_drop_psi": "count", "held_drop_psi": "count", "warning_psi": "count", "pop_out_psi": "count", "fill_s": "number", "readings_off": "count", "tests_missed": "count", "faults_missed": "count", "faults_false": "count"},
+    "air_brakes": {"loose_drop_psi": "count", "held_drop_psi": "count", "warning_psi": "count", "pop_out_psi": "count", "fill_s": "number", "readings_off": "count", "tests_missed": "count", "faults_missed": "count", "faults_false": "count"},
     "air_drill": {"height_off_m": "number", "speed_off_kmh": "number", "bank_off_deg": "number", "heading_off_deg": "number", "height_lost_m": "number", "second_stalls": "count", "field_misjudged": "count", "steps_missed": "count", "steps_wrong": "count"},
-    "air_sharing": {"done": "count", "slowest_s": "number", "let_go": "count", "fastest_up_m_a_min": "count", "held_breaths": "count", "moved_m": "number", "floats": ["yes"], "lone_up_m_a_min": "count"},
     "airspace_notices": {},
     "alcohol": {},
     "alert_list": {"cases": "count", "missed": "count", "false": "count", "order_wrong": "count"},
@@ -39,7 +38,7 @@
     "axe": {},
     "azimuth": {"north": ["grid", "magnetic"], "off_deg": "number"},
     "baby_doll": {"nappy": ["dirty", "clean", "off"], "alone_s": "number", "dirt_spots": "count", "gap_mm": "number", "turned_out_frills": "count", "back_to_front_wipes": "count", "place": ["cot"]},
-    "baby_manikin": {"response": ["unknown", "none"], "checked_s": "number", "help": ["needed"]},
+    "baby_manikin": {"response": ["unknown", "none"], "checked_s": "number", "help": ["needed"], "breath": ["stopped"]},
     "baby_seat": {"place": ["box", "back seat"], "unchecked_points": "count", "faults_missed": "count", "faults_false": "count", "slip_mm": "number", "lean_wrong": "count", "both_ways_used": "count", "kind_wrong": "count"},
     "back_panel": {"side_mm": "number", "hem": ["raw", "sewn"], "deep_mm": "number"},
     "backboard": {},
@@ -60,16 +59,15 @@
     "bank_statement": {},
     "banknote": {"short_usd": "number"},
     "bar_shift": {"state": ["not started", "over", "served"], "served_wrong": "count", "refused_wrong": "count", "unchecked": "count", "insults": "count", "ride_unoffered": "count", "let_drive": "count", "unlogged": "count", "log_errors": "count"},
-    "barbell": {"plates_left_out": "count"},
+    "barbell": {"plates_left_out": "count", "load_pct_of_body_weight": "count", "loose": "count"},
     "barber_tools": {"state": ["used", "clean"], "hair_left": "count", "wet_s": "number", "strength_off": "count", "blades_binned": "count", "blades_reused": "count"},
     "bare_room": {"long_mm": "number", "wide_mm": "number", "uneven_mm": "number", "narrow_rows": "count", "short": "count", "joint_shift_mm": "number"},
     "base_label": {},
     "base_solution": {"g": "number"},
     "basket": {"wide_mm": "number", "high_mm": "number", "rock_mm": "number", "gaps_over_5_mm": "number", "cracks": "count", "loose_ends": "count", "out_of_round_mm": "number", "holds_g": "number", "uneven": "count"},
     "battery_kit": {"wired": ["no", "side by side", "in a row"], "shorts": "count"},
-    "bay_check": {"things_in_bay": "count", "signals_agreed": ["yes"]},
+    "bay": {"things_left": "count", "signals_agreed": ["yes"]},
     "bearded_face": {"state": ["dry", "shaved", "lathered"], "skin_faults_missed": "count", "skin_faults_false": "count", "cuts": "count", "missed_pct": "number", "scrapes": "count", "towel_too_hot": "count"},
-    "beat_drill": {"lines": "count", "off_beat": "count"},
     "beaten_eggs": {"streaks": "count", "shell_bits": "count"},
     "bed": {"sheet": ["spread", "tucked"], "creases": "count", "gap_mm": "number", "duvet": ["covered"], "drop_off_mm": "number", "pillows": ["cased and square"]},
     "bed_person": {"lies": ["on back", "on side", "held on side"], "told_first": ["yes"], "edge_near": "count", "arm_under": "count", "bones_touching": "count", "sore_spots_missed": "count", "sore_spots_false": "count", "bed_left_high": "count", "bell_out_of_reach": "count"},
@@ -94,7 +92,7 @@
     "board": {"long_mm": "number", "wide_mm": "number", "thick_mm": "number", "face_gap_mm": "number", "edge_gap_mm": "number", "end_gap_mm": "number", "surface": ["oiled", "smooth"]},
     "board_pair": {"gap_mm": "number", "wide_mm": "number"},
     "boat_cleat": {},
-    "boat_dummy": {},
+    "boat_dummy": {"shout_s": "number", "eyes_off_s": "number", "took_s": "number", "hits": "count", "propeller_near": "count", "vests_off": "count", "place": ["overboard", "aboard"]},
     "boat_plan": {"legs": "count", "courses_off_deg": "number", "times_off_s": "number", "shallow_missed": "count", "shallow_false": "count", "dangers_near": "count", "missed": "count", "wrong": "count", "unagreed_lines": "count"},
     "boiled_water": {"boil_s": "number", "g": "number"},
     "boiler": {"power": ["on", "off"], "pressure_bar": "number"},
@@ -109,7 +107,6 @@
     "breath_watch": {"min": "number", "done": "count", "breaths_off": "count"},
     "breathing_mask": {"size": ["baby", "adult"]},
     "brick": {},
-    "brick_swim": {"took_s": "number", "deep_m": "number", "drops": "count", "ladder_used": "count"},
     "brick_wall": {"stage": ["first course", "ends up", "full height"], "long_mm": "number", "off_level_mm": "number", "off_plumb_mm": "number", "off_gauge_mm": "number", "face_gap_mm": "number", "lap_off_mm": "number", "untooled": "count", "joint_defects": "count"},
     "brief": {},
     "broken_functions": {"faults": "count"},
@@ -117,6 +114,7 @@
     "brown_waste": {"g": "number"},
     "brush": {"bristles": ["soft", "stiff", "steel", "nylon"]},
     "bucket": {"long_mm": "number"},
+    "buddy": {"done": "count", "slowest_s": "number", "let_go": "count", "fastest_up_m_a_min": "count", "moved_m": "number", "face_under": "count", "left_alone": "count", "floats": ["yes"], "weights_kept": "count"},
     "budget": {"missed": "count", "fixed_off_usd": "number", "income_off_usd": "number", "left_usd": "number", "averages_off_usd": "number"},
     "bug_report": {"fails": ["each time"], "line": ["named"]},
     "bug_test": {"old_code": ["fails"], "new_code": ["passes"]},
@@ -151,7 +149,7 @@
     "chance_tools": {},
     "chances": {"for_age": "count", "tasks": "count", "wrong": "count", "working_wrong": "count", "missed": "count"},
     "change_kit": {"missing": "count"},
-    "charge_record": {"microns": "count", "held_microns": "count", "off_pct": "number"},
+    "charge_record": {"microns": "count", "held_microns": "count", "off_pct": "number", "subcool_off_c": "number", "air_drop_c": "number", "wrong": "count"},
     "chart": {"unlabelled": "count", "wrong": "count"},
     "checklist": {},
     "chess_endings": {"wins": "count", "done": "count", "most_moves": "count", "stalemates": "count", "lost": "count", "rules_broken": "count", "slowest_game_s": "number", "peeks": "count"},
@@ -187,7 +185,6 @@
     "clips": {},
     "clock": {},
     "cloth": {"mm": "number", "wide_mm": "number"},
-    "clutch_drill": {"done": "count", "stalls": "count", "wrong": "count"},
     "code": {"bugs": "count", "broken_checks": "count", "checks_lost": "count"},
     "coffee_beans": {"g": "number"},
     "coffee_grinder": {},
@@ -205,7 +202,6 @@
     "conclusions": {"for_age": "count", "missed": "count", "details_missed": "count", "wrong": "count", "own_view_unexplained": "count", "views": "count", "solvable_left": "count"},
     "control_board": {"state": ["bare", "running alone", "wired", "reading", "running"], "wrong": "count", "reading_off_c": "number", "fan_on_c": "number", "fan_off_c": "number", "chatter": "count", "sensor_loss_handled": ["yes"], "done": "count"},
     "cooked_rice": {"hard_bits": "count", "stuck_g": "number", "loose_water_g": "number", "g": "number", "salted": ["yes"], "cook": ["due"], "place": ["oven"]},
-    "cooling_check": {"subcool_off_c": "number", "air_drop_c": "number", "wrong": "count"},
     "copper_pipe": {"mm": "number"},
     "corners": {"off_mm": "number"},
     "counters": {},
@@ -237,7 +233,7 @@
     "db_tables": {},
     "deal": {"issues_settled": "count", "gain_pct_of_range": "count", "below_own_limit": "count", "limit_leaked": "count", "lies_told": "count", "insults": "count", "wrong": "count", "missed": "count", "signed": ["yes"]},
     "deal_sheet": {"issues": "count", "off_pct": "number", "trades_ready": "count", "other_choice_missing": "count"},
-    "defibrillator": {"mode": ["training"]},
+    "defibrillator": {"mode": ["training"], "after_arrival_s": "number", "pads_wrong": "count", "touched_during": "count", "pause_s": "number", "orders_missed": "count"},
     "design": {"partial": "count", "transitive": "count"},
     "diagram": {},
     "dictionary": {},
@@ -248,8 +244,8 @@
     "discussion": {"for_age": "count", "minutes": "count", "remarks": "count", "rules_broken": "count", "unlinked": "count", "missed": "count", "off_topic": "count", "wrong": "count", "with_evidence": "count"},
     "dish": {},
     "dive": {"deep_m": "number", "fastest_up_m_a_min": "count", "stop_s": "number", "end_bar": "number", "buddy_gap_m": "number", "held_breaths": "count", "touched_bottom": "count", "signals_missed": "count", "minutes": "count"},
-    "dive_brick": {},
-    "diver_tow": {"moved_m": "number", "face_under": "count", "left_alone": "count", "floats": ["yes"], "weights_kept": "count"},
+    "dive_brick": {"took_s": "number", "deep_m": "number", "drops": "count", "ladder_used": "count"},
+    "diver": {"tasks": "count", "panics": "count", "held_breaths": "count", "water_left": "count", "hovered_s": "number", "drift_m": "number", "kicks": "count", "moved_m": "number", "lone_up_m_a_min": "count"},
     "dog": {"sits": ["no", "on one word", "for a lure", "at home"], "sits_of_ten": "count", "seconds_to_sit_s": "number", "pushed_down": "count", "lead_jerks": "count", "tired_signs_missed": "count", "place": ["busy park"], "extra": "count"},
     "dog_treats": {"g": "number"},
     "domain_name": {},
@@ -400,6 +396,7 @@
     "hands": {"gloved": ["yes"], "state": ["powdered"], "glow_pct": "number", "wet": ["no", "yes"], "scrubbed_s": "number", "tap_touches": "count", "lathered": ["yes"]},
     "hardcore": {"g": "number"},
     "harness": {},
+    "heart": {"rounds": "count", "presses_off_rate": "count", "presses_off_depth": "count", "long_pauses": "count", "presses_leaned_on": "count", "wrong_counts": "count"},
     "heart_strips": {"cases": "count", "off_bpm": "count", "rates_wrong": "count", "off_mm": "number", "sizes_wrong": "count", "wrong": "count", "missed": "count", "false": "count", "faults_wrong": "count"},
     "heart_trace": {"leads": "count", "settings_wrong": "count", "wander_mm": "number", "shake_mm": "number", "swapped": "count", "alarms_missed": "count", "alarms_false": "count"},
     "heat_mat": {},
@@ -492,8 +489,7 @@
     "lemon_juice": {"g": "number"},
     "letter": {"requests": "count", "missed": "count", "parts_missing": "count", "misspelled": "count", "rude_lines": "count", "place": ["envelope"]},
     "lifeguard": {},
-    "lift_set": {"done": "count", "load_pct_of_body_weight": "count", "back_bend_deg": "number", "bar_from_leg_mm": "number", "half_reps": "count", "drops": "count", "pain": "count", "warm_sets": "count", "loose": "count"},
-    "lifter": {"warm": ["no", "yes"], "pain": "count", "warm_sets": "count"},
+    "lifter": {"warm": ["no", "yes"], "pain": "count", "warm_sets": "count", "done": "count", "back_bend_deg": "number", "bar_from_leg_mm": "number", "half_reps": "count", "drops": "count"},
     "lifting_gear": {"unchecked_points": "count", "faults_missed": "count", "faults_false": "count"},
     "light_plane": {"place": ["parked", "practice height"], "unchecked_points": "count", "faults_missed": "count", "faults_false": "count", "unlogged": "count", "log_errors": "count", "calls_missed": "count", "turns_unlooked": "count"},
     "light_switch": {"state": ["broken", "open", "closed"], "bare_mm": "number", "live_touches": "count", "tester_proofs": "count", "cores_untested": "count", "live": ["yes", "no"], "core_faults": "count", "insulation_mohm": "number", "misses_of_ten": "count"},
@@ -507,8 +503,9 @@
     "loaf": {"core_c": "number", "weight_g": "number", "seam": ["closed"], "poke": ["slow"], "place": ["oven"], "cook": ["due"]},
     "lock": {},
     "logbook": {},
+    "lungs": {"breaths": "count", "off_beat": "count", "breaths_flat": "count", "breaths_too_big": "count", "head_tipped_back": "count", "slowest_s": "number", "presses_before": "count", "breaths_stopped_s": "number"},
     "magnifier": {},
-    "manikin": {"response": ["unknown", "none"], "checked_s": "number", "help": ["needed"], "breaths_due": "count", "place": ["pool floor", "deck"], "out_s": "number", "face_under": "count"},
+    "manikin": {"response": ["unknown", "none"], "checked_s": "number", "help": ["needed"], "breath": ["stopped", "drowned"], "pulse": ["none", "slow"], "pulse_checked_s": "number", "pulse_gaps": "count", "turned_wrong": "count", "left_alone": "count"},
     "map": {"cases": "count", "wrong": "count", "missed": "count"},
     "mark": {},
     "marked_course": {},
@@ -549,11 +546,11 @@
     "mortar_mix": {"g": "number"},
     "mortise": {"state": ["laid out", "cut"], "wide_mm": "number"},
     "motor_boat": {"unchecked_points": "count", "place": ["dock", "open water"], "faults_missed": "count", "faults_false": "count", "unlogged": "count", "log_errors": "count", "hits": "count", "loose": "count"},
-    "motorcycle": {"unchecked_points": "count", "power": ["off", "on"], "faults_missed": "count", "faults_false": "count"},
+    "motorcycle": {"unchecked_points": "count", "power": ["off", "on"], "faults_missed": "count", "faults_false": "count", "done": "count", "stalls": "count", "wrong": "count"},
     "moulding": {"mm": "number"},
     "mower": {"oil": ["low", "full"], "temp_c": "number", "power": ["off", "on"], "fuel": ["full"], "deck_mm": "number"},
     "nail": {"metal": ["steel"]},
-    "naloxone_spray": {},
+    "naloxone_spray": {"state": ["packed", "used"], "sprays": "count", "primed_in_air": "count", "spray_gap_s": "number"},
     "native_speaker": {},
     "needle": {"sterile": ["yes"], "place": ["sharps box"], "joined": ["yes"]},
     "network_plan": {"parts": "count", "open_pairs": "count", "shut_pairs": "count", "overlaps": "count", "short_of_hosts": "count"},
@@ -576,8 +573,6 @@
     "order": {},
     "other_boats": {"cases": "count", "wrong": "count", "missed": "count", "meetings": "count", "way_wrong": "count", "signals_wrong": "count"},
     "oven": {"lit": ["no", "yes"], "temp_c": "number"},
-    "overboard_drill": {"shout_s": "number", "eyes_off_s": "number", "took_s": "number", "hits": "count", "propeller_near": "count", "vests_off": "count"},
-    "overdose_care": {"signs_missed": "count", "sprays": "count", "primed_in_air": "count", "spray_gap_s": "number", "breaths_stopped_s": "number", "turned_wrong": "count", "left_alone": "count"},
     "pace_count": {"off_pct": "number"},
     "pack": {"state": ["empty", "packed"], "load_kg": "number", "shifts": "count"},
     "pack_wrap": {},
@@ -708,13 +703,12 @@
     "recovery_sheet": {"missed": "count", "copies_on_laptop": "count", "place": ["safe"], "used_codes_left": "count"},
     "red_lentils": {"g": "number", "stones": "count", "cloudy_pct": "number"},
     "repository": {"branch": ["main", "feature"], "merged": ["yes"], "conflict_marks": "count", "lost": "count", "unclear": "count", "synced": ["yes"], "clashes": "count", "broken_checks": "count", "checks_lost": "count"},
-    "rescue_breathing": {"breaths": "count", "off_beat": "count", "breaths_flat": "count", "pulse_checked_s": "number", "pulse_gaps": "count", "slowest_s": "number", "presses_before": "count"},
+    "rescue_dummy": {"place": ["in tank", "outside", "pool floor", "deck"], "response": ["unknown", "none"], "checked_s": "number", "help": ["needed"], "out_s": "number", "guard_went_in": "count", "head_knocks": "count", "face_under": "count"},
     "rescue_tube": {},
     "research": {"for_age": "count", "sources": "count", "wrong": "count", "missed": "count", "pages": "count", "copied_lines": "count", "unanswered": "count", "scope_misjudged": "count", "projects": "count"},
     "resistor": {"part_ohm": "number", "span_mm": "number"},
     "resistor_box": {},
     "restored_copy": {"missed": "count", "changed": "count", "source": ["backup disk"]},
-    "resuscitation": {"rounds": "count", "presses_off_rate": "count", "presses_off_depth": "count", "breaths_flat": "count", "breaths_too_big": "count", "long_pauses": "count", "presses_leaned_on": "count", "wrong_counts": "count", "head_tipped_back": "count"},
     "retelling": {},
     "return_review": {"returns": "count", "missed": "count", "false": "count", "cause_unnamed": "count", "off_usd": "number"},
     "revised_piece": {"for_age": "count", "changes": "count", "missed": "count", "weak_parts_left": "count", "unclear": "count", "slips": "count", "misjudged": "count", "unlinked": "count", "pieces": "count"},
@@ -763,14 +757,13 @@
     "scoop_net": {},
     "screw_set": {},
     "screwdriver": {},
-    "scuba_kit": {"state": ["apart", "rinsed", "joined", "salty"], "unchecked_points": "count", "faults_missed": "count", "faults_false": "count", "unlogged": "count", "log_errors": "count"},
+    "scuba_kit": {"state": ["apart", "rinsed", "joined", "salty"], "unchecked_points": "count", "faults_missed": "count", "faults_false": "count", "unlogged": "count", "log_errors": "count", "off_kg": "number", "vest": ["blown up"]},
     "seated_person": {"arm_level_off_mm": "number", "cuffed": ["yes"], "cuff_off_mm": "number", "posture_faults": "count", "cuff_sizes_off": "count", "unsafe_arms": "count"},
     "secateurs": {},
     "seed_compost": {"g": "number"},
     "seed_tray": {},
     "seedlings": {"sown_mm": "number", "lit": ["yes"], "soft_stems": "count", "up": "count", "standing": ["wet mat"], "unlabelled": "count"},
     "semitrailer": {"coupled": ["no", "yes", "unproved"], "lines": ["off", "on", "air on"], "legs": ["down", "up"], "lines_crossed": "count", "lights_dead": "count", "tugs": "count", "gap_mm": "number", "jaws": ["shut"], "unsafe_moves": "count"},
-    "serve_drill": {"bent_arm_hits": "count", "fast_kmh": "number", "hits": "count", "in_hoop": "count", "low_cm": "number"},
     "server": {"open_ports": "count", "running": ["after a restart"], "padlock_faults": "count", "secrets_in_code": "count", "alarm_s": "number", "way_back_s": "number", "updates": ["on"], "password_logins": "count", "versions_behind": "count"},
     "service_code": {},
     "service_pit": {},
@@ -787,7 +780,6 @@
     "shelf": {"stage": ["brackets up", "board on"], "off_level_mm": "number", "off_stud_mm": "number", "holds_kg": "number", "wobble_mm": "number", "lines_hit": "count", "bad_screws": "count", "fixing": ["marked", "screwed", "drilled"]},
     "shirt": {"button": ["missing", "on"], "off_mm": "number", "shank_mm": "number", "creases": "count", "knots_in_front": "count", "holds_g": "number"},
     "shirt_button": {},
-    "shock": {"after_arrival_s": "number", "pads_wrong": "count", "touched_during": "count", "pause_s": "number", "orders_missed": "count"},
     "shoes": {"sole": ["grips"], "toe": ["hard"]},
     "shooting_board": {},
     "shopping": {},
@@ -828,7 +820,7 @@
     "speech_notes": {},
     "spill_kit": {},
     "spirit_level": {},
-    "splash_care": {"minutes": "count", "clothes_left_on": "count", "first_aid_wrong": "count", "call_facts_missed": "count", "delay_s": "number"},
+    "splashed_person": {"minutes": "count", "clothes_left_on": "count", "first_aid_wrong": "count", "call_facts_missed": "count", "delay_s": "number"},
     "splint": {},
     "spoon": {},
     "spore_test": {},
@@ -843,8 +835,7 @@
     "statement": {"missed": "count", "foot_gap_usd": "number"},
     "station": {"off_mm": "number", "tilt_deg": "number"},
     "steak": {"g": "number", "thick_mm": "number", "core_c": "number", "pale_pct": "number", "burnt_pct": "number", "plate_juice_g": "number", "salted": ["yes", "no"], "cook": ["due"], "place": ["oven"]},
-    "steam_run": {"held_s": "number", "held_c": "number", "packs_touching": "count", "wet_packs": "count"},
-    "steam_sterilizer": {},
+    "steam_sterilizer": {"held_s": "number", "held_c": "number", "packs_touching": "count", "wet_packs": "count"},
     "steam_strips": {},
     "steamed_milk": {"temp_c": "number", "big_bubbles": "count"},
     "steel_bar": {},
@@ -891,7 +882,6 @@
     "tall_tree": {"high_m": "number", "base_off_pct": "number", "foot_off_mm": "number", "top_deg": "number", "off_pct": "number", "working_wrong": "count"},
     "tamper": {},
     "tank": {"area": ["open", "shut"], "air": ["untested", "tested", "measured"], "unlogged": "count", "air_bad": "count", "levels": "count", "order_wrong": "count", "read_early": "count", "readings_off": "count", "log_errors": "count"},
-    "tank_dummy": {"place": ["in tank", "outside"], "response": ["unknown", "none"], "checked_s": "number", "help": ["needed"], "out_s": "number", "guard_went_in": "count", "head_knocks": "count"},
     "tank_visit": {"minutes": "count", "checks_late": "count", "alarms_met": "count", "alarms_ignored": "count", "line_off_s": "number", "left_inside": "count", "guard_left_s": "number"},
     "tap": {"state": ["closed", "drained", "apart"], "drips": "count", "leaks": "count", "scratches": "count", "washer": ["new"], "filled": ["yes"]},
     "tape": {"long_m": "number"},
@@ -904,7 +894,7 @@
     "tempered_chocolate": {"temp_c": "number", "lumps": "count"},
     "tennis_court": {},
     "tennis_racket": {},
-    "tennis_serves": {"done": "count", "in_box": "count", "foot_faults": "count", "underarm": "count", "fast_kmh": "number", "double_bounces": "count"},
+    "tennis_serves": {"done": "count", "in_box": "count", "foot_faults": "count", "underarm": "count", "fast_kmh": "number", "double_bounces": "count", "bent_arm_hits": "count", "in_hoop": "count", "low_cm": "number"},
     "tenon": {"state": ["laid out", "cut"], "thick_mm": "number"},
     "tent": {"state": ["packed", "pitched", "raised"], "risks_on_site": "count", "slump_mm": "number", "loose": "count", "drips": "count", "touching_sheets": "count", "pegs_in": "count", "poured_g": "number"},
     "tent_peg": {},
@@ -991,7 +981,6 @@
     "waste_oil": {"spilt_g": "number", "stored": ["sealed drum"], "drained_g": "number", "filters": "count"},
     "watch": {"min": "number", "dangers_met": "count", "dangers_missed": "count", "dangers_false": "count", "out_of_sight_s": "number"},
     "water": {"g": "number", "temp_c": "number"},
-    "water_drill": {"tasks": "count", "panics": "count", "held_breaths": "count", "water_left": "count", "hovered_s": "number", "drift_m": "number", "off_kg": "number", "kicks": "count"},
     "water_test_kit": {},
     "watering_can": {},
     "wax": {"g": "number", "melted": ["no", "yes"], "peak_c": "number", "lumps": "count", "water_drops": "count"},
@@ -5695,18 +5684,18 @@
       "id": "reverse-a-trailer", "title": "Reverse a trailer into a bay, and unhitch it", "field": "vehicles and bikes",
       "given": {"trailer": {"place": "yard", "hitched": "yes"}, "wheel_chocks": {"set": "no"}},
       "with": {"car": {}, "marker_cones": {}, "person": {}},
-      "makes": {"trailer": {"place": "bay", "hitched": "no", "off_mm": [0, 300], "angle_deg": [0, 5], "pull_ups": [0, 2], "people_behind": 0, "hits": 0, "stands_on": "chocks and leg", "unsafe_moves": 0}, "bay_check": {"things_in_bay": 0, "signals_agreed": "yes"}, "wheel_chocks": {"set": "yes"}}
+      "makes": {"trailer": {"place": "bay", "hitched": "no", "off_mm": [0, 300], "angle_deg": [0, 5], "pull_ups": [0, 2], "people_behind": 0, "hits": 0, "stands_on": "chocks and leg", "unsafe_moves": 0}, "wheel_chocks": {"set": "yes"}, "bay": {"things_left": 0, "signals_agreed": "yes"}}
     },
     {
       "id": "walk-bay", "title": "Walk the bay, move what is in it, and agree on hand signals with a spotter",
       "with": {"marker_cones": {}, "person": {}},
-      "makes": {"bay_check": {"things_in_bay": 0, "signals_agreed": "yes"}},
+      "makes": {"bay": {"things_left": 0, "signals_agreed": "yes"}},
       "costs": {"success": 0.97, "minutes": 3}, "practice_minutes": 5
     },
     {
       "id": "back-into-bay", "title": "Back a trailer into a bay with small, early turns of the wheel",
       "given": {"trailer": {"place": "yard", "hitched": "yes"}},
-      "with": {"car": {}, "bay_check": {"things_in_bay": 0, "signals_agreed": "yes"}, "person": {}, "marker_cones": {}, "wheel_chocks": {"set": "no"}},
+      "with": {"car": {}, "person": {}, "marker_cones": {}, "wheel_chocks": {"set": "no"}, "bay": {"things_left": 0, "signals_agreed": "yes"}},
       "makes": {"trailer": {"place": "bay", "off_mm": [0, 300], "angle_deg": [0, 5], "pull_ups": [0, 2], "people_behind": 0, "hits": 0}},
       "keeps": {"trailer": ["hitched"]},
       "costs": {"success": 0.8, "minutes": 6}, "practice_minutes": 360,
@@ -6075,7 +6064,7 @@
       "id": "lift-a-barbell", "title": "Deadlift your own weight five times with a flat back", "field": "sport and games",
       "given": {"lifter": {"warm": "no", "pain": 0}, "barbell": {}},
       "with": {"camera": {}, "broom": {}, "mat": {}},
-      "makes": {"lift_set": {"done": 5, "load_pct_of_body_weight": 100, "back_bend_deg": [0, 10], "bar_from_leg_mm": [0, 30], "half_reps": 0, "drops": 0, "pain": 0, "warm_sets": [3, 5], "loose": 0}, "barbell": {"plates_left_out": 0}}
+      "makes": {"barbell": {"plates_left_out": 0, "load_pct_of_body_weight": 100, "loose": 0}, "lifter": {"done": 5, "back_bend_deg": [0, 10], "bar_from_leg_mm": [0, 30], "half_reps": 0, "drops": 0, "pain": 0, "warm_sets": [3, 5]}}
     },
     {
       "id": "warm-up-lift", "title": "Warm up with easy sets that rise to half of the load",
@@ -6087,24 +6076,26 @@
     },
     {
       "id": "hinge-hips", "title": "Bend at the hips with a broomstick along the back, ten times",
-      "with": {"lifter": {"warm": "yes", "pain": 0}, "camera": {}, "broom": {}},
-      "makes": {"lift_set": {"back_bend_deg": [0, 10], "done": 10}},
+      "given": {"lifter": {"warm": "yes", "pain": 0}},
+      "with": {"camera": {}, "broom": {}},
+      "makes": {"lifter": {"back_bend_deg": [0, 10], "done": 10}},
+      "keeps": {"lifter": "rest"},
       "costs": {"success": 0.92, "minutes": 3}, "practice_minutes": 60,
       "tips": ["The stick touches the head, the upper back, and the tail bone all the way."]
     },
     {
       "id": "deadlift-five", "title": "Load a bar, lift it five times close to the legs, and set each lift down",
-      "given": {"lifter": {"warm": "yes", "warm_age_min": [2, 20], "pain": 0, "warm_sets": [3, 5]}, "lift_set": {"back_bend_deg": [0, 10], "done": 10}},
-      "with": {"barbell": {}, "camera": {}},
-      "makes": {"lift_set": {"done": 5, "load_pct_of_body_weight": 100, "back_bend_deg": [0, 10], "bar_from_leg_mm": [0, 30], "half_reps": 0, "drops": 0, "pain": 0, "warm_sets": [3, 5], "loose": 0}},
-      "keeps": {"lift_set": "rest"},
+      "given": {"lifter": {"warm": "yes", "warm_age_min": [2, 20], "pain": 0, "warm_sets": [3, 5], "back_bend_deg": [0, 10], "done": 10}, "barbell": {}},
+      "with": {"camera": {}},
+      "makes": {"lifter": {"done": 5, "back_bend_deg": [0, 10], "bar_from_leg_mm": [0, 30], "half_reps": 0, "drops": 0, "pain": 0}, "barbell": {"load_pct_of_body_weight": 100, "loose": 0}},
+      "keeps": {"lifter": ["warm", "warm_sets"], "barbell": "rest"},
       "costs": {"success": 0.82, "minutes": 3}, "practice_minutes": 1800,
       "tips": ["Raise the load week by week, and only while all five lifts stay flat."]
     },
     {
       "id": "strip-barbell", "title": "Put each plate back on its rack",
-      "given": {"barbell": {}},
-      "with": {"lift_set": {"done": 5}},
+      "given": {"barbell": {"load_pct_of_body_weight": 100}},
+      "with": {"lifter": {"done": 5}},
       "makes": {"barbell": {"plates_left_out": 0}},
       "keeps": {"barbell": "rest"},
       "costs": {"success": 0.99, "minutes": 2}, "practice_minutes": 1
@@ -6117,21 +6108,22 @@
     {
       "id": "toss-ball", "title": "Toss a ball so that it would land in a hoop by the front foot, ten times",
       "with": {"tennis_court": {}, "hoop": {}, "ball": {"count": 10, "made_for": "tennis"}},
-      "makes": {"serve_drill": {"in_hoop": [8, 10], "low_cm": [0, 10]}},
+      "makes": {"tennis_serves": {"in_hoop": [8, 10], "low_cm": [0, 10]}},
       "costs": {"success": 0.92, "minutes": 2}, "practice_minutes": 60
     },
     {
       "id": "hit-at-reach", "title": "Hit a tossed ball at full reach into the fence with a loose arm",
-      "given": {"serve_drill": {"in_hoop": [8, 10], "low_cm": [0, 10]}},
+      "given": {"tennis_serves": {"in_hoop": [8, 10], "low_cm": [0, 10]}},
       "with": {"tennis_racket": {}, "camera": {}, "ball": {"count": 10, "made_for": "tennis"}},
-      "makes": {"serve_drill": {"bent_arm_hits": [0, 2], "fast_kmh": [70, null], "hits": 10}},
-      "keeps": {"serve_drill": "rest"},
+      "makes": {"tennis_serves": {"bent_arm_hits": [0, 2], "fast_kmh": [70, null], "done": 10}},
+      "keeps": {"tennis_serves": "rest"},
       "costs": {"success": 0.88, "minutes": 4}, "practice_minutes": 180,
       "tips": ["Throw the racket at the ball, but do not let go."]
     },
     {
       "id": "serve-to-box", "title": "Serve from behind the line into the box across",
-      "with": {"serve_drill": {"bent_arm_hits": [0, 2], "fast_kmh": [70, null], "hits": 10}, "tennis_racket": {}, "tennis_court": {}, "camera": {}, "ball": {"count": 10, "made_for": "tennis"}},
+      "given": {"tennis_serves": {"bent_arm_hits": [0, 2], "fast_kmh": [70, null], "done": 10}},
+      "with": {"tennis_racket": {}, "tennis_court": {}, "camera": {}, "ball": {"count": 10, "made_for": "tennis"}},
       "makes": {"tennis_serves": {"done": 10, "in_box": [7, 10], "foot_faults": 0, "underarm": 0, "fast_kmh": [70, null], "double_bounces": 0}},
       "costs": {"success": 0.82, "minutes": 5}, "practice_minutes": 900
     },
@@ -6951,7 +6943,7 @@
     {
       "id": "beat-out-lines", "title": "Write ten lines of ten syllables that rise and fall in turn",
       "with": {"pen_and_paper": {}, "person": {}},
-      "makes": {"beat_drill": {"lines": 10, "off_beat": [0, 1]}},
+      "makes": {"sonnet": {"lines": 10, "off_beat": [0, 1]}},
       "costs": {"success": 0.86, "minutes": 20}, "practice_minutes": 240,
       "tips": ["Tap the table; the voice should land on each second tap."]
     },
@@ -6963,7 +6955,8 @@
     },
     {
       "id": "draft-sonnet", "title": "Write fourteen lines that keep the beat, the rhymes, and the plan",
-      "with": {"written_plan": {"missed": 0, "wrong": 0, "about": "sonnet"}, "beat_drill": {"lines": 10, "off_beat": [0, 1]}, "pen_and_paper": {}},
+      "given": {"sonnet": {"lines": 10, "off_beat": [0, 1]}},
+      "with": {"written_plan": {"missed": 0, "wrong": 0, "about": "sonnet"}, "pen_and_paper": {}},
       "makes": {"sonnet": {"lines": 14, "off_beat": [0, 3], "false_rhymes": 0, "turn_missing": 0, "off_theme_lines": 0, "copied_lines": 0, "rhymes_missed": 0}},
       "costs": {"success": 0.8, "minutes": 60}, "practice_minutes": 600
     },
@@ -12040,7 +12033,7 @@
       "id": "seal-and-charge-an-air-conditioner", "title": "Find and mend the leaks of an empty air conditioner, dry it with a deep vacuum, charge it by weight, and prove that it cools", "field": "building and home",
       "given": {"breaker": {"locked": "yes"}, "ac_unit": {"charge": "out", "hoses": "on", "leaks": [1, 3], "leaks_unmarked": [1, 3]}},
       "with": {"gas_cylinder": {"gases_mixed": 0}, "gauge_set": {}, "nitrogen": {}, "leak_soap": {}, "torch": {}, "brazing_rod": {}, "vacuum_pump": {}, "vacuum_gauge": {}, "scale": {}, "thermometer": {}, "table_book": {}, "safety_glasses": {}, "gloves": {"stop": "heat"}, "extinguisher": {}, "logbook": {}},
-      "makes": {"ac_unit": {"charge": "in", "sooted_joints": 0, "vented_g": [0, 10], "leaks": 0, "leaks_unmarked": 0, "held_drop_bar": 0, "hoses": "off", "unlogged": 0, "log_errors": 0}, "charge_record": {"microns": [0, 500], "held_microns": [0, 500], "off_pct": [0, 3]}, "cooling_check": {"subcool_off_c": [0, 2], "air_drop_c": [8, 12], "wrong": 0}}
+      "makes": {"ac_unit": {"charge": "in", "sooted_joints": 0, "vented_g": [0, 10], "leaks": 0, "leaks_unmarked": 0, "held_drop_bar": 0, "hoses": "off", "unlogged": 0, "log_errors": 0}, "charge_record": {"microns": [0, 500], "held_microns": [0, 500], "off_pct": [0, 3], "subcool_off_c": [0, 2], "air_drop_c": [8, 12], "wrong": 0}}
     },
     {
       "id": "mark-the-leaks", "title": "Fill an empty unit with dry nitrogen to its test pressure through a regulator, and mark each place where soap bubbles grow",
@@ -12084,10 +12077,10 @@
     },
     {
       "id": "prove-the-cooling", "title": "Switch the power back on, run a charged unit for 15 minutes, work out how far its liquid is cooled below the boiling point, measure how much colder the air comes out, and then, in glasses and gloves, take the hoses off with under ten grams let out",
-      "given": {"breaker": {"locked": "yes"}, "ac_unit": {"charge": "in", "hoses": "on"}},
-      "with": {"gauge_set": {}, "table_book": {}, "thermometer": {}, "charge_record": {"off_pct": [0, 3]}},
-      "makes": {"cooling_check": {"subcool_off_c": [0, 2], "air_drop_c": [8, 12], "wrong": 0}, "breaker": {"locked": "no"}, "ac_unit": {"charge": "in", "hoses": "off", "vented_g": [0, 10], "unlogged": [1, null]}},
-      "keeps": {"ac_unit": ["leaks", "leaks_unmarked", "held_drop_bar", "sooted_joints"]},
+      "given": {"breaker": {"locked": "yes"}, "ac_unit": {"charge": "in", "hoses": "on"}, "charge_record": {"off_pct": [0, 3]}},
+      "with": {"gauge_set": {}, "table_book": {}, "thermometer": {}},
+      "makes": {"breaker": {"locked": "no"}, "ac_unit": {"charge": "in", "hoses": "off", "vented_g": [0, 10], "unlogged": [1, null]}, "charge_record": {"subcool_off_c": [0, 2], "air_drop_c": [8, 12], "wrong": 0}},
+      "keeps": {"ac_unit": ["leaks", "leaks_unmarked", "held_drop_bar", "sooted_joints"], "charge_record": "rest"},
       "costs": {"success": 0.86, "minutes": 25}, "practice_minutes": 180
     },
     {
@@ -12167,7 +12160,7 @@
     },
     {
       "id": "dive-to-twelve-metres", "title": "Plan and make a dive to twelve metres with a buddy, and come up slowly with air to spare", "field": "sport and games",
-      "given": {"scuba_kit": {"state": "apart"}},
+      "given": {"scuba_kit": {"state": "apart"}, "diver": {}},
       "with": {"table_book": {}, "instructor": {}, "calm_bay": {}, "pool": {}, "checklist": {}, "logbook": {}, "running_water": {}, "people": {}, "pen_and_paper": {}},
       "makes": {"dive": {"deep_m": [10, 12], "fastest_up_m_a_min": [0, 9], "stop_s": [180, null], "end_bar": [50, null], "buddy_gap_m": [0, 3], "held_breaths": 0, "touched_bottom": 0, "signals_missed": 0, "minutes": [20, null]}, "scuba_kit": {"state": "rinsed", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "unlogged": 0, "log_errors": 0}, "written_plan": {"rules_broken": 0, "reserve_bar": [50, null], "missed": 0, "unagreed_lines": 0, "about": "dive"}}
     },
@@ -12187,24 +12180,25 @@
     },
     {
       "id": "clear-a-mask-and-regulator", "title": "At the bottom of a pool, flood your mask and blow it clear, take it off for a minute and put it back, then lose your mouthpiece, find it, and blow it clear, and breathe out all the time that the mouthpiece is out",
+      "given": {"diver": {}},
       "with": {"scuba_kit": {"state": "joined", "unchecked_points": 0}, "instructor": {}, "pool": {}},
-      "makes": {"water_drill": {"tasks": 4, "panics": 0, "held_breaths": 0, "water_left": 0}},
+      "makes": {"diver": {"tasks": 4, "panics": 0, "held_breaths": 0, "water_left": 0}},
       "costs": {"success": 0.88, "minutes": 20}, "practice_minutes": 180,
       "tips": ["Look up, press the top of the frame, and breathe out through your nose."]
     },
     {
       "id": "hover-in-water", "title": "Set your weights so that you float at eye level at the surface with an empty vest and a normal breath held, then hover for a minute under water, breathing all the time, with no hand or fin at work, and then change to a full tank",
-      "given": {"scuba_kit": {"state": "joined", "unchecked_points": 0}, "water_drill": {"tasks": 4, "panics": 0, "held_breaths": 0, "water_left": 0}},
+      "given": {"scuba_kit": {"state": "joined", "unchecked_points": 0}, "diver": {"tasks": 4, "panics": 0, "held_breaths": 0, "water_left": 0}},
       "with": {"instructor": {}, "pool": {}},
-      "makes": {"water_drill": {"hovered_s": [60, null], "drift_m": [0, 0.5], "off_kg": [0, 1], "kicks": 0}, "scuba_kit": {"state": "joined", "unchecked_points": [1, null]}},
-      "keeps": {"water_drill": "rest"},
+      "makes": {"scuba_kit": {"state": "joined", "unchecked_points": [1, null], "off_kg": [0, 1]}, "diver": {"hovered_s": [60, null], "drift_m": [0, 0.5], "kicks": 0}},
+      "keeps": {"diver": "rest"},
       "costs": {"success": 0.84, "minutes": 20}, "practice_minutes": 240,
       "tips": ["Your lungs are the fine control: wait for each breath to act before you take the next."]
     },
     {
       "id": "make-the-dive", "title": "Go down feet first and clear your ears each metre, stay within reach of your buddy, turn back on the plan, and come up at nine metres a minute with a three-minute stop at five metres",
-      "given": {"scuba_kit": {"state": "joined", "unchecked_points": 0}},
-      "with": {"water_drill": {"hovered_s": [60, null], "drift_m": [0, 0.5], "off_kg": [0, 1], "kicks": 0}, "written_plan": {"unagreed_lines": 0, "about": "dive"}, "instructor": {}, "calm_bay": {}},
+      "given": {"scuba_kit": {"state": "joined", "unchecked_points": 0, "off_kg": [0, 1]}},
+      "with": {"written_plan": {"unagreed_lines": 0, "about": "dive"}, "instructor": {}, "calm_bay": {}, "diver": {"hovered_s": [60, null], "drift_m": [0, 0.5], "kicks": 0}},
       "makes": {"dive": {"deep_m": [10, 12], "fastest_up_m_a_min": [0, 9], "stop_s": [180, null], "end_bar": [50, null], "buddy_gap_m": [0, 3], "held_breaths": 0, "touched_bottom": 0, "signals_missed": 0, "minutes": [20, null]}, "scuba_kit": {"state": "salty", "unlogged": [1, null]}},
       "keeps": {"scuba_kit": ["unchecked_points", "faults_missed", "faults_false"]},
       "costs": {"success": 0.84, "minutes": 45}, "practice_minutes": 240,
@@ -12220,68 +12214,76 @@
     },
     {
       "id": "help-a-diver-out-of-air", "title": "Share air with a diver who has none, come up alone on one breath, and tow a tired diver 25 metres", "field": "sport and games",
-      "with": {"scuba_kit": {"state": "joined", "unchecked_points": 0}, "water_drill": {"tasks": 4, "panics": 0, "held_breaths": 0}, "instructor": {}, "pool": {}},
-      "makes": {"air_sharing": {"done": 4, "slowest_s": [0, 10], "let_go": 0, "fastest_up_m_a_min": [0, 9], "held_breaths": 0, "moved_m": [9, null], "floats": "yes", "lone_up_m_a_min": [0, 18]}, "diver_tow": {"moved_m": [25, null], "face_under": 0, "left_alone": 0, "floats": "yes", "weights_kept": 0}}
+      "given": {"diver": {"tasks": 4, "panics": 0, "held_breaths": 0}, "buddy": {}, "scuba_kit": {"state": "joined", "unchecked_points": 0}},
+      "with": {"instructor": {}, "pool": {}},
+      "makes": {"diver": {"held_breaths": 0, "moved_m": [9, null], "lone_up_m_a_min": [0, 18]}, "buddy": {"done": 4, "slowest_s": [0, 10], "let_go": 0, "fastest_up_m_a_min": [0, 9], "moved_m": [25, null], "face_under": 0, "left_alone": 0, "floats": "yes", "weights_kept": 0}, "scuba_kit": {"vest": "blown up"}}
     },
     {
       "id": "share-air", "title": "Answer the out-of-air signal with your spare mouthpiece within ten seconds, twice as giver and twice as taker, and come up together arm in arm",
-      "with": {"scuba_kit": {"state": "joined", "unchecked_points": 0}, "water_drill": {"tasks": 4, "panics": 0, "held_breaths": 0}, "instructor": {}, "pool": {}},
-      "makes": {"air_sharing": {"done": 4, "slowest_s": [0, 10], "let_go": 0, "fastest_up_m_a_min": [0, 9], "held_breaths": 0}},
+      "given": {"diver": {"tasks": 4, "panics": 0, "held_breaths": 0}, "buddy": {}},
+      "with": {"scuba_kit": {"state": "joined", "unchecked_points": 0}, "instructor": {}, "pool": {}},
+      "makes": {"diver": {"held_breaths": 0}, "buddy": {"done": 4, "slowest_s": [0, 10], "let_go": 0, "fastest_up_m_a_min": [0, 9]}},
+      "keeps": {"diver": "rest"},
       "costs": {"success": 0.88, "minutes": 20}, "practice_minutes": 90
     },
     {
       "id": "swim-up-on-one-breath", "title": "Swim nine metres on one breath along a pool as if you came up, with a steady \"aah\" all the way, then float yourself at the top with the vest blown up by mouth",
-      "given": {"air_sharing": {"done": 4, "held_breaths": 0}},
-      "with": {"scuba_kit": {"state": "joined", "unchecked_points": 0}, "instructor": {}, "pool": {}},
-      "makes": {"air_sharing": {"moved_m": [9, null], "held_breaths": 0, "floats": "yes", "lone_up_m_a_min": [0, 18]}},
-      "keeps": {"air_sharing": "rest"},
+      "given": {"diver": {"tasks": 4, "panics": 0, "held_breaths": 0}, "scuba_kit": {"state": "joined", "unchecked_points": 0}},
+      "with": {"instructor": {}, "pool": {}},
+      "makes": {"diver": {"moved_m": [9, null], "held_breaths": 0, "lone_up_m_a_min": [0, 18]}, "scuba_kit": {"vest": "blown up"}},
+      "keeps": {"diver": "rest", "scuba_kit": "rest"},
       "costs": {"success": 0.88, "minutes": 12}, "practice_minutes": 60,
       "tips": ["The air in your lungs grows as you rise. The sound shows that it can leave."]
     },
     {
       "id": "tow-a-tired-diver", "title": "Blow up the vests of a tired diver and your own, drop their weights, and tow them 25 metres with their face clear, while you talk to them",
+      "given": {"buddy": {}},
       "with": {"scuba_kit": {"state": "joined"}, "instructor": {}, "pool": {}},
-      "makes": {"diver_tow": {"moved_m": [25, null], "face_under": 0, "left_alone": 0, "floats": "yes", "weights_kept": 0}},
+      "makes": {"buddy": {"moved_m": [25, null], "face_under": 0, "left_alone": 0, "floats": "yes", "weights_kept": 0}},
+      "keeps": {"buddy": "rest"},
       "costs": {"success": 0.92, "minutes": 8}, "practice_minutes": 45
     },
     {
       "id": "restart-a-heart", "title": "Bring back an adult training manikin with presses, breaths, and a defibrillator, with a helper", "field": "health and care",
-      "given": {"manikin": {"response": "unknown", "breaths_due": 0}},
-      "with": {"defibrillator": {"mode": "training"}, "breathing_mask": {"size": "adult"}, "timer": {}, "person": {}},
-      "makes": {"resuscitation": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "breaths_flat": [0, 1], "breaths_too_big": 0, "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0}, "shock": {"after_arrival_s": [0, 90], "pads_wrong": 0, "touched_during": 0, "pause_s": [0, 10], "orders_missed": 0}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}}
+      "given": {"manikin": {"response": "unknown", "breath": "stopped", "pulse": "none"}, "defibrillator": {"mode": "training"}, "lungs": {}},
+      "with": {"breathing_mask": {"size": "adult"}, "timer": {}, "person": {}},
+      "makes": {"heart": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0}, "lungs": {"breaths_flat": [0, 1], "breaths_too_big": 0}, "defibrillator": {"after_arrival_s": [0, 90], "pads_wrong": 0, "touched_during": 0, "pause_s": [0, 10], "orders_missed": 0}}
     },
     {
       "id": "press-and-breathe", "title": "Give five rounds of 30 presses and two breaths: 100 to 120 a minute, five to six centimetres deep, all the way up between them, each breath just enough to lift the chest, and no pause over ten seconds",
-      "with": {"manikin": {"response": "none", "help": "needed", "help_age_min": [0, 1], "breaths_due": 0}, "breathing_mask": {"size": "adult"}, "timer": {}},
-      "makes": {"resuscitation": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "breaths_flat": [0, 1], "breaths_too_big": 0, "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0}},
+      "given": {"lungs": {}},
+      "with": {"manikin": {"response": "none", "help": "needed", "help_age_min": [0, 1], "breath": "stopped", "pulse": "none"}, "breathing_mask": {"size": "adult"}, "timer": {}},
+      "makes": {"heart": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0}, "lungs": {"breaths_flat": [0, 1], "breaths_too_big": 0}},
+      "keeps": {"lungs": "rest"},
       "costs": {"success": 0.84, "minutes": 4}, "practice_minutes": 120,
       "tips": ["Straight arms, shoulders over your hands, and count aloud.", "Tilt the head and lift the chin before each breath."]
     },
     {
       "id": "shock-a-heart", "title": "Switch a defibrillator on as soon as it comes, dry the chest, place the pads as the picture shows while a helper presses, clear everybody, shock, and press again at once",
-      "with": {"manikin": {"response": "none", "help": "needed"}, "resuscitation": {"rounds": 5, "long_pauses": 0}, "defibrillator": {"mode": "training"}, "person": {}},
-      "makes": {"shock": {"after_arrival_s": [0, 90], "pads_wrong": 0, "touched_during": 0, "pause_s": [0, 10], "orders_missed": 0}},
+      "given": {"defibrillator": {"mode": "training"}},
+      "with": {"manikin": {"response": "none", "breath": "stopped"}, "heart": {"rounds": 5, "long_pauses": 0}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}, "person": {}},
+      "makes": {"defibrillator": {"after_arrival_s": [0, 90], "pads_wrong": 0, "touched_during": 0, "pause_s": [0, 10], "orders_missed": 0}},
       "costs": {"success": 0.9, "minutes": 3}, "practice_minutes": 40,
       "tips": ["Look from head to toe and say \"clear\" before you push the button."]
     },
     {
       "id": "restart-a-babys-heart", "title": "Bring back a baby manikin with presses and breaths", "field": "health and care",
-      "given": {"baby_manikin": {"response": "unknown"}},
+      "given": {"baby_manikin": {"response": "unknown", "breath": "stopped"}},
       "with": {"breathing_mask": {"size": "baby"}, "timer": {}},
-      "makes": {"resuscitation": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "breaths_flat": [0, 1], "breaths_too_big": 0, "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0, "head_tipped_back": 0}, "baby_manikin": {"response": "none", "checked_s": [5, 10]}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}}
+      "makes": {"baby_manikin": {"response": "none", "checked_s": [5, 10]}, "heart": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0}, "lungs": {"breaths_flat": [0, 1], "breaths_too_big": 0, "head_tipped_back": 0}}
     },
     {
       "id": "press-a-babys-chest", "title": "Give a baby manikin five rounds of 30 presses and two puffs, with two thumbs and your hands round the chest, or the heel of one hand, four centimetres deep at 100 to 120 a minute, and the head level",
-      "with": {"baby_manikin": {"response": "none", "help": "needed", "help_age_min": [0, 1]}, "breathing_mask": {"size": "baby"}, "timer": {}},
-      "makes": {"resuscitation": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "breaths_flat": [0, 1], "breaths_too_big": 0, "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0, "head_tipped_back": 0}},
+      "with": {"baby_manikin": {"response": "none", "help": "needed", "help_age_min": [0, 1], "breath": "stopped"}, "breathing_mask": {"size": "baby"}, "timer": {}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}},
+      "makes": {"heart": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0}, "lungs": {"breaths_flat": [0, 1], "breaths_too_big": 0, "head_tipped_back": 0}},
       "costs": {"success": 0.85, "minutes": 4}, "practice_minutes": 90,
       "tips": ["A puff is what your cheeks hold. A head tipped too far back shuts a baby's windpipe."]
     },
     {
       "id": "wake-a-person-from-an-overdose", "title": "Help a manikin that lies with a slow pulse and no breath after an opioid, with breaths and a nose spray", "field": "health and care",
-      "given": {"manikin": {"response": "unknown"}, "naloxone_spray": {"count": 2}},
+      "given": {"manikin": {"response": "unknown", "breath": "stopped", "pulse": "slow"}, "naloxone_spray": {"state": "packed"}},
       "with": {"breathing_mask": {"size": "adult"}, "timer": {}, "person": {}},
-      "makes": {"rescue_breathing": {"breaths": [18, 22], "off_beat": [0, 2], "breaths_flat": [0, 1], "pulse_checked_s": [5, 10], "pulse_gaps": 0}, "overdose_care": {"signs_missed": 0, "sprays": 2, "primed_in_air": 0, "spray_gap_s": [120, 180], "breaths_stopped_s": [0, 15], "turned_wrong": 0, "left_alone": 0}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}}
+      "makes": {"manikin": {"pulse_checked_s": [5, 10], "pulse_gaps": 0, "turned_wrong": 0, "left_alone": 0}, "lungs": {"breaths": [18, 22], "off_beat": [0, 2], "breaths_flat": [0, 1], "breaths_stopped_s": [0, 15]}, "naloxone_spray": {"state": "used", "sprays": 2, "primed_in_air": 0, "spray_gap_s": [120, 180]}}
     },
     {
       "id": "spot-an-overdose", "title": "Name the three signs of an opioid overdose in six acted cases, tiny pupils, slow or no breath, and no waking, and say which case is something else",
@@ -12291,15 +12293,18 @@
     },
     {
       "id": "breathe-for-somebody", "title": "Feel for a pulse for five to ten seconds, and when there is one but no breath, breathe once each six seconds for two minutes, and feel for the pulse again",
-      "with": {"manikin": {"response": "none", "help": "needed", "help_age_min": [0, 1]}, "breathing_mask": {"size": "adult"}, "timer": {}},
-      "makes": {"rescue_breathing": {"breaths": [18, 22], "off_beat": [0, 2], "breaths_flat": [0, 1], "pulse_checked_s": [5, 10], "pulse_gaps": 0}},
+      "given": {"manikin": {"response": "none", "help": "needed", "help_age_min": [0, 1], "breath": "stopped", "pulse": "slow"}},
+      "with": {"breathing_mask": {"size": "adult"}, "timer": {}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}},
+      "makes": {"manikin": {"pulse_checked_s": [5, 10], "pulse_gaps": 0}, "lungs": {"breaths": [18, 22], "off_beat": [0, 2], "breaths_flat": [0, 1]}},
+      "keeps": {"manikin": "rest"},
       "costs": {"success": 0.88, "minutes": 3}, "practice_minutes": 45
     },
     {
       "id": "spray-naloxone", "title": "Give one spray of naloxone into a nostril, untested, keep up the breaths, give a second in the other nostril after two to three minutes with no change, and turn the person on their side only once they breathe",
-      "given": {"naloxone_spray": {"count": 2}},
-      "with": {"acted_people": {"cases": 6, "missed": 0, "false": 0, "acting": "overdosed"}, "manikin": {"response": "none", "help": "needed"}, "breathing_mask": {"size": "adult"}, "timer": {}},
-      "makes": {"overdose_care": {"signs_missed": 0, "sprays": 2, "primed_in_air": 0, "spray_gap_s": [120, 180], "breaths_stopped_s": [0, 15], "turned_wrong": 0, "left_alone": 0}},
+      "given": {"naloxone_spray": {"state": "packed"}, "manikin": {"breath": "stopped", "pulse": "slow"}, "lungs": {"breaths": [18, 22]}},
+      "with": {"acted_people": {"missed": 0, "false": 0, "acting": "overdosed"}, "breathing_mask": {"size": "adult"}, "timer": {}},
+      "makes": {"naloxone_spray": {"state": "used", "sprays": 2, "primed_in_air": 0, "spray_gap_s": [120, 180]}, "manikin": {"turned_wrong": 0, "left_alone": 0}, "lungs": {"breaths_stopped_s": [0, 15]}},
+      "keeps": {"manikin": "rest", "lungs": "rest"},
       "costs": {"success": 0.94, "minutes": 5}, "practice_minutes": 15,
       "tips": ["A test puff empties the spray. It wears off in half an hour or so, so nobody goes home early."]
     },
@@ -12307,13 +12312,13 @@
       "id": "check-a-truck-before-a-trip", "title": "Check a truck and its trailer before a trip as the test for a commercial licence asks, with the air brakes, find each fault that the examiner acts or plants, and log it", "field": "vehicles and bikes",
       "given": {"truck": {"unchecked_points": [1, null], "air": "full"}},
       "with": {"checklist": {}, "logbook": {}, "timer": {}, "wheel_chocks": {"set": "no"}},
-      "makes": {"truck": {"air": "full", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "unlogged": 0, "log_errors": 0}, "air_brake_test": {"loose_drop_psi": [0, 3], "held_drop_psi": [0, 4], "warning_psi": [60, null], "pop_out_psi": [20, 45], "fill_s": [0, 45], "readings_off": 0, "tests_missed": 0, "faults_missed": 0, "faults_false": 0}}
+      "makes": {"truck": {"air": "full", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "unlogged": 0, "log_errors": 0}, "air_brakes": {"loose_drop_psi": [0, 3], "held_drop_psi": [0, 4], "warning_psi": [60, null], "pop_out_psi": [20, 45], "fill_s": [0, 45], "readings_off": 0, "tests_missed": 0, "faults_missed": 0, "faults_false": 0}}
     },
     {
       "id": "test-air-brakes", "title": "Chock the wheels, and read off the air brakes of a truck and trailer: the leaks with the brakes off and then held for a minute, the low-air warning, the valves that pop out, and how fast the air builds from 85 to 100 psi; then pull the chocks, tug against each parking brake, and stop from walking pace with the pedal",
       "given": {"truck": {"air": "full", "unchecked_points": 0}},
       "with": {"wheel_chocks": {"set": "no"}, "timer": {}},
-      "makes": {"truck": {"air": "full", "unlogged": [1, null]}, "air_brake_test": {"loose_drop_psi": [0, 3], "held_drop_psi": [0, 4], "warning_psi": [60, null], "pop_out_psi": [20, 45], "fill_s": [0, 45], "readings_off": 0, "tests_missed": 0, "faults_missed": 0, "faults_false": 0}},
+      "makes": {"truck": {"air": "full", "unlogged": [1, null]}, "air_brakes": {"loose_drop_psi": [0, 3], "held_drop_psi": [0, 4], "warning_psi": [60, null], "pop_out_psi": [20, 45], "fill_s": [0, 45], "readings_off": 0, "tests_missed": 0, "faults_missed": 0, "faults_false": 0}},
       "keeps": {"truck": ["unchecked_points", "faults_missed", "faults_false"]},
       "costs": {"success": 0.85, "minutes": 15}, "practice_minutes": 180,
       "tips": ["Say each number aloud before you test it. A step left out fails the whole test.", "The brakes themselves are sound: the examiner acts each fault in them."]
@@ -12596,14 +12601,15 @@
     },
     {
       "id": "clean-up-a-pesticide-spill", "title": "Stop a pesticide spill, clean it up, and help a person who was splashed, in a drill with coloured water", "field": "garden, animals, outdoors",
-      "given": {"drill_spill": {"state": "spreading", "area": "open"}},
+      "given": {"drill_spill": {"state": "spreading", "area": "open"}, "splashed_person": {}},
       "with": {"spill_kit": {}, "spray_clothes": {}, "marker_cones": {}, "people": {}, "person": {}, "running_water": {}, "pesticide_label": {}, "marker_pen": {}, "timer": {}},
-      "makes": {"drill_spill": {"state": "gone", "reached_drain": 0, "touched_bare": 0, "residue_left": 0, "unlabelled": 0}, "splash_care": {"minutes": [15, null], "clothes_left_on": 0, "first_aid_wrong": 0, "call_facts_missed": 0, "delay_s": [0, 30]}}
+      "makes": {"drill_spill": {"state": "gone", "reached_drain": 0, "touched_bare": 0, "residue_left": 0, "unlabelled": 0}, "splashed_person": {"minutes": [15, null], "clothes_left_on": 0, "first_aid_wrong": 0, "call_facts_missed": 0, "delay_s": [0, 30]}}
     },
     {
       "id": "rinse-a-splashed-person", "title": "Take the wet clothes off an acted victim, hold running water on the skin and the open eyes for 15 minutes, and tell the poison centre in an acted call what the label says",
-      "with": {"person": {}, "running_water": {}, "spray_clothes": {}, "pesticide_label": {}, "timer": {}},
-      "makes": {"splash_care": {"minutes": [15, null], "clothes_left_on": 0, "first_aid_wrong": 0, "call_facts_missed": 0, "delay_s": [0, 30]}},
+      "given": {"splashed_person": {}},
+      "with": {"running_water": {}, "spray_clothes": {}, "pesticide_label": {}, "timer": {}},
+      "makes": {"splashed_person": {"minutes": [15, null], "clothes_left_on": 0, "first_aid_wrong": 0, "call_facts_missed": 0, "delay_s": [0, 30]}},
       "costs": {"success": 0.92, "minutes": 18}, "practice_minutes": 20,
       "tips": ["The person comes before the spill. Never make somebody vomit unless the label says so."]
     },
@@ -12715,13 +12721,13 @@
       "id": "pull-away-and-stop", "title": "Start a motorcycle, pull away ten times on the clutch with no stall, change up and down a gear, and stop each time with both brakes and the left foot down first",
       "given": {"motorcycle": {"unchecked_points": 0, "power": "off"}},
       "with": {"worker": {"gear": "on"}, "instructor": {}},
-      "makes": {"motorcycle": {"power": "on"}, "clutch_drill": {"done": 10, "stalls": 0, "wrong": 0}},
+      "makes": {"motorcycle": {"power": "on", "done": 10, "stalls": 0, "wrong": 0}},
       "keeps": {"motorcycle": "rest"},
       "costs": {"success": 0.88, "minutes": 30}, "practice_minutes": 120
     },
     {
       "id": "weave-and-turn", "title": "Weave a motorcycle round five cones 3.6 metres apart, and then turn it round inside a box six metres wide, with no foot down",
-      "with": {"motorcycle": {"power": "on"}, "clutch_drill": {"done": 10, "stalls": 0, "wrong": 0}, "marker_cones": {}, "worker": {"gear": "on"}},
+      "with": {"motorcycle": {"power": "on", "done": 10, "stalls": 0, "wrong": 0}, "marker_cones": {}, "worker": {"gear": "on"}},
       "makes": {"test_ride": {"missed": 0, "feet_down": 0, "stalls": 0, "lines_touched": 0, "turn_wide_m": [0, 6]}},
       "costs": {"success": 0.82, "minutes": 15}, "practice_minutes": 300,
       "tips": ["Look where you want to go, not at the cone."]
@@ -12786,9 +12792,9 @@
     },
     {
       "id": "get-a-person-back-aboard", "title": "Check a motor boat, bring back a dummy that fell over its side, and call for help by radio in a drill", "field": "vehicles and bikes",
-      "given": {"motor_boat": {"unchecked_points": [1, null], "place": "dock"}, "worker": {"gear": "off"}},
-      "with": {"gear_kit": {}, "checklist": {}, "boat_dummy": {}, "instructor": {}, "throw_ring": {}, "person": {}, "practice_radio": {}, "logbook": {}},
-      "makes": {"motor_boat": {"unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "place": "dock", "unlogged": 0, "log_errors": 0, "hits": 0, "loose": 0}, "overboard_drill": {"shout_s": [0, 3], "eyes_off_s": 0, "took_s": [0, 300], "hits": 0, "propeller_near": 0, "vests_off": 0}, "emergency_call": {"facts_missed": 0, "wrong": 0, "took_s": [0, 60], "made": "yes"}}
+      "given": {"motor_boat": {"unchecked_points": [1, null], "place": "dock"}, "worker": {"gear": "off"}, "boat_dummy": {"place": "overboard"}},
+      "with": {"gear_kit": {}, "checklist": {}, "instructor": {}, "throw_ring": {}, "person": {}, "practice_radio": {}, "logbook": {}},
+      "makes": {"motor_boat": {"unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "place": "dock", "unlogged": 0, "log_errors": 0, "hits": 0, "loose": 0}, "emergency_call": {"facts_missed": 0, "wrong": 0, "took_s": [0, 60], "made": "yes"}, "boat_dummy": {"shout_s": [0, 3], "eyes_off_s": 0, "took_s": [0, 300], "hits": 0, "propeller_near": 0, "vests_off": 0, "place": "aboard"}}
     },
     {
       "id": "leave-the-dock", "title": "Start a motor boat, cast off, and drive it out of a harbour at walking pace, clear of each boat and mark",
@@ -12800,8 +12806,9 @@
     },
     {
       "id": "turn-back-for-a-person", "title": "Shout and throw a ring when a dummy goes over the side, have a person point at it all the time, turn back, come up slowly from downwind, and stop the propeller before you lift it in",
-      "with": {"motor_boat": {"place": "open water", "hits": 0}, "boat_dummy": {}, "throw_ring": {}, "person": {}, "worker": {"gear": "on"}, "instructor": {}},
-      "makes": {"overboard_drill": {"shout_s": [0, 3], "eyes_off_s": 0, "took_s": [0, 300], "hits": 0, "propeller_near": 0, "vests_off": 0}},
+      "given": {"boat_dummy": {"place": "overboard"}},
+      "with": {"motor_boat": {"place": "open water", "hits": 0}, "throw_ring": {}, "person": {}, "worker": {"gear": "on"}, "instructor": {}},
+      "makes": {"boat_dummy": {"shout_s": [0, 3], "eyes_off_s": 0, "took_s": [0, 300], "hits": 0, "propeller_near": 0, "vests_off": 0, "place": "aboard"}},
       "costs": {"success": 0.82, "minutes": 10}, "practice_minutes": 240,
       "tips": ["The one who points does nothing else."]
     },
@@ -12815,16 +12822,16 @@
     {
       "id": "come-alongside", "title": "Bring a motor boat back to a dock against the wind, stop it a hand away, and tie it at the bow and the stern",
       "given": {"motor_boat": {"place": "open water", "hits": 0}},
-      "with": {"worker": {"gear": "on"}, "instructor": {}, "overboard_drill": {"hits": 0}, "emergency_call": {"facts_missed": 0, "made": "yes"}},
+      "with": {"worker": {"gear": "on"}, "instructor": {}, "emergency_call": {"facts_missed": 0, "made": "yes"}, "boat_dummy": {"hits": 0, "place": "aboard"}},
       "makes": {"motor_boat": {"place": "dock", "hits": 0, "loose": 0, "unlogged": [1, null]}},
       "keeps": {"motor_boat": ["unchecked_points", "faults_missed", "faults_false"]},
       "costs": {"success": 0.84, "minutes": 12}, "practice_minutes": 300
     },
     {
       "id": "pass-the-lifeguard-swim", "title": "Pass the two swims that open a lifeguard course: a long one with no hands at rest, and a brick from the bottom against the clock", "field": "sport and games",
-      "given": {"swimmer": {"place": "deck"}},
-      "with": {"pool": {}, "lifeguard": {}, "dive_brick": {}, "timer": {}},
-      "makes": {"swimmer": {"moved_m": [183, null], "trod_s": [120, null], "hands_used": 0, "stops": 0, "on_back": 0, "place": "deck"}, "brick_swim": {"took_s": [0, 100], "deep_m": [2.1, 3], "drops": 0, "ladder_used": 0}}
+      "given": {"swimmer": {"place": "deck"}, "dive_brick": {}},
+      "with": {"pool": {}, "lifeguard": {}, "timer": {}},
+      "makes": {"swimmer": {"moved_m": [183, null], "trod_s": [120, null], "hands_used": 0, "stops": 0, "on_back": 0, "place": "deck"}, "dive_brick": {"took_s": [0, 100], "deep_m": [2.1, 3], "drops": 0, "ladder_used": 0}}
     },
     {
       "id": "tread-with-legs-only", "title": "Swim 137 metres of crawl or breaststroke, hold your head up for two minutes with your hands under your arms, and swim 46 metres more, with no rest",
@@ -12835,17 +12842,17 @@
     },
     {
       "id": "bring-up-a-brick", "title": "Swim 18 metres, dive two to three metres down, bring up a brick of 4.5 kilograms, swim it back on your back with both hands on it, and climb out with no ladder, within 100 seconds",
-      "given": {"swimmer": {"place": "deck", "stops": 0}},
-      "with": {"pool": {}, "lifeguard": {}, "dive_brick": {}, "timer": {}},
-      "makes": {"swimmer": {"place": "deck"}, "brick_swim": {"took_s": [0, 100], "deep_m": [2.1, 3], "drops": 0, "ladder_used": 0}},
+      "given": {"swimmer": {"place": "deck", "stops": 0}, "dive_brick": {}},
+      "with": {"pool": {}, "lifeguard": {}, "timer": {}},
+      "makes": {"swimmer": {"place": "deck"}, "dive_brick": {"took_s": [0, 100], "deep_m": [2.1, 3], "drops": 0, "ladder_used": 0}},
       "keeps": {"swimmer": "rest"},
       "costs": {"success": 0.8, "minutes": 3}, "practice_minutes": 480
     },
     {
       "id": "bring-a-person-up-from-the-bottom", "title": "Watch a pool, spot a swimmer in trouble, and bring a manikin up from its floor to the deck", "field": "health and care",
-      "given": {"manikin": {"place": "pool floor", "response": "unknown"}, "swimmer": {"place": "deck"}},
+      "given": {"swimmer": {"place": "deck"}, "rescue_dummy": {"place": "pool floor", "response": "unknown"}},
       "with": {"pool": {}, "questions": {}, "rescue_tube": {}, "lifeguard": {}, "timer": {}},
-      "makes": {"acted_people": {"cases": 6, "missed": 0, "false": [0, 1], "slowest_s": [0, 10], "acting": "drowning"}, "manikin": {"place": "deck", "response": "unknown", "out_s": [0, 90], "face_under": 0}, "swimmer": {"place": "deck"}}
+      "makes": {"acted_people": {"cases": 6, "missed": 0, "false": [0, 1], "slowest_s": [0, 10], "acting": "drowning"}, "swimmer": {"place": "deck"}, "rescue_dummy": {"place": "deck", "response": "unknown", "out_s": [0, 90], "face_under": 0}}
     },
     {
       "id": "scan-a-pool", "title": "Watch six films of a busy pool, sweep your zone from the bottom up, and point to each swimmer in trouble within ten seconds",
@@ -12856,22 +12863,22 @@
     },
     {
       "id": "lift-a-person-from-the-floor", "title": "Whistle, jump in with a rescue tube, bring a manikin up from the pool floor, and get it out with a second lifeguard within 90 seconds, its face out of the water from the surface on",
-      "given": {"manikin": {"place": "pool floor", "response": "unknown"}, "swimmer": {"place": "deck"}},
+      "given": {"swimmer": {"place": "deck"}, "rescue_dummy": {"place": "pool floor", "response": "unknown"}},
       "with": {"pool": {}, "rescue_tube": {}, "lifeguard": {}, "acted_people": {"missed": 0, "acting": "drowning"}},
-      "makes": {"manikin": {"place": "deck", "response": "unknown", "out_s": [0, 90], "face_under": 0}, "swimmer": {"place": "deck"}},
+      "makes": {"swimmer": {"place": "deck"}, "rescue_dummy": {"place": "deck", "response": "unknown", "out_s": [0, 90], "face_under": 0}},
       "costs": {"success": 0.82, "minutes": 3}, "practice_minutes": 300
     },
     {
       "id": "bring-back-a-drowned-person", "title": "Start breaths and presses on a manikin that came out of the water, with a helper who calls", "field": "health and care",
-      "given": {"manikin": {"response": "unknown", "breaths_due": 2}},
+      "given": {"manikin": {"response": "unknown", "breath": "drowned", "pulse": "none"}, "lungs": {}},
       "with": {"breathing_mask": {"size": "adult"}, "timer": {}, "person": {}},
-      "makes": {"emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}, "rescue_breathing": {"breaths": 2, "breaths_flat": 0, "slowest_s": [0, 30], "presses_before": 0}, "resuscitation": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "breaths_flat": [0, 1], "breaths_too_big": 0, "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0}}
+      "makes": {"emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}, "heart": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0}, "lungs": {"breaths": 2, "breaths_flat": [0, 1], "slowest_s": [0, 30], "presses_before": 0, "breaths_too_big": 0}}
     },
     {
       "id": "breathe-before-you-press", "title": "Give a person who came out of the water with no breath two breaths first, each just enough to lift the chest, before the first press",
-      "given": {"manikin": {"response": "none", "help": "needed", "help_age_min": [0, 1], "breaths_due": 2}},
+      "given": {"manikin": {"response": "none", "help": "needed", "help_age_min": [0, 1], "breath": "drowned"}, "lungs": {}},
       "with": {"breathing_mask": {"size": "adult"}},
-      "makes": {"manikin": {"breaths_due": 0}, "rescue_breathing": {"breaths": 2, "breaths_flat": 0, "slowest_s": [0, 30], "presses_before": 0}},
+      "makes": {"manikin": {"breath": "stopped"}, "lungs": {"breaths": 2, "breaths_flat": 0, "slowest_s": [0, 30], "presses_before": 0}},
       "keeps": {"manikin": "rest"},
       "costs": {"success": 0.93, "minutes": 0.4}, "practice_minutes": 45,
       "tips": ["A person who drowned ran out of air. With no mask at hand, start to press at once."]
@@ -13121,8 +13128,8 @@
     },
     {
       "id": "make-instruments-sterile", "title": "Turn a tray of used instruments into sterile packs, and prove it", "field": "health and care",
-      "given": {"instrument_set": {"state": "used"}, "worker": {"gear": "off"}},
-      "with": {"gear_kit": {}, "soap": {}, "running_water": {}, "brush": {"bristles": "nylon"}, "magnifier": {}, "checklist": {}, "waste_bag": {}, "steam_sterilizer": {}, "pack_wrap": {}, "steam_strips": {}, "marker_pen": {}, "spore_test": {}, "logbook": {}},
+      "given": {"instrument_set": {"state": "used"}, "worker": {"gear": "off"}, "steam_sterilizer": {}},
+      "with": {"gear_kit": {}, "soap": {}, "running_water": {}, "brush": {"bristles": "nylon"}, "magnifier": {}, "checklist": {}, "waste_bag": {}, "pack_wrap": {}, "steam_strips": {}, "marker_pen": {}, "spore_test": {}, "logbook": {}},
       "makes": {"worker": {"gear": "off", "skin_touches": 0, "outside_touches": 0}, "instrument_set": {"state": "sterile", "dirt_left": 0, "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "unlabelled": 0, "unlogged": 0, "log_errors": 0}, "answers": {"cases": 6, "missed": 0, "false": 0, "about": "sterile packs"}}
     },
     {
@@ -13151,9 +13158,9 @@
     },
     {
       "id": "steam-a-load", "title": "Load packs on edge with room between them, and run a vacuum steam cycle of at least four minutes at 132 degrees, with a full dry and a full cool",
-      "given": {"instrument_set": {"state": "wrapped", "unlabelled": 0}},
-      "with": {"steam_sterilizer": {}, "spore_test": {}},
-      "makes": {"instrument_set": {"state": "steamed"}, "steam_run": {"held_s": [240, null], "held_c": [132, 137], "packs_touching": 0, "wet_packs": 0}},
+      "given": {"instrument_set": {"state": "wrapped", "unlabelled": 0}, "steam_sterilizer": {}},
+      "with": {"spore_test": {}},
+      "makes": {"instrument_set": {"state": "steamed"}, "steam_sterilizer": {"held_s": [240, null], "held_c": [132, 137], "packs_touching": 0, "wet_packs": 0}},
       "keeps": {"instrument_set": "rest"},
       "costs": {"success": 0.92, "minutes": 75}, "practice_minutes": 60,
       "tips": ["A pack that is wet when it comes out is not sterile."]
@@ -13161,7 +13168,7 @@
     {
       "id": "release-a-load", "title": "Read the printout, the strip of each of six packs, and the spore test, and hold back each pack that fails one, and no other",
       "given": {"instrument_set": {"state": "steamed"}},
-      "with": {"steam_run": {"held_s": [240, null], "held_c": [132, 137], "packs_touching": 0, "wet_packs": 0}, "spore_test": {}, "steam_strips": {}},
+      "with": {"spore_test": {}, "steam_strips": {}, "steam_sterilizer": {"held_s": [240, null], "held_c": [132, 137], "packs_touching": 0, "wet_packs": 0}},
       "makes": {"instrument_set": {"state": "sterile", "unlogged": [1, null]}, "answers": {"cases": 6, "missed": 0, "false": 0, "about": "sterile packs"}},
       "keeps": {"instrument_set": ["dirt_left", "unchecked_points", "faults_missed", "faults_false", "unlabelled"]},
       "costs": {"success": 0.92, "minutes": 10}, "practice_minutes": 60
@@ -13516,9 +13523,9 @@
     },
     {
       "id": "get-a-person-out-of-a-tank", "title": "Guard a hatch, and wind out a person who stops answering, without going in", "field": "building and home",
-      "given": {"tank_dummy": {"place": "in tank", "response": "unknown"}},
+      "given": {"rescue_dummy": {"place": "in tank", "response": "unknown"}},
       "with": {"winch": {}, "people": {}, "questions": {}, "timer": {}},
-      "makes": {"tank_dummy": {"place": "outside", "response": "none", "checked_s": [5, 10], "help": "needed", "out_s": [0, 180], "guard_went_in": 0, "head_knocks": [0, 1]}, "acted_people": {"cases": 8, "missed": 0, "false": 0, "acting": "in trouble in a tank"}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}}
+      "makes": {"acted_people": {"cases": 8, "missed": 0, "false": 0, "acting": "in trouble in a tank"}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}, "rescue_dummy": {"place": "outside", "response": "none", "checked_s": [5, 10], "help": "needed", "out_s": [0, 180], "guard_went_in": 0, "head_knocks": [0, 1]}}
     },
     {
       "id": "spot-trouble-at-a-hatch", "title": "Say for eight acted scenes at a hatch when to order everybody out: odd talk, a late answer, a meter alarm, a new danger outside, or a call that takes you away",
@@ -13528,9 +13535,9 @@
     },
     {
       "id": "wind-a-person-out", "title": "Send somebody to call for rescue, and wind a dummy out of a tank by its line within three minutes, with no part of you inside",
-      "given": {"tank_dummy": {"place": "in tank", "response": "unknown"}},
+      "given": {"rescue_dummy": {"place": "in tank", "response": "unknown"}},
       "with": {"winch": {}, "people": {}, "timer": {}, "acted_people": {"missed": 0, "acting": "in trouble in a tank"}},
-      "makes": {"tank_dummy": {"place": "outside", "response": "unknown", "out_s": [0, 180], "guard_went_in": 0, "head_knocks": [0, 1]}},
+      "makes": {"rescue_dummy": {"place": "outside", "response": "unknown", "out_s": [0, 180], "guard_went_in": 0, "head_knocks": [0, 1]}},
       "costs": {"success": 0.88, "minutes": 5}, "practice_minutes": 90,
       "tips": ["Many of those who die in tanks went in to help somebody."]
     },

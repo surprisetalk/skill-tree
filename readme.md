@@ -657,9 +657,17 @@ skill is a function from things to things:
   worked out, and `written_plan` for what will be done, with an `about` that
   says of what. `acted_people` are on film or acted, with what they are
   `acting`.
+- An activity is a skill, not a thing. It takes something in one state and
+  leaves it in another: `breathe-for-somebody` takes a `manikin` with its
+  `breath` stopped and its `pulse` slow, and the breaths land on its `lungs`. So
+  there is no `resuscitation`, and no `water_drill`: a `diver` has `hovered_s`.
+  NOTE: A performance with nothing else to hold it, such as a `waltz`, stays a
+  thing, and so does a stretch of time, such as a `drive`, because the search
+  adds up its minutes. Alternative: put each on the person who does it. One
+  person would then need the properties of every sport and trade.
 - Two results stay apart when a limit on one is false for the other. The long
-  swim bars the back, and the brick has to be carried on it, so `brick_swim` is
-  not on the `swimmer`.
+  swim bars the back, and the brick has to be carried on it, so its result is on
+  the `dive_brick` and not on the `swimmer`.
 - NOTE: Two steps wait for each other when one writes on a thing that the other
   uses. Alternative: a noun for each result. It lets them overlap, which
   shortens "at least" for a few skills, and costs a noun for each.
