@@ -1026,8 +1026,8 @@ const countOf = (i: Item): number => {
 
 // What the timing of a route depends on, on any thing.
 type Scope = {
-  // The highest age that a skill accepts of each property, and the properties
-  // whose age some skill asks.
+  // The highest age that a skill accepts of each `ageOf`, and each one whose age
+  // some skill asks.
   most: Map<string, number>;
   aged: Set<string>;
   // The nouns that some skill uses up, and that some skill makes.
@@ -1052,6 +1052,7 @@ const asAtom = (w: Skill): Atom => {
   wholeSteps.set(w, out);
   return out;
 };
+const ageOf = (noun: string, k: string): string => `${noun}.${k}`;
 const scopes = new WeakMap<Library, Scope>();
 function scopeOf(lib: Library): Scope {
   const old = scopes.get(lib);
@@ -1063,12 +1064,18 @@ function scopeOf(lib: Library): Scope {
     made: new Set(),
   };
   // Each skill of the library counts: a later route may ask for the age.
+  // NOTE: An age belongs to one property of one thing. Alternative: key it by
+  // the property alone. Then an age of one `missed` splits the states of every
+  // thing with a `missed`, and each shared name slows the search.
   for (const a of lib.atoms) {
-    for (const p of [...a.given, ...a.with]) {
-      for (const [k, r] of p.ages) {
-        out.aged.add(k);
-        if (r.hi === Infinity) continue;
-        out.most.set(k, Math.max(out.most.get(k) ?? 0, r.hi));
+    for (const { m } of readingsOf(lib, a)) {
+      for (const p of [...a.given, ...a.with]) {
+        for (const [k, r] of p.ages) {
+          const at = ageOf(m.get(p.noun)!, k);
+          out.aged.add(at);
+          if (r.hi === Infinity) continue;
+          out.most.set(at, Math.max(out.most.get(at) ?? 0, r.hi));
+        }
       }
     }
   }
@@ -1247,7 +1254,7 @@ function apply(run: Run, move: Move, scope: Scope): Run | null {
   // What goes off is made late enough, and so is all that follows from it.
   const me = run.steps.length;
   const goesOff = move.makes.some((p) =>
-    [...p.props.keys()].some((k) => scope.most.has(k))
+    [...p.props.keys()].some((k) => scope.most.has(ageOf(p.noun, k)))
   );
   const lasts = move.lasts * times;
   // Seen from the end of this step, its start is some minutes ago.
@@ -1350,7 +1357,7 @@ function apply(run: Run, move: Move, scope: Scope): Run | null {
     for (const [k, v] of p.props) {
       props.set(k, v);
       const age = move.plan ? out?.ages.get(k) : { young: 0, spread: 0 };
-      if (scope.aged.has(k) && age) {
+      if (scope.aged.has(ageOf(p.noun, k)) && age) {
         ages.set(k, {
           step: me,
           end,
@@ -1420,7 +1427,11 @@ function sign(run: Run, scope: Scope): { same: string; low: number[] } {
   walk(run.state, "");
   const ages = items.flatMap(([n, i]) =>
     [...i.ages].sort(([a], [b]) => a < b ? -1 : 1)
-      .map(([k, a]) => ({ at: `${n}.${k}`, k, ...a }))
+      .map(([k, a]) => ({
+        at: `${n}.${k}`,
+        k: ageOf(n.split("/").at(-1)!, k),
+        ...a,
+      }))
   );
   const off = ages.filter((a) => scope.most.has(a.k));
   const low = [run.work];
@@ -1502,6 +1513,15 @@ function route(
   const start = begin.state;
   const can = moves(lib, atoms, start, goal);
   const scope = scopeOf(lib);
+  // A step changes something: a pole that stands is not stood up again. A tip
+  // that dries out is tinned again.
+  const fresh = new Set(
+    can.filter((move) =>
+      move.makes.some((p) =>
+        [...p.props.keys()].some((k) => scope.aged.has(ageOf(p.noun, k)))
+      )
+    ),
+  );
   // Nothing makes this part of the goal, so no order of steps will.
   const from = (noun: string, k: string): (Val | undefined)[] => [
     start.get(noun)?.props.get(k),
@@ -1579,12 +1599,7 @@ function route(
     const plain = key(run.state);
     for (const move of can) {
       const r = apply(run, move, scope);
-      // A step changes something: a pole that stands is not stood up again. A tip
-      // that dries out is tinned again.
-      const fresh = move.makes.some((p) =>
-        [...p.props.keys()].some((k) => scope.aged.has(k))
-      );
-      if (r && (fresh || key(r.state) !== plain)) push(node(r));
+      if (r && (fresh.has(move) || key(r.state) !== plain)) push(node(r));
     }
   }
   return null;

@@ -326,10 +326,18 @@ for (const [name, edit, want] of UNTIDY) {
 }
 
 Deno.test("library: fails on a skill on no route", () => {
+  // Two whole skills are enough, and the rest take seconds to plan.
   const l: Json = JSON.parse(TEXT);
+  l.skills = l.skills.filter((s) =>
+    !("field" in s) || ["sketch-a-plot", "survey-a-plot"].includes(s.id)
+  );
+  const flagged = () =>
+    check(decode(JSON.stringify(l))).problems.some((p) =>
+      p.startsWith("tape-sides: on no route")
+    );
+  assert(!flagged());
   drop(l, "sketch-a-plot");
-  const { problems } = check(decode(JSON.stringify(l)));
-  assert(problems.some((p) => p.startsWith("tape-sides: on no route")));
+  assert(flagged());
 });
 
 Deno.test("library: a step loses what it does not keep", () => {
@@ -391,7 +399,7 @@ Deno.test("library: a size of the goal sets the size of each step", () => {
   const p = REAL.find((p) => p.whole.id === "cut-to-size")!;
   const saw = p.cases[0].steps.at(-1)!.move;
   assertEquals(saw.atom.id, "crosscut");
-  assertEquals(saw.makes[0].props.get("length_mm"), { lo: 349, hi: 351 });
+  assertEquals(saw.makes[0].props.get("long_mm"), { lo: 349, hi: 351 });
 });
 
 // A small library: [id, minutes, skill], and a whole skill has 0 minutes.
@@ -799,8 +807,8 @@ Deno.test("library: a word, a unit, or a key that is not listed stops the read",
         'mill-wheat.given.wheat.g: expected an amount above 0 at {"M":250}',
       ],
       [
-        (l) => skill(l, "crosscut").makes.board.length_mm = ["2*L", "L+90"],
-        'crosscut.makes.board.length_mm: expected a lowest below its highest at {"L":1200}',
+        (l) => skill(l, "crosscut").makes.board.long_mm = ["2*L", "L+90"],
+        'crosscut.makes.board.long_mm: expected a lowest below its highest at {"L":1200}',
       ],
       [
         (l) => skill(l, "unclamp").given = { panel: {} },
@@ -811,12 +819,12 @@ Deno.test("library: a word, a unit, or a key that is not listed stops the read",
         "judge-clay.with.clay.count: expected a whole number above 0",
       ],
       [
-        (l) => skill(l, "crosscut").makes.board.length_mm = "Q±1",
-        'crosscut.makes.board.length_mm: expected a size listed in "for", received "Q"',
+        (l) => skill(l, "crosscut").makes.board.long_mm = "Q±1",
+        'crosscut.makes.board.long_mm: expected a size listed in "for", received "Q"',
       ],
       [
-        (l) => skill(l, "crosscut").makes.board.length_mm = "L*L",
-        "crosscut.makes.board.length_mm: expected a sum",
+        (l) => skill(l, "crosscut").makes.board.long_mm = "L*L",
+        "crosscut.makes.board.long_mm: expected a sum",
       ],
     ] as [(l: Json) => void, string][]
   ) {

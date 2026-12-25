@@ -565,13 +565,13 @@ skill is a function from things to things:
   "title": "Saw a board to a line across the grain",
   "for": { "L": [50, 1200] },
   "given": {
-    "board": { "width_mm": [20, 200], "thick_mm": [10, 50] },
+    "board": { "wide_mm": [20, 200], "thick_mm": [10, 50] },
     "round_line": { "on": "board", "at_mm": "L±0.5" }
   },
   "with": { "saw": {} },
-  "makes": { "board": { "length_mm": "L±1", "end_gap_mm": [0, 1] } },
+  "makes": { "board": { "long_mm": "L±1", "end_gap_mm": [0, 1] } },
   "keeps": {
-    "board": ["width_mm", "thick_mm", "face_gap_mm", "edge_gap_mm", "surface"]
+    "board": ["wide_mm", "thick_mm", "face_gap_mm", "edge_gap_mm", "surface"]
   },
   "costs": { "success": 0.9, "minutes": 3 },
   "practice_minutes": 180
@@ -667,10 +667,21 @@ skill is a function from things to things:
   `false` alarms, and `wrong` answers. A second count on one thing says what it
   counts, as `symbols_wrong` does on `welds`, and so does one that a learner
   could miss, as `zeros_unsafe` does on a dose.
+- One measure has one name, whatever it measures: `off_mm` is how far off,
+  `gap_mm` a gap, `took_s` the time that it took, `delay_s` the time until the
+  start, `moved_m` how far somebody swam, drove, or walked, `done` how many
+  turns, and `long_mm`, `wide_mm`, `high_mm`, `deep_mm`, and `thick_mm` the
+  size. The noun comes first and the verdict last, as in `buoys_missed`. The
+  thing says what it is about, so `milk_c` on milk is `temp_c`.
+- A property keeps its noun where the thing has two of that measure, or where
+  the short name would not tell a learner what can hurt somebody: a tank has
+  `air_bad`, not `bad`. NOTE: Two measures on one thing stay apart, even two
+  that are both 0. Alternative: one count for both. It hides which of them
+  failed.
 - NOTE: At most eight subjects for each `about`. Alternative: no limit on it.
   One `answers` with forty subjects hides forty nouns in a word list. At the
   limit, look for the thing that the result is about.
-- NOTE: A limit that a law sets is a number in `makes`, such as `height_m` up to
+- NOTE: A limit that a law sets is a number in `makes`, such as `high_m` up to
   121 for a drone. Alternative: only "inside the rules". It cannot be graded
   without the rule book, and a learner does not see what to hold. A number that
   changes each year, such as a tax rate, stays in the borrowed guide. Where a
@@ -713,7 +724,7 @@ skill is a function from things to things:
       "hazards_met": ["0.5*T", null],
       "hazards_missed": 0,
       "hazards_false": [0, "0.1*T"],
-      "lane_touches": [0, "0.1*T"]
+      "lines_touched": [0, "0.1*T"]
     }
   },
   "costs": { "success": 0.85, "per_min": 10 }
@@ -724,7 +735,7 @@ skill is a function from things to things:
     missed after 1 second with no reaction, and a pan is `unstirred` after 5
     minutes. A danger is what a child does, such as a climb.
   - State the work too when a learner could sit still: a parked car touches no
-    line, so a drive has `driven_m`. No check finds this one.
+    line, so a drive has `moved_m`. No check finds this one.
   - Each limit grows with `min`, and the chance is for each `per_min` minutes:
     an hour is six stretches of 10 in a row. Where people tire, `for` ends.
   - A stretch is only ever a result. Ten minutes in the lane and then ten at the
