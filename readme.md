@@ -566,7 +566,7 @@ skill is a function from things to things:
   "for": { "L": [50, 1200] },
   "given": {
     "board": { "wide_mm": [20, 200], "thick_mm": [10, 50] },
-    "round_line": { "on": "board", "at_mm": "L±0.5" }
+    "line": { "on": "board", "at_mm": "L±0.5" }
   },
   "with": { "saw": {} },
   "makes": { "board": { "long_mm": "L±1", "end_gap_mm": [0, 1] } },
@@ -612,7 +612,18 @@ skill is a function from things to things:
   `digging_tool`. Give it a property only where a wrong one would fail the test
   or hurt somebody: a scanner that finds only studs leaves a cable in the wall,
   so `wall_scanner` says what it `finds`. Two things stay apart when one skill
-  needs both at once and they differ, such as a `knife` and a `hook_knife`.
+  needs both at once and they differ, such as a `knife` and a `saw`.
+- A tool that one trade uses has no noun of its own: it is in `tools`,
+  `kitchen_tools`, `care_tools`, or `lab_tools`, what it reads is on a `meter`,
+  and the papers that a task hands over are its `brief`. The step's title or a
+  tip names the tool. NOTE: The list of a whole skill then says `tools`, and not
+  which. Alternative: a noun for each, such as `hoof_pick`. It gave hundreds of
+  things that one skill used. Keep a noun where another step could wrongly do
+  with any tool: `sharpen-with-guide` needs a `honing_guide`, or each skill with
+  a plane finds a guide that nobody brought.
+- What a step makes of a material is a state of that material: cracked eggs are
+  `eggs` with `shell_bits`, a mitred rail is a `frame` not yet glued, and
+  steamed milk is `milk` with a `temp_c`.
 - `questions` are the sheet, cards, stories, or figures that the examiner picks
   to fit the title, as `texts` are for reading. NOTE: One thing for all of them.
   Alternative: a thing for each kind, such as `chance_stories` and
@@ -672,6 +683,16 @@ skill is a function from things to things:
   stretch of time, such as a `drive` or `cpr`, because the search adds up its
   minutes. Alternative: put each on the person who does it. One person would
   then need the properties of every sport and trade.
+- A trip is a road of states on one thing, and it ends where it began. A
+  `vehicle` goes from `parked` to `out`, `handled`, `emergencies met`, and back
+  to `parked`, whether its `kind` is a light plane, a drone, a motor boat, or a
+  motorcycle, and `steps_wrong` stays at 0 all the way. Each step asks for the
+  state that the step before it leaves, so nobody lands before they have met an
+  engine failure. A dive does the same to a `diver`, and a visit to a `tank`.
+  NOTE: One count holds each fault, and the title of the step gives the limits,
+  such as 30 metres of height. Alternative: a property for each limit, on things
+  such as `air_drill` and `landing`. It shows which limit failed, but each trip
+  then needs nouns of its own.
 - Two results stay apart when a limit on one is false for the other. The long
   swim bars the back, and the brick has to be carried on it, so its result is on
   the `dive_brick` and not on the `swimmer`.
@@ -693,26 +714,27 @@ skill is a function from things to things:
   `bad`, and a trailer has `lines_crossed` for its brake lines, not
   `lines_touched`. It also keeps it where the thing has two of that measure.
   NOTE: Two measures on one thing stay apart, even two that are both 0.
-  Alternative: one count for both. It hides which of them failed.
+  Alternative: one count for both. It hides which of them failed. A trip is the
+  exception, below.
 - NOTE: At most eight subjects for each `about`. Alternative: no limit on it.
   One `questions` with forty subjects hides forty nouns in a word list. At the
   limit, look for the thing that the result is about.
-- NOTE: A limit that a law sets is a number in `makes`, such as `high_m` up to
-  121 for a drone. Alternative: only "inside the rules". It cannot be graded
-  without the rule book, and a learner does not see what to hold. A number that
-  changes each year, such as a tax rate, stays in the borrowed guide. Where a
-  law sets many limits at once, as driving hours do, the title names them and
-  `over_limit` counts each break.
+- NOTE: A limit that a law sets is a number in `makes`, such as a `line_gap_m`
+  of 6.1 or more between a crane and a power line. Alternative: only "inside the
+  rules". It cannot be graded without the rule book, and a learner does not see
+  what to hold. A number that changes each year, such as a tax rate, stays in
+  the borrowed guide. Where a law sets many limits at once, as driving hours do,
+  the title names them and `over_limit` counts each break.
 - `core_faults` counts each core in the wrong terminal, loose, or trapped.
 - `tells` replaces `makes` in a skill that finds a value out and changes
   nothing.
 - A goal states each result that a bad attempt could miss, since a list that is
   empty has no wrong lines: `"missed": 0` beside `"wrong": 0`. A title adds no
-  test, except through `missed` and `parts_missing`, which count what it names.
-  On a car, `conflicts` counts each time that another road user has to brake or
-  swerve, or that the driver breaks a traffic law, other than speed and
-  distance, which have limits of their own. A `road` with a marked course has a
-  light, sign, or junction for each minute.
+  test, except through `missed`, `parts_missing`, and `steps_wrong`, which count
+  what it names. On a car, `conflicts` counts each time that another road user
+  has to brake or swerve, or that the driver breaks a traffic law, other than
+  speed and distance, which have limits of their own. A `road` with a marked
+  course has a light, sign, or junction for each minute.
 - A result that nobody can see at the end needs a property that lasts to the
   goal, or a learner skips its step: `roots` stay `loose` on a planted tree, and
   a changed wheel has `unsafe_moves` 0. No check finds this one either. An

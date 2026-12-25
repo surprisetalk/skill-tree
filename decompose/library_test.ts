@@ -260,8 +260,8 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
       l.skills.push({
         id: "meal-to-parts",
         title: "Make parts from meal",
-        given: { wheat: { g: 540, stones: [1, null] } },
-        with: { mill: {}, strainer: { hole_mm: [0, .5] } },
+        given: { grain: { g: 540, stones: [1, null] } },
+        with: { kitchen_tools: {}, strainer: { hole_mm: [0, .5] } },
         makes: { flour: { g: 450, grain_mm: [0, .5] } },
         costs: { success: .9, minutes: 1 },
         practice_minutes: 5,
@@ -313,7 +313,7 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
         tape: {},
         glass_jar: {},
         dish: {},
-        wire: {},
+        ruler: {},
       },
     "power-up: expected at most 6 things that an atomic skill needs, received 7",
   ],
@@ -372,7 +372,7 @@ Deno.test("library: a given runs out", () => {
     );
   }
   const uses = REAL.find((p) => p.whole.id === "wheat-to-bread")!.uses;
-  assertEquals(uses.get("wheat g"), 540);
+  assertEquals(uses.get("grain g"), 540);
 });
 
 Deno.test("library: two of a kind take twice the time, and the same practice", () => {
@@ -390,7 +390,7 @@ Deno.test("library: two of a kind take twice the time, and the same practice", (
 Deno.test("library: a size of the goal sets the size of each step", () => {
   // A leg cut for another height does not fit.
   const { problems } = check(decode(edited((l) => {
-    skill(l, "list-cuts").makes.cut_list.leg_mm = "H-30";
+    skill(l, "list-cuts").makes.measurements.leg_mm = "H-30";
   })));
   assert(
     problems.some((p) => p.startsWith("make-a-stool: no route")),
@@ -775,8 +775,8 @@ Deno.test("library: a word, a unit, or a key that is not listed stops the read",
         "open-clay.makes.clay.floor_mm: expected [lowest, highest]",
       ],
       [
-        (l) => l.things.wheat.weight_g = "number",
-        "things.wheat: expected either g or weight_g",
+        (l) => l.things.grain.weight_g = "number",
+        "things.grain: expected either g or weight_g",
       ],
       [
         (l) => skill(l, "mill-wheat").with.meal = {},
@@ -792,19 +792,19 @@ Deno.test("library: a word, a unit, or a key that is not listed stops the read",
       ],
       [
         (l) => skill(l, "knife-line").with.board.count = 2,
-        "knife-line.round_line.on: expected one thing, and not several at once",
+        "knife-line.line.on: expected one thing, and not several at once",
       ],
       [
         (l) => {
           const s = skill(l, "crosscut");
-          s.makes = { round_line: { on: "board", at_mm: "L±0.5" } };
+          s.makes = { line: { on: "board", at_mm: "L±0.5" } };
           delete s.keeps;
         },
-        "crosscut.round_line.on: expected a thing that is there and lies on nothing",
+        "crosscut.line.on: expected a thing that is there and lies on nothing",
       ],
       [
-        (l) => skill(l, "mill-wheat").given.wheat.g = "M-400",
-        'mill-wheat.given.wheat.g: expected an amount above 0 at {"M":250}',
+        (l) => skill(l, "mill-wheat").given.grain.g = "M-400",
+        'mill-wheat.given.grain.g: expected an amount above 0 at {"M":250}',
       ],
       [
         (l) => skill(l, "crosscut").makes.board.long_mm = ["2*L", "L+90"],
@@ -966,7 +966,7 @@ Deno.test("library: a stretch of one fixed length has parts, and no lump of step
 
 Deno.test("library: one watch does not mind two toddlers", () => {
   const { problems } = check(decode(edited((l) => {
-    skill(l, "mind-a-toddler").given.toddler.count = 2;
+    skill(l, "mind-a-toddler").given.child.count = 2;
   })));
   assert(
     problems.some((p) => p.startsWith("mind-a-toddler: no route")),
