@@ -617,7 +617,7 @@ skill is a function from things to things:
   to fit the title, as `texts` are for reading. NOTE: One thing for all of them.
   Alternative: a thing for each kind, such as `chance_stories` and
   `percent_stories`. It gave each step a noun of its own and repeated its title.
-- Maths tools come as three sets: `geometry_set` is a ruler, a protractor, a
+- Maths tools come as three sets: `drawing_tools` are a ruler, a protractor, a
   compass, and graph and tracing paper, `counters` are small things, bundles of
   sticks, and blocks to count (`sticks` are to build with), and `chance_tools`
   are dice, a cup, and random digits. A step that bars one of them says so in
@@ -646,17 +646,23 @@ skill is a function from things to things:
   `unlogged`, `label-it` to `unlabelled`, and `shut-off-area` turns an open
   `area` shut. The checklist, the logbook, and the rule book are borrowed, so
   the step stays the same when a rule changes.
-- `put-on-gear` turns the `gear` of a worker on, and `take-off-dirty-gear` turns
-  it off with nothing dirty on the skin. One `rule_book` serves each trade, and
-  the title says which rule counts.
+- `put-on-gear` turns `gear` from not `worn` to `worn`, and
+  `take-off-dirty-gear` takes it off with nothing dirty on the skin. One
+  `reference_book` serves each trade, for its rules and its tables, and the
+  title says which ones count.
+- Whoever helps is a `person`, with a `count` where it takes several, and `can`
+  where the helper needs a skill, such as `belay`. A `supervisor` is trained to
+  step in when something goes wrong: an instructor or a lifeguard. NOTE: It is a
+  thing of its own. Alternative: a word of `can`. Then three people and an
+  instructor become three instructors.
 - A result belongs to the thing that it is about, not to a noun of its own.
   Judged welds are `welds` with `missed` and `false` at 0, not `weld_calls`. A
   drill is an early state of what it leads to where the properties fit: one
   ball, then two, then three are all `juggling`. Where no thing is at hand,
-  paper holds it: `answers` for judged cases, `notes` for what was read or
+  paper holds it: `questions` for judged cases, `notes` for what was read or
   worked out, and `written_plan` for what will be done, with an `about` that
-  says of what. `acted_people` are on film or acted, with what they are
-  `acting`.
+  says of what. Cases that people play, live or on film, are `questions` too,
+  with what they are `acting`.
 - An activity is a skill, not a thing. It takes something in one state and
   leaves it in another: `breathe-before-you-press` takes a `manikin` whose
   `breath` stopped in water, and its two breaths land on the `lungs`. So there
@@ -689,7 +695,7 @@ skill is a function from things to things:
   NOTE: Two measures on one thing stay apart, even two that are both 0.
   Alternative: one count for both. It hides which of them failed.
 - NOTE: At most eight subjects for each `about`. Alternative: no limit on it.
-  One `answers` with forty subjects hides forty nouns in a word list. At the
+  One `questions` with forty subjects hides forty nouns in a word list. At the
   limit, look for the thing that the result is about.
 - NOTE: A limit that a law sets is a number in `makes`, such as `high_m` up to
   121 for a drone. Alternative: only "inside the rules". It cannot be graded
@@ -705,8 +711,8 @@ skill is a function from things to things:
   test, except through `missed` and `parts_missing`, which count what it names.
   On a car, `conflicts` counts each time that another road user has to brake or
   swerve, or that the driver breaks a traffic law, other than speed and
-  distance, which have limits of their own. A `marked_course` has a light, sign,
-  or junction for each minute.
+  distance, which have limits of their own. A `road` with a marked course has a
+  light, sign, or junction for each minute.
 - A result that nobody can see at the end needs a property that lasts to the
   goal, or a learner skips its step: `roots` stay `loose` on a planted tree, and
   a changed wheel has `unsafe_moves` 0. No check finds this one either. An
@@ -786,17 +792,24 @@ skill is a function from things to things:
 - Reading, writing, and talk are a few core things, each named for what it does
   and not for its form. `for_age` is the level: 8, 11, 14, or 18, the age of the
   native speakers that a work, or a result about one, is made for.
-  - To understand a work is to answer: what does it say (`reading`,
-    `solo_reading`, `listening`), what does it come to (`gist`), what moves what
-    in it (`causes`), what do its words, build, teller, and pictures do
-    (`word_effects`, `form_effects`, `view_effects`, `media_effects`), how is it
-    like another (`comparison`), and does it hold (`argument_review`). A story
-    and a text of real life get the same questions, so one skill tests both.
-  - To make a work is to win a reader over (`argument`), to make a thing clear
-    (`explanation`), or to have somebody live through it (`story`). `speech`
-    says any of them aloud, `critique` argues about a work, `evidence` and
-    `research` find what to say, and `revised_piece` and `publication` bring it
-    to its readers.
+  - To understand a work is to answer: what does it say, with the lines that
+    prove it (`quoted_lines`), what does it come to and what leads to what in it
+    (`meaning`), what do its words, build, teller, and pictures do (`craft`),
+    how is it like another (`compared_texts`), and does it hold
+    (`judged_arguments`). A learner reads `finished_books` with no help, and
+    hears `heard_talks`. A story and a text of real life get the same questions,
+    so one skill tests both.
+  - To make a work is to win a reader over or to make a thing clear (`essay`),
+    or to have somebody live through it (`story`). `speech` says any of them
+    aloud, in a `speaking_style` that fits, `book_review` argues about a work,
+    `evidence` and `research` find what to say, and `draft` and `publication`
+    bring it to its readers. A `discussion` ends in `settled_points`.
+  - `meaning`, `craft`, and `essay` are strands with steps, as in maths: `craft`
+    with `for_age` 11 is word choice, 11.1 form, 11.2 the teller, and 11.3
+    pictures and film. NOTE: One road for each. Alternative: a thing for each
+    step, such as `word_effects`. It gave eight nouns to three ideas that one
+    lesson takes together. The road costs overlap, and one reader could not do
+    two of its steps at once anyway.
   - The faults share their names too. `missed` counts each thing that the title
     asks for and that is not there or too few, and `details_missed` the small
     ones that a good reader may miss. `wrong` is what the text does not bear
@@ -809,9 +822,9 @@ skill is a function from things to things:
     or the reader, and `weak_parts_left` a part that fails them and that nobody
     mended.
 - Maths is a few strands: `numbers`, `sums`, `products`, `fractions`, `ratios`,
-  `measures`, `shapes`, `areas_and_volumes`, `grid_points`, `data`, `chances`,
-  `expressions`, `equations`, `functions`, `vectors`, `proofs`, and
-  `story_answers`, which turn a real question into maths and solve it.
+  `measures`, `shapes`, `areas_and_volumes`, `grid_points`, `data`,
+  `probability`, `expressions`, `equations`, `functions`, `vectors`, `proofs`,
+  and `word_problems`, which turn a real question into maths and solve it.
   - A step moves its strand on. The whole part of `for_age` is the school age,
     and the decimal is the place in that year: `numbers` with `for_age` 8.3 is
     the third step at age 8. Its number promises each step before it.
@@ -825,10 +838,10 @@ skill is a function from things to things:
   need. It cost about 300 things that two or three skills used, and it hid that
   they are one road.
 - NOTE: A drill is an early step of what it builds: beats, signs, and words come
-  before `reading_aloud` at 8, and the facts found in a book before `evidence`.
+  before `spoken_text` at 8, and the facts found in a book before `evidence`.
   Alternative: a `sound_drill` and a `word_drill`. They name the exercise and
   not what it is for.
-- NOTE: A level grows from the one below it: `argue-a-claim` takes an `argument`
+- NOTE: A level grows from the one below it: `argue-a-claim` takes an `essay`
   with `for_age` 11 and makes one with 14. Alternative: a thing for each level
   and form, such as `opinion_piece` and `claim_essay`. It gave one idea four
   names and hid that they are one road.
