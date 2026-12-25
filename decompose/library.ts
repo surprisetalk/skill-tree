@@ -166,6 +166,9 @@ const LIMITS = {
   "properties that an atomic skill needs": 8,
   "things made by one skill": 3,
   "properties of one thing": 9,
+  // NOTE: Twice as many as a thing, since each is a whole activity, such as a
+  // waltz. Alternative: no limit on `you`. Then nothing shows that it grew too big.
+  "properties of you": 18,
   "words for one property": 8,
   "tips on one skill": 4,
 };
@@ -904,11 +907,15 @@ function moves(
       if (done.has(reading) || !made.some((n) => nouns.has(n))) continue;
       const noun = (n: string) => m.get(n) ?? n;
       const before = new Set(atom.given.map((p) => p.noun));
+      // NOTE: A step on `you` leads to the goal only by the activity that it
+      // makes. Alternative: by `steps_wrong` too, as for any thing. All activities
+      // share that count, so juggling would be a step to try in a crane lift.
       if (
         !(atom.whole ? atom.makes.slice(0, 1) : atom.makes).some((p) =>
           nouns.has(noun(p.noun)) &&
-          (!before.has(p.noun) ||
+          ((!before.has(p.noun) && noun(p.noun) !== "you") ||
             [...p.props.keys()].some((k) =>
+              (k !== "steps_wrong" || noun(p.noun) !== "you") &&
               targets.has(`${noun(p.noun)}.${k}`)
             ))
         )
@@ -2199,7 +2206,11 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
       ) problems.push(`${t}: a thing that no skill uses`);
       continue;
     }
-    limit("properties of one thing", t, props.size - 1);
+    limit(
+      t === "you" ? "properties of you" : "properties of one thing",
+      t,
+      props.size - 1,
+    );
     if (!used.has(t)) problems.push(`${t}: a thing that no skill uses`);
     for (const [p, type] of props) {
       if (p === "count") continue;

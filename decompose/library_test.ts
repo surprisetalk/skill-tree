@@ -287,6 +287,13 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
     "weave-ends: sets the state of swatch and keeps the steps_wrong",
   ],
   [
+    "a `you` that grew too big",
+    (l) => {
+      for (let i = 0; i < 18; i++) l.things.you[`act${i}`] = ["done"];
+    },
+    "you: expected at most 18 properties of you",
+  ],
+  [
     "a step that wipes out an earlier fault",
     (l) => delete skill(l, "hover-in-water").given.you.steps_wrong,
     "hover-in-water: wipes out the steps_wrong of the step that set you.dive",

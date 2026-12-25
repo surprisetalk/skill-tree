@@ -201,7 +201,6 @@
     "file": {},
     "filler": {"g": "number", "dries": ["in a day", "in an hour"]},
     "film": {"stage": ["rough cut", "tight", "levelled", "captioned"], "scenes_missed": "count", "length_s": "number", "dead_air_s": "number", "jumps": "count", "loudness_off_pct": "number", "caption_errors": "count", "words_missed": "count", "misplaced_scenes": "count"},
-    "finger_spelling": {"words_signed": "count", "words_read": "count", "misread": "count", "peeks": "count", "slowest_word_s": "number", "slowest_shown_s": "number", "repeats": "count", "letters_wrong": "count"},
     "fire": {"state": ["out", "lit", "bare"], "unsafe_moves": "count", "ash_left_g": "number", "strays": "count", "embers": ["out", "glowing"]},
     "fire_blanket": {},
     "fire_safe": {},
@@ -253,7 +252,6 @@
     "hair": {"state": ["dry", "damp", "sectioned", "grown", "faded", "lined", "blended"], "long_mm": "number", "uneven_mm": "number", "guide_mm": "number", "lines_to_see": "count", "gap_mm": "number", "top_off_mm": "number", "nicks": "count", "neckline_off_mm": "number"},
     "half_brick": {"long_mm": "number"},
     "hammer": {"face": ["soft", "steel"]},
-    "hand_signs": {"done": "count", "wrong": "count", "slowest_s": "number", "letters": "count", "peeks": "count"},
     "handbrake": {"set": ["yes"]},
     "hands": {"gloved": ["yes"], "state": ["powdered"], "glow_pct": "number", "wet": ["no", "yes"], "scrubbed_s": "number", "tap_touches": "count", "lathered": ["yes"]},
     "heart_strips": {"cases": "count", "off_bpm": "count", "rates_wrong": "count", "off_mm": "number", "sizes_wrong": "count", "wrong": "count", "missed": "count", "false": "count", "faults_wrong": "count"},
@@ -307,7 +305,6 @@
     "lemon": {"g": "number"},
     "lengths": {"mm": "number"},
     "letter": {"requests": "count", "missed": "count", "parts_missing": "count", "misspelled": "count", "rude_lines": "count", "place": ["envelope"]},
-    "lifeline": {"done": "count", "untied_s": "number", "fall_free_m": "number", "anchors_wrong": "count", "lines_over_edges": "count", "tools_dropped": "count"},
     "light_switch": {"state": ["broken", "open", "closed"], "bare_mm": "number", "live_touches": "count", "tester_proofs": "count", "cores_untested": "count", "live": ["yes", "no"], "core_faults": "count", "insulation_mohm": "number", "misses_of_ten": "count"},
     "line": {"at_mm": "number", "off_mm": "number", "least_cut_mm": "number", "lines_behind": "count"},
     "line_graph": {"points_off_mm": "number", "unlabelled": "count", "line_off_mm": "number", "crossings_off": "count", "crossings_missed": "count", "ticks_off_mm": "number", "points_missed": "count"},
@@ -362,7 +359,6 @@
     "onion": {"g": "number", "side_mm": "number", "odd_pct": "number", "cooked": ["soft"], "burnt_pct": "number"},
     "order": {},
     "oven": {"lit": ["no", "yes"], "temp_c": "number"},
-    "pace_count": {"off_pct": "number"},
     "pack_wrap": {},
     "pad": {"dosed": ["no", "yes"], "dose_off_pct": "number", "site_off_mm": "number", "angle_off_deg": "number", "site": ["clean", "marked"], "dirty_moves": "count"},
     "paint": {"g": "number", "mixed": ["yes"], "hue_off_pct": "number", "light_off_pct": "number", "streaks": "count"},
@@ -387,7 +383,7 @@
     "person": {"condition": ["fainted", "hurt neck", "splashed", "reacting", "cannot stand alone", "cannot eat alone", "cannot turn over"], "lies": ["on back", "on side", "held on side", "face down", "face up", "sitting", "standing"], "state": ["confirmed", "ready", "cuffed", "pads on", "in wheelchair", "served", "settled", "out of water"], "steps_wrong": "count", "signs_missed": "count", "signs_false": "count", "response": ["unknown", "none"], "checked_s": "number", "help": ["needed"]},
     "pesticide_label": {"missed": "count", "wrong": "count", "false": "count"},
     "photo": {"state": ["posed", "metered", "taken", "coloured"], "steps_wrong": "count", "burnt_out_pct": "number", "black_pct": "number", "shadow_stops": "count", "eye_blur_px": "count", "height_px": "count", "skin_colour_off_pct": "number"},
-    "phrase_list": {"phrases": "count", "not_understood": "count", "peeks": "count", "answers": "count", "wrong": "count"},
+    "phrase_list": {"phrases": "count"},
     "pictures": {},
     "pie": {"pale_pct": "number", "burnt_pct": "number", "core_c": "number", "gaps": "count", "vents_mm": "number", "place": ["oven"], "cook": ["due"], "covered_pct": "number"},
     "pigment": {"g": "number"},
@@ -435,7 +431,6 @@
     "radiator": {"cold_top_pct": "number", "leaks": "count", "air": ["out"], "opened_c": "number", "filled": ["yes"]},
     "radio": {"sends": ["no", "yes"]},
     "radio_contacts": {"done": "count", "off_band": "count", "interruptions": "count", "ids_late": "count", "details_wrong": "count", "missed": "count", "banned_words": "count", "unlogged": "count", "log_errors": "count"},
-    "radio_message": {"words": "count", "words_wrong": "count", "missed": "count", "slowest_s": "number"},
     "rags": {"damp": ["yes"], "colours": "count"},
     "rail": "board",
     "ratios": {"for_age": "count", "tasks": "count", "wrong": "count", "missed": "count", "working_wrong": "count", "off_mm": "number"},
@@ -457,7 +452,6 @@
     "road": {},
     "rock_notes": {"rocks": "count", "tests_missed": "count", "tests_wrong": "count", "acid_tests": "count", "rinsed_rocks": "count", "unsafe_moves": "count", "names_wrong": "count"},
     "rod": {"dia_mm": "number", "done": "count", "off_mm": "number"},
-    "role_play": {"scenes": "count", "goals_missed": "count", "words_from_home": "count", "misheard": "count", "not_understood": "count", "pause_s": "number", "peeks": "count"},
     "roll": {"mm": "number", "off_mm": "number", "spare_mm": "number", "over_mm": "number"},
     "roller": {"face": ["wool", "rubber", "wood"]},
     "room": {"loose_dangers": "count", "long_mm": "number", "wide_mm": "number", "uneven_mm": "number", "narrow_rows": "count", "short": "count", "joint_shift_mm": "number"},
@@ -494,7 +488,6 @@
     "seeds": {},
     "semitrailer": {"coupled": ["no", "yes", "unproved"], "lines": ["off", "on", "air on"], "legs": ["down", "up"], "lines_crossed": "count", "lights_dead": "count", "tugs": "count", "gap_mm": "number", "jaws": ["shut"], "unsafe_moves": "count"},
     "server": {"open_ports": "count", "running": ["after a restart"], "padlock_faults": "count", "secrets_in_code": "count", "alarm_s": "number", "way_back_s": "number", "updates": ["on"], "password_logins": "count", "versions_behind": "count"},
-    "serves": {"done": "count", "in_box": "count", "foot_faults": "count", "underarm": "count", "fast_kmh": "number", "double_bounces": "count", "bent_arm_hits": "count", "in_hoop": "count", "low_cm": "number"},
     "service_code": {},
     "sewing_machine": {"threaded": ["no", "yes"], "loops": "count"},
     "shaft": {"size_off_mm": "number", "shoulder_off_mm": "number", "length_off_mm": "number", "chatter_marks": "count", "sharp_edges": "count", "taper_mm": "number", "unsafe_moves": "count"},
@@ -667,7 +660,7 @@
     "wound_model": {"dressing": ["old", "fresh", "none"], "touches": "count", "debris": "count", "lift_mm": "number", "dated": ["yes"], "signs_missed": "count", "signs_false": "count", "dirty_moves": "count"},
     "yeast": {"g": "number"},
     "yeast_broth": {"g": "number"},
-    "you": {"waltz": ["alone", "led", "danced"], "juggle": ["one ball", "two balls", "three balls"], "lift": ["warm", "hinged", "lifted"], "sing": ["warm", "on pitch"], "dive": ["drilled", "hovered", "dived", "air shared", "risen alone"], "swim": ["on deck", "in water", "long swim done"], "walk": ["lap time held", "walked"], "belay": ["slack taken in", "falls held"], "steps_wrong": "count"},
+    "you": {"waltz": ["alone", "led", "danced"], "juggle": ["one ball", "two balls", "three balls"], "lift": ["warm", "hinged", "lifted"], "sing": ["warm", "on pitch"], "dive": ["drilled", "hovered", "dived", "air shared", "risen alone"], "swim": ["on deck", "in water", "long swim done"], "walk": ["lap time held", "walked"], "belay": ["slack taken in", "falls held"], "serve": ["tossed", "hit", "in the box"], "sign": ["alphabet", "words signed", "words read", "crane signals"], "speak": ["phrases said", "answers caught", "scenes played"], "pace": ["counted"], "climb": ["tied on"], "radio": ["words spelt", "message passed"], "steps_wrong": "count"},
     "zip_pouch": {"state": ["zip sewn in", "closed", "zip tried"], "steps_wrong": "count", "crooked_mm": "number", "wide_mm": "number", "high_mm": "number"}
   },
   "skills": [
@@ -2989,16 +2982,16 @@
       "costs": {"success": 0.95, "minutes": 1.5}, "practice_minutes": 20
     },
     {
-      "id": "count-paces", "title": "Find how many of your paces make 100 metres",
+      "id": "count-paces", "title": "Find how many of your paces make 100 metres, to within 3 metres",
       "with": {"tape": {}},
-      "makes": {"pace_count": {"off_pct": [0, 3]}},
+      "makes": {"you": {"pace": "counted", "steps_wrong": 0}},
       "costs": {"success": 0.95, "minutes": 10}, "practice_minutes": 30,
       "tips": ["Walk it three times over ground like the ground ahead."]
     },
     {
       "id": "walk-a-bearing", "title": "Walk a direction and a distance, and stop within 50 metres",
       "given": {"marker": {"state": "lost", "away_m": [200, 500]}},
-      "with": {"azimuth": {"north": "magnetic", "off_deg": [0, 1]}, "pace_count": {"off_pct": [0, 3]}, "compass": {}, "measurements": {"off_m": [0, 20]}},
+      "with": {"azimuth": {"north": "magnetic", "off_deg": [0, 1]}, "compass": {}, "measurements": {"off_m": [0, 20]}, "you": {"pace": "counted", "steps_wrong": 0}},
       "makes": {"marker": {"off_m": [0, 50]}},
       "costs": {"success": 0.85, "minutes": 20}, "practice_minutes": 240,
       "tips": ["Aim at a tree on your line, walk to it, and aim again."]
@@ -3006,7 +2999,7 @@
     {
       "id": "box-search", "title": "Search in a growing square until you see a marker",
       "given": {"marker": {"off_m": [0, 60]}},
-      "with": {"compass": {}, "pace_count": {"off_pct": [0, 5]}},
+      "with": {"compass": {}, "you": {"pace": "counted", "steps_wrong": 0}},
       "makes": {"marker": {"state": "found"}},
       "costs": {"success": 0.93, "minutes": 10}, "practice_minutes": 60
     },
@@ -5764,28 +5757,27 @@
     {
       "id": "serve-a-tennis-ball", "title": "Serve ten tennis balls overhead, and land seven in the box", "field": "sport and games",
       "with": {"racket": {}, "camera": {}, "hoop": {}, "ball": {"count": 10, "made_for": "tennis"}, "site": {}},
-      "makes": {"serves": {"done": 10, "in_box": [7, 10], "foot_faults": 0, "underarm": 0, "fast_kmh": [70, null], "double_bounces": 0}}
+      "makes": {"you": {"serve": "in the box", "steps_wrong": 0}}
     },
     {
-      "id": "toss-ball", "title": "Toss a ball so that it would land in a hoop by the front foot, ten times",
+      "id": "toss-ball", "title": "Toss a ball to within 10 centimetres of your full reach, so that it would land in a hoop by the front foot, eight times in ten",
       "with": {"hoop": {}, "ball": {"count": 10, "made_for": "tennis"}, "site": {}},
-      "makes": {"serves": {"in_hoop": [8, 10], "low_cm": [0, 10]}},
+      "makes": {"you": {"serve": "tossed", "steps_wrong": 0}},
       "costs": {"success": 0.92, "minutes": 2}, "practice_minutes": 60
     },
     {
-      "id": "hit-at-reach", "title": "Hit a tossed ball at full reach into the fence with a loose arm",
-      "given": {"serves": {"in_hoop": [8, 10], "low_cm": [0, 10]}},
+      "id": "hit-at-reach", "title": "Hit ten tossed balls at full reach into the fence with a loose arm, at 70 kilometres an hour or more, at most two of them with a bent arm",
+      "given": {"you": {"serve": "tossed", "steps_wrong": 0}},
       "with": {"racket": {}, "camera": {}, "ball": {"count": 10, "made_for": "tennis"}},
-      "makes": {"serves": {"bent_arm_hits": [0, 2], "fast_kmh": [70, null], "done": 10}},
-      "keeps": {"serves": "rest"},
+      "makes": {"you": {"serve": "hit", "steps_wrong": 0}},
       "costs": {"success": 0.88, "minutes": 4}, "practice_minutes": 180,
       "tips": ["Throw the racket at the ball, but do not let go."]
     },
     {
-      "id": "serve-to-box", "title": "Serve from behind the line into the box across",
-      "given": {"serves": {"bent_arm_hits": [0, 2], "fast_kmh": [70, null], "done": 10}},
+      "id": "serve-to-box", "title": "Serve ten balls overhead from behind the line at 70 kilometres an hour or more, seven of them into the box across, with no foot on the line and no second bounce",
+      "given": {"you": {"serve": "hit", "steps_wrong": 0}},
       "with": {"racket": {}, "camera": {}, "ball": {"count": 10, "made_for": "tennis"}, "site": {}},
-      "makes": {"serves": {"done": 10, "in_box": [7, 10], "foot_faults": 0, "underarm": 0, "fast_kmh": [70, null], "double_bounces": 0}},
+      "makes": {"you": {"serve": "in the box", "steps_wrong": 0}},
       "costs": {"success": 0.82, "minutes": 5}, "practice_minutes": 900
     },
     {
@@ -6584,31 +6576,28 @@
     },
     {
       "id": "get-by-in-a-new-language", "title": "Ask the way, buy a ticket, and tell the time in a new language", "field": "language and writing",
-      "given": {"phrase_list": {"phrases": 60}},
-      "with": {"word_cards": {"scenes": 3, "new_to_learner": "yes"}, "helper": {"can": "speak natively"}},
-      "makes": {"role_play": {"scenes": 3, "goals_missed": 0, "words_from_home": 0, "misheard": [0, 2], "not_understood": [0, 2], "pause_s": [0, 8], "peeks": 0}}
+      "with": {"word_cards": {"scenes": 3, "new_to_learner": "yes"}, "helper": {"can": "speak natively"}, "phrase_list": {"phrases": 60}},
+      "makes": {"you": {"speak": "scenes played", "steps_wrong": 0}}
     },
     {
-      "id": "say-phrases", "title": "Say sixty phrases from memory, each from its meaning, so that a native speaker writes down what you meant",
-      "given": {"phrase_list": {"phrases": 60}},
-      "with": {"helper": {"can": "speak natively"}},
-      "makes": {"phrase_list": {"phrases": 60, "not_understood": [0, 3], "peeks": 0}},
-      "keeps": {"phrase_list": "rest"},
+      "id": "say-phrases", "title": "Say sixty phrases from memory, each from its meaning, so that a native speaker writes down what you meant, for all but three of them",
+      "with": {"helper": {"can": "speak natively"}, "phrase_list": {"phrases": 60}},
+      "makes": {"you": {"speak": "phrases said", "steps_wrong": 0}},
       "costs": {"success": 0.86, "minutes": 10}, "practice_minutes": 900
     },
     {
-      "id": "catch-answers", "title": "Hear sixty answers at normal speed, and point at their meaning",
-      "given": {"phrase_list": {"phrases": 60}},
-      "with": {"helper": {"can": "speak natively"}},
-      "makes": {"phrase_list": {"answers": 60, "wrong": [0, 3]}},
-      "keeps": {"phrase_list": "rest"},
+      "id": "catch-answers", "title": "Hear sixty answers at normal speed, and point at their meaning, with at most three wrong",
+      "given": {"you": {"speak": "phrases said", "steps_wrong": 0}},
+      "with": {"helper": {"can": "speak natively"}, "phrase_list": {"phrases": 60}},
+      "makes": {"you": {"speak": "answers caught", "steps_wrong": 0}},
       "costs": {"success": 0.84, "minutes": 10}, "practice_minutes": 1200,
       "tips": ["Numbers and times take the most practice."]
     },
     {
-      "id": "play-scenes", "title": "Play three scenes that you have not seen, with no word of your own language",
-      "with": {"phrase_list": {"phrases": 60, "not_understood": [0, 3], "peeks": 0, "answers": 60, "wrong": [0, 3]}, "word_cards": {"scenes": 3, "new_to_learner": "yes"}, "helper": {"can": "speak natively"}},
-      "makes": {"role_play": {"scenes": 3, "goals_missed": 0, "words_from_home": 0, "misheard": [0, 2], "not_understood": [0, 2], "pause_s": [0, 8], "peeks": 0}},
+      "id": "play-scenes", "title": "Play three scenes that you have not seen, and reach the goal of each, with no word of your own language, no peek, no pause over eight seconds, at most two things misheard, and at most two not understood",
+      "given": {"you": {"speak": "answers caught", "steps_wrong": 0}},
+      "with": {"word_cards": {"scenes": 3, "new_to_learner": "yes"}, "helper": {"can": "speak natively"}},
+      "makes": {"you": {"speak": "scenes played", "steps_wrong": 0}},
       "costs": {"success": 0.84, "minutes": 10}, "practice_minutes": 600,
       "tips": ["Learn to say \"again, slowly, please\" first."]
     },
@@ -6708,31 +6697,28 @@
     },
     {
       "id": "spell-with-your-hands", "title": "Spell and read words in a hand alphabet with a signer", "field": "language and writing",
-      "given": {"hand_signs": {}},
       "with": {"word_cards": {"words": 20, "new_to_learner": "yes", "letters": [4, 8]}, "helper": {"can": "sign"}},
-      "makes": {"finger_spelling": {"words_signed": 10, "words_read": 10, "misread": [0, 1], "peeks": 0, "slowest_word_s": [0, 8], "slowest_shown_s": [0, 8], "repeats": [0, 2], "letters_wrong": [0, 1]}}
+      "makes": {"you": {"sign": "words read", "steps_wrong": 0}}
     },
     {
-      "id": "shape-letters", "title": "Shape all 26 letters from memory when they are called in any order",
-      "given": {"hand_signs": {}},
+      "id": "shape-letters", "title": "Shape all 26 letters from memory when they are called in any order, with no peek and at most one wrong",
       "with": {"helper": {"can": "sign"}},
-      "makes": {"hand_signs": {"letters": 26, "wrong": [0, 1], "peeks": 0}},
-      "keeps": {"hand_signs": "rest"},
+      "makes": {"you": {"sign": "alphabet", "steps_wrong": 0}},
       "costs": {"success": 0.92, "minutes": 3}, "practice_minutes": 120,
       "tips": ["Keep the hand in one place by the shoulder; in most letters only the fingers move."]
     },
     {
-      "id": "sign-words", "title": "Spell ten words so that a signer reads each one",
-      "with": {"word_cards": {"words": 20, "new_to_learner": "yes", "letters": [4, 8]}, "hand_signs": {"letters": 26, "wrong": [0, 1], "peeks": 0}, "helper": {"can": "sign"}},
-      "makes": {"finger_spelling": {"words_signed": 10, "slowest_word_s": [0, 8], "peeks": 0, "letters_wrong": [0, 1]}},
+      "id": "sign-words", "title": "Spell ten words from memory so that a signer reads each one, each within eight seconds and with at most one letter wrong in all",
+      "given": {"you": {"sign": "alphabet", "steps_wrong": 0}},
+      "with": {"word_cards": {"words": 20, "new_to_learner": "yes", "letters": [4, 8]}, "helper": {"can": "sign"}},
+      "makes": {"you": {"sign": "words signed", "steps_wrong": 0}},
       "costs": {"success": 0.9, "minutes": 3}, "practice_minutes": 120
     },
     {
-      "id": "read-hands", "title": "Read ten other words from a signer's hand, and write them down",
-      "given": {"finger_spelling": {"words_signed": 10, "slowest_word_s": [0, 8], "peeks": 0, "letters_wrong": [0, 1]}},
+      "id": "read-hands", "title": "Read ten other words from a signer's hand, each shown within eight seconds, and write them down with no peek, at most one wrong, and at most two shown again",
+      "given": {"you": {"sign": "words signed", "steps_wrong": 0}},
       "with": {"word_cards": {"words": 20, "new_to_learner": "yes", "letters": [4, 8]}, "helper": {"can": "sign"}},
-      "makes": {"finger_spelling": {"words_signed": 10, "words_read": 10, "misread": [0, 1], "peeks": 0, "slowest_word_s": [0, 8], "slowest_shown_s": [0, 8], "repeats": [0, 2], "letters_wrong": [0, 1]}},
-      "keeps": {"finger_spelling": "rest"},
+      "makes": {"you": {"sign": "words read", "steps_wrong": 0}},
       "costs": {"success": 0.86, "minutes": 4}, "practice_minutes": 300,
       "tips": ["Read the shape of the whole word, as in print."]
     },
@@ -11663,7 +11649,7 @@
       "id": "make-radio-contacts", "title": "Make five contacts by amateur radio, each on a frequency that the licence allows, with your call sign on time, and pass a written message on", "field": "machines and electronics",
       "given": {"band_chart": {}},
       "with": {"antenna": {"swr": [1, 1.5]}, "logbook": {}, "partner_station": {}, "questions": {}, "pen_and_paper": {}, "supervisor": {}, "radio": {"sends": "yes"}},
-      "makes": {"radio_contacts": {"done": 5, "off_band": 0, "interruptions": 0, "ids_late": 0, "details_wrong": 0, "missed": 0, "banned_words": 0, "unlogged": 0, "log_errors": 0}, "radio_message": {"words": 25, "words_wrong": 0, "missed": 0}}
+      "makes": {"radio_contacts": {"done": 5, "off_band": 0, "interruptions": 0, "ids_late": 0, "details_wrong": 0, "missed": 0, "banned_words": 0, "unlogged": 0, "log_errors": 0}, "you": {"radio": "message passed", "steps_wrong": 0}}
     },
     {
       "id": "find-the-band-edges", "title": "Say for twelve pairs of a frequency and a kind of signal if a given licence allows it, with the whole width of the signal inside the band",
@@ -11675,24 +11661,23 @@
       "tips": ["A voice signal takes about 3 kHz on one side of the dial, so the dial may not sit at the edge."]
     },
     {
-      "id": "spell-by-radio", "title": "Spell ten call signs and names with the phonetic alphabet, and write down ten that a partner spells through noise",
+      "id": "spell-by-radio", "title": "Spell ten call signs and names with the phonetic alphabet, each within eight seconds, and write down ten that a partner spells through noise, with at most one wrong in all",
       "with": {"partner_station": {}, "pen_and_paper": {}},
-      "makes": {"radio_message": {"words": 20, "words_wrong": [0, 1], "slowest_s": [0, 8]}},
+      "makes": {"you": {"radio": "words spelt", "steps_wrong": 0}},
       "costs": {"success": 0.9, "minutes": 8}, "practice_minutes": 240
     },
     {
       "id": "hold-radio-contacts", "title": "Listen first, then call and hold five contacts, each with your call sign every ten minutes and at the end, a signal report, a name, and a place",
-      "with": {"band_chart": {"cases": 12, "missed": 0, "false": 0}, "radio_message": {"words": 20, "words_wrong": [0, 1], "slowest_s": [0, 8]}, "antenna": {"swr": [1, 1.5]}, "supervisor": {}, "radio": {"sends": "yes"}},
+      "with": {"band_chart": {"cases": 12, "missed": 0, "false": 0}, "antenna": {"swr": [1, 1.5]}, "supervisor": {}, "radio": {"sends": "yes"}, "you": {"radio": "words spelt", "steps_wrong": 0}},
       "makes": {"radio_contacts": {"done": 5, "off_band": 0, "interruptions": 0, "ids_late": 0, "details_wrong": 0, "missed": 0, "banned_words": 0, "unlogged": [1, null]}},
       "costs": {"success": 0.84, "minutes": 45}, "practice_minutes": 300,
       "tips": ["Ask if the frequency is in use, and wait, twice.", "With no licence of your own, send only with a licensed operator beside you."]
     },
     {
-      "id": "pass-a-radio-message", "title": "Send a written message of 25 words by voice so that a partner writes each word down, and read back one that you take",
-      "given": {"radio_message": {"words": 20, "words_wrong": [0, 1], "slowest_s": [0, 8]}},
+      "id": "pass-a-radio-message", "title": "Send a written message of 25 words by voice so that a partner writes each word down, and read back one that you take, with no word wrong or left out",
+      "given": {"you": {"radio": "words spelt", "steps_wrong": 0}},
       "with": {"partner_station": {}, "pen_and_paper": {}, "supervisor": {}, "radio": {"sends": "yes"}},
-      "makes": {"radio_message": {"words": 25, "words_wrong": 0, "missed": 0}},
-      "keeps": {"radio_message": "rest"},
+      "makes": {"you": {"radio": "message passed", "steps_wrong": 0}},
       "costs": {"success": 0.86, "minutes": 10}, "practice_minutes": 120,
       "tips": ["With no licence of your own, send only with a licensed operator beside you."]
     },
@@ -13069,9 +13054,9 @@
       "tips": ["At 30 degrees from flat, each of two legs pulls as much as the whole load."]
     },
     {
-      "id": "signal-a-crane", "title": "Give twelve hand signals so that an operator does the right thing each time, and name twelve that you are shown",
+      "id": "signal-a-crane", "title": "Give twelve hand signals so that an operator does the right thing each time, and name twelve that you are shown, each within two seconds and none wrong",
       "with": {"person": {"count": 3}},
-      "makes": {"hand_signs": {"done": 24, "wrong": 0, "slowest_s": [0, 2]}},
+      "makes": {"you": {"sign": "crane signals", "steps_wrong": 0}},
       "costs": {"success": 0.88, "minutes": 12}, "practice_minutes": 120,
       "tips": ["Anybody may give the stop signal, and the operator always obeys it."]
     },
@@ -13093,7 +13078,7 @@
     {
       "id": "guide-a-load-down", "title": "Guide a load with hand signals past a marked power line and onto its spot, over nobody, stop when anyone walks in, and unhook it when the slings are slack",
       "given": {"crane_load": {"place": "ground", "hitched": "proved"}},
-      "with": {"crane": {}, "person": {}, "gear": {"worn": "yes"}, "hand_signs": {"done": 24, "wrong": 0, "slowest_s": [0, 2]}, "site": {"area": "shut"}},
+      "with": {"crane": {}, "person": {}, "gear": {"worn": "yes"}, "site": {"area": "shut"}, "you": {"sign": "crane signals", "steps_wrong": 0}},
       "makes": {"crane_load": {"place": "set down", "hitched": "no", "off_mm": [0, 100], "over_people_s": 0, "line_gap_m": [6.1, null], "wrong_signals": 0, "tilt_deg": [0, 3], "hands_in_pinch": 0, "side_pulls": 0}},
       "costs": {"success": 0.83, "minutes": 12}, "practice_minutes": 300
     },
@@ -13162,7 +13147,7 @@
       "id": "work-tied-on-at-a-height", "title": "Pick an anchor, work out that you would stop above the ground, and climb and work with a harness clipped on all the time", "field": "building and home",
       "given": {"gear": {"worn": "no"}, "questions": {}},
       "with": {"calculator": {}, "supervisor": {}, "brief": {}, "site": {}},
-      "makes": {"notes": {"cases": 6, "wrong": 0, "missed": 0, "false": 0, "about": "falls"}, "gear": {"worn": "yes", "gear_missed": 0, "gear_false": 0, "gear_loose": 0}, "lifeline": {"done": [1, null], "untied_s": 0, "fall_free_m": [0, 1.8], "anchors_wrong": 0, "lines_over_edges": 0, "tools_dropped": 0}}
+      "makes": {"notes": {"cases": 6, "wrong": 0, "missed": 0, "false": 0, "about": "falls"}, "gear": {"worn": "yes", "gear_missed": 0, "gear_false": 0, "gear_loose": 0}, "you": {"climb": "tied on", "steps_wrong": 0}}
     },
     {
       "id": "pick-an-anchor", "title": "Say for ten drawn points which can hold one person who falls, 5,000 pounds, and which are too weak, too low, or too far to the side",
@@ -13178,9 +13163,9 @@
       "tips": ["A six-foot line needs about 18 and a half feet of clear air below its anchor."]
     },
     {
-      "id": "climb-tied-on", "title": "Climb a practice frame with two lines, clip one on before you take the other off, tie on above your back ring, and do a small job with each tool on a string",
+      "id": "climb-tied-on", "title": "Climb a practice frame with two lines, each on a sound anchor and over no edge, clip one on before you take the other off, tie on above your back ring so that you would fall 1.8 metres at most, and do a small job with each tool on a string, with none dropped",
       "with": {"notes": {"wrong": 0, "missed": 0, "false": 0, "about": "falls"}, "supervisor": {}, "gear": {"worn": "yes"}, "questions": {"missed": 0, "false": 0, "about": "anchors"}, "site": {}},
-      "makes": {"lifeline": {"done": [1, null], "untied_s": 0, "fall_free_m": [0, 1.8], "anchors_wrong": 0, "lines_over_edges": 0, "tools_dropped": 0}},
+      "makes": {"you": {"climb": "tied on", "steps_wrong": 0}},
       "costs": {"success": 0.86, "minutes": 20}, "practice_minutes": 150
     },
     {
