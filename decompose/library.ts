@@ -2082,7 +2082,7 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
       }
     }
     // NOTE: A step that sets a new state counts its own wrong steps, and starts
-    // from a clean count unless a whole skill can start there. Alternative: let
+    // from a clean count unless a whole skill starts there with no count. Alternative: let
     // it keep the count, or ask for none. Then its 0 is an earlier step's, or
     // wipes out an earlier fault. A step that moves on by another property, such
     // as `known`, goes unseen: most of those state their results as properties.
