@@ -611,8 +611,8 @@ skill is a function from things to things:
   `hole_mm` up to 5 or up to 0.2, and a spade and a garden fork are both a
   `digging_tool`. Give it a property only where a wrong one would fail the test
   or hurt somebody: a scanner that finds only studs leaves a cable in the wall,
-  so `wall_scanner` says what it `finds`. Two things stay apart when one skill
-  needs both at once and they differ, such as a `knife` and a `saw`.
+  so `scanner` says what it `finds`. Two things stay apart when one skill needs
+  both at once and they differ, such as a `knife` and a `saw`.
 - A tool that one trade uses has no noun of its own: it is in `tools`,
   `kitchen_tools`, `care_tools`, or `lab_tools`, what it reads is on a `meter`,
   and the papers that a task hands over are its `brief`. The step's title or a
@@ -661,19 +661,37 @@ skill is a function from things to things:
   `take-off-dirty-gear` takes it off with nothing dirty on the skin. `gear`
   comes with sound spares for the damaged pieces. One `reference_book` serves
   each trade, for its rules and its tables, and the title says which ones count.
-- Whoever helps is a `person`, with a `count` where it takes several, and `can`
-  where the helper needs a skill, such as `belay`. A `supervisor` is trained to
-  step in when something goes wrong: an instructor or a lifeguard. NOTE: It is a
-  thing of its own. Alternative: a word of `can`. Then three people and an
-  instructor become three instructors.
+- A patient, a guest, and a swimmer in trouble are each a `person`, and a
+  `condition` says why they need somebody, such as `fainted` or `cannot stand`.
+  A skill moves their `state` on. NOTE: Alternative: a noun for each, such as
+  `patient`. Then one act on a person, such as rolling them, needs a copy for
+  each noun.
+- Whoever helps you is a `helper`, and `can` says what a step needs of them,
+  such as `belay` or `rescue`. A `helper` with `called` "yes" is the ambulance
+  on its way. NOTE: The call is a state of the helper. Alternative: a state of
+  the person who fainted. Then the presses wait until the call ends.
+- A `manikin` stands in for a person where the real act would hurt one, and
+  `age` says whether it is an adult or a baby. NOTE: Alternative: a `person`
+  with a mark for "not real". Then a step for the manikin could be done to
+  somebody.
+- A `supervisor` is trained to step in when something goes wrong: an instructor
+  or a lifeguard. NOTE: It is a thing of its own. Alternative: a word of `can`.
+  Then three helpers and an instructor become three instructors.
+- A thing has a plain noun, and what is true of it now is a property. A dull
+  kitchen knife is a `knife` with an `edge`, and judged arguments are
+  `arguments` with `missed` at 0. NOTE: Keep a second word only where it names
+  another kind of thing, as in `tennis_racket`, where the plain noun is taken
+  and both would pass 9 properties, or where one skill needs both, as a wall
+  needs a `brick` and a `half_brick`. Alternative: always one word. Then a maths
+  `functions` and a program with bugs become one thing.
 - A result belongs to the thing that it is about, not to a noun of its own.
   Judged welds are `welds` with `missed` and `false` at 0, not `weld_calls`. A
   drill is an early state of what it leads to where the properties fit: one
   ball, then two, then three are all `juggling`. Where no thing is at hand,
   paper holds it: `questions` for judged cases, `notes` for what was read or
-  worked out, and `written_plan` for what will be done, with an `about` that
-  says of what. Cases that people play, live or on film, are `questions` too,
-  with what they are `acting`.
+  worked out, and `plan` for what will be done, with an `about` that says of
+  what. Cases that people play, live or on film, are `questions` too, with what
+  they are `acting`.
 - An activity is a skill, not a thing. It takes something in one state and
   leaves it in another: `breathe-before-you-press` takes a `manikin` whose
   `breath` stopped in water, and its two breaths land on the `lungs`. So there
@@ -683,16 +701,23 @@ skill is a function from things to things:
   stretch of time, such as a `drive` or `cpr`, because the search adds up its
   minutes. Alternative: put each on the person who does it. One person would
   then need the properties of every sport and trade.
-- A trip is a road of states on one thing, and it ends where it began. A
-  `vehicle` goes from `parked` to `out`, `handled`, `emergencies met`, and back
-  to `parked`, whether its `kind` is a light plane, a drone, a motor boat, or a
-  motorcycle, and `steps_wrong` stays at 0 all the way. Each step asks for the
-  state that the step before it leaves, so nobody lands before they have met an
-  engine failure. A dive does the same to a `diver`, and a visit to a `tank`.
-  NOTE: One count holds each fault, and the title of the step gives the limits,
-  such as 30 metres of height. Alternative: a property for each limit, on things
-  such as `air_drill` and `landing`. It shows which limit failed, but each trip
-  then needs nouns of its own.
+- A trip is a road of states on one thing. A light plane, a drone, and a
+  motorcycle are each a `vehicle` that goes from `parked` to `out`, `handled`,
+  and back to `parked`; the two that fly also have `emergencies met` before they
+  land. A motor boat goes `out` and back, and a truck that is only checked ends
+  at `brakes proved`. Each step asks for the state that the step before it
+  leaves, so nobody lands before they have met an engine failure. A dive does
+  the same to a `diver`, and a visit to a `tank`.
+- Work with people, and a performance, are roads too: a `complaint` is `heard`,
+  `settled`, and `noted`, a `table_order` is `taken`, `plated`, `served`, and
+  `cleared`, and a `scene` is `marked`, `blocked`, and `played`. The draft, the
+  event, and its score are one thing.
+- `steps_wrong` stays at 0 all the way along such a road. On a step, it counts
+  each limit in its title and tips, such as 30 metres of height. On a whole
+  skill, it counts each limit in the titles and tips of its steps. NOTE:
+  Alternative: a property for each limit, on things such as `air_drill` and
+  `landing`. It shows which limit failed, but each trip then needs nouns of its
+  own.
 - Two results stay apart when a limit on one is false for the other. The long
   swim bars the back, and the brick has to be carried on it, so its result is on
   the `dive_brick` and not on the `swimmer`.
@@ -715,7 +740,7 @@ skill is a function from things to things:
   `lines_touched`. It also keeps it where the thing has two of that measure.
   NOTE: Two measures on one thing stay apart, even two that are both 0.
   Alternative: one count for both. It hides which of them failed. A trip is the
-  exception, below.
+  exception, above.
 - NOTE: At most eight subjects for each `about`. Alternative: no limit on it.
   One `questions` with forty subjects hides forty nouns in a word list. At the
   limit, look for the thing that the result is about.
@@ -804,10 +829,10 @@ skill is a function from things to things:
 - NOTE: A language is a borrowed thing, so one skill serves English and Korean.
   `texts` are texts that the learner has not seen, in the language that the
   examiner picks. The learner reads a work of over ten pages before the test
-  starts, except where the skill is to read it. A `native_speaker` judges what
-  the learner writes or says. Alternative: a copy of each skill for each
-  language. Spelling and grammar need that; finding the main point of a text
-  does not.
+  starts, except where the skill is to read it. A `helper` who can
+  `speak natively` judges what the learner writes or says. Alternative: a copy
+  of each skill for each language. Spelling and grammar need that; finding the
+  main point of a text does not.
 - The examiner plants what a learner could miss with nobody the wiser: an
   unclear remark for a learner to ask about, a false step for `planted_missed`,
   a find that changes the question for `scope_misjudged`.
@@ -816,17 +841,16 @@ skill is a function from things to things:
   18, the age of the native speakers that a work, or a result about one, is made
   for.
   - To understand a work is to answer: what does it say, with the lines that
-    prove it (`quoted_lines`), what does it come to and what leads to what in it
+    prove it (`quotes`), what does it come to and what leads to what in it
     (`meaning`), what do its words, build, teller, and pictures do (`craft`),
-    how is it like another (`compared_texts`), and does it hold
-    (`judged_arguments`). A learner reads `finished_books` with no help, and
-    hears `heard_talks`. A story and a text of real life get the same questions,
-    so one skill tests both.
+    how is it like another (`text_pairs`), and does it hold (`arguments`). A
+    learner reads `books` with no help, and hears `lectures`. A story and a text
+    of real life get the same questions, so one skill tests both.
   - To make a work is to win a reader over or to make a thing clear (`essay`),
     or to have somebody live through it (`story`). `speech` says any of them
-    aloud, in a `speaking_style` that fits, `book_review` argues about a work,
+    aloud, in a `register` that fits, `book_review` argues about a work,
     `evidence` and `research` find what to say, and `draft` and `publication`
-    bring it to its readers. A `discussion` ends in `settled_points`.
+    bring it to its readers. A `discussion` ends in `views`.
   - `meaning`, `craft`, and `essay` are strands with steps, as in maths: `craft`
     with `for_age` 11 is word choice, 11.1 form, 11.2 the teller, and 11.3
     pictures and film. NOTE: One road for each. Alternative: a thing for each
@@ -845,9 +869,9 @@ skill is a function from things to things:
     or the reader, and `weak_parts_left` a part that fails them and that nobody
     mended.
 - Maths is a few strands: `numbers`, `sums`, `products`, `fractions`, `ratios`,
-  `measures`, `shapes`, `areas_and_volumes`, `grid_points`, `data`,
-  `probability`, `expressions`, `equations`, `functions`, `vectors`, `proofs`,
-  and `word_problems`, which turn a real question into maths and solve it.
+  `measures`, `shapes`, `areas`, `grid_points`, `data`, `probability`,
+  `expressions`, `equations`, `functions`, `vectors`, `proofs`, and
+  `word_problems`, which turn a real question into maths and solve it.
   - A step moves its strand on. The whole part of `for_age` is the school age,
     and the decimal is the place in that year: `numbers` with `for_age` 8.3 is
     the third step at age 8. Its number promises each step before it.
@@ -861,7 +885,7 @@ skill is a function from things to things:
   need. It cost about 300 things that two or three skills used, and it hid that
   they are one road.
 - NOTE: A drill is an early step of what it builds: beats, signs, and words come
-  before `spoken_text` at 8, and the facts found in a book before `evidence`.
+  before `recital` at 8, and the facts found in a book before `evidence`.
   Alternative: a `sound_drill` and a `word_drill`. They name the exercise and
   not what it is for.
 - NOTE: A level grows from the one below it: `argue-a-claim` takes an `essay`
