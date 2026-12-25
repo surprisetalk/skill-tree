@@ -2081,19 +2081,43 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
         }
       }
     }
-    // NOTE: A step that sets a new `state` counts its own wrong steps.
-    // Alternative: let it keep the count. Then its 0 is an earlier step's, and
-    // nothing grades the limits in its title.
+    // NOTE: A step that sets a new state counts its own wrong steps, and starts
+    // from a clean count unless a whole skill can start there. Alternative: let
+    // it keep the count, or ask for none. Then its 0 is an earlier step's, or
+    // wipes out an earlier fault. A step that moves on by another property, such
+    // as `known`, goes unseen: most of those state their results as properties.
     for (const { noun, props } of a.makes) {
+      if (!lib.things.get(noun)?.props.has("steps_wrong")) continue;
+      const states = (ps: Map<string, unknown>) =>
+        [...ps.keys()].filter((p) =>
+          noun === "you"
+            ? p !== "steps_wrong" && !p.endsWith("_age_min")
+            : p === "state"
+        );
       const ps = a.keeps.get(noun) ?? [];
       if (
-        props.has("state") && !props.has("steps_wrong") &&
-        lib.things.get(noun)?.props.has("steps_wrong") &&
+        states(props).length && !props.has("steps_wrong") &&
         (ps.includes(REST) || ps.includes("steps_wrong"))
       ) {
         problems.push(
-          `${a.id}: sets ${noun}.state and keeps the steps_wrong of an earlier step. Add "steps_wrong": 0 to its makes`,
+          `${a.id}: sets the state of ${noun} and keeps the steps_wrong of an earlier step. Add "steps_wrong": 0 to its makes`,
         );
+      }
+      const was = a.given.find((p) => p.noun === noun)?.props;
+      if (!was || was.has("steps_wrong") || !props.has("steps_wrong")) continue;
+      for (const p of states(was)) {
+        const from = JSON.stringify(was.get(p));
+        if (
+          !lib.wholes.some((w) =>
+            w.given.some((g) =>
+              g.noun === noun && JSON.stringify(g.props.get(p)) === from
+            )
+          )
+        ) {
+          problems.push(
+            `${a.id}: wipes out the steps_wrong of the step that set ${noun}.${p}. Add "steps_wrong": 0 to its given`,
+          );
+        }
       }
     }
     if (a.tells.length || needs.some((p) => /^[A-Z]$/.test(p.noun))) {

@@ -284,7 +284,12 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
   [
     "a new state that keeps the old count of wrong steps",
     (l) => delete skill(l, "weave-ends").makes.swatch.steps_wrong,
-    "weave-ends: sets swatch.state and keeps the steps_wrong of an earlier step",
+    "weave-ends: sets the state of swatch and keeps the steps_wrong",
+  ],
+  [
+    "a step that wipes out an earlier fault",
+    (l) => delete skill(l, "lead-the-box").given.you.steps_wrong,
+    "lead-the-box: wipes out the steps_wrong of the step that set you.waltz",
   ],
   [
     "a word that nobody uses",

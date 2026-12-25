@@ -40,7 +40,6 @@
     "bay": {"things_left": "count", "signals_agreed": ["yes"]},
     "bed": {"sheet": ["spread", "tucked"], "creases": "count", "gap_mm": "number", "duvet": ["covered"], "drop_off_mm": "number", "pillows": ["cased and square"]},
     "beehive": {"state": ["shut", "open", "read"], "crushed_bees": "count", "order_wrong": "count", "open_s": "number", "air_c": "number"},
-    "belay": {"checks_missed": "count", "brake_hand_off": "count", "slack_mm": "number", "falls_held": "count", "drop_mm": "number", "lowered_fast": "count", "words_missed": "count", "moved_m": "number"},
     "belay_device": {},
     "bike": {"chain": ["worn", "new", "off"], "links_off": "count", "stiff_links": "count", "skips": "count", "shifts_missed": "count", "drops": "count", "wrong_way_links": "count"},
     "bike_wheel": {"place": ["on bike", "off bike"], "tyre": ["flat", "open", "closed", "firm"], "thorns": "count", "pinches": "count", "off_bar": "number", "drop_pct": "number", "rubs": "count", "axle": ["tight"], "brake": ["works"]},
@@ -154,7 +153,6 @@
     "discussion": {"for_age": "count", "minutes": "count", "remarks": "count", "rules_broken": "count", "unlinked": "count", "missed": "count", "off_topic": "count", "wrong": "count", "with_evidence": "count"},
     "dish": {},
     "dive_brick": {"took_s": "number", "deep_m": "number", "drops": "count", "ladder_used": "count"},
-    "diver": {"tasks": "count", "panics": "count", "held_breaths": "count", "water_left": "count", "hovered_s": "number", "moved_m": "number", "lone_up_m_a_min": "count", "deep_m": "number", "steps_wrong": "count"},
     "dog": {"sits": ["no", "on one word", "for a lure", "at home"], "sits_of_ten": "count", "seconds_to_sit_s": "number", "pushed_down": "count", "lead_jerks": "count", "tired_signs_missed": "count", "place": ["busy park"], "extra": "count"},
     "doll": {"nappy": ["dirty", "clean", "off"], "alone_s": "number", "dirt_spots": "count", "gap_mm": "number", "turned_out_frills": "count", "back_to_front_wipes": "count", "place": ["cot"]},
     "domain_name": {},
@@ -285,7 +283,6 @@
     "joint": {"tenon_mm": "number", "gap_mm": "number", "clamped": ["no", "yes"], "fit": ["hand push"], "state": ["laid out", "cut"], "wide_mm": "number"},
     "joint_tape": {},
     "jug": {"marks": ["litres"]},
-    "juggling": {"throws_in_a_row": "count", "steps_taken": "count", "handed_across": "count", "low_cm": "number", "idle_balls": "count", "exchanges_in_a_row": "count"},
     "juices": {},
     "jump_leads": {"clamps": ["none", "four"], "order_wrong": "count", "clamp_touches": "count"},
     "kayak": {"state": ["ashore", "fitted", "afloat", "held straight"], "steps_wrong": "count"},
@@ -311,7 +308,6 @@
     "lengths": {"mm": "number"},
     "letter": {"requests": "count", "missed": "count", "parts_missing": "count", "misspelled": "count", "rude_lines": "count", "place": ["envelope"]},
     "lifeline": {"done": "count", "untied_s": "number", "fall_free_m": "number", "anchors_wrong": "count", "lines_over_edges": "count", "tools_dropped": "count"},
-    "lifter": {"warm": ["no", "yes"], "pain": "count", "warm_sets": "count", "done": "count", "back_bend_deg": "number", "bar_from_leg_mm": "number", "half_reps": "count", "drops": "count", "lifted_pct_of_body_weight": "count"},
     "light_switch": {"state": ["broken", "open", "closed"], "bare_mm": "number", "live_touches": "count", "tester_proofs": "count", "cores_untested": "count", "live": ["yes", "no"], "core_faults": "count", "insulation_mohm": "number", "misses_of_ten": "count"},
     "line": {"at_mm": "number", "off_mm": "number", "least_cut_mm": "number", "lines_behind": "count"},
     "line_graph": {"points_off_mm": "number", "unlabelled": "count", "line_off_mm": "number", "crossings_off": "count", "crossings_missed": "count", "ticks_off_mm": "number", "points_missed": "count"},
@@ -486,7 +482,7 @@
     "scaffold": {"stage": ["stacked", "tagged", "based", "planked", "railed"], "off_level_mm": "number", "parts_missing": "count", "gap_mm": "number", "plank_past_mm": "number", "rail_high_mm": "number", "unchecked_points": "count", "faults_missed": "count", "faults_false": "count"},
     "scale": {},
     "scanner": {"finds": ["studs, pipes, and cables"]},
-    "scene": {"state": ["marked", "blocked", "played"], "steps_wrong": "count", "lines": "count", "known": ["yes"], "goals_guessed": "count", "played_s": "number"},
+    "scene": {"state": ["marked", "blocked", "played"], "steps_wrong": "count", "lines": "count", "known": ["yes"], "goals_guessed": "count", "played_s": "number", "lines_wrong": "count", "said_s": "number"},
     "scissors": {},
     "scraper": {"stiff": ["yes"]},
     "screw_set": {},
@@ -517,7 +513,6 @@
     "sight_result": {"eyes": "count", "lines_off": "count", "distance_off_mm": "number", "peeks": "count", "referral_wrong": "count", "glasses_unasked": "count", "referrals": "count"},
     "signing": {"papers": "count", "state": ["unsigned", "sealed", "signed"], "unnamed": "count", "oaths_missed": "count", "certificates_wrong": "count", "blanks_left": "count", "advice_given": "count", "unlogged": "count", "log_errors": "count"},
     "simmer": {"min": "number", "off_simmer_s": "number", "unstirred": "count"},
-    "singer_voice": {"warm": ["yes"], "strain_signs": "count", "notes": "count", "off_cents": "number"},
     "sink": {"state": ["blocked", "joined", "trap off", "closed", "drained", "apart"], "took_s": "number", "leaks": "count", "dirt_left_g": "number", "filled": ["yes"], "drips": "count", "scratches": "count", "washer": ["new"]},
     "site": {"deep_m": "number", "walls": "count", "long_m": "number", "high_m": "number", "buoys": "count", "wide_m": "number", "water_c": "number", "area": ["open", "shut"]},
     "slab": {"long_mm": "number", "wide_mm": "number"},
@@ -573,7 +568,6 @@
     "suspects": {"complete": ["yes"]},
     "swatch": {"state": ["cast on", "knitted", "cast off", "finished"], "steps_wrong": "count", "stitches": "count", "side_off_mm": "number", "side_cm": "number", "woven_cm": "number"},
     "swim": {"min": "number", "moved_m": "number", "stops": "count", "head_lifts": "count", "scissor_kicks": "count", "crawl_strokes": "count"},
-    "swimmer": {"place": ["deck", "water"], "moved_m": "number", "trod_s": "number", "hands_used": "count", "stops": "count", "on_back": "count"},
     "swing_table": {"lengths": "count", "wrong_readings": "count", "swings_miscounted": "count", "swing_deg": "number", "span_mm": "number", "swings": "count", "length_off_mm": "number", "off_pct": "number", "working_wrong": "count"},
     "syringe": {"sterile": ["yes"], "place": ["sharps box"], "recapped": ["no"], "filled_off_pct": "number", "touches": "count"},
     "table": {"lists": "count", "clashes": "count", "missed": "count", "extra": "count", "keys_missed": "count"},
@@ -635,11 +629,9 @@
     "vinegar": {"g": "number"},
     "vital_chart": {"made_up_rows": "count"},
     "vital_signs": {"pulse_off_bpm": "count", "breaths_off": "count", "temp_off_c": "number", "oxygen_off_pct": "number", "counted_s": "number", "signs_missed": "count", "out_of_range_missed": "count", "out_of_range_false": "count", "told_breaths_counted": "count"},
-    "walker": {"pain": ["none"], "signs_missed": "count", "signs_false": "count", "moved_m": "number", "took_s": "number", "ran_s": "number", "lap_off_s": "number", "laps": "count"},
     "wall": {"holes": "count", "patch": ["wet", "flush", "flush and primed"], "edge": ["wet"], "edge_off_mm": "number", "coat": ["first", "second"], "misses": "count", "runs": "count", "high_mm": "number"},
     "wall_hook": {"state": ["drawn out", "bent", "filed"], "steps_wrong": "count", "taper_mm": "number", "off_mm": "number", "twist_deg": "number", "holes": "count", "holds_g": "number"},
     "wallpaper": {"drops": "count", "gap_mm": "number", "pattern_off_mm": "number", "off_plumb_mm": "number", "bubbles": "count", "edge_off_mm": "number", "paste_marks": "count", "tears": "count", "soak_off_s": "number"},
-    "waltz": {"state": ["stepped alone", "led", "danced"], "steps_wrong": "count", "danced_s": "number", "off_beat": "count", "laps": "count"},
     "waltz_music": {"bpm": "count"},
     "washer": {"made_of": ["rubber", "copper"]},
     "waste_bag": {},
@@ -675,6 +667,7 @@
     "wound_model": {"dressing": ["old", "fresh", "none"], "touches": "count", "debris": "count", "lift_mm": "number", "dated": ["yes"], "signs_missed": "count", "signs_false": "count", "dirty_moves": "count"},
     "yeast": {"g": "number"},
     "yeast_broth": {"g": "number"},
+    "you": {"waltz": ["alone", "led", "danced"], "juggle": ["one ball", "two balls", "three balls"], "lift": ["warm", "hinged", "lifted"], "sing": ["warm", "on pitch"], "dive": ["drilled", "hovered", "dived", "air shared", "risen alone"], "swim": ["on deck", "in water", "long swim done"], "walk": ["lap time held", "walked"], "belay": ["slack taken in", "falls held"], "steps_wrong": "count"},
     "zip_pouch": {"state": ["zip sewn in", "closed", "zip tried"], "steps_wrong": "count", "crooked_mm": "number", "wide_mm": "number", "high_mm": "number"}
   },
   "skills": [
@@ -3465,35 +3458,35 @@
     {
       "id": "swim-front-crawl", "title": "Get into a pool, swim front crawl without a stop, and climb out", "field": "sport and games",
       "for": {"T": [4, 12]},
-      "given": {"swimmer": {"place": "deck"}},
+      "given": {"you": {"swim": "on deck"}},
       "with": {"pool": {"state": "safe"}, "supervisor": {}},
-      "makes": {"swim": {"min": "T", "moved_m": ["25*T", null], "stops": 0, "head_lifts": [0, "2*T"], "scissor_kicks": [0, "2*T"], "crawl_strokes": ["15*T", null]}, "swimmer": {"place": "deck"}}
+      "makes": {"swim": {"min": "T", "moved_m": ["25*T", null], "stops": 0, "head_lifts": [0, "2*T"], "scissor_kicks": [0, "2*T"], "crawl_strokes": ["15*T", null]}, "you": {"swim": "on deck"}}
     },
     {
       "id": "slip-in", "title": "Slip into a pool feet first",
-      "given": {"swimmer": {"place": "deck"}},
+      "given": {"you": {"swim": "on deck"}},
       "with": {"pool": {"state": "safe"}},
-      "makes": {"swimmer": {"place": "water"}},
+      "makes": {"you": {"swim": "in water"}},
       "costs": {"success": 0.99, "minutes": 0.5}, "practice_minutes": 5
     },
     {
       "id": "crawl", "title": "Swim front crawl, and breathe to the side",
       "for": {"T": [4, 12]},
-      "with": {"swimmer": {"place": "water"}, "pool": {"state": "safe"}, "supervisor": {}},
+      "with": {"pool": {"state": "safe"}, "supervisor": {}, "you": {"swim": "in water"}},
       "makes": {"swim": {"min": "T", "moved_m": ["25*T", null], "stops": 0, "head_lifts": [0, "2*T"], "scissor_kicks": [0, "2*T"], "crawl_strokes": ["15*T", null]}},
       "costs": {"success": 0.8, "per_min": 6}, "practice_minutes": 900
     },
     {
       "id": "swim-on", "title": "Swim any stroke without a stop",
       "for": {"T": [4, 12]},
-      "with": {"swimmer": {"place": "water"}, "pool": {"state": "safe"}, "supervisor": {}},
+      "with": {"pool": {"state": "safe"}, "supervisor": {}, "you": {"swim": "in water"}},
       "makes": {"swim": {"min": "T", "moved_m": ["25*T", null], "stops": 0}},
       "costs": {"success": 0.9, "per_min": 6}, "practice_minutes": 900
     },
     {
       "id": "breathe-to-side", "title": "Breathe to the side with one ear in the water",
       "for": {"T": [4, 12]},
-      "with": {"swimmer": {"place": "water"}, "pool": {"state": "safe"}, "supervisor": {}},
+      "with": {"pool": {"state": "safe"}, "supervisor": {}, "you": {"swim": "in water"}},
       "makes": {"swim": {"min": "T", "moved_m": ["25*T", null], "head_lifts": [0, "2*T"]}},
       "costs": {"success": 0.88, "per_min": 6}, "practice_minutes": 400,
       "tips": ["Blow out under water, so that you only have to breathe in."]
@@ -3501,15 +3494,15 @@
     {
       "id": "flutter-kick", "title": "Kick from the hips with long legs",
       "for": {"T": [4, 12]},
-      "with": {"swimmer": {"place": "water"}, "pool": {"state": "safe"}, "supervisor": {}},
+      "with": {"pool": {"state": "safe"}, "supervisor": {}, "you": {"swim": "in water"}},
       "makes": {"swim": {"min": "T", "moved_m": ["25*T", null], "scissor_kicks": [0, "2*T"]}},
       "costs": {"success": 0.9, "per_min": 6}, "practice_minutes": 240
     },
     {
       "id": "climb-out", "title": "Climb out of a pool",
-      "given": {"swimmer": {"place": "water"}},
+      "given": {"you": {"swim": "in water"}},
       "with": {"pool": {"state": "safe"}},
-      "makes": {"swimmer": {"place": "deck"}},
+      "makes": {"you": {"swim": "on deck"}},
       "costs": {"success": 0.99, "minutes": 0.5}, "practice_minutes": 5
     },
     {
@@ -5074,7 +5067,7 @@
     },
     {
       "id": "set-exposure", "title": "Set aperture, speed, and ISO so that no skin burns out, and take a frame of a grey card",
-      "given": {"photo": {"state": "posed", "shadow_stops": [1, 2]}},
+      "given": {"photo": {"state": "posed", "shadow_stops": [1, 2], "steps_wrong": 0}},
       "with": {"camera": {"settings": "manual"}, "grey_card": {}},
       "makes": {"photo": {"state": "metered", "steps_wrong": 0, "burnt_out_pct": [0, 1], "black_pct": [0, 1]}},
       "keeps": {"photo": ["shadow_stops"]},
@@ -5706,68 +5699,64 @@
     {
       "id": "juggle-three-balls", "title": "Juggle three balls for thirty throws", "field": "sport and games",
       "with": {"camera": {}, "ball": {"count": 3}},
-      "makes": {"juggling": {"throws_in_a_row": [30, null], "steps_taken": [0, 2], "handed_across": 0, "low_cm": [0, 20], "idle_balls": 0}}
+      "makes": {"you": {"juggle": "three balls", "steps_wrong": 0}}
     },
     {
-      "id": "throw-one-ball", "title": "Throw one ball from hand to hand at eye height, twenty times",
+      "id": "throw-one-ball", "title": "Throw one ball from hand to hand twenty times, each to within 15 centimetres of eye height",
       "with": {"ball": {"count": 1}},
-      "makes": {"juggling": {"throws_in_a_row": [20, null], "low_cm": [0, 15]}},
+      "makes": {"you": {"juggle": "one ball", "steps_wrong": 0}},
       "costs": {"success": 0.95, "minutes": 1}, "practice_minutes": 15
     },
     {
-      "id": "exchange-two-balls", "title": "Throw a second ball when the first is at its top, twenty times",
-      "given": {"juggling": {"throws_in_a_row": [20, null], "low_cm": [0, 15]}},
+      "id": "exchange-two-balls", "title": "Throw a second ball when the first is at its top, twenty times, each to within 20 centimetres of eye height, and hand none across",
+      "given": {"you": {"juggle": "one ball", "steps_wrong": 0}},
       "with": {"ball": {"count": 2}},
-      "makes": {"juggling": {"exchanges_in_a_row": [20, null], "handed_across": 0, "low_cm": [0, 20]}},
-      "keeps": {"juggling": "rest"},
+      "makes": {"you": {"juggle": "two balls", "steps_wrong": 0}},
       "costs": {"success": 0.9, "minutes": 2}, "practice_minutes": 60,
       "tips": ["Do not hand the second ball across; throw it."]
     },
     {
-      "id": "cascade-three", "title": "Keep three balls going for thirty throws",
-      "given": {"juggling": {"exchanges_in_a_row": [20, null], "handed_across": 0, "low_cm": [0, 20]}},
+      "id": "cascade-three", "title": "Keep three balls going for thirty throws, each to within 20 centimetres of eye height, with at most two steps, and none handed across or left idle",
+      "given": {"you": {"juggle": "two balls", "steps_wrong": 0}},
       "with": {"camera": {}, "ball": {"count": 3}},
-      "makes": {"juggling": {"throws_in_a_row": [30, null], "steps_taken": [0, 2], "handed_across": 0, "low_cm": [0, 20], "idle_balls": 0}},
-      "keeps": {"juggling": "rest"},
+      "makes": {"you": {"juggle": "three balls", "steps_wrong": 0}},
       "costs": {"success": 0.8, "minutes": 2}, "practice_minutes": 420,
       "tips": ["Practise in front of a wall; it stops you from walking."]
     },
     {
       "id": "lift-a-barbell", "title": "Deadlift your own weight five times with a flat back", "field": "sport and games",
-      "given": {"lifter": {"warm": "no", "pain": 0}, "barbell": {}},
+      "given": {"barbell": {}},
       "with": {"camera": {}, "broom": {}, "mat": {}},
-      "makes": {"barbell": {"plates_left_out": 0, "loose": 0}, "lifter": {"done": 5, "back_bend_deg": [0, 10], "bar_from_leg_mm": [0, 30], "half_reps": 0, "drops": 0, "pain": 0, "warm_sets": [3, 5], "lifted_pct_of_body_weight": 100}}
+      "makes": {"barbell": {"plates_left_out": 0, "loose": 0}, "you": {"lift": "lifted", "steps_wrong": 0}}
     },
     {
-      "id": "warm-up-lift", "title": "Warm up with easy sets that rise to half of the load",
-      "given": {"lifter": {"warm": "no", "pain": 0}},
+      "id": "warm-up-lift", "title": "Warm up with three to five easy sets that rise to half of the load, with no pain",
       "with": {"barbell": {}, "mat": {}},
-      "makes": {"lifter": {"warm": "yes", "pain": 0, "warm_sets": [3, 5]}},
+      "makes": {"you": {"lift": "warm", "steps_wrong": 0}},
       "costs": {"success": 0.97, "minutes": 10}, "practice_minutes": 20,
       "tips": ["Stop at any sharp pain."]
     },
     {
-      "id": "hinge-hips", "title": "Bend at the hips with a broomstick along the back, ten times",
-      "given": {"lifter": {"warm": "yes", "pain": 0}},
+      "id": "hinge-hips", "title": "Bend at the hips with a broomstick along the back, ten times, with the back within 10 degrees of flat",
+      "given": {"you": {"lift": "warm", "steps_wrong": 0}},
       "with": {"camera": {}, "broom": {}},
-      "makes": {"lifter": {"back_bend_deg": [0, 10], "done": 10}},
-      "keeps": {"lifter": "rest"},
+      "makes": {"you": {"lift": "hinged", "steps_wrong": 0}},
       "costs": {"success": 0.92, "minutes": 3}, "practice_minutes": 60,
       "tips": ["The stick touches the head, the upper back, and the tail bone all the way."]
     },
     {
-      "id": "deadlift-five", "title": "Load a bar, lift it five times close to the legs, and set each lift down",
-      "given": {"lifter": {"warm": "yes", "warm_age_min": [2, 20], "pain": 0, "warm_sets": [3, 5], "back_bend_deg": [0, 10], "done": 10}, "barbell": {}},
+      "id": "deadlift-five", "title": "Load a bar with your own weight, and lift it five times, within 3 centimetres of the legs, with the back within 10 degrees of flat, up to a full stand, and down with no drop and no pain",
+      "given": {"barbell": {}, "you": {"lift": "hinged", "lift_age_min": [0, 15], "steps_wrong": 0}},
       "with": {"camera": {}},
-      "makes": {"lifter": {"done": 5, "back_bend_deg": [0, 10], "bar_from_leg_mm": [0, 30], "half_reps": 0, "drops": 0, "pain": 0, "lifted_pct_of_body_weight": 100}, "barbell": {"loose": 0}},
-      "keeps": {"lifter": ["warm", "warm_sets"], "barbell": "rest"},
+      "makes": {"barbell": {"loose": 0}, "you": {"lift": "lifted", "steps_wrong": 0}},
+      "keeps": {"barbell": "rest"},
       "costs": {"success": 0.82, "minutes": 3}, "practice_minutes": 1800,
       "tips": ["Raise the load week by week, and only while all five lifts stay flat."]
     },
     {
       "id": "strip-barbell", "title": "Put each plate back on its rack",
       "given": {"barbell": {"loose": 0}},
-      "with": {"lifter": {"done": 5}},
+      "with": {"you": {"lift": "lifted"}},
       "makes": {"barbell": {"plates_left_out": 0}},
       "keeps": {"barbell": "rest"},
       "costs": {"success": 0.99, "minutes": 2}, "practice_minutes": 1
@@ -6317,7 +6306,7 @@
     },
     {
       "id": "seat-in-wheelchair", "title": "Bring the footrests in, set both feet, and take the belt off",
-      "given": {"wheelchair": {"brakes": "on", "rests": "away"}, "person": {"condition": "cannot stand alone", "state": "in wheelchair"}},
+      "given": {"wheelchair": {"brakes": "on", "rests": "away"}, "person": {"condition": "cannot stand alone", "state": "in wheelchair", "steps_wrong": 0}},
       "with": {"care_tools": {}},
       "makes": {"wheelchair": {"brakes": "on"}, "person": {"state": "settled", "steps_wrong": 0}},
       "keeps": {"wheelchair": ["off_deg", "side"], "person": "rest"},
@@ -7180,7 +7169,7 @@
     },
     {
       "id": "burn-test-candle", "title": "Trim a wick to 5 mm after two days, watch the candle burn for two hours with no smoke, and put it out",
-      "given": {"candle": {"state": "poured", "state_age_min": [2880, null], "wick_off_mm": [0, 3]}},
+      "given": {"candle": {"state": "poured", "state_age_min": [2880, null], "wick_off_mm": [0, 3], "steps_wrong": 0}},
       "with": {"scissors": {}, "ruler": {}, "fire_blanket": {}, "match": {"count": 1}},
       "makes": {"candle": {"state": "out", "flame_mm": [10, 30], "pool_edge_gap_mm": [0, 5], "steps_wrong": 0}},
       "keeps": {"candle": "rest"},
@@ -7359,7 +7348,7 @@
     },
     {
       "id": "count-cress", "title": "Count the cress that came up in compost after a week, to see that it is ripe",
-      "given": {"compost": {"state": "sown", "state_age_min": [10080, 14400]}},
+      "given": {"compost": {"state": "sown", "state_age_min": [10080, 14400], "steps_wrong": 0}},
       "with": {"dish": {}},
       "makes": {"compost": {"state": "proved", "cress_up_pct": [80, null], "steps_wrong": 0}},
       "keeps": {"compost": "rest"},
@@ -7593,7 +7582,7 @@
       "id": "belay-a-climber", "title": "Belay a climber up and down an indoor wall, with a backup belayer", "field": "sport and games",
       "given": {"rope": {"state": "coiled"}},
       "with": {"belay_device": {}, "gear": {"count": 2}, "helper": {"can": "belay"}, "site": {"high_m": [8, 15]}},
-      "makes": {"belay": {"checks_missed": 0, "brake_hand_off": 0, "slack_mm": [0, 500], "falls_held": 3, "drop_mm": [0, 2000], "lowered_fast": 0, "words_missed": 0, "moved_m": [8, 15]}, "rope": {"state": "coiled", "damage_missed": 0}}
+      "makes": {"rope": {"state": "coiled", "damage_missed": 0}, "you": {"belay": "falls held", "steps_wrong": 0}}
     },
     {
       "id": "tie-in-and-check", "title": "Tie a climber in with a figure of eight, and check each other from buckle to knot",
@@ -7604,18 +7593,17 @@
       "tips": ["Touch each buckle, knot, and gate as you say its name.", "The harness sits above the hips."]
     },
     {
-      "id": "take-in-slack", "title": "Take in rope as a climber goes up four metres, with the brake hand always closed on it",
+      "id": "take-in-slack", "title": "Check knot and device, then take in rope as a climber goes up four metres, with the brake hand always closed on it, at most half a metre of slack, and each call said",
       "given": {"rope": {"state": "tied in", "checks_missed": 0}},
       "with": {"belay_device": {}, "helper": {"can": "belay"}, "site": {"high_m": [8, 15]}},
-      "makes": {"belay": {"checks_missed": 0, "brake_hand_off": 0, "slack_mm": [0, 500], "words_missed": 0}, "rope": {"state": "climber low"}},
+      "makes": {"rope": {"state": "climber low"}, "you": {"belay": "slack taken in", "steps_wrong": 0}},
       "costs": {"success": 0.9, "minutes": 8}, "practice_minutes": 90
     },
     {
-      "id": "hold-and-lower", "title": "Hold three planned falls from four metres up, then belay to the top, and lower at walking pace",
-      "given": {"belay": {"checks_missed": 0, "brake_hand_off": 0, "slack_mm": [0, 500], "words_missed": 0}, "rope": {"state": "climber low"}},
+      "id": "hold-and-lower", "title": "Hold three planned falls from four metres up, each within two metres, then belay to the top with at most half a metre of slack, and lower at walking pace, with the brake hand always closed and each call said",
+      "given": {"rope": {"state": "climber low"}, "you": {"belay": "slack taken in", "steps_wrong": 0}},
       "with": {"belay_device": {}, "helper": {"can": "belay"}, "site": {"high_m": [8, 15]}},
-      "makes": {"belay": {"brake_hand_off": 0, "falls_held": 3, "drop_mm": [0, 2000], "lowered_fast": 0, "words_missed": 0, "slack_mm": [0, 500], "moved_m": [8, 15]}, "rope": {"state": "climber down"}},
-      "keeps": {"belay": ["checks_missed"]},
+      "makes": {"rope": {"state": "climber down"}, "you": {"belay": "falls held", "steps_wrong": 0}},
       "costs": {"success": 0.88, "minutes": 8}, "practice_minutes": 90,
       "tips": ["A long rope stretches: near the floor, a fall ends lower than you expect."]
     },
@@ -7665,28 +7653,27 @@
     {
       "id": "dance-a-waltz", "title": "Waltz with a partner for two minutes round a hall", "field": "arts and stage",
       "with": {"waltz_music": {"bpm": [84, 96]}, "camera": {}, "helper": {"can": "waltz"}, "site": {}},
-      "makes": {"waltz": {"state": "danced", "steps_wrong": 0, "danced_s": [120, null], "off_beat": [0, 4], "laps": [1, null]}}
+      "makes": {"you": {"waltz": "danced", "steps_wrong": 0}}
     },
     {
-      "id": "step-box", "title": "Step the box of a waltz alone, on the beat, sixteen times with no wrong foot",
+      "id": "step-box", "title": "Step the box of a waltz alone, sixteen times, with no wrong foot and at most one off the beat",
       "with": {"waltz_music": {"bpm": [84, 96]}, "camera": {}},
-      "makes": {"waltz": {"state": "stepped alone", "steps_wrong": 0, "off_beat": [0, 1]}},
+      "makes": {"you": {"waltz": "alone", "steps_wrong": 0}},
       "costs": {"success": 0.92, "minutes": 3}, "practice_minutes": 60,
       "tips": ["Down on one, up on two and three."]
     },
     {
       "id": "lead-the-box", "title": "Dance sixteen boxes in a frame with a partner, and follow or lead without words, with no trodden toe and at most two dropped elbows",
-      "given": {"waltz": {"state": "stepped alone", "steps_wrong": 0, "off_beat": [0, 1]}},
+      "given": {"you": {"waltz": "alone", "steps_wrong": 0}},
       "with": {"waltz_music": {"bpm": [84, 96]}, "camera": {}, "helper": {"can": "waltz"}},
-      "makes": {"waltz": {"state": "led", "steps_wrong": 0}},
-      "keeps": {"waltz": ["off_beat"]},
+      "makes": {"you": {"waltz": "led", "steps_wrong": 0}},
       "costs": {"success": 0.88, "minutes": 5}, "practice_minutes": 120
     },
     {
-      "id": "turn-round-hall", "title": "Turn each box a quarter, and travel round a hall with the other dancers for two minutes, with no hit, no trodden toe, no word, at most three looks down, and at most four wrong feet",
-      "given": {"waltz": {"state": "led", "steps_wrong": 0}},
+      "id": "turn-round-hall", "title": "Turn each box a quarter, and travel once or more round a hall with the other dancers for two minutes, with no hit, no trodden toe, no word, at most three looks down, and at most four steps wrong or off the beat",
+      "given": {"you": {"waltz": "led", "steps_wrong": 0}},
       "with": {"waltz_music": {"bpm": [84, 96]}, "camera": {}, "helper": {"can": "waltz"}, "site": {}},
-      "makes": {"waltz": {"state": "danced", "steps_wrong": 0, "danced_s": [120, null], "off_beat": [0, 4], "laps": [1, null]}},
+      "makes": {"you": {"waltz": "danced", "steps_wrong": 0}},
       "costs": {"success": 0.84, "minutes": 5}, "practice_minutes": 300
     },
     {
@@ -7698,15 +7685,14 @@
     {
       "id": "warm-voice", "title": "Warm a voice with hums and slides for five minutes, and stop at any strain",
       "with": {"keynote_pipe": {}},
-      "makes": {"singer_voice": {"warm": "yes", "strain_signs": 0}},
+      "makes": {"you": {"sing": "warm", "steps_wrong": 0}},
       "costs": {"success": 0.98, "minutes": 5}, "practice_minutes": 8
     },
     {
       "id": "match-pitches", "title": "Hum back twenty notes, each within a quarter of a semitone",
-      "given": {"singer_voice": {"warm": "yes", "strain_signs": 0}},
+      "given": {"you": {"sing": "warm", "steps_wrong": 0}},
       "with": {"keynote_pipe": {}, "tuner": {}},
-      "makes": {"singer_voice": {"notes": 20, "off_cents": [0, 25]}},
-      "keeps": {"singer_voice": "rest"},
+      "makes": {"you": {"sing": "on pitch", "steps_wrong": 0}},
       "costs": {"success": 0.86, "minutes": 5}, "practice_minutes": 600,
       "tips": ["Cup a hand behind your ear, and slide until the two notes stop beating."]
     },
@@ -7721,7 +7707,7 @@
     {
       "id": "sing-alone", "title": "Sing a whole song alone from one starting note, with no word wrong, no beat lost, no breath inside a word, and no strain",
       "given": {"song": {"state": "learnt", "steps_wrong": 0}},
-      "with": {"singer_voice": {"notes": 20, "off_cents": [0, 25], "warm": "yes", "warm_age_min": [0, 90], "strain_signs": 0}, "keynote_pipe": {}, "tuner": {}},
+      "with": {"keynote_pipe": {}, "tuner": {}, "you": {"sing": "on pitch", "sing_age_min": [0, 75], "steps_wrong": 0}},
       "makes": {"song": {"state": "sung", "steps_wrong": 0, "notes_off_pitch": [0, 4], "drift_cents": [0, 50]}},
       "keeps": {"song": ["verses"]},
       "costs": {"success": 0.85, "minutes": 4}, "practice_minutes": 120
@@ -7743,7 +7729,7 @@
       "id": "learn-lines", "title": "Learn 15 to 25 lines until you can say them at double speed on cue, within a minute and with at most one word wrong",
       "given": {"scene": {"lines": [15, 25]}},
       "with": {"person": {}},
-      "makes": {"scene": {"known": "yes", "steps_wrong": 0}},
+      "makes": {"scene": {"known": "yes", "lines_wrong": [0, 1], "said_s": [0, 60]}},
       "keeps": {"scene": "rest"},
       "costs": {"success": 0.92, "minutes": 40}, "practice_minutes": 60
     },
@@ -7757,7 +7743,7 @@
     },
     {
       "id": "play-to-the-back", "title": "Play a scene with no prompt, no line dropped, each move as you set it, at most two wrong, and at most three words that the back row misses, and have four of five watchers say what your character wants",
-      "given": {"scene": {"state": "blocked", "known": "yes", "steps_wrong": 0}},
+      "given": {"scene": {"state": "blocked", "known": "yes", "steps_wrong": 0, "lines_wrong": [0, 1], "said_s": [0, 60]}},
       "with": {"person": {"count": 6}, "site": {}},
       "makes": {"scene": {"state": "played", "steps_wrong": 0, "goals_guessed": [4, 5], "played_s": [90, 150]}},
       "costs": {"success": 0.84, "minutes": 3}, "practice_minutes": 240,
@@ -11870,9 +11856,9 @@
     },
     {
       "id": "dive-to-twelve-metres", "title": "Plan and make a dive to twelve metres with a buddy, and come up at nine metres a minute or slower with 50 bar left", "field": "sport and games",
-      "given": {"scuba_kit": {"state": "apart"}, "diver": {}},
+      "given": {"scuba_kit": {"state": "apart"}},
       "with": {"pool": {"state": "safe"}, "checklist": {}, "logbook": {}, "running_water": {}, "pen_and_paper": {}, "person": {}, "supervisor": {}, "reference_book": {}, "site": {}},
-      "makes": {"scuba_kit": {"state": "rinsed", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "unlogged": 0, "log_errors": 0}, "diver": {"deep_m": [10, 12], "steps_wrong": 0}, "plan": {"rules_broken": 0, "reserve_bar": [50, null], "missed": 0, "unagreed_lines": 0, "about": "dive"}}
+      "makes": {"scuba_kit": {"state": "rinsed", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "unlogged": 0, "log_errors": 0}, "plan": {"rules_broken": 0, "reserve_bar": [50, null], "missed": 0, "unagreed_lines": 0, "about": "dive"}, "you": {"dive": "dived", "steps_wrong": 0}}
     },
     {
       "id": "put-together-scuba-kit", "title": "Join a tank, a vest, and a regulator, open the valve, and show that the tank is full and that nothing hisses",
@@ -11889,27 +11875,25 @@
       "tips": ["Count a dive that is a little deeper or longer than a line of the table as the next line."]
     },
     {
-      "id": "clear-a-mask-and-regulator", "title": "At the bottom of a pool, flood your mask and blow it clear, take it off for a minute and put it back, then lose your mouthpiece, find it, and blow it clear, and breathe out all the time that the mouthpiece is out",
-      "given": {"diver": {}},
+      "id": "clear-a-mask-and-regulator", "title": "At the bottom of a pool, flood your mask and blow it clear, take it off for a minute and put it back, then lose your mouthpiece, find it, and blow it clear, and breathe out all the time that the mouthpiece is out, with no panic",
       "with": {"scuba_kit": {"state": "joined", "unchecked_points": 0}, "pool": {"state": "safe"}, "supervisor": {}},
-      "makes": {"diver": {"tasks": 4, "panics": 0, "held_breaths": 0, "water_left": 0}},
+      "makes": {"you": {"dive": "drilled", "steps_wrong": 0}},
       "costs": {"success": 0.88, "minutes": 20}, "practice_minutes": 180,
       "tips": ["Look up, press the top of the frame, and breathe out through your nose."]
     },
     {
       "id": "hover-in-water", "title": "Set your weights so that you float at eye level at the surface with an empty vest and a normal breath held, then hover for a minute under water within half a metre, breathing all the time, with no hand or fin at work, and then change to a full tank",
-      "given": {"scuba_kit": {"state": "joined", "unchecked_points": 0}, "diver": {"tasks": 4, "panics": 0, "held_breaths": 0, "water_left": 0}},
+      "given": {"scuba_kit": {"state": "joined", "unchecked_points": 0}, "you": {"dive": "drilled", "steps_wrong": 0}},
       "with": {"pool": {"state": "safe"}, "supervisor": {}},
-      "makes": {"scuba_kit": {"state": "joined", "unchecked_points": [1, null], "off_kg": [0, 1]}, "diver": {"hovered_s": [60, null]}},
-      "keeps": {"diver": "rest"},
+      "makes": {"scuba_kit": {"state": "joined", "unchecked_points": [1, null], "off_kg": [0, 1]}, "you": {"dive": "hovered", "steps_wrong": 0}},
       "costs": {"success": 0.84, "minutes": 20}, "practice_minutes": 240,
       "tips": ["Your lungs are the fine control: wait for each breath to act before you take the next."]
     },
     {
-      "id": "make-the-dive", "title": "Go down feet first and clear your ears each metre, answer each signal, never hold your breath, stay within three metres of your buddy and off the bottom, turn back on the plan, and come up at nine metres a minute with a three-minute stop at five metres and 50 bar left, after 20 minutes or more",
-      "given": {"scuba_kit": {"state": "joined", "unchecked_points": 0, "off_kg": [0, 1]}, "diver": {"hovered_s": [60, null]}},
+      "id": "make-the-dive", "title": "Go down feet first to between 10 and 12 metres and clear your ears each metre, answer each signal, never hold your breath, stay within three metres of your buddy and off the bottom, turn back on the plan, and come up at nine metres a minute with a three-minute stop at five metres and 50 bar left, after 20 minutes or more",
+      "given": {"scuba_kit": {"state": "joined", "unchecked_points": 0, "off_kg": [0, 1]}, "you": {"dive": "hovered", "steps_wrong": 0}},
       "with": {"supervisor": {}, "site": {}, "plan": {"unagreed_lines": 0, "about": "dive"}},
-      "makes": {"scuba_kit": {"state": "salty", "unlogged": [1, null]}, "diver": {"deep_m": [10, 12], "steps_wrong": 0}},
+      "makes": {"scuba_kit": {"state": "salty", "unlogged": [1, null]}, "you": {"dive": "dived", "steps_wrong": 0}},
       "keeps": {"scuba_kit": ["unchecked_points", "faults_missed", "faults_false"]},
       "costs": {"success": 0.84, "minutes": 45}, "practice_minutes": 240,
       "tips": ["Never hold your breath. Stop going down when an ear hurts, go up a metre, and try again.", "Go in a calm bay with no current."]
@@ -11924,24 +11908,23 @@
     },
     {
       "id": "help-a-diver-out-of-air", "title": "Share air with a diver who has none, come up alone on one breath, and tow a tired diver 25 metres", "field": "sport and games",
-      "given": {"diver": {"tasks": 4, "panics": 0, "held_breaths": 0}, "buddy": {}, "scuba_kit": {"state": "joined", "unchecked_points": 0}},
+      "given": {"buddy": {}, "scuba_kit": {"state": "joined", "unchecked_points": 0}, "you": {"dive": "drilled", "steps_wrong": 0}},
       "with": {"pool": {"state": "safe"}, "supervisor": {}},
-      "makes": {"diver": {"held_breaths": 0, "moved_m": [9, null], "lone_up_m_a_min": [0, 18]}, "buddy": {"done": 4, "slowest_s": [0, 10], "let_go": 0, "fastest_up_m_a_min": [0, 9], "moved_m": [25, null], "face_under": 0, "left_alone": 0, "floats": "yes", "weights_kept": 0}, "scuba_kit": {"vest": "holds you up"}}
+      "makes": {"buddy": {"done": 4, "slowest_s": [0, 10], "let_go": 0, "fastest_up_m_a_min": [0, 9], "moved_m": [25, null], "face_under": 0, "left_alone": 0, "floats": "yes", "weights_kept": 0}, "scuba_kit": {"vest": "holds you up"}, "you": {"dive": "risen alone", "steps_wrong": 0}}
     },
     {
-      "id": "share-air", "title": "Answer the out-of-air signal with your spare mouthpiece within ten seconds, twice as giver and twice as taker, and come up together arm in arm",
-      "given": {"diver": {"tasks": 4, "panics": 0, "held_breaths": 0}, "buddy": {}},
+      "id": "share-air", "title": "Answer the out-of-air signal with your spare mouthpiece within ten seconds, twice as giver and twice as taker, and come up together arm in arm at nine metres a minute or slower, with no breath held",
+      "given": {"buddy": {}, "you": {"dive": "drilled", "steps_wrong": 0}},
       "with": {"scuba_kit": {"state": "joined", "unchecked_points": 0}, "pool": {"state": "safe"}, "supervisor": {}},
-      "makes": {"diver": {"held_breaths": 0}, "buddy": {"done": 4, "slowest_s": [0, 10], "let_go": 0, "fastest_up_m_a_min": [0, 9]}},
-      "keeps": {"diver": "rest"},
+      "makes": {"buddy": {"done": 4, "slowest_s": [0, 10], "let_go": 0, "fastest_up_m_a_min": [0, 9]}, "you": {"dive": "air shared", "steps_wrong": 0}},
       "costs": {"success": 0.88, "minutes": 20}, "practice_minutes": 90
     },
     {
-      "id": "swim-up-on-one-breath", "title": "Swim nine metres on one breath along a pool as if you came up, with a steady \"aah\" all the way, then float yourself at the top with the vest blown up by mouth",
-      "given": {"diver": {"tasks": 4, "panics": 0, "held_breaths": 0}, "scuba_kit": {"state": "joined", "unchecked_points": 0}},
+      "id": "swim-up-on-one-breath", "title": "Swim nine metres on one breath along a pool as if you came up, with a steady \"aah\" all the way, in half a minute or more, then float yourself at the top with the vest blown up by mouth",
+      "given": {"scuba_kit": {"state": "joined", "unchecked_points": 0}, "you": {"dive": "air shared", "steps_wrong": 0}},
       "with": {"pool": {"state": "safe"}, "buddy": {"done": 4}, "supervisor": {}},
-      "makes": {"diver": {"moved_m": [9, null], "held_breaths": 0, "lone_up_m_a_min": [0, 18]}, "scuba_kit": {"vest": "holds you up"}},
-      "keeps": {"diver": "rest", "scuba_kit": "rest"},
+      "makes": {"scuba_kit": {"vest": "holds you up"}, "you": {"dive": "risen alone", "steps_wrong": 0}},
+      "keeps": {"scuba_kit": "rest"},
       "costs": {"success": 0.88, "minutes": 12}, "practice_minutes": 60,
       "tips": ["The air in your lungs grows as you rise. The sound shows that it can leave."]
     },
@@ -12540,30 +12523,29 @@
     },
     {
       "id": "pass-the-lifeguard-swim", "title": "Pass the two swims that open a lifeguard course: a long one with no hands at rest, and a brick from the bottom against the clock", "field": "sport and games",
-      "given": {"swimmer": {"place": "deck"}, "dive_brick": {}},
+      "given": {"dive_brick": {}, "you": {"swim": "on deck"}},
       "with": {"pool": {"state": "safe"}, "timer": {}, "supervisor": {}},
-      "makes": {"swimmer": {"moved_m": [183, null], "trod_s": [120, null], "hands_used": 0, "stops": 0, "on_back": 0, "place": "deck"}, "dive_brick": {"took_s": [0, 100], "deep_m": [2.1, 3], "drops": 0, "ladder_used": 0}}
+      "makes": {"dive_brick": {"took_s": [0, 100], "deep_m": [2.1, 3], "drops": 0, "ladder_used": 0}, "you": {"swim": "long swim done", "steps_wrong": 0}}
     },
     {
-      "id": "tread-with-legs-only", "title": "Swim 137 metres of crawl or breaststroke, hold your head up for two minutes with your hands under your arms, and swim 46 metres more, with no rest",
-      "given": {"swimmer": {"place": "deck"}},
+      "id": "tread-with-legs-only", "title": "Swim 137 metres of crawl or breaststroke, hold your head up for two minutes with your hands under your arms, and swim 46 metres more, with no rest and never on your back",
+      "given": {"you": {"swim": "on deck"}},
       "with": {"pool": {"state": "safe"}, "timer": {}, "supervisor": {}},
-      "makes": {"swimmer": {"place": "deck", "moved_m": [183, null], "trod_s": [120, null], "hands_used": 0, "stops": 0, "on_back": 0}},
+      "makes": {"you": {"swim": "long swim done", "steps_wrong": 0}},
       "costs": {"success": 0.82, "minutes": 12}, "practice_minutes": 900
     },
     {
       "id": "bring-up-a-brick", "title": "Swim 18 metres, dive two to three metres down, bring up a brick of 4.5 kilograms, swim it back on your back with both hands on it, and climb out with no ladder, within 100 seconds",
-      "given": {"swimmer": {"place": "deck", "stops": 0}, "dive_brick": {}},
-      "with": {"pool": {"state": "safe"}, "timer": {}, "supervisor": {}},
-      "makes": {"swimmer": {"place": "deck"}, "dive_brick": {"took_s": [0, 100], "deep_m": [2.1, 3], "drops": 0, "ladder_used": 0}},
-      "keeps": {"swimmer": "rest"},
+      "given": {"dive_brick": {}},
+      "with": {"pool": {"state": "safe"}, "timer": {}, "supervisor": {}, "you": {"swim": "long swim done", "steps_wrong": 0}},
+      "makes": {"dive_brick": {"took_s": [0, 100], "deep_m": [2.1, 3], "drops": 0, "ladder_used": 0}},
       "costs": {"success": 0.8, "minutes": 3}, "practice_minutes": 480
     },
     {
       "id": "bring-a-person-up-from-the-bottom", "title": "Watch a pool, spot a swimmer in trouble, and bring a manikin up from its floor to the deck", "field": "health and care",
-      "given": {"swimmer": {"place": "deck"}, "questions": {}, "manikin": {"place": "pool floor", "response": "unknown"}},
+      "given": {"questions": {}, "manikin": {"place": "pool floor", "response": "unknown"}, "you": {"swim": "on deck"}},
       "with": {"pool": {"state": "safe"}, "timer": {}, "supervisor": {"count": 2}, "care_tools": {}},
-      "makes": {"swimmer": {"place": "deck"}, "questions": {"cases": 6, "missed": 0, "false": [0, 1], "slowest_s": [0, 10], "acting": "drowning"}, "manikin": {"place": "deck", "response": "unknown", "steps_wrong": 0}}
+      "makes": {"questions": {"cases": 6, "missed": 0, "false": [0, 1], "slowest_s": [0, 10], "acting": "drowning"}, "manikin": {"place": "deck", "response": "unknown", "steps_wrong": 0}, "you": {"swim": "on deck"}}
     },
     {
       "id": "scan-a-pool", "title": "Watch six films of a busy pool, sweep your zone from the bottom up, and point to each swimmer in trouble within ten seconds",
@@ -12575,9 +12557,9 @@
     },
     {
       "id": "lift-a-person-from-the-floor", "title": "Whistle, jump in with a rescue tube, bring a manikin up from the pool floor, and get it out with a second lifeguard within 90 seconds, its face out of the water from the surface on",
-      "given": {"swimmer": {"place": "deck"}, "manikin": {"place": "pool floor", "response": "unknown"}},
+      "given": {"manikin": {"place": "pool floor", "response": "unknown"}, "you": {"swim": "on deck"}},
       "with": {"pool": {"state": "safe"}, "supervisor": {"count": 2}, "questions": {"missed": 0, "acting": "drowning"}, "care_tools": {}},
-      "makes": {"swimmer": {"place": "deck"}, "manikin": {"place": "deck", "response": "unknown", "steps_wrong": 0}},
+      "makes": {"manikin": {"place": "deck", "response": "unknown", "steps_wrong": 0}, "you": {"swim": "on deck"}},
       "costs": {"success": 0.82, "minutes": 3}, "practice_minutes": 300
     },
     {
@@ -12673,9 +12655,9 @@
     },
     {
       "id": "pass-the-pack-walk", "title": "Walk three miles on the flat with a pack of 45 pounds in 45 minutes", "field": "garden, animals, outdoors",
-      "given": {"walker": {"pain": "none"}, "load": {"state": "empty"}},
+      "given": {"load": {"state": "empty"}},
       "with": {"scale": {}, "weights": {}, "timer": {}, "person": {}, "site": {}},
-      "makes": {"walker": {"moved_m": [4828, null], "took_s": [0, 2700], "ran_s": 0, "lap_off_s": [0, 20], "pain": "none", "signs_missed": 0, "signs_false": 0}, "load": {"state": "packed", "load_kg": [20.4, 21.5], "shifts": 0}}
+      "makes": {"load": {"state": "packed", "load_kg": [20.4, 21.5], "shifts": 0}, "you": {"walk": "walked", "steps_wrong": 0}}
     },
     {
       "id": "pack-to-a-weight", "title": "Pack 45 pounds high and close to your back, and set the straps so that the hips carry most of it and nothing shifts",
@@ -12686,19 +12668,16 @@
     },
     {
       "id": "hold-a-lap-time", "title": "Walk four laps of a track at a steady lap time with a pack, each within 20 seconds of the time that you name",
-      "given": {"walker": {}},
       "with": {"timer": {}, "load": {"state": "packed", "shifts": 0}, "site": {}},
-      "makes": {"walker": {"laps": 4, "lap_off_s": [0, 20]}},
-      "keeps": {"walker": "rest"},
+      "makes": {"you": {"walk": "lap time held", "steps_wrong": 0}},
       "costs": {"success": 0.88, "minutes": 15}, "practice_minutes": 480,
       "tips": ["Fill in the health questions before you train, and see a doctor first if any answer is yes."]
     },
     {
-      "id": "walk-against-the-clock", "title": "Walk 4.83 kilometres with a pack in 45 minutes and never run, and each time the person beside you reads a sign from a card, say whether you feel it: chest pain, dizziness, or a cold sweat; a real one ends the walk",
-      "given": {"walker": {"pain": "none", "laps": 4, "lap_off_s": [0, 20]}},
+      "id": "walk-against-the-clock", "title": "Walk 4.83 kilometres with a pack in 45 minutes with each lap within 20 seconds of its time, and never run, and each time the person beside you reads a sign from a card, say whether you feel it: chest pain, dizziness, or a cold sweat; a real one ends the walk",
+      "given": {"you": {"walk": "lap time held", "steps_wrong": 0}},
       "with": {"timer": {}, "person": {}, "load": {"state": "packed", "load_kg": [20.4, 21.5]}, "site": {}},
-      "makes": {"walker": {"pain": "none", "signs_missed": 0, "signs_false": 0, "moved_m": [4828, null], "took_s": [0, 2700], "ran_s": 0, "lap_off_s": [0, 20]}},
-      "keeps": {"walker": "rest"},
+      "makes": {"you": {"walk": "walked", "steps_wrong": 0}},
       "costs": {"success": 0.78, "minutes": 45}, "practice_minutes": 1800,
       "tips": ["Use a measured track."]
     },
@@ -12757,7 +12736,7 @@
     },
     {
       "id": "prop-with-pillows", "title": "Put pillows under the head and top arm, behind the back, and between bent knees, free the lower arm, lower the bed, and put the bell in reach",
-      "given": {"person": {"condition": "cannot turn over", "lies": "held on side", "signs_missed": 0}},
+      "given": {"person": {"condition": "cannot turn over", "lies": "held on side", "signs_missed": 0, "steps_wrong": 0}},
       "with": {"pillow": {"count": 3}},
       "makes": {"person": {"lies": "on side", "steps_wrong": 0}},
       "keeps": {"person": ["condition", "signs_missed", "signs_false"]},
@@ -12784,7 +12763,7 @@
     },
     {
       "id": "ready-the-skin", "title": "Say what you will do, have the person lie flat with loose arms, clip hair where a pad goes, and rub each spot clean and dry, with nothing left bare for over five minutes",
-      "given": {"person": {"state": "confirmed"}},
+      "given": {"person": {"state": "confirmed", "steps_wrong": 0}},
       "with": {"trimmer": {}, "gauze": {}, "soap": {}, "blanket": {}},
       "makes": {"person": {"lies": "on back", "state": "ready", "steps_wrong": 0}},
       "costs": {"success": 0.94, "minutes": 4}, "practice_minutes": 30

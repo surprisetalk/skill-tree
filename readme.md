@@ -689,27 +689,32 @@ skill is a function from things to things:
 - A result belongs to the thing that it is about, not to a noun of its own.
   Judged welds are `welds` with `missed` and `false` at 0, not `weld_calls`. A
   drill is an early state of what it leads to where the properties fit: one
-  ball, then two, then three are all `juggling`. Where no thing is at hand,
-  paper holds it: `questions` for judged cases, `notes` for what was read or
-  worked out, and `plan` for what will be done, with an `about` that says of
+  ball, then two, then three are all `juggle` on `you`. Where no thing is at
+  hand, paper holds it: `questions` for judged cases, `notes` for what was read
+  or worked out, and `plan` for what will be done, with an `about` that says of
   what. Cases that people play, live or on film, are `questions` too, with what
   they are `acting`.
 - An activity is a skill, not a thing. It takes something in one state and
   leaves it in another: `breathe-before-you-press` takes a `manikin` whose
   `breath` stopped in water, and its two breaths land on the `lungs`. So there
-  is no `resuscitation`, since the `chest` holds the presses, and no
-  `water_drill`, since a `diver` has `hovered_s`. NOTE: A performance with
-  nothing else to hold it, such as a `waltz`, stays a thing, and so does a
-  stretch of time, such as a `drive` or `cpr`, because the search adds up its
-  minutes. Alternative: put each on the person who does it. One person would
-  then need the properties of every sport and trade.
+  is no `resuscitation`, since the `chest` holds the presses.
+- What you do with your own body is a state of `you`, one property for each
+  activity: `waltz` goes from `alone` to `led` to `danced`, and `dive` from
+  `drilled` to `hovered` to `dived`. The titles give the limits, and
+  `steps_wrong` counts them. NOTE: Alternative: a thing for each, such as
+  `diver` and `lifter`. Then one learner has eight names, and the goal of a
+  dance is a thing called a waltz. The cost is that a measure, such as the
+  metres swum, is no longer a number of its own. A stretch of time, such as a
+  `drive` or `cpr`, stays a thing, because the search adds up its minutes, and
+  so does a work that you perform, such as a `song` or a `scene`. `hands` stay a
+  thing too: they get wet and dirty while the rest of you does not.
 - A trip is a road of states on one thing. A light plane, a drone, and a
   motorcycle are each a `vehicle` that goes from `parked` to `out`, `handled`,
   and back to `parked`; the two that fly also have `emergencies met` before they
   land. A motor boat goes `out` and back, and a truck that is only checked ends
   at `brakes proved`. Each step asks for the state that the step before it
-  leaves, so nobody lands before they have met an engine failure. A dive does
-  the same to a `diver`, and a visit to a `tank`.
+  leaves, so nobody lands before they have met an engine failure. A visit to a
+  `tank` does the same.
 - What a thing is made from is an early state of it, where one becomes the
   other: `compost` is `laid`, `hot`, and `turned once` before it is `proved`,
   and a `swatch` is `cast on`. NOTE: Two things that lie side by side, such as a
@@ -727,7 +732,7 @@ skill is a function from things to things:
   own.
 - Two results stay apart when a limit on one is false for the other. The long
   swim bars the back, and the brick has to be carried on it, so its result is on
-  the `dive_brick` and not on the `swimmer`.
+  the `dive_brick` and not on `you`.
 - NOTE: Two steps wait for each other when one writes on a thing that the other
   uses. Alternative: a noun for each result. It lets them overlap, which
   shortens "at least" for a few skills, and costs a noun for each.
