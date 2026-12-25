@@ -646,6 +646,14 @@ skill is a function from things to things:
   `unlogged`, `label-it` to `unlabelled`, and `shut-off-area` turns an open
   `area` shut. The checklist, the logbook, and the rule book are borrowed, so
   the step stays the same when a rule changes.
+- `put-on-gear` turns the `gear` of a worker on, and `take-off-dirty-gear` turns
+  it off with nothing dirty on the skin. One `rule_book` serves each trade, and
+  the title says which rule counts.
+- A test of judgment is a thing that ends in `_calls`: how many `cases`, how
+  many `missed`, how many `false`. NOTE: Each kind of judgment has a noun of its
+  own. Alternative: one `calls` with a property for its kind. A property holds
+  eight words, and there are more kinds than that, and no step serves two of
+  them.
 - NOTE: A limit that a law sets is a number in `makes`, such as `height_m` up to
   121 for a drone. Alternative: only "inside the rules". It cannot be graded
   without the rule book, and a learner does not see what to hold. A number that
