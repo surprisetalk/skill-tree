@@ -662,14 +662,15 @@ skill is a function from things to things:
   comes with sound spares for the damaged pieces. One `reference_book` serves
   each trade, for its rules and its tables, and the title says which ones count.
 - A patient, a guest, and a swimmer in trouble are each a `person`, and a
-  `condition` says why they need somebody, such as `fainted` or `cannot stand`.
-  A skill moves their `state` on. NOTE: Alternative: a noun for each, such as
-  `patient`. Then one act on a person, such as rolling them, needs a copy for
-  each noun.
-- Whoever helps you is a `helper`, and `can` says what a step needs of them,
-  such as `belay` or `rescue`. A `helper` with `called` "yes" is the ambulance
-  on its way. NOTE: The call is a state of the helper. Alternative: a state of
-  the person who fainted. Then the presses wait until the call ends.
+  `condition` says why they need somebody, such as `fainted` or
+  `cannot stand alone`. A skill moves their `state` on. NOTE: Alternative: a
+  noun for each, such as `patient`. Then one act on a person, such as rolling
+  them, needs a copy for each noun.
+- Whoever needs a skill or a duty to help you is a `helper`, and `can` names it,
+  such as `belay` or `guard`. Anybody else is a `person`. A `helper` with
+  `called` "yes" is the ambulance on its way. NOTE: The call is a state of the
+  helper. Alternative: a state of the person who fainted. Then the presses wait
+  until the call ends.
 - A `manikin` stands in for a person where the real act would hurt one, and
   `age` says whether it is an adult or a baby. NOTE: Alternative: a `person`
   with a mark for "not real". Then a step for the manikin could be done to
@@ -679,11 +680,12 @@ skill is a function from things to things:
   Then three helpers and an instructor become three instructors.
 - A thing has a plain noun, and what is true of it now is a property. A dull
   kitchen knife is a `knife` with an `edge`, and judged arguments are
-  `arguments` with `missed` at 0. NOTE: Keep a second word only where it names
-  another kind of thing, as in `tennis_racket`, where the plain noun is taken
-  and both would pass 9 properties, or where one skill needs both, as a wall
-  needs a `brick` and a `half_brick`. Alternative: always one word. Then a maths
-  `functions` and a program with bugs become one thing.
+  `arguments` with `missed` at 0. NOTE: Keep a second word only where the plain
+  noun already means something else, as `functions` in maths and
+  `broken_functions` in a program, where both would pass 9 properties, or where
+  one skill needs both, as a wall needs a `brick` and a `half_brick`.
+  Alternative: always one word. Then a step that mends code could be done to a
+  graph.
 - A result belongs to the thing that it is about, not to a noun of its own.
   Judged welds are `welds` with `missed` and `false` at 0, not `weld_calls`. A
   drill is an early state of what it leads to where the properties fit: one
@@ -708,6 +710,11 @@ skill is a function from things to things:
   at `brakes proved`. Each step asks for the state that the step before it
   leaves, so nobody lands before they have met an engine failure. A dive does
   the same to a `diver`, and a visit to a `tank`.
+- What a thing is made from is an early state of it, where one becomes the
+  other: `compost` is `laid`, `hot`, and `turned once` before it is `proved`,
+  and a `swatch` is `cast on`. NOTE: Two things that lie side by side, such as a
+  plug and its fuse, stay two. Alternative: one noun for both. Then a step
+  cannot take one without the other.
 - Work with people, and a performance, are roads too: a `complaint` is `heard`,
   `settled`, and `noted`, a `table_order` is `taken`, `plated`, `served`, and
   `cleared`, and a `scene` is `marked`, `blocked`, and `played`. The draft, the
@@ -756,10 +763,11 @@ skill is a function from things to things:
 - A goal states each result that a bad attempt could miss, since a list that is
   empty has no wrong lines: `"missed": 0` beside `"wrong": 0`. A title adds no
   test, except through `missed`, `parts_missing`, and `steps_wrong`, which count
-  what it names. On a car, `conflicts` counts each time that another road user
-  has to brake or swerve, or that the driver breaks a traffic law, other than
-  speed and distance, which have limits of their own. A `road` with a marked
-  course has a light, sign, or junction for each minute.
+  what it names; `steps_wrong` counts the limits in the tips too. On a car,
+  `conflicts` counts each time that another road user has to brake or swerve, or
+  that the driver breaks a traffic law, other than speed and distance, which
+  have limits of their own. A `road` with a marked course has a light, sign, or
+  junction for each minute.
 - A result that nobody can see at the end needs a property that lasts to the
   goal, or a learner skips its step: `roots` stay `loose` on a planted tree, and
   a changed wheel has `unsafe_moves` 0. No check finds this one either. An
@@ -904,8 +912,9 @@ skill is a function from things to things:
 - NOTE: A given is out of scope: no skill needs the skill that made it. So flour
   to bread is harder than flour to dough and than dough to bread. Alternative:
   need the makers of each given. Then every path runs back to raw materials.
-- NOTE: `tips` say how; the output says what passes. No program reads a tip.
-  Alternative: test the technique. It fails a learner whose result is right.
+- NOTE: `tips` say how; the output says what passes, and its `steps_wrong`
+  counts each limit that a tip gives. No program reads a tip. Alternative: test
+  the technique. It fails a learner whose result is right.
 
 ## TODO
 

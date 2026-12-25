@@ -779,7 +779,7 @@ Deno.test("library: a word, a unit, or a key that is not listed stops the read",
         "things.grain: expected either g or weight_g",
       ],
       [
-        (l) => skill(l, "mill-wheat").with.meal = {},
+        (l) => skill(l, "mill-wheat").with.flour = {},
         "mill-wheat.makes: expected a thing that `with` does not name",
       ],
       [
