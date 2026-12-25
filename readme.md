@@ -660,9 +660,9 @@ skill is a function from things to things:
 - Two results stay apart when a limit on one is false for the other. The long
   swim bars the back, and the brick has to be carried on it, so `brick_swim` is
   not on the `swimmer`.
-- NOTE: Two steps that write on one thing wait for each other. Alternative: a
-  noun for each result. It lets them overlap, which shortens "at least" for a
-  few skills, and costs a noun for each.
+- NOTE: Two steps wait for each other when one writes on a thing that the other
+  uses. Alternative: a noun for each result. It lets them overlap, which
+  shortens "at least" for a few skills, and costs a noun for each.
 - A new count takes one of these names: `cases` met, `missed` and left out,
   `false` alarms, and `wrong` answers. A second count on one thing says what it
   counts, as `symbols_wrong` does on `welds`, and so does one that a learner
