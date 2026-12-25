@@ -649,11 +649,19 @@ skill is a function from things to things:
 - `put-on-gear` turns the `gear` of a worker on, and `take-off-dirty-gear` turns
   it off with nothing dirty on the skin. One `rule_book` serves each trade, and
   the title says which rule counts.
-- A test of judgment is a thing that ends in `_calls`: how many `cases`, how
-  many `missed`, how many `false`. NOTE: Each kind of judgment has a noun of its
-  own. Alternative: one `calls` with a property for its kind. A property holds
-  eight words, and there are more kinds than that, and no step serves two of
-  them.
+- A result belongs to the thing that it is about, not to a noun of its own.
+  Judged welds are `welds` with `missed` and `false` at 0, not `weld_calls`, and
+  a practised swim is on the `swimmer`. A drill is an early state of what it
+  leads to: one ball, then two, then three are all `juggling`. Where no thing is
+  at hand, paper holds it: `answers` for judged cases, `notes` for what was read
+  or worked out, `written_plan` for what will be done, each with an `about`, and
+  `acted_people` for people on film or acted, with what they are `acting`.
+- The counts have one set of names: `cases` met, `missed` and left out, `false`
+  alarms, and `wrong` answers. A second count on one thing says what it counts,
+  as `symbols_wrong` does on `welds`.
+- NOTE: At most eight subjects for each `about`. Alternative: no limit on it.
+  One `answers` with forty subjects hides forty nouns in a word list. At the
+  limit, look for the thing that the result is about.
 - NOTE: A limit that a law sets is a number in `makes`, such as `height_m` up to
   121 for a drone. Alternative: only "inside the rules". It cannot be graded
   without the rule book, and a learner does not see what to hold. A number that
