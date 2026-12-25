@@ -666,11 +666,11 @@ skill is a function from things to things:
   `cannot stand alone`. A skill moves their `state` on. NOTE: Alternative: a
   noun for each, such as `patient`. Then one act on a person, such as rolling
   them, needs a copy for each noun.
-- Whoever needs a skill or a duty to help you is a `helper`, and `can` names it,
-  such as `belay` or `guard`. Anybody else is a `person`. A `helper` with
-  `called` "yes" is the ambulance on its way. NOTE: The call is a state of the
-  helper. Alternative: a state of the person who fainted. Then the presses wait
-  until the call ends.
+- Whoever needs a skill to help you, or stands guard, is a `helper`, and `can`
+  says which, such as `belay` or `guard`. Anybody else who lends a hand, such as
+  a spotter, is a `person`. A `helper` with `called` "yes" is the ambulance on
+  its way. NOTE: The call is a state of the helper. Alternative: a state of the
+  person who fainted. Then the presses wait until the call ends.
 - A `manikin` stands in for a person where the real act would hurt one, and
   `age` says whether it is an adult or a baby. NOTE: Alternative: a `person`
   with a mark for "not real". Then a step for the manikin could be done to
@@ -736,8 +736,8 @@ skill is a function from things to things:
   counts, as `symbols_wrong` does on `welds`, and so does one that a learner
   could miss, as `zeros_unsafe` does on a dose.
 - One measure has one name, whatever it measures: `off_mm` is how far off,
-  `gap_mm` a gap, `took_s` the time that it took, `delay_s` the time until the
-  start, `moved_m` how far somebody swam, drove, or walked, `done` how many
+  `gap_mm` a gap, `took_s` the time that it took, `call_delay_s` the time until
+  a call, `moved_m` how far somebody swam, drove, or walked, `done` how many
   turns, and `long_mm`, `wide_mm`, `high_mm`, `deep_mm`, and `thick_mm` the
   size. In a new name, the noun comes first and the verdict last, as in
   `hazards_missed`.

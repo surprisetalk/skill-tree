@@ -282,6 +282,11 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
     "cut-off: makes clay.shine_pct, which no skill asks for",
   ],
   [
+    "a new state that keeps the old count of wrong steps",
+    (l) => delete skill(l, "weave-ends").makes.swatch.steps_wrong,
+    "weave-ends: sets swatch.state and keeps the steps_wrong of an earlier step",
+  ],
+  [
     "a word that nobody uses",
     (l) => (l.things.clay.shape as string[]).push("bowl"),
     'clay.shape: the word "bowl", which no skill uses',

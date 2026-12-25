@@ -28,6 +28,7 @@
     "band_chart": {"cases": "count", "missed": "count", "false": "count"},
     "bandage": {},
     "bank_cards": {},
+    "bank_statement": {"fixed_pct": "number", "missed": "count", "missorted": "count", "miswritten": "count", "total_off_usd": "number"},
     "banknote": {"short_usd": "number"},
     "bar_shift": {"state": ["not started", "over", "served"], "served_wrong": "count", "refused_wrong": "count", "unchecked": "count", "insults": "count", "ride_unoffered": "count", "let_drive": "count", "unlogged": "count", "log_errors": "count"},
     "barbell": {"plates_left_out": "count", "loose": "count"},
@@ -44,8 +45,9 @@
     "bike": {"chain": ["worn", "new", "off"], "links_off": "count", "stiff_links": "count", "skips": "count", "shifts_missed": "count", "drops": "count", "wrong_way_links": "count"},
     "bike_wheel": {"place": ["on bike", "off bike"], "tyre": ["flat", "open", "closed", "firm"], "thorns": "count", "pinches": "count", "off_bar": "number", "drop_pct": "number", "rubs": "count", "axle": ["tight"], "brake": ["works"]},
     "binoculars": {},
-    "bird_count": {"hour_mins": "count", "missed": "count", "wrong": "count", "counts_off": "count", "double_counts": "count", "unsure_unmarked": "count", "unsure": "count", "birds": "count"},
+    "bird_count": {"hour_mins": "count", "missed": "count", "wrong": "count", "counts_off": "count", "double_counts": "count", "unsure_unmarked": "count", "unsure": "count"},
     "bird_feeder": {"kinds": "count"},
+    "bird_guide": {"birds": "count", "wrong": "count"},
     "blade": {"nicks": "count", "edge": ["slices end grain"]},
     "blank": {"thick_mm": "number", "parts": "count", "off_mm": "number", "stray_marks": "count", "wobble_mm": "number", "stick_out_mm": "number", "unsafe_moves": "count"},
     "blanket": {},
@@ -72,8 +74,8 @@
     "brush": {"bristles": ["soft", "stiff", "steel", "nylon"]},
     "bucket": {"long_mm": "number"},
     "buddy": {"done": "count", "slowest_s": "number", "let_go": "count", "fastest_up_m_a_min": "count", "moved_m": "number", "face_under": "count", "left_alone": "count", "floats": ["yes"], "weights_kept": "count"},
-    "budget": {"missed": "count", "fixed_off_usd": "number", "income_off_usd": "number", "left_usd": "number", "averages_off_usd": "number", "fixed_pct": "number", "missorted": "count", "miswritten": "count", "total_off_usd": "number"},
-    "bug_report": {"fails": ["each time"], "line": ["named"], "complete": ["yes"]},
+    "budget": {"missed": "count", "fixed_off_usd": "number", "income_off_usd": "number", "left_usd": "number", "averages_off_usd": "number"},
+    "bug_report": {"fails": ["each time"], "line": ["named"]},
     "bug_test": {"old_code": ["fails"], "new_code": ["passes"]},
     "burette": {"bubbles": "count", "above_zero": "count"},
     "burn_edge": {"embers": ["glowing", "out"], "open_m": "number", "line_wide_mm": "number", "roots_left": "count", "thrown_inside": "count", "crowded": "count", "gear_off_s": "number"},
@@ -470,8 +472,9 @@
     "safety_boat": {},
     "safety_glasses": {},
     "sale": {"total_off_usd": "number", "missed": "count", "miswritten": "count", "off_usd": "number", "off_rows": "count"},
+    "sales_csv": {"rows": "count", "months": "count"},
     "sales_db": {"speed": ["slow", "fast"], "times_faster": "count", "answer_rows_off": "count", "extra": "count", "write_slower_pct": "number", "timed_runs": "count", "stale_rows": "count"},
-    "sales_sheet": {"lost": "count", "text_numbers": "count", "totals_wrong": "count", "typed_totals": "count", "months_missed": "count", "rows": "count", "months": "count"},
+    "sales_sheet": {"lost": "count", "text_numbers": "count", "totals_wrong": "count", "typed_totals": "count", "months_missed": "count"},
     "saline": {"g": "number"},
     "salt": {"g": "number"},
     "samples": {"items": "count", "new_to_learner": ["yes"]},
@@ -567,6 +570,7 @@
     "supervisor": {},
     "survey": {"questions": "count", "misread_questions": "count", "unfair_questions": "count", "groups_left_out": "count", "asked_at_random": ["yes"], "wrong": "count", "answers_traced": "count", "claims_beyond": "count", "limits_unstated": "count"},
     "survey_map": {"off_mm": "number"},
+    "suspects": {"complete": ["yes"]},
     "swatch": {"state": ["cast on", "knitted", "cast off", "finished"], "steps_wrong": "count", "stitches": "count", "side_off_mm": "number", "side_cm": "number", "woven_cm": "number"},
     "swim": {"min": "number", "moved_m": "number", "stops": "count", "head_lifts": "count", "scissor_kicks": "count", "crawl_strokes": "count"},
     "swimmer": {"place": ["deck", "water"], "moved_m": "number", "trod_s": "number", "hands_used": "count", "stops": "count", "on_back": "count"},
@@ -1001,7 +1005,7 @@
       "id": "confirm-patient", "title": "Match a patient to an order by two identifiers",
       "given": {"person": {}},
       "with": {"order": {}},
-      "makes": {"person": {"state": "confirmed"}},
+      "makes": {"person": {"state": "confirmed", "steps_wrong": 0}},
       "keeps": {"person": "rest"},
       "costs": {"success": 0.99, "minutes": 1}, "practice_minutes": 30
     },
@@ -1109,13 +1113,13 @@
     {
       "id": "list-suspects", "title": "List what could stop a lamp",
       "with": {"circuit": {}, "brief": {}},
-      "makes": {"bug_report": {"complete": "yes"}},
+      "makes": {"suspects": {"complete": "yes"}},
       "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 120,
       "tips": ["Work from the circuit diagram."]
     },
     {
       "id": "locate-fault", "title": "Tell which fault a circuit has",
-      "with": {"circuit": {"live": "no"}, "meter": {}, "bug_report": {"complete": "yes"}},
+      "with": {"circuit": {"live": "no"}, "suspects": {"complete": "yes"}, "meter": {}},
       "tells": {"circuit": ["fault"]},
       "costs": {"success": 0.9, "minutes": 10}, "practice_minutes": 240,
       "tips": ["Test in the middle: each reading should halve what is left."]
@@ -3268,19 +3272,19 @@
     },
     {
       "id": "make-a-budget", "title": "Make a monthly budget from three months of bank lines", "field": "work and service",
-      "given": {"budget": {"fixed_pct": [0, 70]}},
+      "given": {"bank_statement": {"fixed_pct": [0, 70]}},
       "makes": {"budget": {"missed": 0, "fixed_off_usd": 0, "income_off_usd": 0, "left_usd": [0, null], "averages_off_usd": 0}}
     },
     {
       "id": "sort-bank-lines", "title": "Sort bank lines into kinds of spending",
-      "given": {"budget": {"fixed_pct": [0, 70]}},
-      "makes": {"budget": {"missed": 0, "missorted": 0, "miswritten": 0}},
-      "keeps": {"budget": "rest"},
+      "given": {"bank_statement": {"fixed_pct": [0, 70]}},
+      "makes": {"bank_statement": {"missed": 0, "missorted": 0, "miswritten": 0}},
+      "keeps": {"bank_statement": "rest"},
       "costs": {"success": 0.93, "minutes": 20}, "practice_minutes": 30
     },
     {
       "id": "average-months", "title": "Divide the total of each kind of spending by its months",
-      "given": {"budget": {"missed": 0, "missorted": 0, "total_off_usd": 0}},
+      "with": {"bank_statement": {"missed": 0, "missorted": 0, "total_off_usd": 0}},
       "makes": {"budget": {"missed": 0, "fixed_off_usd": 0, "income_off_usd": 0, "averages_off_usd": 0}},
       "costs": {"success": 0.94, "minutes": 6}, "practice_minutes": 25,
       "tips": ["Give a yearly bill a twelfth in each month."]
@@ -3925,7 +3929,7 @@
       "with": {"brush": {"bristles": "soft", "count": 2}},
       "makes": {"wallpaper": {"drops": 3, "gap_mm": [0, 1], "pattern_off_mm": [0, 2], "off_plumb_mm": [0, 3], "bubbles": 0, "soak_off_s": [0, 60]}},
       "costs": {"success": 0.8, "minutes": 30}, "practice_minutes": 380,
-      "tips": ["The mix is wallpaper paste, not filler. The mix is wallpaper paste, not filler. Fold each pasted drop for the minutes that its label gives; paste the next while one soaks.", "Brush from the middle out, with a brush that has no paste on it."]
+      "tips": ["The mix is wallpaper paste, not filler. Fold each pasted drop for the minutes that its label gives; paste the next while one soaks.", "Brush from the middle out, with a brush that has no paste on it."]
     },
     {
       "id": "trim-paper", "title": "Trim paper into the ceiling and skirting, and wipe off the paste",
@@ -4493,14 +4497,12 @@
     },
     {
       "id": "build-a-sheet", "title": "Build a spreadsheet that totals sales by month, and chart it", "field": "computing",
-      "given": {"sales_sheet": {"rows": [100, 500], "months": [6, 24]}},
-      "with": {"computer": {}},
+      "with": {"sales_csv": {"rows": [100, 500], "months": [6, 24]}, "computer": {}},
       "makes": {"sales_sheet": {"lost": 0, "text_numbers": 0, "totals_wrong": 0, "typed_totals": 0, "months_missed": 0}, "chart": {"unlabelled": 0, "bars_wrong": 0, "months_missed": 0}}
     },
     {
       "id": "load-csv", "title": "Load a CSV file with its dates and numbers read as such",
-      "given": {"sales_sheet": {"rows": [100, 500], "months": [6, 24]}},
-      "with": {"computer": {}},
+      "with": {"sales_csv": {"rows": [100, 500], "months": [6, 24]}, "computer": {}},
       "makes": {"sales_sheet": {"lost": 0, "text_numbers": 0}},
       "costs": {"success": 0.93, "minutes": 4}, "practice_minutes": 30,
       "tips": ["A number that sits at the left of its cell is text."]
@@ -4731,7 +4733,7 @@
       "id": "grow-on", "title": "Judge potted plants by height, lean, stem, and leaf after three to five weeks, with no pale leaf and no soft stem",
       "given": {"tomato_plants": {"state": "potted", "state_age_min": [28800, 50400], "plants": 6, "unlabelled": 0, "steps_wrong": 0}},
       "with": {"ruler": {}},
-      "makes": {"tomato_plants": {"state": "grown", "high_cm": [12, 25], "tilt_deg": [0, 10], "stem_mm": [4, null]}},
+      "makes": {"tomato_plants": {"state": "grown", "high_cm": [12, 25], "tilt_deg": [0, 10], "stem_mm": [4, null], "steps_wrong": 0}},
       "keeps": {"tomato_plants": "rest"},
       "costs": {"success": 0.88, "minutes": 5}, "practice_minutes": 15,
       "tips": ["A thin or leaning stem had too little light; a pale leaf had too much water or too little feed."]
@@ -4958,7 +4960,7 @@
       "id": "weave-ends", "title": "Weave both yarn ends into the back for 5 centimetres, and trim them",
       "given": {"swatch": {"state": "cast off", "steps_wrong": 0}},
       "with": {"scissors": {}, "needle": {"tip": "blunt"}},
-      "makes": {"swatch": {"state": "finished", "woven_cm": [5, null]}},
+      "makes": {"swatch": {"state": "finished", "woven_cm": [5, null], "steps_wrong": 0}},
       "keeps": {"swatch": "rest"},
       "costs": {"success": 0.96, "minutes": 4}, "practice_minutes": 8
     },
@@ -5091,7 +5093,7 @@
       "id": "set-skin-colour", "title": "Set the white balance of a photo from a grey card",
       "given": {"photo": {"state": "taken", "steps_wrong": 0}},
       "with": {"computer": {}},
-      "makes": {"photo": {"state": "coloured", "skin_colour_off_pct": [0, 5]}},
+      "makes": {"photo": {"state": "coloured", "skin_colour_off_pct": [0, 5], "steps_wrong": 0}},
       "keeps": {"photo": "rest"},
       "costs": {"success": 0.93, "minutes": 3}, "practice_minutes": 40
     },
@@ -5858,7 +5860,7 @@
       "costs": {"success": 0.97, "minutes": 8}, "practice_minutes": 5
     },
     {
-      "id": "click-boards", "title": "Cut and click boards in rows, with spacers along each wall, no gap in a joint, no bare spot, and no row too narrow",
+      "id": "click-boards", "title": "Cut and click boards in rows, with spacers along each wall, no gap in a joint, no bare spot, no row too narrow, and no piece too short",
       "given": {"plank": {"count": 30, "long_mm": [1200, 1300], "wide_mm": [185, 200]}, "floor": {"state": "base down", "steps_wrong": 0}},
       "with": {"saw": {}, "hammer": {}, "tools": {}, "room": {"narrow_rows": 0, "short": 0, "joint_shift_mm": [300, null]}},
       "makes": {"floor": {"state": "boards down", "steps_wrong": 0, "joint_shift_mm": [300, null], "chips": [0, 2]}},
@@ -5869,7 +5871,7 @@
       "id": "check-floor-edges", "title": "Pull the spacers, measure the gap at each wall, and walk each joint",
       "given": {"floor": {"state": "boards down", "steps_wrong": 0}},
       "with": {"tape": {}, "tools": {}},
-      "makes": {"floor": {"state": "checked", "edge_gap_mm": [8, 12], "bounce_mm": [0, 2]}},
+      "makes": {"floor": {"state": "checked", "edge_gap_mm": [8, 12], "bounce_mm": [0, 2], "steps_wrong": 0}},
       "keeps": {"floor": "rest"},
       "costs": {"success": 0.96, "minutes": 8}, "practice_minutes": 8
     },
@@ -6317,7 +6319,7 @@
       "id": "seat-in-wheelchair", "title": "Bring the footrests in, set both feet, and take the belt off",
       "given": {"wheelchair": {"brakes": "on", "rests": "away"}, "person": {"condition": "cannot stand alone", "state": "in wheelchair"}},
       "with": {"care_tools": {}},
-      "makes": {"wheelchair": {"brakes": "on"}, "person": {"state": "settled"}},
+      "makes": {"wheelchair": {"brakes": "on"}, "person": {"state": "settled", "steps_wrong": 0}},
       "keeps": {"wheelchair": ["off_deg", "side"], "person": "rest"},
       "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 3
     },
@@ -7052,7 +7054,7 @@
       "with": {"tongs": {"long_mm": [400, null]}, "safety_glasses": {}, "tools": {}, "fire": {"state": "lit"}},
       "makes": {"wall_hook": {"state": "drawn out", "steps_wrong": 0, "taper_mm": [40, 60]}},
       "costs": {"success": 0.84, "minutes": 20}, "practice_minutes": 240,
-      "tips": ["White sparks mean the steel burns.", "Strike on an anvil."]
+      "tips": ["White sparks mean the steel burns.", "Strike on an anvil.", "Hold the back of a hand near steel before you pick it up; black steel can burn."]
     },
     {
       "id": "bend-hook", "title": "Bend a taper over the horn into a hook, flatten and punch its back, and cool it in water, with no burnt spot and no hot steel left lying",
@@ -7074,7 +7076,7 @@
       "id": "file-hook", "title": "File each sharp edge off a cold hook",
       "given": {"wall_hook": {"state": "bent", "steps_wrong": 0}},
       "with": {"safety_glasses": {}, "fire": {"state": "out"}, "file": {}},
-      "makes": {"wall_hook": {"state": "filed", "holds_g": 0}},
+      "makes": {"wall_hook": {"state": "filed", "holds_g": 0, "steps_wrong": 0}},
       "keeps": {"wall_hook": "rest"},
       "costs": {"success": 0.97, "minutes": 7}, "practice_minutes": 10
     },
@@ -7180,7 +7182,7 @@
       "id": "burn-test-candle", "title": "Trim a wick to 5 mm after two days, watch the candle burn for two hours with no smoke, and put it out",
       "given": {"candle": {"state": "poured", "state_age_min": [2880, null], "wick_off_mm": [0, 3]}},
       "with": {"scissors": {}, "ruler": {}, "fire_blanket": {}, "match": {"count": 1}},
-      "makes": {"candle": {"state": "out", "flame_mm": [10, 30], "pool_edge_gap_mm": [0, 5]}},
+      "makes": {"candle": {"state": "out", "flame_mm": [10, 30], "pool_edge_gap_mm": [0, 5], "steps_wrong": 0}},
       "keeps": {"candle": "rest"},
       "costs": {"success": 0.92, "minutes": 130}, "practice_minutes": 5,
       "tips": ["Stay in the room. Past four hours the glass can crack."]
@@ -7285,21 +7287,20 @@
     },
     {
       "id": "count-garden-birds", "title": "Count the birds at a feeder for an hour, and name each kind", "field": "garden, animals, outdoors",
-      "given": {"bird_count": {}},
+      "given": {"bird_guide": {}},
       "with": {"bird_feeder": {"kinds": [5, 15]}, "binoculars": {}, "pen_and_paper": {}, "timer": {}},
       "makes": {"bird_count": {"hour_mins": [60, 65], "missed": [0, 1], "wrong": [0, 1], "counts_off": [0, 2], "double_counts": 0, "unsure_unmarked": 0, "unsure": [0, 1]}}
     },
     {
       "id": "learn-bird-marks", "title": "Name twenty birds from photos by size, beak, and marks",
-      "given": {"bird_count": {}},
-      "makes": {"bird_count": {"birds": 20, "wrong": [0, 1]}},
-      "keeps": {"bird_count": "rest"},
+      "given": {"bird_guide": {}},
+      "makes": {"bird_guide": {"birds": 20, "wrong": [0, 1]}},
+      "keeps": {"bird_guide": "rest"},
       "costs": {"success": 0.88, "minutes": 6}, "practice_minutes": 240
     },
     {
       "id": "watch-feeder", "title": "Watch a feeder for an hour, and write down the most of each kind that you see at once",
-      "given": {"bird_count": {"birds": 20, "wrong": [0, 1]}},
-      "with": {"bird_feeder": {"kinds": [5, 15]}, "binoculars": {}, "pen_and_paper": {}, "timer": {}},
+      "with": {"bird_guide": {"birds": 20, "wrong": [0, 1]}, "bird_feeder": {"kinds": [5, 15]}, "binoculars": {}, "pen_and_paper": {}, "timer": {}},
       "makes": {"bird_count": {"hour_mins": [60, 65], "missed": [0, 1], "counts_off": [0, 2], "double_counts": 0, "unsure_unmarked": 0, "unsure": [0, 3], "wrong": [0, 1]}},
       "costs": {"success": 0.86, "minutes": 60}, "practice_minutes": 60,
       "tips": ["The same robin comes back ten times; it is one robin."]
@@ -7307,7 +7308,7 @@
     {
       "id": "settle-unsure-birds", "title": "Look up each bird that you marked as unsure, and keep the mark on what you cannot prove",
       "given": {"bird_count": {"hour_mins": [60, 65], "missed": [0, 1], "counts_off": [0, 2], "double_counts": 0, "unsure_unmarked": 0, "unsure": [0, 3], "wrong": [0, 1]}},
-      "with": {"pen_and_paper": {}},
+      "with": {"bird_guide": {}, "pen_and_paper": {}},
       "makes": {"bird_count": {"hour_mins": [60, 65], "missed": [0, 1], "wrong": [0, 1], "counts_off": [0, 2], "double_counts": 0, "unsure_unmarked": 0, "unsure": [0, 1]}},
       "costs": {"success": 0.93, "minutes": 8}, "practice_minutes": 30
     },
@@ -7352,15 +7353,15 @@
       "id": "test-compost", "title": "Open a heap that has rested for two months, check that it has no bad smell, and sow cress in it",
       "given": {"compost": {"state": "turned twice", "state_age_min": [86400, null], "steps_wrong": 0, "peak_c": [55, 70], "hot_days": [3, null]}},
       "with": {"dish": {}, "digging_tool": {}},
-      "makes": {"compost": {"state": "sown", "g": [30000, 60000], "lumps_pct": [0, 10]}},
-      "keeps": {"compost": ["steps_wrong", "peak_c", "hot_days"]},
+      "makes": {"compost": {"state": "sown", "g": [30000, 60000], "lumps_pct": [0, 10], "steps_wrong": 0}},
+      "keeps": {"compost": ["peak_c", "hot_days"]},
       "costs": {"success": 0.93, "minutes": 12}, "practice_minutes": 8
     },
     {
       "id": "count-cress", "title": "Count the cress that came up in compost after a week, to see that it is ripe",
       "given": {"compost": {"state": "sown", "state_age_min": [10080, 14400]}},
       "with": {"dish": {}},
-      "makes": {"compost": {"state": "proved", "cress_up_pct": [80, null]}},
+      "makes": {"compost": {"state": "proved", "cress_up_pct": [80, null], "steps_wrong": 0}},
       "keeps": {"compost": "rest"},
       "costs": {"success": 0.96, "minutes": 3}, "practice_minutes": 2
     },
@@ -7742,7 +7743,7 @@
       "id": "learn-lines", "title": "Learn 15 to 25 lines until you can say them at double speed on cue, within a minute and with at most one word wrong",
       "given": {"scene": {"lines": [15, 25]}},
       "with": {"person": {}},
-      "makes": {"scene": {"known": "yes"}},
+      "makes": {"scene": {"known": "yes", "steps_wrong": 0}},
       "keeps": {"scene": "rest"},
       "costs": {"success": 0.92, "minutes": 40}, "practice_minutes": 60
     },

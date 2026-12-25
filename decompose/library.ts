@@ -2081,6 +2081,21 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
         }
       }
     }
+    // NOTE: A step that sets a new `state` counts its own wrong steps.
+    // Alternative: let it keep the count. Then its 0 is an earlier step's, and
+    // nothing grades the limits in its title.
+    for (const { noun, props } of a.makes) {
+      const ps = a.keeps.get(noun) ?? [];
+      if (
+        props.has("state") && !props.has("steps_wrong") &&
+        lib.things.get(noun)?.props.has("steps_wrong") &&
+        (ps.includes(REST) || ps.includes("steps_wrong"))
+      ) {
+        problems.push(
+          `${a.id}: sets ${noun}.state and keeps the steps_wrong of an earlier step. Add "steps_wrong": 0 to its makes`,
+        );
+      }
+    }
     if (a.tells.length || needs.some((p) => /^[A-Z]$/.test(p.noun))) {
       continue;
     }
