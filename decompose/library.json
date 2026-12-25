@@ -8,10 +8,10 @@
     "adhesive": {"g": "number", "lumps": "count"},
     "adhesive_powder": {"g": "number"},
     "agar_plate": {"unlabelled": "count"},
-    "agenda": {"decision_named": ["yes"], "undone": "count", "options_listed": "count"},
+    "agenda": {"decision_named": ["yes"], "untimed_parts": "count", "options_listed": "count"},
     "air_blower": {},
     "air_brake_test": {"loose_drop_psi": "count", "held_drop_psi": "count", "warning_psi": "count", "pop_out_psi": "count", "fill_s": "number", "readings_off": "count", "tests_missed": "count", "faults_missed": "count", "faults_false": "count"},
-    "air_drill": {"height_off_m": "number", "speed_off_kmh": "number", "bank_off_deg": "number", "heading_off_deg": "number", "height_lost_m": "number", "second_stalls": "count", "field_misjudged": "count", "missed": "count", "wrong": "count"},
+    "air_drill": {"height_off_m": "number", "speed_off_kmh": "number", "bank_off_deg": "number", "heading_off_deg": "number", "height_lost_m": "number", "second_stalls": "count", "field_misjudged": "count", "steps_missed": "count", "steps_wrong": "count"},
     "air_sharing": {"done": "count", "slowest_s": "number", "let_go": "count", "fastest_up_m_a_min": "count", "held_breaths": "count", "moved_m": "number", "floats": ["yes"], "lone_up_m_a_min": "count"},
     "airspace_notices": {},
     "alcohol": {},
@@ -38,7 +38,7 @@
     "awl": {},
     "axe": {},
     "azimuth": {"north": ["grid", "magnetic"], "off_deg": "number"},
-    "baby_doll": {"state": ["dirty", "clean", "off"], "alone_s": "number", "dirt_spots": "count", "gap_mm": "number", "turned_out_frills": "count", "back_to_front_wipes": "count", "place": ["cot"]},
+    "baby_doll": {"nappy": ["dirty", "clean", "off"], "alone_s": "number", "dirt_spots": "count", "gap_mm": "number", "turned_out_frills": "count", "back_to_front_wipes": "count", "place": ["cot"]},
     "baby_manikin": {"response": ["unknown", "none"], "checked_s": "number", "help": ["needed"]},
     "baby_seat": {"place": ["box", "back seat"], "unchecked_points": "count", "faults_missed": "count", "faults_false": "count", "slip_mm": "number", "lean_wrong": "count", "both_ways_used": "count", "kind_wrong": "count"},
     "back_panel": {"side_mm": "number", "hem": ["raw", "sewn"], "deep_mm": "number"},
@@ -47,7 +47,7 @@
     "backflow_valve": {"state": ["in use", "on gauge", "failed", "drained", "closed up"], "told_first": ["yes"], "valves_left_shut": "count", "unlogged": "count", "log_errors": "count", "air_in_hoses": "count", "left_over": "count", "pressure_bar": "number"},
     "background_page": {},
     "backing": {"off_mm": "number"},
-    "backpack_sprayer": {"state": ["clean", "loaded", "dirty"], "unchecked_points": "count", "tank_off_pct": "number", "done": "count", "unsafe_moves": "count", "unlogged": "count", "log_errors": "count", "faults_missed": "count", "faults_false": "count"},
+    "backpack_sprayer": {"state": ["clean", "loaded", "dirty"], "unchecked_points": "count", "tank_off_pct": "number", "rinses": "count", "unsafe_moves": "count", "unlogged": "count", "log_errors": "count", "faults_missed": "count", "faults_false": "count"},
     "backup_disk": {},
     "backup_script": {"files_missed": "count", "hidden_errors": "count"},
     "ball": {"made_for": ["tennis"]},
@@ -73,7 +73,7 @@
     "beaten_eggs": {"streaks": "count", "shell_bits": "count"},
     "bed": {"sheet": ["spread", "tucked"], "creases": "count", "gap_mm": "number", "duvet": ["covered"], "drop_off_mm": "number", "pillows": ["cased and square"]},
     "bed_person": {"lies": ["on back", "on side", "held on side"], "told_first": ["yes"], "edge_near": "count", "arm_under": "count", "bones_touching": "count", "sore_spots_missed": "count", "sore_spots_false": "count", "bed_left_high": "count", "bell_out_of_reach": "count"},
-    "bee_smoker": {"embers": ["out", "glowing"], "temp_c": "number", "gaps": "count"},
+    "bee_smoker": {"embers": ["out", "glowing"], "smoke_c": "number", "gaps": "count"},
     "bee_suit": {},
     "beehive": {"state": ["shut", "open", "read"], "crushed_bees": "count", "order_wrong": "count", "open_s": "number", "air_c": "number"},
     "belay": {"checks_missed": "count", "brake_hand_off": "count", "slack_mm": "number", "falls_held": "count", "drop_mm": "number", "lowered_fast": "count", "words_missed": "count", "moved_m": "number"},
@@ -98,7 +98,7 @@
     "boat_plan": {"legs": "count", "courses_off_deg": "number", "times_off_s": "number", "shallow_missed": "count", "shallow_false": "count", "dangers_near": "count", "missed": "count", "wrong": "count", "unagreed_lines": "count"},
     "boiled_water": {"boil_s": "number", "g": "number"},
     "boiler": {"power": ["on", "off"], "pressure_bar": "number"},
-    "bone_broth": {"scum_pct": "number", "simmered_s": "number", "roots": ["in"]},
+    "bone_broth": {"scum_pct": "number", "boiled_s": "number", "roots": ["in"]},
     "booklet": {"pages": "count", "holes": "count", "edge_off_mm": "number", "loose": "count", "holes_off_fold_mm": "number", "thread_slack_mm": "number", "tears": "count", "cover_off_mm": "number", "hole_gaps_off_mm": "number"},
     "bowl": {},
     "bp_cuff": {},
@@ -110,7 +110,7 @@
     "breathing_mask": {"size": ["baby", "adult"]},
     "brick": {},
     "brick_swim": {"took_s": "number", "deep_m": "number", "drops": "count", "ladder_used": "count"},
-    "brick_wall": {"stage": ["first course", "ends up", "full height"], "long_mm": "number", "off_level_mm": "number", "off_plumb_mm": "number", "off_gauge_mm": "number", "gap_mm": "number", "lap_off_mm": "number", "undone": "count", "joint_defects": "count"},
+    "brick_wall": {"stage": ["first course", "ends up", "full height"], "long_mm": "number", "off_level_mm": "number", "off_plumb_mm": "number", "off_gauge_mm": "number", "face_gap_mm": "number", "lap_off_mm": "number", "untooled": "count", "joint_defects": "count"},
     "brief": {},
     "broken_functions": {"faults": "count"},
     "broom": {},
@@ -129,7 +129,7 @@
     "cable": {"mm": "number"},
     "calculator": {},
     "caliper": {"reads_to_mm": "number"},
-    "calm_bay": {"buoys": "count", "wide_m": "number", "temp_c": "number"},
+    "calm_bay": {"buoys": "count", "wide_m": "number", "water_c": "number"},
     "camera": {"settings": ["manual"]},
     "camera_settings": {"burnt_out_pct": "number", "black_pct": "number", "slowest_ok": "count", "card_shot": ["yes"], "things_behind_head": "count", "shadow_stops": "count"},
     "camp_field": {"risks_on_site": "count"},
@@ -198,14 +198,14 @@
     "comparison": {"for_age": "count", "pairs": "count", "likenesses": "count", "differences": "count", "missed": "count", "wrong": "count", "unproved": "count", "clashes_missed": "count", "details_missed": "count"},
     "compass": {},
     "complaint_note": {"facts_missed": "count", "promises_missed": "count", "lines_wrong": "count"},
-    "complaint_talk": {"interruptions": "count", "insults": "count", "rules_broken": "count", "offers": "count", "agreed": ["yes"], "minutes": "count", "apologies": "count", "unagreed_lines": "count", "missed": "count"},
+    "complaint_talk": {"interruptions": "count", "blame_lines": "count", "rules_broken": "count", "offers": "count", "agreed": ["yes"], "minutes": "count", "apologies": "count", "unagreed_lines": "count", "missed": "count"},
     "compost_bin": {"holds_m3": "count"},
     "compost_heap": {"stage": ["laid", "hot", "turned once", "turned"], "meat_scraps": "count", "drips_when_squeezed": "count", "peak_c": "number", "hot_days": "count", "turned": "count", "smell": "count"},
     "computer": {"backups": "count", "nightly": ["yes"], "alarm_on_failure": ["yes"], "hidden_errors": "count"},
     "conclusions": {"for_age": "count", "missed": "count", "details_missed": "count", "wrong": "count", "own_view_unexplained": "count", "views": "count", "left_over": "count"},
     "control_board": {"state": ["bare", "running alone", "wired", "reading", "running"], "wrong": "count", "reading_off_c": "number", "fan_on_c": "number", "fan_off_c": "number", "chatter": "count", "sensor_loss_handled": ["yes"], "done": "count"},
     "cooked_rice": {"hard_bits": "count", "stuck_g": "number", "loose_water_g": "number", "g": "number", "salted": ["yes"], "cook": ["due"], "place": ["oven"]},
-    "cooling_check": {"off_c": "number", "air_drop_c": "number", "wrong": "count"},
+    "cooling_check": {"subcool_off_c": "number", "air_drop_c": "number", "wrong": "count"},
     "copper_pipe": {"mm": "number"},
     "corners": {"off_mm": "number"},
     "counters": {},
@@ -221,7 +221,7 @@
     "cup": {},
     "curds": {"peak_c": "number", "burnt_spots": "count", "clear_whey": ["yes"]},
     "curry": {"g": "number", "hard_bits": "count", "burnt_spots": "count", "raw_pct": "number", "salt_off_pct": "number", "stones": "count", "spices_toasted": ["yes"]},
-    "cushion_cover": {"turned": ["inside out", "right side out"], "side_mm": "number", "gaps": "count", "gap_mm": "number", "creases": "count", "overlap_mm": "number", "raw_edges": "count", "off_mm": "number"},
+    "cushion_cover": {"turned": ["inside out", "right side out"], "side_mm": "number", "gaps": "count", "corner_gap_mm": "number", "creases": "count", "overlap_mm": "number", "raw_edges": "count", "off_mm": "number"},
     "cut_arm": {"bleeding": ["yes", "no"], "unpressed_s": "number", "objects_pressed": "count", "bandaged": ["yes"], "objects": "count", "help": ["needed"]},
     "cut_chain": {"links_off": "count"},
     "cut_list": {"leg_mm": "number"},
@@ -250,7 +250,7 @@
     "dive": {"deep_m": "number", "fastest_up_m_a_min": "count", "stop_s": "number", "end_bar": "number", "buddy_gap_m": "number", "held_breaths": "count", "touches": "count", "signals_missed": "count", "minutes": "count"},
     "dive_brick": {},
     "diver_tow": {"moved_m": "number", "face_under": "count", "left_alone": "count", "floats": ["yes"], "weights_kept": "count"},
-    "dog": {"sits": ["no", "on one word", "for a lure", "at home"], "sits_of_ten": "count", "seconds_to_sit_s": "number", "pushed_down": "count", "lead_jerks": "count", "missed": "count", "place": ["busy park"], "extra": "count"},
+    "dog": {"sits": ["no", "on one word", "for a lure", "at home"], "sits_of_ten": "count", "seconds_to_sit_s": "number", "pushed_down": "count", "lead_jerks": "count", "tired_signs_missed": "count", "place": ["busy park"], "extra": "count"},
     "dog_treats": {"g": "number"},
     "domain_name": {},
     "donor_car": {"power": ["off", "running"]},
@@ -262,11 +262,11 @@
     "drawing": {"high_mm": "number"},
     "drawing_board": {},
     "dressing": {},
-    "drill_spill": {"state": ["spreading", "gone", "held"], "area": ["open", "shut"], "reached_drain": "count", "touched_bare": "count", "dirt_left": "count", "unlabelled": "count"},
+    "drill_spill": {"state": ["spreading", "gone", "held"], "area": ["open", "shut"], "reached_drain": "count", "touched_bare": "count", "residue_left": "count", "unlabelled": "count"},
     "drive": {"min": "number", "moved_m": "number", "hazards_met": "count", "hazards_missed": "count", "hazards_false": "count", "conflicts": "count", "lines_touched": "count", "too_close_s": "number", "speeding_s": "number"},
     "drone": {"unchecked_points": "count", "place": ["case", "ground"], "faults_missed": "count", "faults_false": "count", "unlogged": "count", "log_errors": "count"},
     "drone_drill": {"sides": "count", "drift_m": "number", "off_pad_m": "number", "mistakes": "count", "laps": "count", "off_line_m": "number", "height_off_m": "number", "events_met": "count", "slowest_s": "number"},
-    "drone_flight": {"high_m": "number", "lost_sight_s": "number", "over_people_s": "number", "conflicts": "count", "landed_pct": "number", "off_m": "number", "events_met": "count", "wrong": "count"},
+    "drone_flight": {"high_m": "number", "lost_sight_s": "number", "over_people_s": "number", "conflicts": "count", "landed_pct": "number", "off_m": "number", "events_met": "count", "events_wrong": "count"},
     "drone_photos": {"missed_pct": "number", "overlap_pct": "number", "blurred": "count"},
     "drug_shelf": {},
     "dust_mask": {},
@@ -298,13 +298,13 @@
     "eye_chart": {"off_mm": "number", "glare_spots": "count"},
     "eye_cover": {},
     "face_photo": {},
-    "face_sketch": {"stage": ["guides", "features", "shaded"], "off_mm": "number", "parts_missing": "count", "undone": "count", "left_over": "count", "high_mm": "number", "tones": "count", "wrong": "count"},
+    "face_sketch": {"stage": ["guides", "features", "shaded"], "off_mm": "number", "parts_missing": "count", "untoned_parts": "count", "left_over": "count", "high_mm": "number", "tones": "count", "wrong": "count"},
     "fainted_person": {"lies": ["on back", "on side"], "response": ["unknown", "none"], "airway": ["open"], "checked_s": "number", "neck_twists": "count", "help": ["needed"]},
     "fan_module": {},
     "fed_person": {"sits": ["low", "upright"], "meal": ["due", "eaten", "served"], "upright_deg": "number", "tray_wrong": "count", "full_mouth_spoons": "count", "dry_spoons": "count", "coughs_missed": "count", "dirt_left": "count"},
     "felt_nail": {},
     "felt_strip": {"over_mm": "number"},
-    "fence": {"off_plumb_mm": "number", "post_depth_mm": "number", "off_level_mm": "number", "rock_mm": "number", "gap_mm": "number", "span_off_mm": "number", "lines_within_500_mm_of": "count", "bad_screws": "count", "fixing": ["marked", "screwed", "drilled"]},
+    "fence": {"off_plumb_mm": "number", "post_depth_mm": "number", "off_level_mm": "number", "rock_mm": "number", "ground_gap_mm": "number", "span_off_mm": "number", "lines_within_500_mm_of": "count", "bad_screws": "count", "fixing": ["marked", "screwed", "drilled"]},
     "fence_panel": {"state": ["loose"], "wide_mm": "number", "high_mm": "number"},
     "fence_post": {"long_mm": "number"},
     "filament": {"g": "number"},
@@ -319,14 +319,14 @@
     "fire_blanket": {},
     "fire_pit": {"state": ["bare"], "ash_left_g": "number", "strays": "count", "embers": ["out", "glowing"]},
     "fire_safe": {},
-    "fire_shelter": {"state": ["folded", "open"], "unchecked_points": "count", "faults_missed": "count", "faults_false": "count", "took_s": "number", "gaps": "count", "wrong_way": "count", "face_up_s": "number"},
+    "fire_shelter": {"state": ["folded", "open"], "unchecked_points": "count", "faults_missed": "count", "faults_false": "count", "took_s": "number", "gaps": "count", "feet_wrong_way": "count", "face_up_s": "number"},
     "firewood": {},
     "flask": {},
     "flat_blade": {"notch_mm": "number", "wide_mm": "number", "stiff": ["yes"]},
     "flat_car": {"power": ["dead", "running"], "faults_missed": "count", "signs_checked": "count", "faults_false": "count"},
     "flex": {"cores": "count", "live": ["no"], "tester_proofs": "count", "cores_untested": "count"},
     "flex_end": {"cut_strands": "count", "off_mm": "number", "nicked_cores": "count"},
-    "flight_legs": {"legs": "count", "courses_off_deg": "number", "distances_off_pct": "number", "low_legs": "count", "headings_off_deg": "number", "times_off_s": "number", "fuel_left_min": "count", "missed": "count", "false": "count"},
+    "flight_legs": {"legs": "count", "courses_off_deg": "number", "distances_off_pct": "number", "low_legs": "count", "headings_off_deg": "number", "times_off_s": "number", "fuel_left_min": "count", "tight_fuel_missed": "count", "tight_fuel_false": "count"},
     "float_vest": {},
     "floor_base": {"underlay_gaps": "count", "overlaps": "count"},
     "floorboard": {"long_mm": "number", "wide_mm": "number"},
@@ -345,7 +345,7 @@
     "forklift": {"state": ["parked", "loaded", "at rack", "unloaded"], "faults_missed": "count", "fast_kmh": "number", "near_people": "count", "hits": "count", "belt_off": "count", "raised_travel_m": "number", "points_checked": "count"},
     "form_effects": {"for_age": "count", "works": "count", "effects": "count", "missed": "count", "wrong": "count", "unproved": "count"},
     "fractions": {"for_age": "count", "tasks": "count", "missed": "count", "wrong": "count", "working_wrong": "count", "off_mm": "number"},
-    "frame": {"long_mm": "number", "short_mm": "number", "gap_mm": "number", "off_mm": "number", "clamped": ["no", "yes"]},
+    "frame": {"long_mm": "number", "short_mm": "number", "gap_mm": "number", "diagonal_err_mm": "number", "clamped": ["no", "yes"]},
     "fresh_cheese": {"g": "number", "whey_pct": "number", "burnt_spots": "count", "peak_c": "number", "salt_off_pct": "number", "cool_c": "number", "warm_s": "number", "dated": ["yes"], "chill": ["due"]},
     "fridge": {},
     "front_panel": {"side_mm": "number"},
@@ -372,7 +372,7 @@
     "glue": {"g": "number", "bonds": ["wood", "rubber", "felt", "leather"]},
     "goat": {"udder": ["full", "soft"], "standing": ["in the pen", "on the stand"], "teats": ["dipped", "clean"], "kicks": "count"},
     "goat_feed": {"g": "number"},
-    "goat_milk": {"yield_g": "number", "hairs": "count", "missed": "count", "cool_c": "number", "false": "count", "dirty_moves": "count", "warm_s": "number", "dated": ["yes"], "chill": ["due"]},
+    "goat_milk": {"yield_g": "number", "hairs": "count", "clots_missed": "count", "cool_c": "number", "clots_false": "count", "dirty_moves": "count", "warm_s": "number", "dated": ["yes"], "chill": ["due"]},
     "good_function": {},
     "graph_paper": {},
     "gravy": {"lumps": "count", "run_off_s": "number"},
@@ -397,7 +397,7 @@
     "hand_signals": {"done": "count", "wrong": "count", "slowest_s": "number"},
     "hand_total": {"off_rows": "count"},
     "handbrake": {"set": ["yes"]},
-    "hands": {"gloved": ["yes"], "state": ["powdered"], "glow_pct": "number", "wet": ["no", "yes"], "scrubbed_s": "number", "touches": "count", "lathered": ["yes"]},
+    "hands": {"gloved": ["yes"], "state": ["powdered"], "glow_pct": "number", "wet": ["no", "yes"], "scrubbed_s": "number", "tap_touches": "count", "lathered": ["yes"]},
     "hardcore": {"g": "number"},
     "harness": {},
     "heart_strips": {"cases": "count", "off_bpm": "count", "rates_wrong": "count", "off_mm": "number", "sizes_wrong": "count", "wrong": "count", "missed": "count", "false": "count", "faults_wrong": "count"},
@@ -409,7 +409,7 @@
     "high_work": {"done": "count", "untied_s": "number", "fall_free_m": "number", "anchors_wrong": "count", "lines_over_edges": "count", "drops": "count"},
     "hinge": {},
     "hive_notes": {},
-    "hive_report": {"eggs_missed": "count", "diseases_missed": "count", "diseases_false": "count", "off_pct": "number", "queen_cells_missed": "count", "frames_read": "count", "eggs_false": "count", "queen_cells_false": "count"},
+    "hive_report": {"eggs_missed": "count", "diseases_missed": "count", "diseases_false": "count", "stores_off_pct": "number", "queen_cells_missed": "count", "frames_read": "count", "eggs_false": "count", "queen_cells_false": "count"},
     "hob": {"lit": ["no", "yes"]},
     "holder": {},
     "holed_wall": {"patch": ["none", "smooth", "squared", "screwed", "filled", "taped"], "hole_mm": "number", "step_mm": "number", "cracks": "count", "proud": "count", "lines_hit": "count", "dusty_breaths": "count", "hollow_mm": "number", "lines_unmarked": "count"},
@@ -438,7 +438,7 @@
     "instrument_set": {"state": ["used", "sterile", "clean", "wrapped", "steamed"], "dirt_left": "count", "unchecked_points": "count", "faults_missed": "count", "faults_false": "count", "unlabelled": "count", "unlogged": "count", "log_errors": "count"},
     "insulation_tester": {},
     "intake_sheet": {},
-    "interview": {"questions": "count", "banned_questions": "count", "leading_questions": "count", "undone": "count", "answers": "count", "wrong": "count", "talk_share_pct": "number", "overrun_s": "number", "vague_answers_left": "count"},
+    "interview": {"questions": "count", "banned_questions": "count", "leading_questions": "count", "unscaled": "count", "answers": "count", "wrong": "count", "talk_share_pct": "number", "overrun_s": "number", "vague_answers_left": "count"},
     "interview_score": {"needs_scored": "count", "unproved": "count", "wrong": "count", "scores_off": "count", "banned_questions": "count", "leading_questions": "count", "talk_share_pct": "number", "overrun_s": "number", "vague_answers_left": "count"},
     "invoices": {},
     "iodine": {},
@@ -461,20 +461,20 @@
     "keyboard": {},
     "keynote_pipe": {},
     "kindling": {"sizes": "count", "damp_sticks": "count"},
-    "kitchen_knife": {"edge": ["dull", "sharp", "burred"], "chips": "count", "tears": "count", "cuts": "count", "off_deg": "number", "sharp_edges": "count", "unsafe_moves": "count"},
+    "kitchen_knife": {"edge": ["dull", "sharp", "burred"], "chips": "count", "tears": "count", "cuts": "count", "off_deg": "number", "burr_spots": "count", "unsafe_moves": "count"},
     "knife": {},
     "knitted_square": {"side_off_mm": "number", "side_cm": "number", "drops": "count", "wrong": "count", "edge_stitches_off": "count", "loose_ends": "count", "curled_open": "count", "woven_cm": "number"},
     "knitting": {"stitches": "count", "tight_loops": "count", "drops": "count", "wrong": "count", "side_off_mm": "number", "edge_stitches_off": "count", "side_cm": "number"},
     "knitting_needles": {},
     "knots": {"wrong_ties": "count", "kinds": "count", "slip_mm": "number", "took_s": "number", "short": "count", "jammed": "count", "peeks": "count", "load_kg": "number"},
-    "lab_bench": {"burette_left_full": "count", "spills": "count", "undone": "count", "flame_left_on": "count", "alcohol_near_flame": "count", "flasks_left_full": "count"},
+    "lab_bench": {"burette_left_full": "count", "spills": "count", "unwiped": "count", "flame_left_on": "count", "alcohol_near_flame": "count", "flasks_left_full": "count"},
     "labelled_messages": {"rows": "count", "classes": "count", "commonest_pct": "number", "leaked_rows": "count", "test_pct": "number"},
     "labels": {},
     "ladder": {"held": ["yes"]},
-    "laid_floor": {"gap_mm": "number", "gaps": "count", "joint_shift_mm": "number", "bounce_mm": "number", "chips": "count", "bare_spots": "count", "short": "count", "underlay_gaps": "count", "narrow_rows": "count"},
+    "laid_floor": {"edge_gap_mm": "number", "gaps": "count", "joint_shift_mm": "number", "bounce_mm": "number", "chips": "count", "bare_spots": "count", "short": "count", "underlay_gaps": "count", "narrow_rows": "count"},
     "lamp": {"light": ["uv", "plant"]},
     "lamp_readings": {"circuits": "count", "volts_off_pct": "number", "amps_off_pct": "number", "readings_missed": "count", "wrong": "count", "missed": "count"},
-    "landing": {"past_spot_m": "number", "off_m": "number", "hard": "count", "calls_missed": "count", "calls_wrong": "count", "helped": "count"},
+    "landing": {"past_spot_m": "number", "off_centre_m": "number", "hard": "count", "calls_missed": "count", "calls_wrong": "count", "helped": "count"},
     "last_reconciliation": {},
     "laundry_iron": {},
     "lawn": {"grass_mm": "number", "stones": "count", "missed": "count", "fringe_mm": "number", "border_mm": "number", "litter": "count"},
@@ -490,7 +490,7 @@
     "leg": "board",
     "leg_length": {"off_m": "number"},
     "lemon_juice": {"g": "number"},
-    "letter": {"requests": "count", "missed": "count", "parts_missing": "count", "misspelled": "count", "insults": "count", "place": ["envelope"]},
+    "letter": {"requests": "count", "missed": "count", "parts_missing": "count", "misspelled": "count", "rude_lines": "count", "place": ["envelope"]},
     "lifeguard": {},
     "lift_set": {"done": "count", "load_pct_of_body_weight": "count", "back_bend_deg": "number", "bar_from_leg_mm": "number", "half_reps": "count", "drops": "count", "pain": "count", "warm_sets": "count", "loose": "count"},
     "lifter": {"warm": ["no", "yes"], "pain": "count", "warm_sets": "count"},
@@ -535,13 +535,13 @@
     "metronome": {},
     "microscope": {"scratches": "count", "stage_left_high": "count", "slides_left_on": "count", "high_lens_left_on": "count", "blurred_pct": "number"},
     "milk": {"g": "number"},
-    "milk_coffee": {"shot_g": "number", "shot_s": "number", "temp_c": "number", "bubbles": "count", "foam_mm": "number", "g": "number"},
+    "milk_coffee": {"shot_g": "number", "shot_s": "number", "temp_c": "number", "big_bubbles": "count", "foam_mm": "number", "g": "number"},
     "milking_stand": {},
     "mill": {},
     "minutes": {"decisions_missed": "count", "actions_missed": "count", "unowned": "count", "owners_wrong": "count", "words": "count", "opinions": "count", "age_hs": "count", "lines_false": "count", "unagreed_lines": "count"},
     "mirrors": {"set": ["yes"]},
     "mitre_box": {},
-    "mitred_rails": {"long_mm": "number", "short_mm": "number", "off_mm": "number"},
+    "mitred_rails": {"long_mm": "number", "short_mm": "number", "mismatch_mm": "number"},
     "mixed_paint": {"hue_off_pct": "number", "light_off_pct": "number", "streaks": "count", "g": "number"},
     "modelling_clay": {},
     "mop": {},
@@ -559,7 +559,7 @@
     "network_plan": {"parts": "count", "open_pairs": "count", "shut_pairs": "count", "overlaps": "count", "short_of_hosts": "count"},
     "new_switch": {},
     "new_word_cards": {},
-    "news_story": {"words": "count", "facts_wrong": "count", "key_facts_missed": "count", "quotes_wrong": "count", "witnesses_quoted": "count", "opinions": "count", "misspelled": "count", "lead_words": "count", "lead_facts_missed": "count"},
+    "news_story": {"words": "count", "facts_wrong": "count", "key_facts_missed": "count", "quotes_wrong": "count", "witnesses_quoted": "count", "opinions_of_writer": "count", "names_misspelled": "count", "lead_words": "count", "lead_facts_missed": "count"},
     "nitrogen": {},
     "notary_seal": {},
     "notes": {"missed": "count", "wrong": "count", "false": "count", "about": ["break-in", "crash", "drinks", "falls", "refrigerant", "tax interview", "doses", "event"], "unagreed_lines": "count", "cases": "count", "days": "count", "slowest_s": "number", "zeros_unsafe": "count"},
@@ -577,11 +577,11 @@
     "other_boats": {"cases": "count", "wrong": "count", "missed": "count", "meetings": "count", "way_wrong": "count", "signals_wrong": "count"},
     "oven": {"lit": ["no", "yes"], "temp_c": "number"},
     "overboard_drill": {"shout_s": "number", "eyes_off_s": "number", "took_s": "number", "hits": "count", "propeller_near": "count", "vests_off": "count"},
-    "overdose_care": {"signs_missed": "count", "sprays": "count", "primed_in_air": "count", "gap_s": "number", "breaths_stopped_s": "number", "turned_wrong": "count", "left_alone": "count"},
+    "overdose_care": {"signs_missed": "count", "sprays": "count", "primed_in_air": "count", "spray_gap_s": "number", "breaths_stopped_s": "number", "turned_wrong": "count", "left_alone": "count"},
     "pace_count": {"off_pct": "number"},
     "pack": {"state": ["empty", "packed"], "load_kg": "number", "shifts": "count"},
     "pack_wrap": {},
-    "packed_base": {"base_mm": "number", "off_mm": "number", "boot_dents_mm": "number"},
+    "packed_base": {"base_mm": "number", "fall_off_mm": "number", "boot_dents_mm": "number"},
     "padding": {},
     "paddler": {"dressed": ["no", "yes"], "vest_rides_up_mm": "number", "calm_exits": "count", "took_s": "number", "let_go_of_kayak": "count", "back_in_boat": ["yes"]},
     "page_copy": {},
@@ -630,7 +630,7 @@
     "pipe_cutter": {},
     "pipe_pieces": {"long_mm": "number", "short_mm": "number", "sharp_edges": "count"},
     "pipe_plug": {},
-    "pipe_run": {"long_mm": "number", "short_mm": "number", "off_deg": "number", "sharp_edges": "count", "fluxed": ["yes"], "gaps": "count", "left_over": "count", "drop_pct": "number"},
+    "pipe_run": {"long_mm": "number", "short_mm": "number", "off_deg": "number", "sharp_edges": "count", "fluxed": ["yes"], "gaps": "count", "flux_left": "count", "drop_pct": "number"},
     "pipette": {"off_pct": "number"},
     "plan": {"off_mm": "number"},
     "plan_points": {"off_mm": "number"},
@@ -656,13 +656,13 @@
     "pool_water": {"state": ["untested", "in range", "tested", "dosed"], "over_limit": "count", "added_together": "count", "swimmers_in": "count", "unlogged": "count", "log_errors": "count", "taken": "count", "readings_off": "count", "sample_wrong": "count"},
     "portrait_photo": {"eye_blur_px": "count", "burnt_out_pct": "number", "black_pct": "number", "skin_colour_off_pct": "number", "cut_off_parts": "count", "things_behind_head": "count", "height_px": "count", "shadow_stops": "count", "eyes_shut": "count"},
     "post": {},
-    "post_holes": {"holes": "count", "deep_mm": "number", "lines_hit": "count", "wide_mm": "number", "lines_within_500_mm_of": "count", "off_mm": "number"},
+    "post_holes": {"holes": "count", "deep_mm": "number", "lines_hit": "count", "wide_mm": "number", "lines_within_500_mm_of": "count", "apart_off_mm": "number"},
     "post_mix": {"g": "number"},
     "pot": {"sides": ["low"], "holds_g": "number"},
     "pot_water": {"temp_c": "number"},
     "potatoes": {"g": "number", "peel": ["on", "off"], "off_colour_pct": "number", "fork_g": "number", "thick_mm": "number", "soft_edge_mm": "number", "place": ["oven"]},
     "pouch_pieces": {"off_mm": "number"},
-    "poured_candle": {"off_mm": "number", "slump_mm": "number", "wet_spots_pct": "number", "flame_mm": "number", "gap_mm": "number", "smoke": "count", "minutes": "count", "peak_c": "number", "lit": ["no"]},
+    "poured_candle": {"wick_off_mm": "number", "slump_mm": "number", "wet_spots_pct": "number", "flame_mm": "number", "pool_edge_gap_mm": "number", "smoke": "count", "tested_mins": "count", "peak_c": "number", "lit": ["no"]},
     "practice_accounts": {"accounts": "count", "shared_passwords": "count", "shortest_password": "count", "without_second_factor": "count", "old_sessions": "count", "locked_out": "count", "hand_made_passwords": "count", "master_words": "count", "recoveries": "count"},
     "practice_radio": {},
     "practice_servers": {"state": ["unscanned", "proved", "scanned"], "bad_spots": "count", "scanned_unasked": "count", "broken": "count", "unlogged": "count", "log_errors": "count"},
@@ -683,7 +683,7 @@
     "query": {"joins_wrong": "count", "groups_wrong": "count", "rows_wrong": "count", "rows_missed": "count"},
     "questions": {},
     "quiet_room": {},
-    "quote_notes": {"witnesses_quoted": "count", "wrong": "count", "misspelled": "count"},
+    "quote_notes": {"witnesses_quoted": "count", "wrong": "count", "names_misspelled": "count"},
     "radiator": {"cold_top_pct": "number", "leaks": "count", "air": ["out"], "opened_c": "number", "filled": ["yes"]},
     "radiator_key": {},
     "radio_contacts": {"done": "count", "off_band": "count", "interruptions": "count", "ids_late": "count", "details_wrong": "count", "missed": "count", "banned_words": "count", "unlogged": "count", "log_errors": "count"},
@@ -705,7 +705,7 @@
     "reconciliation": {"gap_usd": "number", "unproved": "count"},
     "recordings": {"for_age": "count"},
     "recovery_machine": {},
-    "recovery_sheet": {"missed": "count", "copies_on_laptop": "count", "place": ["safe"], "left_over": "count"},
+    "recovery_sheet": {"missed": "count", "copies_on_laptop": "count", "place": ["safe"], "used_codes_left": "count"},
     "red_lentils": {"g": "number", "stones": "count", "cloudy_pct": "number"},
     "repository": {"branch": ["main", "feature"], "merged": ["yes"], "conflict_marks": "count", "lost": "count", "unclear": "count", "synced": ["yes"], "clashes": "count", "broken_checks": "count", "checks_lost": "count"},
     "rescue_breathing": {"breaths": "count", "off_beat": "count", "breaths_flat": "count", "pulse_checked_s": "number", "pulse_gaps": "count", "slowest_s": "number", "presses_before": "count"},
@@ -719,7 +719,7 @@
     "return_review": {"returns": "count", "missed": "count", "false": "count", "cause_unnamed": "count", "off_usd": "number"},
     "revised_piece": {"for_age": "count", "changes": "count", "missed": "count", "weak_parts_left": "count", "unclear": "count", "slips": "count", "misjudged": "count", "unlinked": "count", "pieces": "count"},
     "rice": {"g": "number", "cloudy_pct": "number", "stones": "count"},
-    "rig": {"place": ["yard", "under trailer", "dock"], "off_mm": "number", "look_outs": "count", "angle_deg": "number", "gap_mm": "number", "pull_ups": "count", "hits": "count", "moves_unseen": "count", "moved_m": "number"},
+    "rig": {"place": ["yard", "under trailer", "dock"], "off_mm": "number", "look_outs": "count", "angle_deg": "number", "gap_mm": "number", "pull_ups": "count", "hits": "count", "moves_unseen": "count", "backed_m": "number"},
     "rock_key": {},
     "rock_notes": {"rocks": "count", "tests_missed": "count", "tests_wrong": "count", "acid_tests": "count", "rinsed_rocks": "count", "unsafe_moves": "count", "names_wrong": "count"},
     "rock_tray": {"rocks": "count", "new_to_learner": ["yes"]},
@@ -742,7 +742,7 @@
     "sale": {"total_off_usd": "number", "missed": "count", "miswritten": "count", "off_usd": "number"},
     "sales_chart": {"unlabelled": "count", "bars_wrong": "count", "months_missed": "count"},
     "sales_csv": {"rows": "count", "months": "count"},
-    "sales_db": {"speed": ["slow", "fast"], "times_faster": "count", "answer_rows_off": "count", "extra": "count", "write_slower_pct": "number", "done": "count", "stale_rows": "count"},
+    "sales_db": {"speed": ["slow", "fast"], "times_faster": "count", "answer_rows_off": "count", "extra": "count", "write_slower_pct": "number", "timed_runs": "count", "stale_rows": "count"},
     "sales_sheet": {"lost": "count", "text_numbers": "count", "totals_wrong": "count", "typed_totals": "count", "months_missed": "count"},
     "saline": {"g": "number"},
     "salt": {"g": "number"},
@@ -750,10 +750,10 @@
     "sand": {"g": "number"},
     "sandpaper": {},
     "sanitizer": {},
-    "sapling": {"place": ["pot", "ground"], "deep_mm": "number", "roots": ["bound", "loose"], "off_deg": "number", "planted_mm": "number", "soil_width_mm": "number", "watered": ["yes"]},
+    "sapling": {"place": ["pot", "ground"], "depth_mm": "number", "roots": ["bound", "loose"], "off_deg": "number", "planted_mm": "number", "soil_width_mm": "number", "watered": ["yes"]},
     "sauce": {"temp_c": "number", "reduced_pct": "number"},
     "saw": {},
-    "scaffold": {"stage": ["stacked", "tagged", "based", "planked", "railed"], "off_mm": "number", "parts_missing": "count", "gap_mm": "number", "plank_past_mm": "number", "rail_high_mm": "number", "unchecked_points": "count", "faults_missed": "count", "faults_false": "count"},
+    "scaffold": {"stage": ["stacked", "tagged", "based", "planked", "railed"], "off_level_mm": "number", "parts_missing": "count", "gap_mm": "number", "plank_past_mm": "number", "rail_high_mm": "number", "unchecked_points": "count", "faults_missed": "count", "faults_false": "count"},
     "scaffold_tag": {"state": ["blank"], "missed": "count", "wrong": "count"},
     "scale": {},
     "scaled_fish": {"scales": "count"},
@@ -769,7 +769,7 @@
     "seed_compost": {"g": "number"},
     "seed_tray": {},
     "seedlings": {"sown_mm": "number", "lit": ["yes"], "soft_stems": "count", "up": "count", "standing": ["wet mat"], "unlabelled": "count"},
-    "semitrailer": {"coupled": ["no", "yes", "unproved"], "lines": ["off", "on", "air on"], "legs": ["down", "up"], "lines_touched": "count", "lights_dead": "count", "done": "count", "gap_mm": "number", "jaws": ["shut"], "unsafe_moves": "count"},
+    "semitrailer": {"coupled": ["no", "yes", "unproved"], "lines": ["off", "on", "air on"], "legs": ["down", "up"], "lines_crossed": "count", "lights_dead": "count", "tugs": "count", "gap_mm": "number", "jaws": ["shut"], "unsafe_moves": "count"},
     "serve_drill": {"bent_arm_hits": "count", "fast_kmh": "number", "hits": "count", "in_hoop": "count", "low_cm": "number"},
     "server": {"open_ports": "count", "running": ["after a restart"], "padlock_faults": "count", "secrets_in_code": "count", "alarm_s": "number", "way_back_s": "number", "updates": ["on"], "password_logins": "count", "versions_behind": "count"},
     "service_code": {},
@@ -781,13 +781,13 @@
     "shapes": {"for_age": "count", "tasks": "count", "wrong": "count", "missed": "count", "working_wrong": "count", "off_mm": "number", "off_pct": "number", "off_deg": "number"},
     "sharps_box": {},
     "shaving_cream": {},
-    "shed_roof": {"cover": ["bare", "felt"], "long_mm": "number", "slope_mm": "number", "overlap_mm": "number", "uneven": "count", "drips": "count", "minutes": "count", "unsafe_moves": "count", "edge_drop_mm": "number"},
+    "shed_roof": {"cover": ["bare", "felt"], "long_mm": "number", "slope_mm": "number", "overlap_mm": "number", "uneven": "count", "drips": "count", "hosed_mins": "count", "unsafe_moves": "count", "edge_drop_mm": "number"},
     "sheet": {},
     "sheet_song": {"verses": "count", "wrong": "count", "breaths_unmarked": "count", "beats_lost": "count", "missed": "count"},
     "shelf": {"stage": ["brackets up", "board on"], "off_level_mm": "number", "off_stud_mm": "number", "holds_kg": "number", "wobble_mm": "number", "lines_hit": "count", "bad_screws": "count", "fixing": ["marked", "screwed", "drilled"]},
     "shirt": {"button": ["missing", "on"], "off_mm": "number", "shank_mm": "number", "creases": "count", "knots_in_front": "count", "holds_g": "number"},
     "shirt_button": {},
-    "shock": {"delay_s": "number", "pads_wrong": "count", "touched_during": "count", "pause_s": "number", "orders_missed": "count"},
+    "shock": {"after_arrival_s": "number", "pads_wrong": "count", "touched_during": "count", "pause_s": "number", "orders_missed": "count"},
     "shoes": {"sole": ["grips"], "toe": ["hard"]},
     "shooting_board": {},
     "shopping": {},
@@ -814,7 +814,7 @@
     "solder": {"mm": "number"},
     "solo_reading": {"for_age": "count", "works": "count", "questions": "count", "wrong": "count", "helped": "count"},
     "song_sheet": {},
-    "sonnet": {"lines": "count", "off_beat": "count", "false": "count", "turn_missing": "count", "off_theme_lines": "count", "copied_lines": "count", "fillers": "count", "missed": "count", "misspelled": "count"},
+    "sonnet": {"lines": "count", "off_beat": "count", "false_rhymes": "count", "turn_missing": "count", "off_theme_lines": "count", "copied_lines": "count", "fillers": "count", "rhymes_missed": "count", "misspelled": "count"},
     "soup_pans": {"to_21_min": "count", "to_5_min": "count", "temp_c": "number", "covered_hot": "count", "unlabelled": "count", "unread_hours": "count"},
     "soup_pot": {"g": "number", "temp_c": "number"},
     "source_pair": {"sources": "count", "clashes": "count", "new_to_learner": ["yes"], "clashes_missed": "count", "clashes_false": "count", "who_when_why_wrong": "count", "who_when_why_missed": "count", "bias_missed": "count"},
@@ -843,10 +843,10 @@
     "statement": {"missed": "count", "foot_gap_usd": "number"},
     "station": {"off_mm": "number", "tilt_deg": "number"},
     "steak": {"g": "number", "thick_mm": "number", "core_c": "number", "pale_pct": "number", "burnt_pct": "number", "plate_juice_g": "number", "salted": ["yes", "no"], "cook": ["due"], "place": ["oven"]},
-    "steam_run": {"held_s": "number", "temp_c": "number", "packs_touching": "count", "wet_packs": "count"},
+    "steam_run": {"held_s": "number", "held_c": "number", "packs_touching": "count", "wet_packs": "count"},
     "steam_sterilizer": {},
     "steam_strips": {},
-    "steamed_milk": {"temp_c": "number", "bubbles": "count"},
+    "steamed_milk": {"temp_c": "number", "big_bubbles": "count"},
     "steel_bar": {},
     "steps": {"off_mm": "number"},
     "stethoscope": {},
@@ -862,7 +862,7 @@
     "story_board": {},
     "strainer": {"hole_mm": "number"},
     "strap": {"tied": ["no", "yes"]},
-    "strapped_doll": {"pinch_mm": "number", "off_mm": "number", "slots_wrong": "count", "thick_coat": "count", "twists": "count"},
+    "strapped_doll": {"pinch_mm": "number", "clip_off_mm": "number", "slots_wrong": "count", "thick_coat": "count", "twists": "count"},
     "strawberries": {"g": "number"},
     "streaked_plate": {"single_colonies": "count", "strangers": "count", "gouges": "count", "lid_up": "count", "quarters": "count", "incubating": ["yes"], "off_pct": "number", "unlabelled": "count"},
     "string_and_bob": {"state": ["loose", "hung"], "off_mm": "number"},
@@ -879,19 +879,19 @@
     "survey_form": {"questions": "count", "misread_questions": "count", "unfair_questions": "count", "groups_left_out": "count", "asked_at_random": ["yes"], "wrong": "count", "answers_traced": "count"},
     "survey_report": {"wrong": "count", "groups_left_out": "count", "claims_beyond": "count", "asked_at_random": ["yes"], "questions": "count", "unfair_questions": "count", "misread_questions": "count", "limits_unstated": "count", "answers_traced": "count"},
     "suspects": {"complete": ["yes"]},
-    "swim": {"min": "number", "moved_m": "number", "stops": "count", "head_lifts": "count", "kicks": "count", "crawl_strokes": "count"},
+    "swim": {"min": "number", "moved_m": "number", "stops": "count", "head_lifts": "count", "scissor_kicks": "count", "crawl_strokes": "count"},
     "swimmer": {"place": ["deck", "water"], "moved_m": "number", "trod_s": "number", "hands_used": "count", "stops": "count", "on_back": "count"},
     "swing_table": {"lengths": "count", "wrong_readings": "count", "swings_miscounted": "count", "swing_deg": "number", "span_mm": "number", "swings": "count", "length_off_mm": "number", "off_pct": "number", "working_wrong": "count"},
-    "syringe": {"sterile": ["yes"], "place": ["sharps box"], "recapped": ["no"], "off_pct": "number", "touches": "count"},
+    "syringe": {"sterile": ["yes"], "place": ["sharps box"], "recapped": ["no"], "filled_off_pct": "number", "touches": "count"},
     "table": {"lists": "count", "clashes": "count", "missed": "count", "extra": "count", "keys_missed": "count"},
     "table_book": {},
     "table_order": {"dishes_wrong": "count", "dishes_missed": "count", "allergies_missed": "count", "allergies_false": "count", "unagreed_lines": "count"},
-    "table_service": {"spills": "count", "wrong": "count", "thumbs_in_food": "count", "left_over": "count", "allergens_served": "count", "gap_between_first_and_last_s": "number", "seats_served": "count", "cleared_early": "count", "allergies_not_said_back": "count"},
+    "table_service": {"spills": "count", "wrong": "count", "thumbs_in_food": "count", "plates_left": "count", "allergens_served": "count", "gap_between_first_and_last_s": "number", "seats_served": "count", "cleared_early": "count", "allergies_not_said_back": "count"},
     "talk": {"min": "number", "words": "count", "fillers": "count", "eyes_down_s": "number", "points_lost": "count", "rushed_s": "number"},
     "tall_tree": {"high_m": "number", "base_off_pct": "number", "foot_off_mm": "number", "top_deg": "number", "off_pct": "number", "working_wrong": "count"},
     "tamper": {},
     "tank": {"area": ["open", "shut"], "air": ["untested", "tested", "measured"], "unlogged": "count", "air_bad": "count", "levels": "count", "order_wrong": "count", "read_early": "count", "readings_off": "count", "log_errors": "count"},
-    "tank_dummy": {"place": ["in tank", "outside"], "response": ["unknown", "none"], "checked_s": "number", "help": ["needed"], "out_s": "number", "guard_went_in": "count", "hits": "count"},
+    "tank_dummy": {"place": ["in tank", "outside"], "response": ["unknown", "none"], "checked_s": "number", "help": ["needed"], "out_s": "number", "guard_went_in": "count", "head_knocks": "count"},
     "tank_visit": {"minutes": "count", "checks_late": "count", "alarms_met": "count", "alarms_ignored": "count", "line_off_s": "number", "left_inside": "count", "guard_left_s": "number"},
     "tap": {"state": ["closed", "drained", "apart"], "drips": "count", "leaks": "count", "scratches": "count", "washer": ["new"], "filled": ["yes"]},
     "tape": {"long_m": "number"},
@@ -899,7 +899,7 @@
     "tax_papers": {"families": "count", "wrong": "count", "dependents_wrong": "count", "missorted": "count", "absent_unnamed": "count"},
     "tax_return": {"income_off_usd": "number", "tax_off_usd": "number", "missed": "count", "false": "count", "duties_untold": "count", "numbers_miscopied": "count", "review_points_open": "count", "unsigned": "count", "unagreed_lines": "count"},
     "teat_dip": {},
-    "teeth": {"state": ["coated", "clean", "flossed"], "covered_pct": "number", "brushed_s": "number", "bleeding_spots_new": "count", "missed": "count"},
+    "teeth": {"state": ["coated", "clean", "flossed"], "dyed_pct": "number", "brushed_s": "number", "bleeding_spots_new": "count", "missed": "count"},
     "temp_sensor": {},
     "tempered_chocolate": {"temp_c": "number", "lumps": "count"},
     "tennis_court": {},
@@ -912,7 +912,7 @@
     "test_pump": {},
     "test_ride": {"missed": "count", "feet_down": "count", "stalls": "count", "lines_touched": "count", "turn_wide_m": "number", "speed_kmh": "number", "stop_m": "number", "rolls_after": "count", "wrong_way": "count"},
     "test_strips": {},
-    "test_suite": {"faults_caught": "count", "false": "count", "rules_untested": "count", "copied_lines": "count", "took_s": "number", "unclear": "count", "flaky_runs": "count", "done": "count"},
+    "test_suite": {"faults_caught": "count", "false": "count", "rules_untested": "count", "copied_lines": "count", "took_s": "number", "unclear": "count", "flaky_runs": "count", "runs": "count"},
     "test_tube": {},
     "tester": {},
     "texts": {"for_age": "count"},
@@ -942,7 +942,7 @@
     "toy_box": {"things": "count"},
     "traffic": {},
     "trailer": {"place": ["yard", "bay"], "hitched": ["yes", "no"], "off_mm": "number", "angle_deg": "number", "pull_ups": "count", "people_behind": "count", "stands_on": ["chocks and leg"], "hits": "count", "unsafe_moves": "count"},
-    "trainer_pen": {"state": ["capped", "fired"], "held_s": "number", "off_mm": "number", "thumb_on_end": "count", "fired_after_s": "number"},
+    "trainer_pen": {"state": ["capped", "fired"], "held_s": "number", "site_off_mm": "number", "thumb_on_end": "count", "fired_after_s": "number"},
     "transfer_belt": {},
     "translation": {"missed": "count", "wrong": "count", "extra": "count", "stiff_lines": "count", "misspelled": "count", "names_changed": "count", "machine_lines": "count"},
     "tray": {},
@@ -968,7 +968,7 @@
     "vacuum_cleaner": {"filter": ["fine"]},
     "vacuum_gauge": {},
     "vacuum_pump": {},
-    "van": {"oil": ["old", "new", "drained"], "power": ["off", "warm"], "filter": ["new"], "level_off_mm": "number", "leaks": "count", "washer": ["new"], "torque_off_pct": "number", "bolts": ["torqued", "finger tight"], "filled": ["yes"]},
+    "van": {"oil": ["old", "new", "drained"], "engine": ["off", "warm"], "filter": ["new"], "level_off_mm": "number", "leaks": "count", "washer": ["new"], "torque_off_pct": "number", "bolts": ["torqued", "finger tight"], "filled": ["yes"]},
     "vectors": {"for_age": "count", "tasks": "count", "off_pct": "number", "off_deg": "number", "missed": "count", "wrong": "count", "working_wrong": "count"},
     "vial": {"g": "number"},
     "vice": {},
@@ -978,7 +978,7 @@
     "vital_signs": {"pulse_off_bpm": "count", "breaths_off": "count", "temp_off_c": "number", "oxygen_off_pct": "number", "counted_s": "number", "signs_missed": "count", "out_of_range_missed": "count", "out_of_range_false": "count", "told_breaths_counted": "count"},
     "vouchers": {},
     "walker": {"pain": ["none"], "signs_missed": "count", "signs_false": "count", "moved_m": "number", "took_s": "number", "ran_s": "number", "lap_off_s": "number", "laps": "count"},
-    "wall": {"holes": "count", "patch": ["wet", "flush", "flush and primed"], "edge": ["wet"], "off_mm": "number", "coat": ["first", "second"], "misses": "count", "runs": "count", "high_mm": "number"},
+    "wall": {"holes": "count", "patch": ["wet", "flush", "flush and primed"], "edge": ["wet"], "edge_off_mm": "number", "coat": ["first", "second"], "misses": "count", "runs": "count", "high_mm": "number"},
     "wall_hook": {"taper_mm": "number", "off_mm": "number", "burnt_spots": "count", "sharp_edges": "count", "twist_deg": "number", "hot_steel_left": "count", "unsafe_moves": "count", "holes": "count", "holds_g": "number"},
     "wall_scanner": {"finds": ["studs, pipes, and cables"]},
     "wall_tile": {},
@@ -991,7 +991,7 @@
     "waste_oil": {"spilt_g": "number", "stored": ["sealed drum"], "drained_g": "number", "filters": "count"},
     "watch": {"min": "number", "dangers_met": "count", "dangers_missed": "count", "dangers_false": "count", "out_of_sight_s": "number"},
     "water": {"g": "number", "temp_c": "number"},
-    "water_drill": {"tasks": "count", "panics": "count", "held_breaths": "count", "water_left": "count", "held_s": "number", "drift_m": "number", "off_kg": "number", "kicks": "count"},
+    "water_drill": {"tasks": "count", "panics": "count", "held_breaths": "count", "water_left": "count", "hovered_s": "number", "drift_m": "number", "off_kg": "number", "kicks": "count"},
     "water_test_kit": {},
     "watering_can": {},
     "wax": {"g": "number", "melted": ["no", "yes"], "peak_c": "number", "lumps": "count", "water_drops": "count"},
@@ -1008,7 +1008,7 @@
     "welder": {},
     "welder_record": {"missed": "count", "wrong": "count"},
     "welding_mask": {},
-    "welds": {"cases": "count", "off_mm": "number", "missed": "count", "wrong": "count", "false": "count", "reasons_wrong": "count", "unagreed_lines": "count", "done": "count", "symbols_wrong": "count"},
+    "welds": {"cases": "count", "off_mm": "number", "missed": "count", "wrong": "count", "false": "count", "reasons_wrong": "count", "unagreed_lines": "count", "symbols_read": "count", "symbols_wrong": "count"},
     "wet_mat": {"holds_days": "count"},
     "wet_wipes": {},
     "wheat": {"g": "number", "stones": "count"},
@@ -1029,8 +1029,8 @@
     "winding_sticks": {},
     "wire": {},
     "wire_ropes": {"cases": "count", "wires_off": "count", "width_off_mm": "number", "missed": "count", "false": "count", "reasons_wrong": "count"},
-    "wired_plug": {"wrong_terminals": "count", "loose": "count", "bare_mm": "number", "cut_strands": "count", "slip_mm": "number", "closed": ["yes"], "earth_ohm": "number", "off_pct": "number", "nicked_cores": "count"},
-    "wooden_spoon": {"long_mm": "number", "thick_mm": "number", "holds_g": "number", "cracks": "count", "rough_spots": "count", "oiled": ["yes"], "unsafe_moves": "count", "off_mm": "number"},
+    "wired_plug": {"wrong_terminals": "count", "loose": "count", "bare_mm": "number", "cut_strands": "count", "slip_mm": "number", "closed": ["yes"], "earth_ohm": "number", "fuse_off_pct": "number", "nicked_cores": "count"},
+    "wooden_spoon": {"long_mm": "number", "bowl_wall_mm": "number", "holds_g": "number", "cracks": "count", "rough_spots": "count", "oiled": ["yes"], "unsafe_moves": "count", "off_mm": "number"},
     "word_cards": {"words": "count", "new_to_learner": ["yes"], "letters": "count"},
     "word_effects": {"phrases": "count", "wrong": "count", "effects": "count", "effects_wrong": "count", "for_age": "count", "missed": "count", "details_missed": "count"},
     "work_folder": {"files": "count"},
@@ -1047,15 +1047,15 @@
     "yolk": {"white_g": "number", "shell_bits": "count"},
     "zip": {"long_mm": "number"},
     "zip_foot": {},
-    "zip_pouch": {"wide_mm": "number", "raw_edges": "count", "skipped_stitches": "count", "crooked_mm": "number", "holes": "count", "left_over": "count", "high_mm": "number", "lined": ["yes"], "smooth_zip_runs": "count"},
-    "zip_strip": {"crooked_mm": "number", "skipped_stitches": "count", "zip_catches": "count", "left_over": "count"}
+    "zip_pouch": {"wide_mm": "number", "raw_edges": "count", "skipped_stitches": "count", "crooked_mm": "number", "holes": "count", "pins_left": "count", "high_mm": "number", "lined": ["yes"], "smooth_zip_runs": "count"},
+    "zip_strip": {"crooked_mm": "number", "skipped_stitches": "count", "zip_catches": "count", "pins_left": "count"}
   },
   "skills": [
     {
       "id": "clean-hands", "title": "Wash and dry hands before clean work", "field": "health and care",
       "given": {"hands": {}, "paper_towel": {"count": 2}},
       "with": {"soap": {}, "running_water": {}},
-      "makes": {"hands": {"scrubbed_s": [20, null], "wet": "no", "touches": 0}}
+      "makes": {"hands": {"scrubbed_s": [20, null], "wet": "no", "tap_touches": 0}}
     },
     {
       "id": "survey-a-plot", "title": "Survey a four-sided plot", "field": "maths and science",
@@ -1141,7 +1141,7 @@
       "for": {"A": [300, 500], "B": [200, 300]},
       "given": {"moulding": {"mm": "2*A+2*B+100"}, "blade": {"nicks": 0}, "glue": {"g": 5, "bonds": "wood"}},
       "with": {"mitre_box": {}, "saw": {}, "shooting_board": {}, "plane": {}, "whetstones": {}, "clamps": {}, "tape": {}},
-      "makes": {"frame": {"long_mm": "A±1", "short_mm": "B±1", "gap_mm": [0, 0.3], "off_mm": [0, 1], "clamped": "no"}}
+      "makes": {"frame": {"long_mm": "A±1", "short_mm": "B±1", "gap_mm": [0, 0.3], "diagonal_err_mm": [0, 1], "clamped": "no"}}
     },
     {
       "id": "make-a-stool", "title": "Make a step stool from a rough board", "field": "wood and craft",
@@ -1722,23 +1722,23 @@
       "for": {"A": [100, 800], "B": [100, 800]},
       "given": {"moulding": {"mm": "2*A+2*B+100"}},
       "with": {"mitre_box": {}, "saw": {}, "tape": {}},
-      "makes": {"mitred_rails": {"long_mm": "A+2±1", "short_mm": "B+2±1", "off_mm": [0, 1.5]}},
+      "makes": {"mitred_rails": {"long_mm": "A+2±1", "short_mm": "B+2±1", "mismatch_mm": [0, 1.5]}},
       "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 60
     },
     {
       "id": "shoot-mitres", "title": "Trim mitred rails to matching lengths",
       "for": {"A": [100, 800], "B": [100, 800]},
-      "given": {"mitred_rails": {"long_mm": "A+2±1", "short_mm": "B+2±1", "off_mm": [0, 2]}},
+      "given": {"mitred_rails": {"long_mm": "A+2±1", "short_mm": "B+2±1", "mismatch_mm": [0, 2]}},
       "with": {"shooting_board": {}, "plane": {}, "blade": {"edge": "slices end grain"}},
-      "makes": {"mitred_rails": {"long_mm": "A±0.5", "short_mm": "B±0.5", "off_mm": [0, 0.3]}},
+      "makes": {"mitred_rails": {"long_mm": "A±0.5", "short_mm": "B±0.5", "mismatch_mm": [0, 0.3]}},
       "costs": {"success": 0.85, "minutes": 15}, "practice_minutes": 120
     },
     {
       "id": "glue-corners", "title": "Glue and clamp a mitred frame",
       "for": {"A": [100, 800], "B": [100, 800]},
-      "given": {"mitred_rails": {"long_mm": "A±0.5", "short_mm": "B±0.5", "off_mm": [0, 0.3]}, "glue": {"g": 5, "bonds": "wood"}},
+      "given": {"mitred_rails": {"long_mm": "A±0.5", "short_mm": "B±0.5", "mismatch_mm": [0, 0.3]}, "glue": {"g": 5, "bonds": "wood"}},
       "with": {"clamps": {}, "tape": {}},
-      "makes": {"frame": {"long_mm": "A±1", "short_mm": "B±1", "gap_mm": [0, 0.3], "off_mm": [0, 1], "clamped": "yes"}},
+      "makes": {"frame": {"long_mm": "A±1", "short_mm": "B±1", "gap_mm": [0, 0.3], "diagonal_err_mm": [0, 1], "clamped": "yes"}},
       "costs": {"success": 0.85, "minutes": 10}, "practice_minutes": 120,
       "tips": ["Measure both diagonals before the glue sets."]
     },
@@ -2771,7 +2771,7 @@
       "id": "build-a-brick-wall", "title": "Build a brick wall eight bricks long and six courses high", "field": "building and home",
       "given": {"footing": {"off_mm": [0, 5]}, "brick": {"count": 48}, "sand": {"g": 32000}, "cement": {"g": 6000}, "water": {"g": 5000}},
       "with": {"string_line": {"chalked": "yes"}, "tape": {}, "spirit_level": {}, "flat_blade": {"wide_mm": [100, null]}, "chisel": {"cuts": "brick"}},
-      "makes": {"brick_wall": {"stage": "full height", "long_mm": [1780, 1800], "lap_off_mm": [0, 10], "off_level_mm": [0, 4], "off_plumb_mm": [0, 4], "off_gauge_mm": [0, 4], "gap_mm": [0, 5], "joint_defects": [0, 8], "undone": 0}}
+      "makes": {"brick_wall": {"stage": "full height", "long_mm": [1780, 1800], "lap_off_mm": [0, 10], "off_level_mm": [0, 4], "off_plumb_mm": [0, 4], "off_gauge_mm": [0, 4], "face_gap_mm": [0, 5], "joint_defects": [0, 8], "untooled": 0}}
     },
     {
       "id": "mix-mortar", "title": "Mix mortar until it holds a groove",
@@ -2799,13 +2799,13 @@
       "id": "lay-first-course", "title": "Lay a first course level and on its line",
       "given": {"footing": {"off_mm": [0, 5]}, "edge_line": {"on": "footing", "at_mm": [97, 103]}, "brick": {"count": 8}, "mortar": {"g": 8000, "feel": "holds a groove", "feel_age_min": [0, 120]}},
       "with": {"spirit_level": {}, "flat_blade": {"wide_mm": [100, null]}},
-      "makes": {"brick_wall": {"stage": "first course", "off_level_mm": [0, 2], "gap_mm": [0, 3], "long_mm": [1780, 1800]}},
+      "makes": {"brick_wall": {"stage": "first course", "off_level_mm": [0, 2], "face_gap_mm": [0, 3], "long_mm": [1780, 1800]}},
       "costs": {"success": 0.85, "minutes": 14}, "practice_minutes": 240,
       "tips": ["Tap a high brick down; never lift one that has set."]
     },
     {
       "id": "raise-wall-ends", "title": "Raise both ends of a wall, plumb and to gauge, and tool the joints as they stiffen",
-      "given": {"brick_wall": {"stage": "first course", "off_level_mm": [0, 3], "gap_mm": [0, 4]}, "brick": {"count": 12}, "half_brick": {"count": 6, "long_mm": [96, 108]}, "mortar": {"g": 12000, "feel": "holds a groove", "feel_age_min": [0, 120]}},
+      "given": {"brick_wall": {"stage": "first course", "off_level_mm": [0, 3], "face_gap_mm": [0, 4]}, "brick": {"count": 12}, "half_brick": {"count": 6, "long_mm": [96, 108]}, "mortar": {"g": 12000, "feel": "holds a groove", "feel_age_min": [0, 120]}},
       "with": {"spirit_level": {}, "flat_blade": {}},
       "makes": {"brick_wall": {"stage": "ends up", "off_level_mm": [0, 3], "off_plumb_mm": [0, 3], "off_gauge_mm": [0, 3], "joint_defects": [0, 3]}},
       "keeps": {"brick_wall": ["long_mm"]},
@@ -2816,17 +2816,17 @@
       "id": "lay-to-a-line", "title": "Fill in the courses of a wall to a string line, and tool all but the last two",
       "given": {"brick_wall": {"stage": "ends up", "off_level_mm": [0, 3], "off_plumb_mm": [0, 4], "off_gauge_mm": [0, 4], "joint_defects": [0, 3]}, "brick": {"count": 25}, "mortar": {"g": 20000, "feel": "holds a groove", "feel_age_min": [0, 120]}},
       "with": {"string_line": {}, "flat_blade": {}},
-      "makes": {"brick_wall": {"stage": "full height", "gap_mm": [0, 4], "lap_off_mm": [0, 10], "undone": [0, 2], "off_level_mm": [0, 4], "joint_defects": [0, 6]}},
+      "makes": {"brick_wall": {"stage": "full height", "face_gap_mm": [0, 4], "lap_off_mm": [0, 10], "untooled": [0, 2], "off_level_mm": [0, 4], "joint_defects": [0, 6]}},
       "keeps": {"brick_wall": ["long_mm", "off_plumb_mm", "off_gauge_mm"]},
       "costs": {"success": 0.85, "minutes": 35}, "practice_minutes": 600,
       "tips": ["Keep a hair of light between the brick and the line."]
     },
     {
       "id": "tool-joints", "title": "Tool the last joints of a wall when they take a thumbprint",
-      "given": {"brick_wall": {"stage": "full height", "stage_age_min": [15, 60], "undone": [0, 2], "joint_defects": [0, 6]}},
+      "given": {"brick_wall": {"stage": "full height", "stage_age_min": [15, 60], "untooled": [0, 2], "joint_defects": [0, 6]}},
       "with": {"flat_blade": {}},
-      "makes": {"brick_wall": {"joint_defects": [0, 8], "undone": 0}},
-      "keeps": {"brick_wall": ["stage", "long_mm", "lap_off_mm", "off_level_mm", "off_plumb_mm", "off_gauge_mm", "gap_mm"]},
+      "makes": {"brick_wall": {"joint_defects": [0, 8], "untooled": 0}},
+      "keeps": {"brick_wall": ["stage", "long_mm", "lap_off_mm", "off_level_mm", "off_plumb_mm", "off_gauge_mm", "face_gap_mm"]},
       "costs": {"success": 0.88, "minutes": 12}, "practice_minutes": 90
     },
     {
@@ -2896,7 +2896,7 @@
       "for": {"A": [500, 900], "B": [200, 450]},
       "given": {"copper_pipe": {"mm": "A+B+20"}, "elbow": {"centre_mm": [9, 11]}, "flux": {"g": 2}, "solder": {"mm": 40}},
       "with": {"pipe_cutter": {}, "tape": {}, "sandpaper": {}, "torch": {}, "try_square": {}, "test_pump": {}, "pipe_plug": {}, "heat_mat": {}, "extinguisher": {}, "rags": {}},
-      "makes": {"pipe_run": {"long_mm": "A±2", "short_mm": "B±2", "off_deg": [0, 2], "sharp_edges": 0, "gaps": 0, "left_over": 0, "drop_pct": [0, 1]}}
+      "makes": {"pipe_run": {"long_mm": "A±2", "short_mm": "B±2", "off_deg": [0, 2], "sharp_edges": 0, "gaps": 0, "flux_left": 0, "drop_pct": [0, 1]}}
     },
     {
       "id": "cut-pipes", "title": "Cut two pipes to length, less what their elbow adds",
@@ -2937,7 +2937,7 @@
       "id": "wipe-flux", "title": "Wipe the flux off a joint that has cooled",
       "given": {"pipe_run": {"gaps": 0, "gaps_age_min": [5, null]}},
       "with": {"rags": {}},
-      "makes": {"pipe_run": {"left_over": 0}},
+      "makes": {"pipe_run": {"flux_left": 0}},
       "keeps": {"pipe_run": ["sharp_edges", "long_mm", "short_mm", "off_deg", "gaps"]},
       "costs": {"success": 0.98, "minutes": 1}, "practice_minutes": 2
     },
@@ -2946,7 +2946,7 @@
       "given": {"pipe_run": {"gaps": 0, "gaps_age_min": [10, null]}},
       "with": {"test_pump": {}, "pipe_plug": {}},
       "makes": {"pipe_run": {"drop_pct": [0, 1]}},
-      "keeps": {"pipe_run": ["sharp_edges", "left_over", "long_mm", "short_mm", "off_deg", "gaps"]},
+      "keeps": {"pipe_run": ["sharp_edges", "flux_left", "long_mm", "short_mm", "off_deg", "gaps"]},
       "costs": {"success": 0.95, "minutes": 10}, "practice_minutes": 15,
       "tips": ["Let all the air out before you pump."]
     },
@@ -2955,7 +2955,7 @@
       "for": {"S": [300, 500]},
       "given": {"cloth": {"mm": "S+50", "wide_mm": [1400, null]}, "sewing_machine": {"threaded": "no"}, "thread": {}},
       "with": {"tape": {}, "scissors": {}, "pins": {}, "laundry_iron": {}, "ironing_board": {}},
-      "makes": {"cushion_cover": {"turned": "right side out", "side_mm": "S±5", "overlap_mm": [80, null], "raw_edges": 0, "gaps": 0, "gap_mm": [0, 5], "creases": 0}}
+      "makes": {"cushion_cover": {"turned": "right side out", "side_mm": "S±5", "overlap_mm": [80, null], "raw_edges": 0, "gaps": 0, "corner_gap_mm": [0, 5], "creases": 0}}
     },
     {
       "id": "thread-machine", "title": "Thread a sewing machine and sew a test seam with no loops",
@@ -3001,7 +3001,7 @@
       "id": "turn-cover", "title": "Clip the corners and turn a cover right side out",
       "given": {"cushion_cover": {"turned": "inside out", "gaps": 0}},
       "with": {"scissors": {}},
-      "makes": {"cushion_cover": {"turned": "right side out", "gap_mm": [0, 5]}},
+      "makes": {"cushion_cover": {"turned": "right side out", "corner_gap_mm": [0, 5]}},
       "keeps": {"cushion_cover": ["side_mm", "overlap_mm", "raw_edges", "gaps"]},
       "costs": {"success": 0.93, "minutes": 4}, "practice_minutes": 15,
       "tips": ["Cut to 2 mm from the stitches, never through them."]
@@ -3153,7 +3153,7 @@
       "id": "paint-a-wall", "title": "Fill and paint a wall in two coats with clean edges", "field": "building and home",
       "given": {"wall": {"holes": [1, 10]}, "filler": {"g": 100, "dries": "in an hour"}, "sandpaper": {"count": 1}, "paint": {"g": 3000}, "primer": {"g": 100}},
       "with": {"flat_blade": {}, "brush": {"bristles": "soft"}, "roller": {"face": "wool"}},
-      "makes": {"wall": {"holes": 0, "patch": "flush and primed", "coat": "second", "off_mm": [0, 2], "misses": 0, "runs": 0}}
+      "makes": {"wall": {"holes": 0, "patch": "flush and primed", "coat": "second", "edge_off_mm": [0, 2], "misses": 0, "runs": 0}}
     },
     {
       "id": "fill-holes", "title": "Fill the holes in a wall a little proud",
@@ -3188,7 +3188,7 @@
       "id": "cut-in", "title": "Paint the edge of a wall with a brush and no tape",
       "given": {"wall": {"patch": "flush and primed", "patch_age_min": [60, null], "holes": 0}, "paint": {"g": 300, "mixed": "yes"}},
       "with": {"brush": {"bristles": "soft"}},
-      "makes": {"wall": {"edge": "wet", "off_mm": [0, 2]}},
+      "makes": {"wall": {"edge": "wet", "edge_off_mm": [0, 2]}},
       "keeps": {"wall": ["patch", "holes", "coat"]},
       "costs": {"success": 0.85, "minutes": 18}, "practice_minutes": 240,
       "tips": ["Push the brush up to the line, then draw it along in one long stroke."]
@@ -3198,7 +3198,7 @@
       "given": {"wall": {"edge": "wet", "edge_age_min": [0, 20]}, "paint": {"g": 1200, "mixed": "yes"}},
       "with": {"roller": {"face": "wool"}},
       "makes": {"wall": {"coat": "first"}},
-      "keeps": {"wall": ["patch", "holes", "off_mm"]},
+      "keeps": {"wall": ["patch", "holes", "edge_off_mm"]},
       "costs": {"success": 0.95, "minutes": 15}, "practice_minutes": 30
     },
     {
@@ -3206,7 +3206,7 @@
       "given": {"wall": {"coat": "first", "coat_age_min": [240, null], "edge": "wet", "edge_age_min": [0, 20]}, "paint": {"g": 1200, "mixed": "yes"}},
       "with": {"roller": {"face": "wool"}},
       "makes": {"wall": {"coat": "second", "misses": 0, "runs": 0}},
-      "keeps": {"wall": ["patch", "holes", "off_mm"]},
+      "keeps": {"wall": ["patch", "holes", "edge_off_mm"]},
       "costs": {"success": 0.88, "minutes": 15}, "practice_minutes": 90,
       "tips": ["Finish each strip with light strokes in one direction."]
     },
@@ -3595,14 +3595,14 @@
     {
       "id": "plant-a-tree", "title": "Plant a young tree from its pot", "field": "garden, animals, outdoors",
       "for": {"D": [200, 350]},
-      "given": {"sapling": {"place": "pot", "roots": "bound", "deep_mm": "D"}, "water": {"g": 15000}},
+      "given": {"sapling": {"place": "pot", "roots": "bound", "depth_mm": "D"}, "water": {"g": 15000}},
       "with": {"digging_tool": {}, "tape": {}},
       "makes": {"sapling": {"place": "ground", "planted_mm": "D±20", "roots": "loose", "soil_width_mm": ["3*D", null], "off_deg": [0, 5], "watered": "yes"}}
     },
     {
       "id": "dig-tree-hole", "title": "Dig a hole as deep as a pot and three times as wide",
       "for": {"D": [150, 400]},
-      "with": {"sapling": {"deep_mm": "D"}, "digging_tool": {}, "tape": {}},
+      "with": {"sapling": {"depth_mm": "D"}, "digging_tool": {}, "tape": {}},
       "makes": {"tree_hole": {"deep_mm": "D±20", "wide_mm": ["3*D", null]}},
       "costs": {"success": 0.95, "minutes": 25}, "practice_minutes": 15
     },
@@ -3610,13 +3610,13 @@
       "id": "loosen-roots", "title": "Take a tree out of its pot and tease out circling roots",
       "given": {"sapling": {"place": "pot", "roots": "bound"}},
       "makes": {"sapling": {"roots": "loose"}},
-      "keeps": {"sapling": ["deep_mm"]},
+      "keeps": {"sapling": ["depth_mm"]},
       "costs": {"success": 0.95, "minutes": 4}, "practice_minutes": 10
     },
     {
       "id": "stand-tree", "title": "Stand a tree upright with its collar level with the ground, and firm the soil",
       "for": {"D": [150, 400]},
-      "given": {"sapling": {"roots": "loose", "roots_age_min": [0, 10], "deep_mm": "D"}, "tree_hole": {"deep_mm": "D±20", "wide_mm": ["3*D", null]}},
+      "given": {"sapling": {"roots": "loose", "roots_age_min": [0, 10], "depth_mm": "D"}, "tree_hole": {"deep_mm": "D±20", "wide_mm": ["3*D", null]}},
       "with": {"digging_tool": {}},
       "makes": {"sapling": {"place": "ground", "planted_mm": "D±20", "roots": "loose", "soil_width_mm": ["3*D", null], "off_deg": [0, 5]}},
       "costs": {"success": 0.9, "minutes": 10}, "practice_minutes": 30,
@@ -3827,7 +3827,7 @@
       "for": {"T": [4, 12]},
       "given": {"swimmer": {"place": "deck"}},
       "with": {"pool": {}, "lifeguard": {}},
-      "makes": {"swim": {"min": "T", "moved_m": ["25*T", null], "stops": 0, "head_lifts": [0, "2*T"], "kicks": [0, "2*T"], "crawl_strokes": ["15*T", null]}, "swimmer": {"place": "deck"}}
+      "makes": {"swim": {"min": "T", "moved_m": ["25*T", null], "stops": 0, "head_lifts": [0, "2*T"], "scissor_kicks": [0, "2*T"], "crawl_strokes": ["15*T", null]}, "swimmer": {"place": "deck"}}
     },
     {
       "id": "slip-in", "title": "Slip into a pool feet first",
@@ -3840,7 +3840,7 @@
       "id": "crawl", "title": "Swim front crawl, and breathe to the side",
       "for": {"T": [4, 12]},
       "with": {"swimmer": {"place": "water"}, "pool": {}, "lifeguard": {}},
-      "makes": {"swim": {"min": "T", "moved_m": ["25*T", null], "stops": 0, "head_lifts": [0, "2*T"], "kicks": [0, "2*T"], "crawl_strokes": ["15*T", null]}},
+      "makes": {"swim": {"min": "T", "moved_m": ["25*T", null], "stops": 0, "head_lifts": [0, "2*T"], "scissor_kicks": [0, "2*T"], "crawl_strokes": ["15*T", null]}},
       "costs": {"success": 0.8, "per_min": 6}, "practice_minutes": 900
     },
     {
@@ -3862,7 +3862,7 @@
       "id": "flutter-kick", "title": "Kick from the hips with long legs",
       "for": {"T": [4, 12]},
       "with": {"swimmer": {"place": "water"}, "pool": {}, "lifeguard": {}},
-      "makes": {"swim": {"min": "T", "moved_m": ["25*T", null], "kicks": [0, "2*T"]}},
+      "makes": {"swim": {"min": "T", "moved_m": ["25*T", null], "scissor_kicks": [0, "2*T"]}},
       "costs": {"success": 0.9, "per_min": 6}, "practice_minutes": 240
     },
     {
@@ -3993,7 +3993,7 @@
       "id": "draw-a-face", "title": "Draw a face from a photo, with each feature in its place", "field": "arts and stage",
       "given": {"paper": {}},
       "with": {"face_photo": {}, "pen_and_paper": {}, "rubber": {}},
-      "makes": {"face_sketch": {"stage": "shaded", "off_mm": [0, 5], "parts_missing": 0, "undone": 0, "left_over": 0, "high_mm": [200, null], "tones": [3, null], "wrong": 0}}
+      "makes": {"face_sketch": {"stage": "shaded", "off_mm": [0, 5], "parts_missing": 0, "untoned_parts": 0, "left_over": 0, "high_mm": [200, null], "tones": [3, null], "wrong": 0}}
     },
     {
       "id": "draw-guides", "title": "Draw an oval and the lines that a face hangs on",
@@ -4024,7 +4024,7 @@
       "id": "shade-face", "title": "Shade a face in three tones that match the light in its photo",
       "given": {"face_sketch": {"stage": "features", "left_over": 0}},
       "with": {"face_photo": {}, "pen_and_paper": {}},
-      "makes": {"face_sketch": {"stage": "shaded", "undone": 0, "tones": [3, null], "wrong": 0}},
+      "makes": {"face_sketch": {"stage": "shaded", "untoned_parts": 0, "tones": [3, null], "wrong": 0}},
       "keeps": {"face_sketch": ["off_mm", "parts_missing", "left_over", "high_mm"]},
       "costs": {"success": 0.85, "minutes": 25}, "practice_minutes": 600,
       "tips": ["Squint: the dark parts join into a few shapes."]
@@ -4107,7 +4107,7 @@
       "id": "wire-a-plug", "title": "Wire a three-pin plug onto a flex", "field": "building and home",
       "given": {"flex": {"cores": 3, "live": "no"}, "plug": {}, "fuse": {"off_pct": 0}},
       "with": {"knife": {}, "screwdriver": {}, "meter": {}},
-      "makes": {"wired_plug": {"wrong_terminals": 0, "loose": 0, "bare_mm": [0, 1], "cut_strands": 0, "slip_mm": [0, 1], "closed": "yes", "earth_ohm": [0, 0.5], "off_pct": 0, "nicked_cores": 0}}
+      "makes": {"wired_plug": {"wrong_terminals": 0, "loose": 0, "bare_mm": [0, 1], "cut_strands": 0, "slip_mm": [0, 1], "closed": "yes", "earth_ohm": [0, 0.5], "fuse_off_pct": 0, "nicked_cores": 0}}
     },
     {
       "id": "strip-flex", "title": "Strip a flex and its three cores without cutting a strand",
@@ -4129,7 +4129,7 @@
       "id": "fuse-plug", "title": "Fit the fuse that an appliance needs, and close its plug",
       "given": {"wired_plug": {"wrong_terminals": 0, "loose": 0}, "fuse": {"off_pct": 0}},
       "with": {"screwdriver": {}},
-      "makes": {"wired_plug": {"closed": "yes", "off_pct": 0}},
+      "makes": {"wired_plug": {"closed": "yes", "fuse_off_pct": 0}},
       "keeps": {"wired_plug": ["wrong_terminals", "loose", "bare_mm", "cut_strands", "slip_mm", "nicked_cores"]},
       "costs": {"success": 0.96, "minutes": 1.5}, "practice_minutes": 10
     },
@@ -4304,13 +4304,13 @@
       "id": "pack-base", "title": "Spread and pack a base 100 mm thick, with a fall",
       "given": {"ground": {"dug_mm": [180, 220]}, "hardcore": {"g": 400000}},
       "with": {"plate_compactor": {}, "string_line": {}, "spirit_level": {}},
-      "makes": {"packed_base": {"base_mm": [95, 115], "off_mm": [0, 5], "boot_dents_mm": [0, 2]}},
+      "makes": {"packed_base": {"base_mm": [95, 115], "fall_off_mm": [0, 5], "boot_dents_mm": [0, 2]}},
       "costs": {"success": 0.9, "minutes": 60}, "practice_minutes": 120,
       "tips": ["Pack it in two layers."]
     },
     {
       "id": "bed-slabs", "title": "Bed slabs on full mortar, level with each other, to a fall",
-      "given": {"packed_base": {"base_mm": [95, 115], "off_mm": [0, 5], "boot_dents_mm": [0, 2]}, "mortar_mix": {"g": 130000}, "slab": {"count": 6, "long_mm": [590, 610], "wide_mm": [440, 460]}},
+      "given": {"packed_base": {"base_mm": [95, 115], "fall_off_mm": [0, 5], "boot_dents_mm": [0, 2]}, "mortar_mix": {"g": 130000}, "slab": {"count": 6, "long_mm": [590, 610], "wide_mm": [440, 460]}},
       "with": {"spirit_level": {}, "hammer": {"face": "soft"}, "flat_blade": {}},
       "makes": {"paving": {"slabs": 6, "rock_mm": 0, "step_mm": [0, 3], "fall_off_mm": [0, 3], "gap_off_mm": [0, 3], "hollow": 0, "base_mm": [95, 115]}},
       "costs": {"success": 0.8, "minutes": 60}, "practice_minutes": 480
@@ -4497,19 +4497,19 @@
       "id": "skim-stock", "title": "Bring bones to a bare simmer, and skim off the scum",
       "given": {"chicken_bones": {"g": 1500}, "water": {"g": 3000}},
       "with": {"hob": {"lit": "yes"}, "pot": {}, "spoon": {}},
-      "makes": {"bone_broth": {"scum_pct": [0, 5], "simmered_s": [0, 60]}},
+      "makes": {"bone_broth": {"scum_pct": [0, 5], "boiled_s": [0, 60]}},
       "costs": {"success": 0.95, "minutes": 20}, "practice_minutes": 15
     },
     {
       "id": "add-stock-roots", "title": "Add cut onions and carrots to a simmering broth",
-      "given": {"bone_broth": {"scum_pct": [0, 5], "simmered_s": [0, 60]}, "onion": {"g": 200}, "carrots": {"g": 200}},
+      "given": {"bone_broth": {"scum_pct": [0, 5], "boiled_s": [0, 60]}, "onion": {"g": 200}, "carrots": {"g": 200}},
       "with": {"hob": {"lit": "yes"}, "pot": {}, "knife": {}},
-      "makes": {"bone_broth": {"roots": "in", "simmered_s": [0, 120], "scum_pct": [0, 5]}},
+      "makes": {"bone_broth": {"roots": "in", "boiled_s": [0, 120], "scum_pct": [0, 5]}},
       "costs": {"success": 0.98, "minutes": 6}, "practice_minutes": 5
     },
     {
       "id": "strain-stock", "title": "Strain a broth clear after three hours",
-      "given": {"bone_broth": {"roots": "in", "roots_age_min": [150, 210], "simmered_s": [0, 120], "scum_pct": [0, 5]}},
+      "given": {"bone_broth": {"roots": "in", "roots_age_min": [150, 210], "boiled_s": [0, 120], "scum_pct": [0, 5]}},
       "with": {"hob": {"lit": "yes"}, "strainer": {"hole_mm": [0, 1]}, "pot": {}},
       "makes": {"stock": {"grit": 0, "cloudy_pct": [0, 20], "simmered_s": [9000, 12600], "chill": "due", "g": [1900, 2200]}},
       "costs": {"success": 0.96, "minutes": 5}, "practice_minutes": 5
@@ -4626,12 +4626,12 @@
       "id": "draw-up-dose", "title": "Draw up a dose with no bubbles, and touch no sterile part",
       "given": {"syringe": {"sterile": "yes"}, "vial": {"g": 1}},
       "with": {"dose_note": {"errors": 0, "unchecked": 0}, "alcohol": {}, "hands": {"wet": "no", "scrubbed_s": [20, null], "wet_age_min": [0, 15]}},
-      "makes": {"syringe": {"off_pct": [0, 2], "sterile": "yes"}},
+      "makes": {"syringe": {"filled_off_pct": [0, 2], "sterile": "yes"}},
       "costs": {"success": 0.92, "minutes": 1.5}, "practice_minutes": 45
     },
     {
       "id": "inject-muscle", "title": "Inject a muscle at a right angle, and drop the syringe in the sharps box",
-      "given": {"syringe": {"off_pct": [0, 2], "sterile": "yes", "off_pct_age_min": [0, 10]}, "injection_pad": {"site_off_mm": [0, 15], "site": "clean", "site_age_min": [0.5, 2]}},
+      "given": {"syringe": {"filled_off_pct": [0, 2], "sterile": "yes", "filled_off_pct_age_min": [0, 10]}, "injection_pad": {"site_off_mm": [0, 15], "site": "clean", "site_age_min": [0.5, 2]}},
       "with": {"sharps_box": {}, "hands": {"gloved": "yes"}},
       "makes": {"injection_pad": {"dosed": "yes", "dose_off_pct": [0, 3], "angle_off_deg": [0, 10], "dirty_moves": 0}, "syringe": {"place": "sharps box", "recapped": "no", "touches": 0}},
       "keeps": {"injection_pad": ["site_off_mm", "site"]},
@@ -4683,7 +4683,7 @@
       "id": "wash-hands-well", "title": "Wash hands so that no glow powder is left under a lamp", "field": "health and care",
       "given": {"hands": {"state": "powdered"}, "paper_towel": {"count": 2}},
       "with": {"soap": {}, "running_water": {}, "lamp": {"light": "uv"}},
-      "makes": {"hands": {"glow_pct": [0, 2], "wet": "no", "scrubbed_s": [20, null], "touches": 0}}
+      "makes": {"hands": {"glow_pct": [0, 2], "wet": "no", "scrubbed_s": [20, null], "tap_touches": 0}}
     },
     {
       "id": "lather-hands", "title": "Rub soap over palms, backs, thumbs, nails, and between fingers for 20 seconds",
@@ -4704,7 +4704,7 @@
     {
       "id": "dry-hands", "title": "Dry hands, and shut the tap with the towel",
       "given": {"hands": {"wet": "yes"}, "paper_towel": {"count": 2}},
-      "makes": {"hands": {"wet": "no", "touches": 0}},
+      "makes": {"hands": {"wet": "no", "tap_touches": 0}},
       "keeps": {"hands": ["scrubbed_s"]},
       "costs": {"success": 0.97, "minutes": 0.3}, "practice_minutes": 2
     },
@@ -4713,14 +4713,14 @@
       "given": {"hands": {"wet": "no"}},
       "with": {"lamp": {"light": "uv"}},
       "makes": {"hands": {"glow_pct": [0, 2]}},
-      "keeps": {"hands": ["wet", "scrubbed_s", "touches"]},
+      "keeps": {"hands": ["wet", "scrubbed_s", "tap_touches"]},
       "costs": {"success": 0.95, "minutes": 0.5}, "practice_minutes": 3
     },
     {
       "id": "change-a-nappy", "title": "Change a nappy on a baby doll without letting go", "field": "health and care",
-      "given": {"baby_doll": {"state": "dirty"}, "clean_nappy": {}, "wet_wipes": {"count": 5}, "hands": {}, "paper_towel": {"count": 2}},
+      "given": {"baby_doll": {"nappy": "dirty"}, "clean_nappy": {}, "wet_wipes": {"count": 5}, "hands": {}, "paper_towel": {"count": 2}},
       "with": {"waste_bag": {}, "soap": {}, "running_water": {}, "mat": {}},
-      "makes": {"baby_doll": {"state": "clean", "alone_s": 0, "dirt_spots": 0, "gap_mm": [5, 20], "turned_out_frills": 2, "back_to_front_wipes": 0, "place": "cot"}, "hands": {"scrubbed_s": [20, null], "wet": "no"}}
+      "makes": {"baby_doll": {"nappy": "clean", "alone_s": 0, "dirt_spots": 0, "gap_mm": [5, 20], "turned_out_frills": 2, "back_to_front_wipes": 0, "place": "cot"}, "hands": {"scrubbed_s": [20, null], "wet": "no"}}
     },
     {
       "id": "lay-out-kit", "title": "Lay out all that a change needs within arm's reach",
@@ -4731,17 +4731,17 @@
     },
     {
       "id": "clean-baby", "title": "Take a dirty nappy off, and wipe from front to back",
-      "given": {"baby_doll": {"state": "dirty"}, "change_kit": {"missing": 0}, "hands": {}},
+      "given": {"baby_doll": {"nappy": "dirty"}, "change_kit": {"missing": 0}, "hands": {}},
       "with": {"waste_bag": {}, "mat": {}},
-      "makes": {"hands": {}, "baby_doll": {"state": "off", "dirt_spots": 0, "alone_s": 0, "back_to_front_wipes": 0}, "change_kit": {"missing": 0}},
+      "makes": {"hands": {}, "baby_doll": {"nappy": "off", "dirt_spots": 0, "alone_s": 0, "back_to_front_wipes": 0}, "change_kit": {"missing": 0}},
       "costs": {"success": 0.93, "minutes": 2}, "practice_minutes": 15,
       "tips": ["Keep one hand on the baby."]
     },
     {
       "id": "fasten-nappy", "title": "Fasten a clean nappy so that two fingers fit at the waist, and lay the baby in a cot",
-      "given": {"baby_doll": {"state": "off", "dirt_spots": 0, "alone_s": 0}, "change_kit": {"missing": 0}, "hands": {}},
+      "given": {"baby_doll": {"nappy": "off", "dirt_spots": 0, "alone_s": 0}, "change_kit": {"missing": 0}, "hands": {}},
       "with": {"mat": {}},
-      "makes": {"hands": {}, "baby_doll": {"state": "clean", "gap_mm": [5, 20], "turned_out_frills": 2, "alone_s": 0, "place": "cot"}},
+      "makes": {"hands": {}, "baby_doll": {"nappy": "clean", "gap_mm": [5, 20], "turned_out_frills": 2, "alone_s": 0, "place": "cot"}},
       "keeps": {"baby_doll": ["dirt_spots", "back_to_front_wipes"]},
       "costs": {"success": 0.94, "minutes": 1}, "practice_minutes": 10
     },
@@ -4824,7 +4824,7 @@
       "id": "write-a-polite-letter", "title": "Write a letter that asks for one thing, and address its envelope", "field": "language and writing",
       "given": {"paper": {}, "envelope": {}, "stamp": {}},
       "with": {"brief": {}, "pen_and_paper": {}},
-      "makes": {"letter": {"requests": 1, "missed": 0, "parts_missing": 0, "misspelled": 0, "insults": 0, "place": "envelope"}, "envelope": {"wrong": 0, "stamped": "yes", "sealed": "yes"}}
+      "makes": {"letter": {"requests": 1, "missed": 0, "parts_missing": 0, "misspelled": 0, "rude_lines": 0, "place": "envelope"}, "envelope": {"wrong": 0, "stamped": "yes", "sealed": "yes"}}
     },
     {
       "id": "plan-letter", "title": "List what a reader has to know, and what you ask for",
@@ -4836,7 +4836,7 @@
       "id": "draft-letter", "title": "Write a letter with its address, date, greeting, request, thanks, and name",
       "given": {"paper": {}},
       "with": {"written_plan": {"cases": 1, "missed": 0, "about": "letter"}, "pen_and_paper": {}},
-      "makes": {"letter": {"requests": 1, "missed": 0, "parts_missing": 0, "insults": 0, "misspelled": [0, 10]}},
+      "makes": {"letter": {"requests": 1, "missed": 0, "parts_missing": 0, "rude_lines": 0, "misspelled": [0, 10]}},
       "costs": {"success": 0.9, "minutes": 12}, "practice_minutes": 120,
       "tips": ["Put the request in the first three lines."]
     },
@@ -5125,7 +5125,7 @@
       "id": "milk-a-goat", "title": "Milk a goat by hand into a clean pail", "field": "garden, animals, outdoors",
       "given": {"goat": {"udder": "full", "standing": "in the pen"}, "teat_dip": {}, "goat_feed": {"g": 500}, "hands": {}, "paper_towel": {"count": 2}, "wet_wipes": {"count": 2}},
       "with": {"bucket": {}, "milking_stand": {}, "strainer": {"hole_mm": [0, 0.2]}, "fridge": {}, "soap": {}, "running_water": {}, "thermometer": {}, "ice": {}, "glass_jar": {}},
-      "makes": {"goat": {"udder": "soft", "teats": "dipped", "standing": "in the pen", "kicks": [0, 1]}, "goat_milk": {"yield_g": [800, 2000], "hairs": 0, "missed": 0, "cool_c": [0, 5], "false": 0, "dirty_moves": 0, "warm_s": [0, 7200], "dated": "yes"}, "hands": {"scrubbed_s": [20, null]}}
+      "makes": {"goat": {"udder": "soft", "teats": "dipped", "standing": "in the pen", "kicks": [0, 1]}, "goat_milk": {"yield_g": [800, 2000], "hairs": 0, "clots_missed": 0, "cool_c": [0, 5], "clots_false": 0, "dirty_moves": 0, "warm_s": [0, 7200], "dated": "yes"}, "hands": {"scrubbed_s": [20, null]}}
     },
     {
       "id": "stand-goat", "title": "Lead a goat to its stand with feed, and shut its collar",
@@ -5139,15 +5139,15 @@
       "id": "strip-first-milk", "title": "Wipe an udder, and look at the first squirts for clots",
       "given": {"goat": {"standing": "on the stand", "udder": "full"}, "wet_wipes": {"count": 2}},
       "with": {"hands": {"wet": "no", "scrubbed_s": [20, null], "wet_age_min": [0, 15]}},
-      "makes": {"goat": {"teats": "clean"}, "goat_milk": {"missed": 0, "false": 0}},
+      "makes": {"goat": {"teats": "clean"}, "goat_milk": {"clots_missed": 0, "clots_false": 0}},
       "keeps": {"goat": ["standing", "udder"]},
       "costs": {"success": 0.94, "minutes": 2}, "practice_minutes": 15
     },
     {
       "id": "hand-milk", "title": "Milk both teats in turn until the udder is soft",
-      "given": {"goat": {"teats": "clean", "teats_age_min": [0, 5], "standing": "on the stand", "udder": "full"}, "goat_milk": {"missed": 0, "false": 0}},
+      "given": {"goat": {"teats": "clean", "teats_age_min": [0, 5], "standing": "on the stand", "udder": "full"}, "goat_milk": {"clots_missed": 0, "clots_false": 0}},
       "with": {"bucket": {}},
-      "makes": {"goat": {"udder": "soft", "kicks": [0, 1]}, "goat_milk": {"yield_g": [800, 2000], "missed": 0, "false": 0, "dirty_moves": 0}},
+      "makes": {"goat": {"udder": "soft", "kicks": [0, 1]}, "goat_milk": {"yield_g": [800, 2000], "clots_missed": 0, "clots_false": 0, "dirty_moves": 0}},
       "keeps": {"goat": ["standing"], "goat_milk": "rest"},
       "costs": {"success": 0.82, "minutes": 10}, "practice_minutes": 240,
       "tips": ["Close the top finger first, so that the milk goes down and not back up."]
@@ -5162,9 +5162,9 @@
     },
     {
       "id": "strain-milk", "title": "Strain milk through a filter into a clean jar",
-      "given": {"goat_milk": {"yield_g": [800, 2000], "missed": 0, "missed_age_min": [0, 30], "false": 0, "dirty_moves": 0}},
+      "given": {"goat_milk": {"yield_g": [800, 2000], "clots_missed": 0, "clots_missed_age_min": [0, 30], "clots_false": 0, "dirty_moves": 0}},
       "with": {"strainer": {"hole_mm": [0, 0.2]}, "glass_jar": {}},
-      "makes": {"goat_milk": {"yield_g": [800, 2000], "hairs": 0, "missed": 0, "false": 0, "dirty_moves": 0, "chill": "due"}},
+      "makes": {"goat_milk": {"yield_g": [800, 2000], "hairs": 0, "clots_missed": 0, "clots_false": 0, "dirty_moves": 0, "chill": "due"}},
       "costs": {"success": 0.96, "minutes": 3}, "practice_minutes": 3
     },
     {
@@ -5478,23 +5478,23 @@
     },
     {
       "id": "change-engine-oil", "title": "Change the oil and filter of a van over a pit", "field": "vehicles and bikes",
-      "given": {"van": {"oil": "old", "power": "off"}, "oil_filter": {"count": 1}, "washer": {"count": 1, "made_of": "copper"}, "oil": {"g": 4500, "for": "engine"}},
+      "given": {"van": {"oil": "old", "engine": "off"}, "oil_filter": {"count": 1}, "washer": {"count": 1, "made_of": "copper"}, "oil": {"g": 4500, "for": "engine"}},
       "with": {"spanner": {}, "torque_wrench": {}, "bucket": {}, "rags": {}, "service_pit": {}, "funnel": {}, "gloves": {"stop": "liquid"}},
-      "makes": {"van": {"oil": "new", "filter": "new", "power": "off", "level_off_mm": [0, 5], "leaks": 0, "washer": "new", "torque_off_pct": [0, 10], "bolts": "torqued"}, "waste_oil": {"spilt_g": [0, 20], "stored": "sealed drum", "drained_g": [4000, null], "filters": 1}}
+      "makes": {"van": {"oil": "new", "filter": "new", "engine": "off", "level_off_mm": [0, 5], "leaks": 0, "washer": "new", "torque_off_pct": [0, 10], "bolts": "torqued"}, "waste_oil": {"spilt_g": [0, 20], "stored": "sealed drum", "drained_g": [4000, null], "filters": 1}}
     },
     {
       "id": "warm-engine", "title": "Run an engine for five minutes in the open, and stop it",
-      "given": {"van": {"oil": "old", "power": "off"}},
+      "given": {"van": {"oil": "old", "engine": "off"}},
       "with": {"service_pit": {}},
-      "makes": {"van": {"power": "warm"}},
+      "makes": {"van": {"engine": "warm"}},
       "keeps": {"van": ["oil"]},
       "costs": {"success": 0.98, "minutes": 6}, "practice_minutes": 3
     },
     {
       "id": "drain-oil", "title": "Take out a drain plug, and let the old oil run into a bucket",
-      "given": {"van": {"oil": "old", "power": "warm", "power_age_min": [5, 30]}},
+      "given": {"van": {"oil": "old", "engine": "warm", "engine_age_min": [5, 30]}},
       "with": {"spanner": {}, "bucket": {}, "service_pit": {}, "gloves": {"stop": "liquid"}},
-      "makes": {"van": {"oil": "drained", "power": "off"}, "waste_oil": {"spilt_g": [0, 20], "drained_g": [4000, null]}},
+      "makes": {"van": {"oil": "drained", "engine": "off"}, "waste_oil": {"spilt_g": [0, 20], "drained_g": [4000, null]}},
       "costs": {"success": 0.93, "minutes": 15}, "practice_minutes": 20,
       "tips": ["Warm oil is meant; hot oil burns through gloves."]
     },
@@ -5503,7 +5503,7 @@
       "given": {"van": {"oil": "drained"}, "oil_filter": {"count": 1}},
       "with": {"rags": {}, "service_pit": {}, "gloves": {"stop": "liquid"}},
       "makes": {"van": {"filter": "new"}},
-      "keeps": {"van": ["oil", "power"]},
+      "keeps": {"van": ["oil", "engine"]},
       "costs": {"success": 0.93, "minutes": 5}, "practice_minutes": 15,
       "tips": ["Two rings on one filter pour out all the oil."]
     },
@@ -5519,7 +5519,7 @@
       "id": "fill-and-check-oil", "title": "Fill new oil to its mark, and run the engine for a minute",
       "given": {"van": {"filter": "new", "oil": "drained", "torque_off_pct": [0, 10], "bolts": "torqued"}, "oil": {"g": 4500, "for": "engine"}},
       "with": {"funnel": {}, "service_pit": {}},
-      "makes": {"van": {"oil": "new", "power": "off", "level_off_mm": [0, 5], "filled": "yes"}},
+      "makes": {"van": {"oil": "new", "engine": "off", "level_off_mm": [0, 5], "filled": "yes"}},
       "keeps": {"van": ["torque_off_pct", "filter", "washer", "bolts"]},
       "costs": {"success": 0.94, "minutes": 9}, "practice_minutes": 15,
       "tips": ["Stop the engine for five minutes before you read the level."]
@@ -5866,7 +5866,7 @@
     {
       "id": "settle-a-complaint", "title": "Settle the complaint of an angry customer who is played by a partner", "field": "work and service",
       "with": {"brief": {}, "rule_book": {}, "people": {}, "computer": {}},
-      "makes": {"complaint_talk": {"interruptions": 0, "insults": 0, "rules_broken": 0, "offers": [1, 2], "agreed": "yes", "minutes": [3, 15], "apologies": [1, 3], "unagreed_lines": 0}, "complaint_note": {"facts_missed": 0, "promises_missed": 0, "lines_wrong": 0}}
+      "makes": {"complaint_talk": {"interruptions": 0, "blame_lines": 0, "rules_broken": 0, "offers": [1, 2], "agreed": "yes", "minutes": [3, 15], "apologies": [1, 3], "unagreed_lines": 0}, "complaint_note": {"facts_missed": 0, "promises_missed": 0, "lines_wrong": 0}}
     },
     {
       "id": "hear-complaint", "title": "Hear a complaint to its end, and note each fact",
@@ -5878,7 +5878,7 @@
       "id": "offer-remedy", "title": "Say sorry, and offer one or two remedies that the rules allow",
       "given": {"complaint_talk": {"interruptions": 0, "unagreed_lines": 0, "missed": 0}},
       "with": {"rule_book": {}, "people": {}},
-      "makes": {"complaint_talk": {"interruptions": 0, "insults": 0, "rules_broken": 0, "offers": [1, 2], "agreed": "yes", "minutes": [3, 15], "apologies": [1, 3], "unagreed_lines": 0}},
+      "makes": {"complaint_talk": {"interruptions": 0, "blame_lines": 0, "rules_broken": 0, "offers": [1, 2], "agreed": "yes", "minutes": [3, 15], "apologies": [1, 3], "unagreed_lines": 0}},
       "keeps": {"complaint_talk": "rest"},
       "costs": {"success": 0.86, "minutes": 4}, "practice_minutes": 120,
       "tips": ["Say what you can do before what you cannot."]
@@ -5965,7 +5965,7 @@
       "id": "streak-a-plate", "title": "Streak baker's yeast on a plate until single colonies grow", "field": "maths and science",
       "given": {"agar_plate": {"count": 1, "unlabelled": 1}, "yeast_broth": {"g": 1}},
       "with": {"inoculation_loop": {}, "torch": {"stands": "yes"}, "incubator": {}, "alcohol": {}, "safety_glasses": {}, "marker_pen": {}, "magnifier": {}},
-      "makes": {"streaked_plate": {"single_colonies": [10, null], "strangers": 0, "gouges": 0, "lid_up": 0, "off_pct": [0, 10], "unlabelled": 0}, "lab_bench": {"undone": 0, "flame_left_on": 0, "alcohol_near_flame": 0}}
+      "makes": {"streaked_plate": {"single_colonies": [10, null], "strangers": 0, "gouges": 0, "lid_up": 0, "off_pct": [0, 10], "unlabelled": 0}, "lab_bench": {"unwiped": 0, "flame_left_on": 0, "alcohol_near_flame": 0}}
     },
     {
       "id": "streak-quadrants", "title": "Streak a plate in four parts, with a flamed and cooled loop for each",
@@ -5978,7 +5978,7 @@
     {
       "id": "wipe-lab-bench", "title": "Turn a burner off, and once it is off wipe the bench with alcohol",
       "with": {"streaked_plate": {"quarters": 4}, "torch": {"stands": "yes"}, "alcohol": {}},
-      "makes": {"lab_bench": {"undone": 0, "flame_left_on": 0, "alcohol_near_flame": 0}},
+      "makes": {"lab_bench": {"unwiped": 0, "flame_left_on": 0, "alcohol_near_flame": 0}},
       "costs": {"success": 0.99, "minutes": 2}, "practice_minutes": 2
     },
     {
@@ -6178,7 +6178,7 @@
       "id": "lay-a-laminate-floor", "title": "Lay a laminate floor in a room of 2 by 3 metres", "field": "building and home",
       "given": {"floorboard": {"count": 30, "long_mm": [1200, 1300], "wide_mm": [185, 200]}, "underlay": {"count": 1}, "bare_room": {"long_mm": [2950, 3050], "wide_mm": [1950, 2050], "uneven_mm": [0, 3]}},
       "with": {"saw": {}, "tape": {}, "hammer": {}, "spacers": {}},
-      "makes": {"laid_floor": {"gap_mm": [8, 12], "gaps": 0, "joint_shift_mm": [300, null], "bounce_mm": [0, 2], "chips": [0, 2], "bare_spots": 0, "short": 0, "underlay_gaps": 0, "narrow_rows": 0}}
+      "makes": {"laid_floor": {"edge_gap_mm": [8, 12], "gaps": 0, "joint_shift_mm": [300, null], "bounce_mm": [0, 2], "chips": [0, 2], "bare_spots": 0, "short": 0, "underlay_gaps": 0, "narrow_rows": 0}}
     },
     {
       "id": "plan-board-rows", "title": "Plan the rows so that no row or piece ends too narrow",
@@ -6207,7 +6207,7 @@
       "id": "check-floor-edges", "title": "Pull the spacers, measure the gap at each wall, and walk each joint",
       "given": {"laid_floor": {"gaps": 0}},
       "with": {"tape": {}, "spacers": {}},
-      "makes": {"laid_floor": {"gap_mm": [8, 12], "bounce_mm": [0, 2]}},
+      "makes": {"laid_floor": {"edge_gap_mm": [8, 12], "bounce_mm": [0, 2]}},
       "keeps": {"laid_floor": "rest"},
       "costs": {"success": 0.96, "minutes": 8}, "practice_minutes": 8
     },
@@ -6215,17 +6215,17 @@
       "id": "set-a-fence-post", "title": "Set two fence posts in concrete, and fix a panel between them", "field": "building and home",
       "given": {"fence_post": {"count": 2, "long_mm": [2350, 2450]}, "post_mix": {"g": 80000}, "fence_panel": {"state": "loose", "wide_mm": [1820, 1840], "high_mm": [1490, 1510]}, "water": {"g": 10000}, "screw_set": {"count": 1}},
       "with": {"buried_line_plan": {}, "digging_tool": {"long_mm": [900, null], "blade": "solid"}, "spirit_level": {}, "tape": {}, "screwdriver": {}, "hand_drill": {}, "gloves": {"stop": "cuts"}},
-      "makes": {"fence": {"off_plumb_mm": [0, 5], "post_depth_mm": [580, 650], "off_level_mm": [0, 5], "rock_mm": [0, 2], "gap_mm": [40, 60], "lines_within_500_mm_of": 0, "bad_screws": 0}, "post_holes": {"lines_hit": 0}}
+      "makes": {"fence": {"off_plumb_mm": [0, 5], "post_depth_mm": [580, 650], "off_level_mm": [0, 5], "rock_mm": [0, 2], "ground_gap_mm": [40, 60], "lines_within_500_mm_of": 0, "bad_screws": 0}, "post_holes": {"lines_hit": 0}}
     },
     {
       "id": "mark-post-holes", "title": "Mark two post holes clear of each buried pipe and cable",
       "with": {"buried_line_plan": {}, "tape": {}},
-      "makes": {"post_holes": {"off_mm": [0, 5], "lines_within_500_mm_of": 0}},
+      "makes": {"post_holes": {"apart_off_mm": [0, 5], "lines_within_500_mm_of": 0}},
       "costs": {"success": 0.95, "minutes": 8}, "practice_minutes": 15
     },
     {
       "id": "dig-post-holes", "title": "Dig two holes 600 mm deep and 200 to 230 mm wide on their marks",
-      "given": {"post_holes": {"off_mm": [0, 5], "lines_within_500_mm_of": 0}},
+      "given": {"post_holes": {"apart_off_mm": [0, 5], "lines_within_500_mm_of": 0}},
       "with": {"digging_tool": {"long_mm": [900, null], "blade": "solid"}, "tape": {}, "gloves": {"stop": "cuts"}},
       "makes": {"post_holes": {"holes": 2, "deep_mm": [580, 650], "lines_hit": 0, "wide_mm": [200, 230], "lines_within_500_mm_of": 0}},
       "keeps": {"post_holes": "rest"},
@@ -6243,7 +6243,7 @@
       "id": "prop-panel", "title": "Prop a panel level between posts once their concrete has set, and mark its screw holes",
       "given": {"fence": {"span_off_mm": [0, 5], "span_off_mm_age_min": [1440, null], "off_plumb_mm": [0, 5]}, "fence_panel": {"state": "loose", "wide_mm": [1820, 1840], "high_mm": [1490, 1510]}},
       "with": {"spirit_level": {}},
-      "makes": {"fence": {"off_level_mm": [0, 5], "gap_mm": [40, 60], "fixing": "marked"}},
+      "makes": {"fence": {"off_level_mm": [0, 5], "ground_gap_mm": [40, 60], "fixing": "marked"}},
       "keeps": {"fence": ["off_plumb_mm", "post_depth_mm", "lines_within_500_mm_of"]},
       "costs": {"success": 0.94, "minutes": 6}, "practice_minutes": 12
     },
@@ -6329,7 +6329,7 @@
       "id": "felt-a-shed-roof", "title": "Cover a shed roof with felt that keeps a hose out", "field": "building and home",
       "given": {"shed_roof": {"long_mm": [2350, 2450], "slope_mm": [950, 1050], "cover": "bare"}, "roof_felt": {"mm": 8000}, "glue": {"g": 500, "bonds": "felt"}, "felt_nail": {"count": 160}},
       "with": {"ladder": {"held": "yes"}, "hammer": {}, "knife": {}, "tape": {}, "running_water": {}},
-      "makes": {"shed_roof": {"overlap_mm": [75, 120], "uneven": 0, "drips": 0, "minutes": [10, null], "unsafe_moves": 0, "edge_drop_mm": [40, 60], "cover": "felt"}}
+      "makes": {"shed_roof": {"overlap_mm": [75, 120], "uneven": 0, "drips": 0, "hosed_mins": [10, null], "unsafe_moves": 0, "edge_drop_mm": [40, 60], "cover": "felt"}}
     },
     {
       "id": "cut-felt", "title": "Cut felt into lengths that hang over each end by 50 mm",
@@ -6350,7 +6350,7 @@
       "id": "hose-for-drips", "title": "Hose a roof for ten minutes, and look for drips inside",
       "given": {"shed_roof": {"cover": "felt"}},
       "with": {"running_water": {}},
-      "makes": {"shed_roof": {"drips": 0, "minutes": [10, null]}},
+      "makes": {"shed_roof": {"drips": 0, "hosed_mins": [10, null]}},
       "keeps": {"shed_roof": "rest"},
       "costs": {"success": 0.97, "minutes": 12}, "practice_minutes": 3
     },
@@ -6358,7 +6358,7 @@
       "id": "pull-an-espresso", "title": "Pull an espresso, and top it with silky milk", "field": "food",
       "given": {"coffee_beans": {"g": 18}, "milk": {"g": 150}, "espresso_machine": {"state": "hot", "dirty": 0}},
       "with": {"coffee_grinder": {}, "scale": {}, "tamper": {}, "jug": {}, "cup": {}, "thermometer": {}},
-      "makes": {"milk_coffee": {"shot_g": [34, 38], "shot_s": [25, 32], "temp_c": [58, 65], "bubbles": 0, "foam_mm": [5, 10], "g": 180}, "espresso_machine": {"state": "hot", "dirty": 0}}
+      "makes": {"milk_coffee": {"shot_g": [34, 38], "shot_s": [25, 32], "temp_c": [58, 65], "big_bubbles": 0, "foam_mm": [5, 10], "g": 180}, "espresso_machine": {"state": "hot", "dirty": 0}}
     },
     {
       "id": "grind-and-tamp", "title": "Grind 18 g of coffee, and press it level",
@@ -6379,15 +6379,15 @@
       "id": "steam-milk", "title": "Steam milk to 60 degrees with no bubble that you can see",
       "given": {"milk": {"g": 150}, "espresso_machine": {"state": "hot"}},
       "with": {"jug": {}, "thermometer": {}},
-      "makes": {"steamed_milk": {"temp_c": [58, 65], "bubbles": 0}, "espresso_machine": {"state": "hot", "dirty": [1, 3]}},
+      "makes": {"steamed_milk": {"temp_c": [58, 65], "big_bubbles": 0}, "espresso_machine": {"state": "hot", "dirty": [1, 3]}},
       "costs": {"success": 0.85, "minutes": 2}, "practice_minutes": 120,
       "tips": ["Draw air in only until the jug feels warm."]
     },
     {
       "id": "pour-milk", "title": "Pour steamed milk into a shot before either goes flat",
-      "given": {"espresso": {"shot_g": [34, 38], "shot_s": [25, 32], "shot_s_age_min": [0, 2]}, "steamed_milk": {"temp_c": [58, 65], "bubbles": 0, "bubbles_age_min": [0, 1]}},
+      "given": {"espresso": {"shot_g": [34, 38], "shot_s": [25, 32], "shot_s_age_min": [0, 2]}, "steamed_milk": {"temp_c": [58, 65], "big_bubbles": 0, "big_bubbles_age_min": [0, 1]}},
       "with": {"cup": {}},
-      "makes": {"milk_coffee": {"shot_g": [34, 38], "shot_s": [25, 32], "temp_c": [58, 65], "bubbles": 0, "foam_mm": [5, 10], "g": 180}},
+      "makes": {"milk_coffee": {"shot_g": [34, 38], "shot_s": [25, 32], "temp_c": [58, 65], "big_bubbles": 0, "foam_mm": [5, 10], "g": 180}},
       "costs": {"success": 0.9, "minutes": 0.5}, "practice_minutes": 45
     },
     {
@@ -6433,7 +6433,7 @@
       "id": "hone-a-kitchen-knife", "title": "Sharpen a dull kitchen knife on stones until it slices paper", "field": "food",
       "given": {"kitchen_knife": {"edge": "dull", "chips": 0}, "water": {"g": 1000}},
       "with": {"whetstones": {}, "marker_pen": {}, "leather_strop": {}, "pen_and_paper": {}, "rags": {"damp": "yes"}},
-      "makes": {"kitchen_knife": {"edge": "sharp", "tears": 0, "cuts": 10, "off_deg": [0, 2], "sharp_edges": 0, "chips": 0, "unsafe_moves": 0}}
+      "makes": {"kitchen_knife": {"edge": "sharp", "tears": 0, "cuts": 10, "off_deg": [0, 2], "burr_spots": 0, "chips": 0, "unsafe_moves": 0}}
     },
     {
       "id": "raise-a-burr", "title": "Grind each side at one angle until a burr runs from heel to tip",
@@ -6447,13 +6447,13 @@
       "id": "polish-edge", "title": "Polish an edge on a fine stone and a strop until the burr is gone",
       "given": {"kitchen_knife": {"edge": "burred", "off_deg": [0, 2], "chips": 0, "unsafe_moves": 0}},
       "with": {"whetstones": {}, "leather_strop": {}, "rags": {"damp": "yes"}},
-      "makes": {"kitchen_knife": {"edge": "sharp", "sharp_edges": 0, "off_deg": [0, 2], "chips": 0, "unsafe_moves": 0}},
+      "makes": {"kitchen_knife": {"edge": "sharp", "burr_spots": 0, "off_deg": [0, 2], "chips": 0, "unsafe_moves": 0}},
       "costs": {"success": 0.9, "minutes": 8}, "practice_minutes": 60,
       "tips": ["Pull the edge away from the strop, never into it."]
     },
     {
       "id": "slice-paper", "title": "Wipe a knife, and slice ten strips from a hanging sheet of paper",
-      "given": {"kitchen_knife": {"edge": "sharp", "sharp_edges": 0}},
+      "given": {"kitchen_knife": {"edge": "sharp", "burr_spots": 0}},
       "with": {"pen_and_paper": {}},
       "makes": {"kitchen_knife": {"tears": 0, "cuts": 10}},
       "keeps": {"kitchen_knife": "rest"},
@@ -6530,7 +6530,7 @@
       "id": "wait-a-table", "title": "Take an order for four, and serve it with no mistake about an allergy", "field": "work and service",
       "given": {"hands": {}, "paper_towel": {"count": 2}},
       "with": {"people": {"heads": 4, "allergies": [1, 2]}, "menu": {}, "person": {}, "pen_and_paper": {}, "tray": {}, "soap": {}, "running_water": {}},
-      "makes": {"table_order": {"dishes_wrong": 0, "dishes_missed": 0, "allergies_missed": 0, "allergies_false": 0, "unagreed_lines": 0}, "table_service": {"spills": 0, "wrong": 0, "thumbs_in_food": 0, "left_over": 0, "allergens_served": 0, "gap_between_first_and_last_s": [0, 120], "seats_served": 4, "cleared_early": 0, "allergies_not_said_back": 0}, "hands": {"scrubbed_s": [20, null]}}
+      "makes": {"table_order": {"dishes_wrong": 0, "dishes_missed": 0, "allergies_missed": 0, "allergies_false": 0, "unagreed_lines": 0}, "table_service": {"spills": 0, "wrong": 0, "thumbs_in_food": 0, "plates_left": 0, "allergens_served": 0, "gap_between_first_and_last_s": [0, 120], "seats_served": 4, "cleared_early": 0, "allergies_not_said_back": 0}, "hands": {"scrubbed_s": [20, null]}}
     },
     {
       "id": "take-order", "title": "Take an order for four by seat number, and ask about allergies",
@@ -6557,7 +6557,7 @@
       "id": "clear-table", "title": "Clear a table once each diner has finished",
       "given": {"table_service": {"wrong": 0, "spills": 0, "seats_served": 4}},
       "with": {"people": {}, "tray": {}},
-      "makes": {"table_service": {"left_over": 0, "spills": 0, "cleared_early": 0}},
+      "makes": {"table_service": {"plates_left": 0, "spills": 0, "cleared_early": 0}},
       "keeps": {"table_service": "rest"},
       "costs": {"success": 0.97, "minutes": 3}, "practice_minutes": 10
     },
@@ -6652,7 +6652,7 @@
     {
       "id": "use-an-adrenaline-pen", "title": "Use a trainer pen for a severe allergic reaction", "field": "health and care",
       "given": {"trainer_pen": {"state": "capped"}, "reacting_actor": {"state": "standing"}},
-      "makes": {"trainer_pen": {"state": "fired", "held_s": [3, 10], "off_mm": [0, 40], "thumb_on_end": 0, "fired_after_s": [0, 60]}, "reacting_actor": {"state": "down", "signs_missed": 0, "signs_false": 0, "position_wrong": 0, "got_up": 0}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 120]}}
+      "makes": {"trainer_pen": {"state": "fired", "held_s": [3, 10], "site_off_mm": [0, 40], "thumb_on_end": 0, "fired_after_s": [0, 60]}, "reacting_actor": {"state": "down", "signs_missed": 0, "signs_false": 0, "position_wrong": 0, "got_up": 0}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 120]}}
     },
     {
       "id": "spot-anaphylaxis", "title": "Name each sign of a severe reaction that an actor shows, and no other",
@@ -6672,7 +6672,7 @@
     {
       "id": "fire-pen", "title": "Pull the cap, press the pen into the outer thigh until it clicks, and hold it",
       "given": {"trainer_pen": {"state": "capped"}, "reacting_actor": {"state": "down", "position_wrong": 0, "signs_missed": 0, "signs_false": 0}},
-      "makes": {"trainer_pen": {"state": "fired", "held_s": [3, 10], "off_mm": [0, 40], "thumb_on_end": 0, "fired_after_s": [0, 60]}, "reacting_actor": {"help": "needed"}},
+      "makes": {"trainer_pen": {"state": "fired", "held_s": [3, 10], "site_off_mm": [0, 40], "thumb_on_end": 0, "fired_after_s": [0, 60]}, "reacting_actor": {"help": "needed"}},
       "keeps": {"reacting_actor": "rest"},
       "costs": {"success": 0.93, "minutes": 0.5}, "practice_minutes": 15,
       "tips": ["Use a trainer, never a real pen. It goes through clothes.", "Use a second pen after five minutes when they are no better."]
@@ -6681,7 +6681,7 @@
       "id": "clean-teeth-well", "title": "Clean teeth so that a dye tablet colours a tenth of them at most", "field": "health and care",
       "given": {"teeth": {"state": "coated"}, "floss": {"mm": 450}, "fluoride_paste": {"g": 1}, "dye_tablet": {"count": 1}},
       "with": {"toothbrush": {}, "mirrors": {}, "timer": {}},
-      "makes": {"teeth": {"state": "clean", "covered_pct": [0, 10], "brushed_s": [120, null], "bleeding_spots_new": 0, "missed": 0}}
+      "makes": {"teeth": {"state": "clean", "dyed_pct": [0, 10], "brushed_s": [120, null], "bleeding_spots_new": 0, "missed": 0}}
     },
     {
       "id": "floss-gaps", "title": "Floss both sides of each gap, down to the gum",
@@ -6703,7 +6703,7 @@
       "id": "dye-check", "title": "Chew a dye tablet, and find what is still coloured",
       "given": {"teeth": {"state": "clean", "brushed_s": [120, null]}, "dye_tablet": {"count": 1}},
       "with": {"mirrors": {}},
-      "makes": {"teeth": {"covered_pct": [0, 10]}},
+      "makes": {"teeth": {"dyed_pct": [0, 10]}},
       "keeps": {"teeth": "rest"},
       "costs": {"success": 0.96, "minutes": 2}, "practice_minutes": 5
     },
@@ -6946,7 +6946,7 @@
     {
       "id": "write-a-sonnet", "title": "Write a sonnet on a given theme", "field": "language and writing",
       "with": {"brief": {}, "pen_and_paper": {}, "person": {}},
-      "makes": {"sonnet": {"lines": 14, "off_beat": [0, 2], "false": 0, "turn_missing": 0, "off_theme_lines": 0, "copied_lines": 0, "fillers": [0, 3], "missed": 0, "misspelled": 0}}
+      "makes": {"sonnet": {"lines": 14, "off_beat": [0, 2], "false_rhymes": 0, "turn_missing": 0, "off_theme_lines": 0, "copied_lines": 0, "fillers": [0, 3], "rhymes_missed": 0, "misspelled": 0}}
     },
     {
       "id": "beat-out-lines", "title": "Write ten lines of ten syllables that rise and fall in turn",
@@ -6964,14 +6964,14 @@
     {
       "id": "draft-sonnet", "title": "Write fourteen lines that keep the beat, the rhymes, and the plan",
       "with": {"written_plan": {"missed": 0, "wrong": 0, "about": "sonnet"}, "beat_drill": {"lines": 10, "off_beat": [0, 1]}, "pen_and_paper": {}},
-      "makes": {"sonnet": {"lines": 14, "off_beat": [0, 3], "false": 0, "turn_missing": 0, "off_theme_lines": 0, "copied_lines": 0, "missed": 0}},
+      "makes": {"sonnet": {"lines": 14, "off_beat": [0, 3], "false_rhymes": 0, "turn_missing": 0, "off_theme_lines": 0, "copied_lines": 0, "rhymes_missed": 0}},
       "costs": {"success": 0.8, "minutes": 60}, "practice_minutes": 600
     },
     {
       "id": "mend-sonnet", "title": "Hear a sonnet read by someone else, and mend each line where they trip",
-      "given": {"sonnet": {"lines": 14, "off_beat": [0, 3], "false": 0, "missed": 0, "turn_missing": 0, "off_theme_lines": 0}},
+      "given": {"sonnet": {"lines": 14, "off_beat": [0, 3], "false_rhymes": 0, "rhymes_missed": 0, "turn_missing": 0, "off_theme_lines": 0}},
       "with": {"person": {}, "pen_and_paper": {}},
-      "makes": {"sonnet": {"off_beat": [0, 2], "fillers": [0, 3], "false": 0, "missed": 0, "turn_missing": 0, "off_theme_lines": 0, "misspelled": [0, 10]}},
+      "makes": {"sonnet": {"off_beat": [0, 2], "fillers": [0, 3], "false_rhymes": 0, "rhymes_missed": 0, "turn_missing": 0, "off_theme_lines": 0, "misspelled": [0, 10]}},
       "keeps": {"sonnet": "rest"},
       "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 60
     },
@@ -7006,7 +7006,7 @@
     {
       "id": "write-a-news-story", "title": "Report a staged event in 250 words, with two witnesses quoted", "field": "language and writing",
       "with": {"staged_event": {}, "people": {"heads": 2}, "pen_and_paper": {}, "computer": {}},
-      "makes": {"news_story": {"words": [200, 300], "facts_wrong": 0, "key_facts_missed": 0, "quotes_wrong": 0, "witnesses_quoted": 2, "opinions": 0, "misspelled": 0, "lead_words": [15, 35], "lead_facts_missed": 0}}
+      "makes": {"news_story": {"words": [200, 300], "facts_wrong": 0, "key_facts_missed": 0, "quotes_wrong": 0, "witnesses_quoted": 2, "opinions_of_writer": 0, "names_misspelled": 0, "lead_words": [15, 35], "lead_facts_missed": 0}}
     },
     {
       "id": "note-event", "title": "Note who, what, where, when, and how at an event as it happens",
@@ -7017,20 +7017,20 @@
     {
       "id": "question-witnesses", "title": "Ask two witnesses open questions, write down their words, and have them spell their names",
       "with": {"people": {"heads": 2}, "notes": {"missed": 0, "wrong": 0, "about": "event"}, "pen_and_paper": {}},
-      "makes": {"quote_notes": {"witnesses_quoted": 2, "wrong": 0, "misspelled": 0}},
+      "makes": {"quote_notes": {"witnesses_quoted": 2, "wrong": 0, "names_misspelled": 0}},
       "costs": {"success": 0.88, "minutes": 12}, "practice_minutes": 120
     },
     {
       "id": "write-lead-first", "title": "Write a story with who, what, where, and when in its first sentence",
-      "with": {"notes": {"missed": 0, "wrong": 0, "about": "event"}, "quote_notes": {"witnesses_quoted": 2, "wrong": 0, "misspelled": 0}, "computer": {}},
-      "makes": {"news_story": {"words": [200, 300], "key_facts_missed": 0, "witnesses_quoted": 2, "opinions": 0, "lead_words": [15, 35], "lead_facts_missed": 0}},
+      "with": {"notes": {"missed": 0, "wrong": 0, "about": "event"}, "quote_notes": {"witnesses_quoted": 2, "wrong": 0, "names_misspelled": 0}, "computer": {}},
+      "makes": {"news_story": {"words": [200, 300], "key_facts_missed": 0, "witnesses_quoted": 2, "opinions_of_writer": 0, "lead_words": [15, 35], "lead_facts_missed": 0}},
       "costs": {"success": 0.86, "minutes": 30}, "practice_minutes": 300
     },
     {
       "id": "check-each-fact", "title": "Check each fact, quote, and name in a story against the notes",
       "given": {"news_story": {"words": [200, 300], "key_facts_missed": 0}},
-      "with": {"notes": {"wrong": 0, "about": "event"}, "quote_notes": {"wrong": 0, "misspelled": 0}, "computer": {}},
-      "makes": {"news_story": {"facts_wrong": 0, "quotes_wrong": 0, "misspelled": 0}},
+      "with": {"notes": {"wrong": 0, "about": "event"}, "quote_notes": {"wrong": 0, "names_misspelled": 0}, "computer": {}},
+      "makes": {"news_story": {"facts_wrong": 0, "quotes_wrong": 0, "names_misspelled": 0}},
       "keeps": {"news_story": "rest"},
       "costs": {"success": 0.94, "minutes": 8}, "practice_minutes": 20
     },
@@ -7150,7 +7150,7 @@
       "id": "speed-up-a-query", "title": "Make a slow query ten times faster with the same answer", "field": "computing",
       "given": {"sales_db": {"speed": "slow"}, "slow_query": {"rows_read": [100000, null]}},
       "with": {"computer": {}},
-      "makes": {"sales_db": {"speed": "fast", "times_faster": [10, null], "answer_rows_off": 0, "extra": 0, "write_slower_pct": [0, 30], "done": 5, "stale_rows": 0}}
+      "makes": {"sales_db": {"speed": "fast", "times_faster": [10, null], "answer_rows_off": 0, "extra": 0, "write_slower_pct": [0, 30], "timed_runs": 5, "stale_rows": 0}}
     },
     {
       "id": "read-query-plan", "title": "Read a query plan, name the step that reads too much, save the answer, and time the query and a write",
@@ -7172,7 +7172,7 @@
       "id": "time-fast-query", "title": "Compare every row with the old answer, again after a new sale, and time five runs of the query and of a write",
       "given": {"sales_db": {"speed": "fast", "extra": 0}},
       "with": {"slow_query": {"old_ms_off_pct": [0, 10], "old_write_ms_off_pct": [0, 10], "old_answer_saved": "yes"}, "computer": {}},
-      "makes": {"sales_db": {"times_faster": [10, null], "answer_rows_off": 0, "write_slower_pct": [0, 30], "done": 5, "stale_rows": 0}},
+      "makes": {"sales_db": {"times_faster": [10, null], "answer_rows_off": 0, "write_slower_pct": [0, 30], "timed_runs": 5, "stale_rows": 0}},
       "keeps": {"sales_db": "rest"},
       "costs": {"success": 0.94, "minutes": 8}, "practice_minutes": 30
     },
@@ -7180,7 +7180,7 @@
       "id": "lock-down-accounts", "title": "Give five practice accounts their own strong passwords and a second factor", "field": "computing",
       "given": {"practice_accounts": {"accounts": 5, "shared_passwords": [1, 5]}},
       "with": {"password_manager": {}, "authenticator": {}, "computer": {}, "fire_safe": {}, "pen_and_paper": {}},
-      "makes": {"practice_accounts": {"accounts": 5, "shared_passwords": 0, "shortest_password": [16, null], "without_second_factor": 0, "old_sessions": 0, "locked_out": 0, "hand_made_passwords": 0, "master_words": [5, null], "recoveries": 5}, "recovery_sheet": {"missed": 0, "copies_on_laptop": 0, "place": "safe", "left_over": 0}}
+      "makes": {"practice_accounts": {"accounts": 5, "shared_passwords": 0, "shortest_password": [16, null], "without_second_factor": 0, "old_sessions": 0, "locked_out": 0, "hand_made_passwords": 0, "master_words": [5, null], "recoveries": 5}, "recovery_sheet": {"missed": 0, "copies_on_laptop": 0, "place": "safe", "used_codes_left": 0}}
     },
     {
       "id": "make-long-passwords", "title": "Make a long master phrase, and let a password manager make the rest",
@@ -7202,7 +7202,7 @@
       "id": "test-recovery", "title": "Sign out of each account, get back in with a recovery code, cross the code off, and put the sheet in a safe",
       "given": {"practice_accounts": {"without_second_factor": 0, "accounts": 5}, "recovery_sheet": {"missed": 0, "copies_on_laptop": 0}},
       "with": {"computer": {}, "fire_safe": {}, "password_manager": {}},
-      "makes": {"practice_accounts": {"locked_out": 0, "recoveries": 5}, "recovery_sheet": {"place": "safe", "left_over": 0}},
+      "makes": {"practice_accounts": {"locked_out": 0, "recoveries": 5}, "recovery_sheet": {"place": "safe", "used_codes_left": 0}},
       "keeps": {"practice_accounts": "rest", "recovery_sheet": "rest"},
       "costs": {"success": 0.95, "minutes": 12}, "practice_minutes": 5,
       "tips": ["Each code works once."]
@@ -7246,7 +7246,7 @@
     {
       "id": "test-a-function", "title": "Write tests that catch every planted fault in a function", "field": "computing",
       "with": {"function_spec": {}, "good_function": {}, "broken_functions": {"faults": 8}, "computer": {}},
-      "makes": {"test_suite": {"faults_caught": 8, "false": 0, "rules_untested": 0, "copied_lines": 0, "took_s": [0, 10], "unclear": 0, "flaky_runs": 0, "done": [5, null]}}
+      "makes": {"test_suite": {"faults_caught": 8, "false": 0, "rules_untested": 0, "copied_lines": 0, "took_s": [0, 10], "unclear": 0, "flaky_runs": 0, "runs": [5, null]}}
     },
     {
       "id": "list-test-cases", "title": "List a plain case, an edge, and an error for each rule of a spec",
@@ -7266,7 +7266,7 @@
       "id": "hunt-planted-faults", "title": "Run a suite on faulty copies, add a test for each fault that gets through, and run it five times",
       "given": {"test_suite": {"false": 0, "rules_untested": 0}},
       "with": {"broken_functions": {"faults": 8}, "good_function": {}, "computer": {}},
-      "makes": {"test_suite": {"faults_caught": 8, "took_s": [0, 10], "flaky_runs": 0, "false": 0, "unclear": 0, "copied_lines": 0, "done": [5, null]}},
+      "makes": {"test_suite": {"faults_caught": 8, "took_s": [0, 10], "flaky_runs": 0, "false": 0, "unclear": 0, "copied_lines": 0, "runs": [5, null]}},
       "keeps": {"test_suite": ["rules_untested"]},
       "costs": {"success": 0.9, "minutes": 15}, "practice_minutes": 60
     },
@@ -7274,7 +7274,7 @@
       "id": "sew-a-zip-pouch", "title": "Sew a lined pouch with a zip", "field": "wood and craft",
       "given": {"cloth": {"count": 2}, "zip": {"count": 1, "long_mm": [195, 205]}, "thread": {}, "sewing_machine": {"threaded": "no"}},
       "with": {"scissors": {}, "ruler": {}, "pins": {}, "zip_foot": {}},
-      "makes": {"zip_pouch": {"wide_mm": [190, 210], "raw_edges": 0, "skipped_stitches": 0, "crooked_mm": [0, 2], "holes": 0, "left_over": 0, "smooth_zip_runs": 10, "high_mm": [130, 160], "lined": "yes"}}
+      "makes": {"zip_pouch": {"wide_mm": [190, 210], "raw_edges": 0, "skipped_stitches": 0, "crooked_mm": [0, 2], "holes": 0, "pins_left": 0, "smooth_zip_runs": 10, "high_mm": [130, 160], "lined": "yes"}}
     },
     {
       "id": "cut-pouch-pieces", "title": "Cut two outer and two lining pieces of 220 by 165 mm, square to the thread",
@@ -7287,15 +7287,15 @@
       "id": "sew-zip-in", "title": "Sew a zip between outer and lining on both sides, with an even gap to its teeth",
       "given": {"pouch_pieces": {"count": 4, "off_mm": [0, 1]}, "zip": {"count": 1, "long_mm": [195, 205]}},
       "with": {"zip_foot": {}, "pins": {}, "sewing_machine": {"threaded": "yes", "loops": 0}},
-      "makes": {"zip_strip": {"crooked_mm": [0, 2], "skipped_stitches": 0, "zip_catches": 0, "left_over": 0}},
+      "makes": {"zip_strip": {"crooked_mm": [0, 2], "skipped_stitches": 0, "zip_catches": 0, "pins_left": 0}},
       "costs": {"success": 0.84, "minutes": 20}, "practice_minutes": 150,
       "tips": ["Move the slider past the needle halfway along."]
     },
     {
       "id": "close-pouch", "title": "Open the zip halfway, sew round the pouch, turn it out, and close the lining",
-      "given": {"zip_strip": {"crooked_mm": [0, 2], "skipped_stitches": 0, "zip_catches": 0, "left_over": 0}},
+      "given": {"zip_strip": {"crooked_mm": [0, 2], "skipped_stitches": 0, "zip_catches": 0, "pins_left": 0}},
       "with": {"pins": {}, "scissors": {}, "sewing_machine": {"threaded": "yes", "loops": 0}},
-      "makes": {"zip_pouch": {"wide_mm": [190, 210], "raw_edges": 0, "skipped_stitches": 0, "crooked_mm": [0, 2], "holes": 0, "left_over": 0, "high_mm": [130, 160], "lined": "yes"}},
+      "makes": {"zip_pouch": {"wide_mm": [190, 210], "raw_edges": 0, "skipped_stitches": 0, "crooked_mm": [0, 2], "holes": 0, "pins_left": 0, "high_mm": [130, 160], "lined": "yes"}},
       "costs": {"success": 0.88, "minutes": 20}, "practice_minutes": 60,
       "tips": ["A closed zip leaves you no way to turn it."]
     },
@@ -7400,7 +7400,7 @@
       "id": "carve-a-spoon", "title": "Carve a spoon from green wood", "field": "wood and craft",
       "given": {"green_blank": {"count": 1}, "oil": {"g": 10, "for": "food"}},
       "with": {"axe": {}, "chopping_block": {}, "knife": {}, "hook_knife": {}, "sandpaper": {}, "thigh_guard": {}, "caliper": {}},
-      "makes": {"wooden_spoon": {"long_mm": [200, 260], "thick_mm": [3, 6], "holds_g": [8, 15], "cracks": 0, "rough_spots": 0, "oiled": "yes", "unsafe_moves": 0, "off_mm": [0, 3]}}
+      "makes": {"wooden_spoon": {"long_mm": [200, 260], "bowl_wall_mm": [3, 6], "holds_g": [8, 15], "cracks": 0, "rough_spots": 0, "oiled": "yes", "unsafe_moves": 0, "off_mm": [0, 3]}}
     },
     {
       "id": "axe-out-spoon", "title": "Axe a blank down to the outline of a spoon, with the grain along it",
@@ -7421,13 +7421,13 @@
       "id": "hollow-bowl", "title": "Hollow a bowl across the grain to an even wall, and wrap the spoon in paper",
       "given": {"wooden_spoon": {"long_mm": [200, 260], "off_mm": [0, 2], "unsafe_moves": 0}},
       "with": {"hook_knife": {}, "caliper": {}},
-      "makes": {"wooden_spoon": {"long_mm": [200, 260], "thick_mm": [3, 6], "holds_g": [8, 15], "unsafe_moves": 0, "off_mm": [0, 2]}},
+      "makes": {"wooden_spoon": {"long_mm": [200, 260], "bowl_wall_mm": [3, 6], "holds_g": [8, 15], "unsafe_moves": 0, "off_mm": [0, 2]}},
       "costs": {"success": 0.85, "minutes": 20}, "practice_minutes": 150,
       "tips": ["No thumb on the rim in front of the blade.", "Wrap it in paper the minute you stop carving; bare green wood cracks."]
     },
     {
       "id": "dry-and-finish-spoon", "title": "Sand a spoon that has dried for a week, wet it, sand it again, and oil it",
-      "given": {"wooden_spoon": {"thick_mm": [3, 6], "thick_mm_age_min": [10080, null], "off_mm": [0, 2]}, "oil": {"g": 10, "for": "food"}},
+      "given": {"wooden_spoon": {"bowl_wall_mm": [3, 6], "bowl_wall_mm_age_min": [10080, null], "off_mm": [0, 2]}, "oil": {"g": 10, "for": "food"}},
       "with": {"sandpaper": {}},
       "makes": {"wooden_spoon": {"cracks": 0, "rough_spots": 0, "oiled": "yes", "off_mm": [0, 3]}},
       "keeps": {"wooden_spoon": "rest"},
@@ -7475,7 +7475,7 @@
       "id": "pour-a-candle", "title": "Pour a candle in a glass that burns evenly", "field": "wood and craft",
       "given": {"wax": {"g": 200, "melted": "no"}, "wick": {"count": 1}, "glass_jar": {"count": 1, "wide_mm": [65, 75]}, "candle_scent": {"g": 12}, "hob": {"lit": "no"}},
       "with": {"pot": {}, "thermometer": {}, "wick_holder": {}, "fire_blanket": {}, "scissors": {}, "ruler": {}, "bowl": {}, "match": {"count": 1}},
-      "makes": {"poured_candle": {"off_mm": [0, 3], "slump_mm": [0, 3], "wet_spots_pct": [0, 10], "flame_mm": [10, 30], "gap_mm": [0, 5], "smoke": 0, "minutes": [120, 240], "peak_c": [70, 85], "lit": "no"}, "hob": {"lit": "no"}}
+      "makes": {"poured_candle": {"wick_off_mm": [0, 3], "slump_mm": [0, 3], "wet_spots_pct": [0, 10], "flame_mm": [10, 30], "pool_edge_gap_mm": [0, 5], "smoke": 0, "tested_mins": [120, 240], "peak_c": [70, 85], "lit": "no"}, "hob": {"lit": "no"}}
     },
     {
       "id": "fix-wick", "title": "Stick a wick to the middle of a warm, dry glass",
@@ -7488,14 +7488,14 @@
       "id": "pour-wax", "title": "Stir scent into wax off the heat, and pour it at 55 to 60 degrees",
       "given": {"wax": {"g": 200, "peak_c": [70, 85], "lumps": 0}, "candle_scent": {"g": 12}, "wicked_glass": {"off_mm": [0, 3], "damp": 0}},
       "with": {"thermometer": {}, "wick_holder": {}},
-      "makes": {"poured_candle": {"off_mm": [0, 3], "slump_mm": [0, 3], "wet_spots_pct": [0, 10], "peak_c": [70, 85]}},
+      "makes": {"poured_candle": {"wick_off_mm": [0, 3], "slump_mm": [0, 3], "wet_spots_pct": [0, 10], "peak_c": [70, 85]}},
       "costs": {"success": 0.9, "minutes": 10}, "practice_minutes": 20
     },
     {
       "id": "burn-test-candle", "title": "Trim a wick to 5 mm after two days, watch the candle burn for two hours, and put it out",
-      "given": {"poured_candle": {"off_mm": [0, 3], "off_mm_age_min": [2880, null]}},
+      "given": {"poured_candle": {"wick_off_mm": [0, 3], "wick_off_mm_age_min": [2880, null]}},
       "with": {"scissors": {}, "ruler": {}, "fire_blanket": {}, "match": {"count": 1}},
-      "makes": {"poured_candle": {"flame_mm": [10, 30], "gap_mm": [0, 5], "smoke": 0, "minutes": [120, 240], "lit": "no"}},
+      "makes": {"poured_candle": {"flame_mm": [10, 30], "pool_edge_gap_mm": [0, 5], "smoke": 0, "tested_mins": [120, 240], "lit": "no"}},
       "keeps": {"poured_candle": "rest"},
       "costs": {"success": 0.92, "minutes": 130}, "practice_minutes": 5,
       "tips": ["Stay in the room. Past four hours the glass can crack."]
@@ -7504,28 +7504,28 @@
       "id": "teach-a-dog-to-sit", "title": "Teach a dog to sit on one word, in a place that it does not know", "field": "garden, animals, outdoors",
       "given": {"dog": {"sits": "no"}, "dog_treats": {"g": 150}},
       "with": {"lead_rope": {}, "quiet_room": {}, "busy_park": {}},
-      "makes": {"dog": {"sits": "on one word", "sits_of_ten": [8, 10], "seconds_to_sit_s": [0, 3], "pushed_down": 0, "lead_jerks": 0, "missed": 0, "place": "busy park", "extra": 0}}
+      "makes": {"dog": {"sits": "on one word", "sits_of_ten": [8, 10], "seconds_to_sit_s": [0, 3], "pushed_down": 0, "lead_jerks": 0, "tired_signs_missed": 0, "place": "busy park", "extra": 0}}
     },
     {
       "id": "lure-sit", "title": "Lure a dog into a sit with a treat over its nose, and praise it at once",
       "given": {"dog": {"sits": "no"}, "dog_treats": {"g": 50}},
       "with": {"quiet_room": {}},
-      "makes": {"dog": {"sits": "for a lure", "pushed_down": 0, "missed": 0}},
+      "makes": {"dog": {"sits": "for a lure", "pushed_down": 0, "tired_signs_missed": 0}},
       "costs": {"success": 0.92, "minutes": 20}, "practice_minutes": 60,
       "tips": ["Five minutes at a time, and stop while it still wants more."]
     },
     {
       "id": "add-sit-word", "title": "Say the word once just before the hand moves, then fade the hand out",
-      "given": {"dog": {"sits": "for a lure", "pushed_down": 0, "missed": 0}, "dog_treats": {"g": 50}},
+      "given": {"dog": {"sits": "for a lure", "pushed_down": 0, "tired_signs_missed": 0}, "dog_treats": {"g": 50}},
       "with": {"quiet_room": {}},
-      "makes": {"dog": {"sits": "at home", "missed": 0, "pushed_down": 0, "sits_of_ten": [8, 10]}},
+      "makes": {"dog": {"sits": "at home", "tired_signs_missed": 0, "pushed_down": 0, "sits_of_ten": [8, 10]}},
       "costs": {"success": 0.86, "minutes": 60}, "practice_minutes": 90
     },
     {
       "id": "prove-sit-outside", "title": "Get eight sits of ten from one word in a busy park",
-      "given": {"dog": {"sits": "at home", "missed": 0, "pushed_down": 0, "sits_of_ten": [8, 10]}, "dog_treats": {"g": 50}},
+      "given": {"dog": {"sits": "at home", "tired_signs_missed": 0, "pushed_down": 0, "sits_of_ten": [8, 10]}, "dog_treats": {"g": 50}},
       "with": {"lead_rope": {}, "busy_park": {}},
-      "makes": {"dog": {"sits": "on one word", "sits_of_ten": [8, 10], "seconds_to_sit_s": [0, 3], "lead_jerks": 0, "missed": 0, "pushed_down": 0, "place": "busy park", "extra": 0}},
+      "makes": {"dog": {"sits": "on one word", "sits_of_ten": [8, 10], "seconds_to_sit_s": [0, 3], "lead_jerks": 0, "tired_signs_missed": 0, "pushed_down": 0, "place": "busy park", "extra": 0}},
       "costs": {"success": 0.84, "minutes": 60}, "practice_minutes": 90,
       "tips": ["Start far from the noise, and move closer.", "A second word, a hand sign, or a treat in sight is an extra cue."]
     },
@@ -7562,13 +7562,13 @@
       "id": "inspect-a-beehive", "title": "Inspect a beehive, and find out if its queen lays", "field": "garden, animals, outdoors",
       "given": {"beehive": {"state": "shut"}, "smoker_fuel": {"g": 50}, "bee_smoker": {}},
       "with": {"bee_suit": {}, "hive_notes": {}, "bucket": {}, "flat_blade": {"stiff": "yes"}},
-      "makes": {"beehive": {"state": "shut", "crushed_bees": [0, 3], "order_wrong": 0, "open_s": [0, 1200], "air_c": [14, 35]}, "hive_report": {"eggs_missed": 0, "diseases_missed": 0, "diseases_false": 0, "off_pct": [0, 20], "queen_cells_missed": 0, "frames_read": 10, "eggs_false": 0, "queen_cells_false": 0}, "bee_smoker": {"embers": "out", "gaps": 0}}
+      "makes": {"beehive": {"state": "shut", "crushed_bees": [0, 3], "order_wrong": 0, "open_s": [0, 1200], "air_c": [14, 35]}, "hive_report": {"eggs_missed": 0, "diseases_missed": 0, "diseases_false": 0, "stores_off_pct": [0, 20], "queen_cells_missed": 0, "frames_read": 10, "eggs_false": 0, "queen_cells_false": 0}, "bee_smoker": {"embers": "out", "gaps": 0}}
     },
     {
       "id": "light-smoker", "title": "Light a smoker that blows cool white smoke for twenty minutes, and suit up",
       "given": {"smoker_fuel": {"g": 50}, "bee_smoker": {}},
       "with": {"bee_suit": {}},
-      "makes": {"bee_smoker": {"embers": "glowing", "temp_c": [10, 40], "gaps": 0}},
+      "makes": {"bee_smoker": {"embers": "glowing", "smoke_c": [10, 40], "gaps": 0}},
       "keeps": {"bee_smoker": "rest"},
       "costs": {"success": 0.9, "minutes": 6}, "practice_minutes": 20,
       "tips": ["If a sting has ever made you short of breath, stay out of the hive."]
@@ -7576,7 +7576,7 @@
     {
       "id": "open-hive", "title": "Smoke the door, wait, and lift off the lid without a jerk on a warm, still day",
       "given": {"beehive": {"state": "shut"}},
-      "with": {"bee_smoker": {"embers": "glowing", "temp_c": [10, 40], "gaps": 0}, "bee_suit": {}, "flat_blade": {"stiff": "yes"}},
+      "with": {"bee_smoker": {"embers": "glowing", "smoke_c": [10, 40], "gaps": 0}, "bee_suit": {}, "flat_blade": {"stiff": "yes"}},
       "makes": {"beehive": {"state": "open", "crushed_bees": [0, 1], "air_c": [14, 35]}},
       "costs": {"success": 0.93, "minutes": 4}, "practice_minutes": 20,
       "tips": ["Below 14 degrees the brood gets cold; come back another day."]
@@ -7585,7 +7585,7 @@
       "id": "read-frames", "title": "Lift out each frame, and note eggs, brood, disease, stores, and queen cells",
       "given": {"beehive": {"state": "open", "crushed_bees": [0, 1]}},
       "with": {"bee_smoker": {"embers": "glowing", "gaps": 0}, "bee_suit": {}, "hive_notes": {}, "flat_blade": {"stiff": "yes"}},
-      "makes": {"beehive": {"state": "read", "crushed_bees": [0, 3], "order_wrong": 0}, "hive_report": {"eggs_missed": 0, "diseases_missed": 0, "diseases_false": 0, "off_pct": [0, 20], "queen_cells_missed": 0, "frames_read": 10, "eggs_false": 0, "queen_cells_false": 0}},
+      "makes": {"beehive": {"state": "read", "crushed_bees": [0, 3], "order_wrong": 0}, "hive_report": {"eggs_missed": 0, "diseases_missed": 0, "diseases_false": 0, "stores_off_pct": [0, 20], "queen_cells_missed": 0, "frames_read": 10, "eggs_false": 0, "queen_cells_false": 0}},
       "keeps": {"beehive": ["air_c"]},
       "costs": {"success": 0.82, "minutes": 15}, "practice_minutes": 600,
       "tips": ["Eggs stand like tiny grains of rice; hold the frame with the sun behind you. You need no sight of the queen."]
@@ -7717,13 +7717,13 @@
     {
       "id": "write-questions", "title": "Write one question for each need that asks for a past example, and a scale for its answers",
       "with": {"job_sheet": {"needs": 4}, "pen_and_paper": {}},
-      "makes": {"interview": {"questions": 4, "banned_questions": 0, "leading_questions": 0, "undone": 0}},
+      "makes": {"interview": {"questions": 4, "banned_questions": 0, "leading_questions": 0, "unscaled": 0}},
       "costs": {"success": 0.88, "minutes": 20}, "practice_minutes": 90,
       "tips": ["Family, age, faith, and health stay out."]
     },
     {
       "id": "ask-and-listen", "title": "Ask each question, dig once for detail, and write down the words you hear",
-      "given": {"interview": {"questions": 4, "banned_questions": 0, "leading_questions": 0, "undone": 0}},
+      "given": {"interview": {"questions": 4, "banned_questions": 0, "leading_questions": 0, "unscaled": 0}},
       "with": {"person": {}, "pen_and_paper": {}, "timer": {}},
       "makes": {"interview": {"answers": 4, "wrong": 0, "banned_questions": 0, "leading_questions": 0, "talk_share_pct": [0, 30], "overrun_s": [0, 120], "vague_answers_left": 0}},
       "keeps": {"interview": "rest"},
@@ -7731,7 +7731,7 @@
     },
     {
       "id": "score-answers", "title": "Score each answer on its scale, with the words that earned it, before you talk to anyone",
-      "with": {"interview": {"answers": 4, "wrong": 0, "banned_questions": 0, "leading_questions": 0, "talk_share_pct": [0, 30], "overrun_s": [0, 120], "vague_answers_left": 0, "undone": 0}, "job_sheet": {}},
+      "with": {"interview": {"answers": 4, "wrong": 0, "banned_questions": 0, "leading_questions": 0, "talk_share_pct": [0, 30], "overrun_s": [0, 120], "vague_answers_left": 0, "unscaled": 0}, "job_sheet": {}},
       "makes": {"interview_score": {"needs_scored": 4, "unproved": 0, "wrong": 0, "scores_off": [0, 1], "banned_questions": 0, "leading_questions": 0, "talk_share_pct": [0, 30], "overrun_s": [0, 120], "vague_answers_left": 0}},
       "costs": {"success": 0.88, "minutes": 8}, "practice_minutes": 90
     },
@@ -7875,12 +7875,12 @@
     {
       "id": "write-agenda", "title": "Write an agenda that names the decision, its options, and the minutes for each part",
       "with": {"brief": {}},
-      "makes": {"agenda": {"decision_named": "yes", "undone": 0, "options_listed": [2, null]}},
+      "makes": {"agenda": {"decision_named": "yes", "untimed_parts": 0, "options_listed": [2, null]}},
       "costs": {"success": 0.95, "minutes": 8}, "practice_minutes": 15
     },
     {
       "id": "steer-talk", "title": "Hear each person, park what is off topic, and cut long turns short with thanks",
-      "with": {"agenda": {"decision_named": "yes", "undone": 0, "options_listed": [2, null]}, "people": {"heads": 5}, "whiteboard": {}, "timer": {}},
+      "with": {"agenda": {"decision_named": "yes", "untimed_parts": 0, "options_listed": [2, null]}, "people": {"heads": 5}, "whiteboard": {}, "timer": {}},
       "makes": {"led_meeting": {"silent_people": 0, "longest_turn_s": [0, 120], "options_heard": [2, null], "off_topic_s": [0, 120], "objections_ignored": 0}},
       "costs": {"success": 0.84, "minutes": 20}, "practice_minutes": 240,
       "tips": ["Ask the quietest person first."]
@@ -7933,7 +7933,7 @@
     {
       "id": "paddle-a-kayak", "title": "Paddle a kayak round three buoys, and get out of it upside down", "field": "sport and games",
       "given": {"kayak": {"place": "shore"}, "paddler": {"dressed": "no"}},
-      "with": {"kayak_paddle": {}, "float_vest": {}, "helmet": {}, "calm_bay": {"buoys": 3, "wide_m": [100, null], "temp_c": [18, null]}, "safety_boat": {}},
+      "with": {"kayak_paddle": {}, "float_vest": {}, "helmet": {}, "calm_bay": {"buoys": 3, "wide_m": [100, null], "water_c": [18, null]}, "safety_boat": {}},
       "makes": {"kayak": {"missed": 0, "hits": 0, "took_s": [0, 300], "off_m": [0, 5], "zigzags": [0, 5], "vest_rides_up_mm": [0, 30], "tips_over": 0, "stop_lengths": [0, 2], "place": "shore"}, "paddler": {"calm_exits": 2, "took_s": [0, 15], "let_go_of_kayak": 0, "back_in_boat": "yes"}}
     },
     {
@@ -7947,7 +7947,7 @@
     {
       "id": "capsize-and-exit", "title": "Tip over beside a helper in warm, chest-deep water, slide out, and hold on to the boat, twice",
       "given": {"kayak": {"place": "shore"}, "paddler": {"dressed": "yes", "vest_rides_up_mm": [0, 30]}},
-      "with": {"calm_bay": {"temp_c": [18, null]}, "safety_boat": {}},
+      "with": {"calm_bay": {"water_c": [18, null]}, "safety_boat": {}},
       "makes": {"paddler": {"calm_exits": 2, "took_s": [0, 15], "let_go_of_kayak": 0, "back_in_boat": "yes"}, "kayak": {"place": "afloat"}},
       "keeps": {"paddler": "rest"},
       "costs": {"success": 0.88, "minutes": 15}, "practice_minutes": 30,
@@ -7956,7 +7956,7 @@
     {
       "id": "paddle-straight", "title": "Paddle 100 m in a straight line, and stop within two lengths",
       "given": {"kayak": {"place": "afloat"}},
-      "with": {"paddler": {"calm_exits": 2, "dressed": "yes", "vest_rides_up_mm": [0, 30]}, "kayak_paddle": {}, "calm_bay": {"wide_m": [100, null], "temp_c": [18, null]}, "safety_boat": {}},
+      "with": {"paddler": {"calm_exits": 2, "dressed": "yes", "vest_rides_up_mm": [0, 30]}, "kayak_paddle": {}, "calm_bay": {"wide_m": [100, null], "water_c": [18, null]}, "safety_boat": {}},
       "makes": {"kayak": {"place": "afloat", "off_m": [0, 5], "zigzags": [0, 5], "stop_lengths": [0, 2]}},
       "costs": {"success": 0.87, "minutes": 10}, "practice_minutes": 120,
       "tips": ["Turn your shoulders, and push with the upper hand."]
@@ -7964,7 +7964,7 @@
     {
       "id": "round-buoys", "title": "Turn round three buoys with wide strokes, and land",
       "given": {"kayak": {"place": "afloat", "off_m": [0, 5], "zigzags": [0, 5], "stop_lengths": [0, 2]}},
-      "with": {"kayak_paddle": {}, "calm_bay": {"buoys": 3, "temp_c": [18, null]}, "safety_boat": {}, "paddler": {"dressed": "yes", "vest_rides_up_mm": [0, 30]}},
+      "with": {"kayak_paddle": {}, "calm_bay": {"buoys": 3, "water_c": [18, null]}, "safety_boat": {}, "paddler": {"dressed": "yes", "vest_rides_up_mm": [0, 30]}},
       "makes": {"kayak": {"place": "shore", "missed": 0, "hits": 0, "took_s": [0, 300], "off_m": [0, 5], "zigzags": [0, 5], "vest_rides_up_mm": [0, 30], "tips_over": 0, "stop_lengths": [0, 2]}},
       "keeps": {"kayak": "rest"},
       "costs": {"success": 0.87, "minutes": 10}, "practice_minutes": 60
@@ -11842,7 +11842,7 @@
       "id": "fly-a-drone-survey", "title": "Photograph a field from a drone with no gap, land by hand on a pad, and log the flight", "field": "vehicles and bikes",
       "given": {"drone": {"unchecked_points": [1, null], "place": "case"}, "work_site": {"area": "open"}},
       "with": {"written_plan": {"rules_broken": 0, "missed": 0, "reserve_pct": [25, null], "unagreed_lines": 0, "about": "drone flight"}, "checklist": {}, "logbook": {}, "marker_cones": {}, "people": {}, "person": {}},
-      "makes": {"drone_flight": {"high_m": [0, 121], "lost_sight_s": 0, "over_people_s": 0, "conflicts": 0, "landed_pct": [20, null], "off_m": [0, 1], "events_met": 4, "wrong": 0}, "drone_photos": {"missed_pct": 0, "overlap_pct": [70, null], "blurred": 0}, "drone": {"place": "ground", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "unlogged": 0, "log_errors": 0}}
+      "makes": {"drone_flight": {"high_m": [0, 121], "lost_sight_s": 0, "over_people_s": 0, "conflicts": 0, "landed_pct": [20, null], "off_m": [0, 1], "events_met": 4, "events_wrong": 0}, "drone_photos": {"missed_pct": 0, "overlap_pct": [70, null], "blurred": 0}, "drone": {"place": "ground", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "unlogged": 0, "log_errors": 0}}
     },
     {
       "id": "inspect-by-list", "title": "Go over a machine, a kit, or a load point by point against its checklist, and mark each fault that the examiner put there and nothing else",
@@ -11891,7 +11891,7 @@
       "id": "fly-the-survey", "title": "Fly the planned lines over a field with four surprises from a partner, take photos that overlap, and land on the pad with a fifth of the battery left",
       "given": {"drone": {"unchecked_points": 0, "place": "ground"}},
       "with": {"drone_drill": {"events_met": 4, "mistakes": 0, "slowest_s": [0, 5]}, "written_plan": {"unagreed_lines": 0, "about": "drone flight"}, "work_site": {"area": "shut"}, "people": {}, "person": {}},
-      "makes": {"drone_flight": {"high_m": [0, 121], "lost_sight_s": 0, "over_people_s": 0, "conflicts": 0, "landed_pct": [20, null], "off_m": [0, 1], "events_met": 4, "wrong": 0}, "drone_photos": {"missed_pct": 0, "overlap_pct": [70, null], "blurred": 0}, "drone": {"place": "ground", "unlogged": [1, null]}},
+      "makes": {"drone_flight": {"high_m": [0, 121], "lost_sight_s": 0, "over_people_s": 0, "conflicts": 0, "landed_pct": [20, null], "off_m": [0, 1], "events_met": 4, "events_wrong": 0}, "drone_photos": {"missed_pct": 0, "overlap_pct": [70, null], "blurred": 0}, "drone": {"place": "ground", "unlogged": [1, null]}},
       "keeps": {"drone": ["unchecked_points", "faults_missed", "faults_false"]},
       "costs": {"success": 0.82, "minutes": 25}, "practice_minutes": 240
     },
@@ -12040,7 +12040,7 @@
       "id": "seal-and-charge-an-air-conditioner", "title": "Find and mend the leaks of an empty air conditioner, dry it with a deep vacuum, charge it by weight, and prove that it cools", "field": "building and home",
       "given": {"breaker": {"locked": "yes"}, "ac_unit": {"charge": "out", "hoses": "on", "leaks": [1, 3], "leaks_unmarked": [1, 3]}},
       "with": {"gas_cylinder": {"gases_mixed": 0}, "gauge_set": {}, "nitrogen": {}, "leak_soap": {}, "torch": {}, "brazing_rod": {}, "vacuum_pump": {}, "vacuum_gauge": {}, "scale": {}, "thermometer": {}, "table_book": {}, "safety_glasses": {}, "gloves": {"stop": "heat"}, "extinguisher": {}, "logbook": {}},
-      "makes": {"ac_unit": {"charge": "in", "sooted_joints": 0, "vented_g": [0, 10], "leaks": 0, "leaks_unmarked": 0, "held_drop_bar": 0, "hoses": "off", "unlogged": 0, "log_errors": 0}, "charge_record": {"microns": [0, 500], "held_microns": [0, 500], "off_pct": [0, 3]}, "cooling_check": {"off_c": [0, 2], "air_drop_c": [8, 12], "wrong": 0}}
+      "makes": {"ac_unit": {"charge": "in", "sooted_joints": 0, "vented_g": [0, 10], "leaks": 0, "leaks_unmarked": 0, "held_drop_bar": 0, "hoses": "off", "unlogged": 0, "log_errors": 0}, "charge_record": {"microns": [0, 500], "held_microns": [0, 500], "off_pct": [0, 3]}, "cooling_check": {"subcool_off_c": [0, 2], "air_drop_c": [8, 12], "wrong": 0}}
     },
     {
       "id": "mark-the-leaks", "title": "Fill an empty unit with dry nitrogen to its test pressure through a regulator, and mark each place where soap bubbles grow",
@@ -12086,7 +12086,7 @@
       "id": "prove-the-cooling", "title": "Switch the power back on, run a charged unit for 15 minutes, work out how far its liquid is cooled below the boiling point, measure how much colder the air comes out, and then, in glasses and gloves, take the hoses off with under ten grams let out",
       "given": {"breaker": {"locked": "yes"}, "ac_unit": {"charge": "in", "hoses": "on"}},
       "with": {"gauge_set": {}, "table_book": {}, "thermometer": {}, "charge_record": {"off_pct": [0, 3]}},
-      "makes": {"cooling_check": {"off_c": [0, 2], "air_drop_c": [8, 12], "wrong": 0}, "breaker": {"locked": "no"}, "ac_unit": {"charge": "in", "hoses": "off", "vented_g": [0, 10], "unlogged": [1, null]}},
+      "makes": {"cooling_check": {"subcool_off_c": [0, 2], "air_drop_c": [8, 12], "wrong": 0}, "breaker": {"locked": "no"}, "ac_unit": {"charge": "in", "hoses": "off", "vented_g": [0, 10], "unlogged": [1, null]}},
       "keeps": {"ac_unit": ["leaks", "leaks_unmarked", "held_drop_bar", "sooted_joints"]},
       "costs": {"success": 0.86, "minutes": 25}, "practice_minutes": 180
     },
@@ -12196,7 +12196,7 @@
       "id": "hover-in-water", "title": "Set your weights so that you float at eye level at the surface with an empty vest and a normal breath held, then hover for a minute under water, breathing all the time, with no hand or fin at work, and then change to a full tank",
       "given": {"scuba_kit": {"state": "joined", "unchecked_points": 0}, "water_drill": {"tasks": 4, "panics": 0, "held_breaths": 0, "water_left": 0}},
       "with": {"instructor": {}, "pool": {}},
-      "makes": {"water_drill": {"held_s": [60, null], "drift_m": [0, 0.5], "off_kg": [0, 1], "kicks": 0}, "scuba_kit": {"state": "joined", "unchecked_points": [1, null]}},
+      "makes": {"water_drill": {"hovered_s": [60, null], "drift_m": [0, 0.5], "off_kg": [0, 1], "kicks": 0}, "scuba_kit": {"state": "joined", "unchecked_points": [1, null]}},
       "keeps": {"water_drill": "rest"},
       "costs": {"success": 0.84, "minutes": 20}, "practice_minutes": 240,
       "tips": ["Your lungs are the fine control: wait for each breath to act before you take the next."]
@@ -12204,7 +12204,7 @@
     {
       "id": "make-the-dive", "title": "Go down feet first and clear your ears each metre, stay within reach of your buddy, turn back on the plan, and come up at nine metres a minute with a three-minute stop at five metres",
       "given": {"scuba_kit": {"state": "joined", "unchecked_points": 0}},
-      "with": {"water_drill": {"held_s": [60, null], "drift_m": [0, 0.5], "off_kg": [0, 1], "kicks": 0}, "written_plan": {"unagreed_lines": 0, "about": "dive"}, "instructor": {}, "calm_bay": {}},
+      "with": {"water_drill": {"hovered_s": [60, null], "drift_m": [0, 0.5], "off_kg": [0, 1], "kicks": 0}, "written_plan": {"unagreed_lines": 0, "about": "dive"}, "instructor": {}, "calm_bay": {}},
       "makes": {"dive": {"deep_m": [10, 12], "fastest_up_m_a_min": [0, 9], "stop_s": [180, null], "end_bar": [50, null], "buddy_gap_m": [0, 3], "held_breaths": 0, "touches": 0, "signals_missed": 0, "minutes": [20, null]}, "scuba_kit": {"state": "salty", "unlogged": [1, null]}},
       "keeps": {"scuba_kit": ["unchecked_points", "faults_missed", "faults_false"]},
       "costs": {"success": 0.84, "minutes": 45}, "practice_minutes": 240,
@@ -12248,7 +12248,7 @@
       "id": "restart-a-heart", "title": "Bring back an adult training manikin with presses, breaths, and a defibrillator, with a helper", "field": "health and care",
       "given": {"manikin": {"response": "unknown", "breaths_due": 0}},
       "with": {"defibrillator": {"mode": "training"}, "breathing_mask": {"size": "adult"}, "timer": {}, "person": {}},
-      "makes": {"resuscitation": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "breaths_flat": [0, 1], "breaths_too_big": 0, "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0}, "shock": {"delay_s": [0, 90], "pads_wrong": 0, "touched_during": 0, "pause_s": [0, 10], "orders_missed": 0}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}}
+      "makes": {"resuscitation": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "breaths_flat": [0, 1], "breaths_too_big": 0, "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0}, "shock": {"after_arrival_s": [0, 90], "pads_wrong": 0, "touched_during": 0, "pause_s": [0, 10], "orders_missed": 0}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}}
     },
     {
       "id": "press-and-breathe", "title": "Give five rounds of 30 presses and two breaths: 100 to 120 a minute, five to six centimetres deep, all the way up between them, each breath just enough to lift the chest, and no pause over ten seconds",
@@ -12260,7 +12260,7 @@
     {
       "id": "shock-a-heart", "title": "Switch a defibrillator on as soon as it comes, dry the chest, place the pads as the picture shows while a helper presses, clear everybody, shock, and press again at once",
       "with": {"manikin": {"response": "none", "help": "needed"}, "resuscitation": {"rounds": 5, "long_pauses": 0}, "defibrillator": {"mode": "training"}, "person": {}},
-      "makes": {"shock": {"delay_s": [0, 90], "pads_wrong": 0, "touched_during": 0, "pause_s": [0, 10], "orders_missed": 0}},
+      "makes": {"shock": {"after_arrival_s": [0, 90], "pads_wrong": 0, "touched_during": 0, "pause_s": [0, 10], "orders_missed": 0}},
       "costs": {"success": 0.9, "minutes": 3}, "practice_minutes": 40,
       "tips": ["Look from head to toe and say \"clear\" before you push the button."]
     },
@@ -12281,7 +12281,7 @@
       "id": "wake-a-person-from-an-overdose", "title": "Help a manikin that lies with a slow pulse and no breath after an opioid, with breaths and a nose spray", "field": "health and care",
       "given": {"manikin": {"response": "unknown"}, "naloxone_spray": {"count": 2}},
       "with": {"breathing_mask": {"size": "adult"}, "timer": {}, "person": {}},
-      "makes": {"rescue_breathing": {"breaths": [18, 22], "off_beat": [0, 2], "breaths_flat": [0, 1], "pulse_checked_s": [5, 10], "pulse_gaps": 0}, "overdose_care": {"signs_missed": 0, "sprays": 2, "primed_in_air": 0, "gap_s": [120, 180], "breaths_stopped_s": [0, 15], "turned_wrong": 0, "left_alone": 0}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}}
+      "makes": {"rescue_breathing": {"breaths": [18, 22], "off_beat": [0, 2], "breaths_flat": [0, 1], "pulse_checked_s": [5, 10], "pulse_gaps": 0}, "overdose_care": {"signs_missed": 0, "sprays": 2, "primed_in_air": 0, "spray_gap_s": [120, 180], "breaths_stopped_s": [0, 15], "turned_wrong": 0, "left_alone": 0}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}}
     },
     {
       "id": "spot-an-overdose", "title": "Name the three signs of an opioid overdose in six acted cases, tiny pupils, slow or no breath, and no waking, and say which case is something else",
@@ -12299,7 +12299,7 @@
       "id": "spray-naloxone", "title": "Give one spray of naloxone into a nostril, untested, keep up the breaths, give a second in the other nostril after two to three minutes with no change, and turn the person on their side only once they breathe",
       "given": {"naloxone_spray": {"count": 2}},
       "with": {"acted_people": {"cases": 6, "missed": 0, "false": 0, "acting": "overdosed"}, "manikin": {"response": "none", "help": "needed"}, "breathing_mask": {"size": "adult"}, "timer": {}},
-      "makes": {"overdose_care": {"signs_missed": 0, "sprays": 2, "primed_in_air": 0, "gap_s": [120, 180], "breaths_stopped_s": [0, 15], "turned_wrong": 0, "left_alone": 0}},
+      "makes": {"overdose_care": {"signs_missed": 0, "sprays": 2, "primed_in_air": 0, "spray_gap_s": [120, 180], "breaths_stopped_s": [0, 15], "turned_wrong": 0, "left_alone": 0}},
       "costs": {"success": 0.94, "minutes": 5}, "practice_minutes": 15,
       "tips": ["A test puff empties the spray. It wears off in half an hour or so, so nobody goes home early."]
     },
@@ -12322,14 +12322,14 @@
       "id": "hook-up-a-trailer", "title": "Couple a truck to a trailer, and prove that it holds", "field": "vehicles and bikes",
       "given": {"semitrailer": {"coupled": "no", "lines": "off", "legs": "down"}, "rig": {"place": "yard"}},
       "with": {"wheel_chocks": {"set": "no"}, "torch": {}, "person": {}},
-      "makes": {"semitrailer": {"coupled": "yes", "lines": "on", "legs": "up", "lines_touched": 0, "lights_dead": 0, "done": 2, "gap_mm": 0, "jaws": "shut", "unsafe_moves": 0}, "rig": {"place": "under trailer", "off_mm": [0, 50], "look_outs": [2, null]}}
+      "makes": {"semitrailer": {"coupled": "yes", "lines": "on", "legs": "up", "lines_crossed": 0, "lights_dead": 0, "tugs": 2, "gap_mm": 0, "jaws": "shut", "unsafe_moves": 0}, "rig": {"place": "under trailer", "off_mm": [0, 50], "look_outs": [2, null]}}
     },
     {
       "id": "back-under-a-trailer", "title": "Look at the plate, the pin, and the ground, set the trailer so that the truck just lifts it, and back straight under it, with a walk to look at least twice",
       "given": {"rig": {"place": "yard"}, "semitrailer": {"coupled": "no", "lines": "air on"}},
       "with": {"wheel_chocks": {"set": "yes"}, "person": {}},
       "makes": {"rig": {"place": "under trailer", "off_mm": [0, 50], "look_outs": [2, null]}, "semitrailer": {"coupled": "unproved", "unsafe_moves": 0}},
-      "keeps": {"semitrailer": ["lines", "legs", "lines_touched"]},
+      "keeps": {"semitrailer": ["lines", "legs", "lines_crossed"]},
       "costs": {"success": 0.85, "minutes": 12}, "practice_minutes": 180,
       "tips": ["Get out and look costs a minute. A bent pin costs a trailer."]
     },
@@ -12337,7 +12337,7 @@
       "id": "prove-the-coupling", "title": "Tug twice against the locked trailer, set the brake, stop the engine and pocket the key, then crawl in with a light to see the jaws shut round the pin, the lever locked, and no gap at the plate",
       "given": {"semitrailer": {"coupled": "unproved"}},
       "with": {"rig": {"place": "under trailer"}, "torch": {}, "wheel_chocks": {"set": "yes"}},
-      "makes": {"semitrailer": {"coupled": "yes", "done": 2, "gap_mm": 0, "jaws": "shut", "unsafe_moves": 0}},
+      "makes": {"semitrailer": {"coupled": "yes", "tugs": 2, "gap_mm": 0, "jaws": "shut", "unsafe_moves": 0}},
       "keeps": {"semitrailer": "rest"},
       "costs": {"success": 0.93, "minutes": 6}, "practice_minutes": 45
     },
@@ -12345,7 +12345,7 @@
       "id": "join-air-lines", "title": "Join both air lines to a chocked trailer, each to its own place, fill it with air, show by the pedal and the valve that the lines are not crossed, and lock its brakes",
       "given": {"semitrailer": {"coupled": "no", "lines": "off"}},
       "with": {"wheel_chocks": {"set": "yes"}, "rig": {"place": "yard"}},
-      "makes": {"semitrailer": {"lines": "air on", "lines_touched": 0}},
+      "makes": {"semitrailer": {"lines": "air on", "lines_crossed": 0}},
       "keeps": {"semitrailer": "rest"},
       "costs": {"success": 0.93, "minutes": 8}, "practice_minutes": 30,
       "tips": ["Blue is service, red is emergency."]
@@ -12368,14 +12368,14 @@
       "id": "back-in-a-straight-line", "title": "Back a truck with a trailer 30 metres straight between cones, and mend each drift while it is small",
       "given": {"rig": {"place": "yard"}},
       "with": {"marker_cones": {}},
-      "makes": {"rig": {"moved_m": [30, null], "hits": 0, "pull_ups": [0, 1]}},
+      "makes": {"rig": {"backed_m": [30, null], "hits": 0, "pull_ups": [0, 1]}},
       "keeps": {"rig": "rest"},
       "costs": {"success": 0.87, "minutes": 8}, "practice_minutes": 300,
       "tips": ["Turn the wheel toward the mirror where the trailer grows."]
     },
     {
       "id": "back-round-a-corner", "title": "Agree signals with a spotter, look at the dock on foot, set up, and back round into it, and stop each time that you lose sight of the spotter",
-      "given": {"rig": {"place": "yard", "moved_m": [30, null], "hits": 0, "pull_ups": [0, 1]}},
+      "given": {"rig": {"place": "yard", "backed_m": [30, null], "hits": 0, "pull_ups": [0, 1]}},
       "with": {"person": {}, "marker_cones": {}},
       "makes": {"rig": {"place": "dock", "off_mm": [0, 150], "angle_deg": [0, 3], "gap_mm": [0, 100], "pull_ups": [0, 2], "look_outs": 2, "hits": 0, "moves_unseen": 0}},
       "keeps": {"rig": "rest"},
@@ -12567,7 +12567,7 @@
       "id": "spray-a-weedy-strip", "title": "Spray a strip of weeds with weed killer and nothing beside it, as a certified applicator must", "field": "garden, animals, outdoors",
       "given": {"backpack_sprayer": {"state": "clean", "unchecked_points": [1, null]}, "weed_killer": {"g": 500}, "water": {"g": 15000}, "weedy_strip": {"area": "open"}},
       "with": {"sprayer_setting": {"product_off_pct": [0, 2], "water_off_pct": [0, 2], "over_label": 0}, "pesticide_label": {"missed": 0, "wrong": 0, "false": 0}, "measuring_jug": {}, "spray_clothes": {}, "wind_meter": {}, "checklist": {}, "marker_cones": {}, "people": {}, "logbook": {}, "running_water": {}},
-      "makes": {"weedy_strip": {"missed_pct": [0, 3], "doubled_pct": [0, 5], "drift_m": [0, 1], "wind_ignored": 0, "bare_skin": 0, "spills": 0, "water_gap_broken": 0, "area": "shut", "sign_missing": 0}, "backpack_sprayer": {"state": "clean", "tank_off_pct": [0, 3], "done": 3, "unsafe_moves": 0, "unlogged": 0, "log_errors": 0, "unchecked_points": 0, "faults_missed": 0, "faults_false": 0}}
+      "makes": {"weedy_strip": {"missed_pct": [0, 3], "doubled_pct": [0, 5], "drift_m": [0, 1], "wind_ignored": 0, "bare_skin": 0, "spills": 0, "water_gap_broken": 0, "area": "shut", "sign_missing": 0}, "backpack_sprayer": {"state": "clean", "tank_off_pct": [0, 3], "rinses": 3, "unsafe_moves": 0, "unlogged": 0, "log_errors": 0, "unchecked_points": 0, "faults_missed": 0, "faults_false": 0}}
     },
     {
       "id": "load-a-sprayer", "title": "Put on what the label says, half fill a checked sprayer with water, add the measured weed killer at arm's length below your face, rinse each empty bottle three times into the tank and punch it, and top it up, with an air gap at the tap and no drop spilled",
@@ -12590,7 +12590,7 @@
       "id": "rinse-a-sprayer", "title": "Rinse a sprayer three times, spray the rinse water on the same strip, and wash your clothes apart from others",
       "given": {"backpack_sprayer": {"state": "dirty"}},
       "with": {"running_water": {}, "weedy_strip": {"area": "shut"}, "spray_clothes": {}},
-      "makes": {"backpack_sprayer": {"state": "clean", "done": 3, "unsafe_moves": 0}},
+      "makes": {"backpack_sprayer": {"state": "clean", "rinses": 3, "unsafe_moves": 0}},
       "keeps": {"backpack_sprayer": "rest"},
       "costs": {"success": 0.94, "minutes": 20}, "practice_minutes": 20
     },
@@ -12598,7 +12598,7 @@
       "id": "clean-up-a-pesticide-spill", "title": "Stop a pesticide spill, clean it up, and help a person who was splashed, in a drill with coloured water", "field": "garden, animals, outdoors",
       "given": {"drill_spill": {"state": "spreading", "area": "open"}},
       "with": {"spill_kit": {}, "spray_clothes": {}, "marker_cones": {}, "people": {}, "person": {}, "running_water": {}, "pesticide_label": {}, "marker_pen": {}, "timer": {}},
-      "makes": {"drill_spill": {"state": "gone", "reached_drain": 0, "touched_bare": 0, "dirt_left": 0, "unlabelled": 0}, "splash_care": {"minutes": [15, null], "clothes_left_on": 0, "first_aid_wrong": 0, "call_facts_missed": 0, "delay_s": [0, 30]}}
+      "makes": {"drill_spill": {"state": "gone", "reached_drain": 0, "touched_bare": 0, "residue_left": 0, "unlabelled": 0}, "splash_care": {"minutes": [15, null], "clothes_left_on": 0, "first_aid_wrong": 0, "call_facts_missed": 0, "delay_s": [0, 30]}}
     },
     {
       "id": "rinse-a-splashed-person", "title": "Take the wet clothes off an acted victim, hold running water on the skin and the open eyes for 15 minutes, and tell the poison centre in an acted call what the label says",
@@ -12619,7 +12619,7 @@
       "id": "soak-up-a-spill", "title": "Soak up a held spill from the edge in, bag it, scrub the place with the cleaner that the label names, and soak that up too",
       "given": {"drill_spill": {"state": "held", "area": "shut"}},
       "with": {"spill_kit": {}, "spray_clothes": {}, "pesticide_label": {}},
-      "makes": {"drill_spill": {"state": "gone", "dirt_left": 0, "unlabelled": [1, 20]}},
+      "makes": {"drill_spill": {"state": "gone", "residue_left": 0, "unlabelled": [1, 20]}},
       "keeps": {"drill_spill": ["reached_drain", "touched_bare"]},
       "costs": {"success": 0.93, "minutes": 20}, "practice_minutes": 20,
       "tips": ["Never hose a spill away."]
@@ -12628,7 +12628,7 @@
       "id": "plan-a-flight-in-a-small-plane", "title": "Plan a day flight of four legs in a small plane by sight, with the weather, the load, and the fuel inside the rules", "field": "vehicles and bikes",
       "given": {"weather_report": {}},
       "with": {"map": {}, "rule_book": {}, "geometry_set": {}, "calculator": {}, "pen_and_paper": {}, "questions": {}},
-      "makes": {"flight_legs": {"legs": 4, "courses_off_deg": [0, 2], "distances_off_pct": [0, 2], "low_legs": 0, "headings_off_deg": [0, 3], "times_off_s": [0, 120], "fuel_left_min": [30, null], "missed": 0, "false": 0}, "plane_loads": {"cases": 4, "wrong": 0, "missed": 0, "false": 0}, "weather_report": {"cases": 10, "missed": 0, "false": 0}}
+      "makes": {"flight_legs": {"legs": 4, "courses_off_deg": [0, 2], "distances_off_pct": [0, 2], "low_legs": 0, "headings_off_deg": [0, 3], "times_off_s": [0, 120], "fuel_left_min": [30, null], "tight_fuel_missed": 0, "tight_fuel_false": 0}, "plane_loads": {"cases": 4, "wrong": 0, "missed": 0, "false": 0}, "weather_report": {"cases": 10, "missed": 0, "false": 0}}
     },
     {
       "id": "judge-the-sky", "title": "Say for ten places and hours, half from weather notes, whether a small plane may fly there by sight in the day: three miles of view, and 500 feet below, 1,000 above, and 2,000 beside each cloud",
@@ -12655,7 +12655,7 @@
       "id": "allow-for-the-wind", "title": "Turn the wind and the compass error into a heading, a time, and the fuel for each of four legs, and say which of four fuel loads leaves less than 30 minutes at the end",
       "given": {"flight_legs": {"legs": 4, "courses_off_deg": [0, 2], "distances_off_pct": [0, 2], "low_legs": 0}},
       "with": {"weather_report": {"wrong": 0, "missed": 0}, "rule_book": {}, "calculator": {}, "questions": {}},
-      "makes": {"flight_legs": {"headings_off_deg": [0, 3], "times_off_s": [0, 120], "fuel_left_min": [30, null], "missed": 0, "false": 0}},
+      "makes": {"flight_legs": {"headings_off_deg": [0, 3], "times_off_s": [0, 120], "fuel_left_min": [30, null], "tight_fuel_missed": 0, "tight_fuel_false": 0}},
       "keeps": {"flight_legs": "rest"},
       "costs": {"success": 0.84, "minutes": 30}, "practice_minutes": 240
     },
@@ -12663,7 +12663,7 @@
       "id": "fly-round-an-airfield", "title": "Check a small plane, take off, turn, stall, and glide it high up, and land it on a chosen spot, with an instructor who can take over", "field": "vehicles and bikes",
       "given": {"light_plane": {"place": "parked", "unchecked_points": [1, null]}},
       "with": {"checklist": {}, "instructor": {}, "map": {}, "logbook": {}},
-      "makes": {"light_plane": {"place": "parked", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "unlogged": 0, "log_errors": 0, "calls_missed": 0, "turns_unlooked": 0}, "air_drill": {"height_off_m": [0, 30], "speed_off_kmh": [0, 18], "bank_off_deg": [0, 5], "heading_off_deg": [0, 10], "height_lost_m": [0, 60], "second_stalls": 0, "field_misjudged": 0, "missed": 0, "wrong": 0}, "landing": {"past_spot_m": [0, 120], "off_m": [0, 3], "hard": 0, "calls_missed": 0, "calls_wrong": 0, "helped": 0}}
+      "makes": {"light_plane": {"place": "parked", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "unlogged": 0, "log_errors": 0, "calls_missed": 0, "turns_unlooked": 0}, "air_drill": {"height_off_m": [0, 30], "speed_off_kmh": [0, 18], "bank_off_deg": [0, 5], "heading_off_deg": [0, 10], "height_lost_m": [0, 60], "second_stalls": 0, "field_misjudged": 0, "steps_missed": 0, "steps_wrong": 0}, "landing": {"past_spot_m": [0, 120], "off_centre_m": [0, 3], "hard": 0, "calls_missed": 0, "calls_wrong": 0, "helped": 0}}
     },
     {
       "id": "climb-to-a-practice-height", "title": "Taxi, run up the engine, take off, and climb to 1,000 metres above the ground, with each radio call made and the sky looked over before each turn",
@@ -12684,15 +12684,15 @@
       "id": "glide-to-a-field", "title": "When the instructor pulls the power back, set the best glide speed, pick a field that you can reach, and say each step of the engine list while you glide towards it, and climb away before 150 metres",
       "given": {"air_drill": {"height_off_m": [0, 30], "speed_off_kmh": [0, 18], "bank_off_deg": [0, 5], "heading_off_deg": [0, 10], "height_lost_m": [0, 60], "second_stalls": 0}},
       "with": {"light_plane": {"place": "practice height"}, "instructor": {}, "checklist": {}},
-      "makes": {"air_drill": {"speed_off_kmh": [0, 18], "field_misjudged": 0, "missed": 0, "wrong": 0}},
+      "makes": {"air_drill": {"speed_off_kmh": [0, 18], "field_misjudged": 0, "steps_missed": 0, "steps_wrong": 0}},
       "keeps": {"air_drill": ["height_off_m", "bank_off_deg", "heading_off_deg", "height_lost_m", "second_stalls"]},
       "costs": {"success": 0.84, "minutes": 12}, "practice_minutes": 480
     },
     {
       "id": "land-on-a-spot", "title": "Join the circuit, make each radio call, and land at or up to 120 metres past a chosen spot, or go round when the approach is wrong",
       "given": {"light_plane": {"place": "practice height"}},
-      "with": {"instructor": {}, "air_drill": {"field_misjudged": 0, "missed": 0}},
-      "makes": {"light_plane": {"place": "parked", "unlogged": [1, null]}, "landing": {"past_spot_m": [0, 120], "off_m": [0, 3], "hard": 0, "calls_missed": 0, "calls_wrong": 0, "helped": 0}},
+      "with": {"instructor": {}, "air_drill": {"field_misjudged": 0, "steps_missed": 0}},
+      "makes": {"light_plane": {"place": "parked", "unlogged": [1, null]}, "landing": {"past_spot_m": [0, 120], "off_centre_m": [0, 3], "hard": 0, "calls_missed": 0, "calls_wrong": 0, "helped": 0}},
       "keeps": {"light_plane": ["unchecked_points", "faults_missed", "faults_false", "calls_missed", "turns_unlooked"]},
       "costs": {"success": 0.8, "minutes": 20}, "practice_minutes": 1500,
       "tips": ["Going round is never a mistake. Saving a bad approach often is."]
@@ -12931,7 +12931,7 @@
       "id": "get-under-a-fire-shelter", "title": "Check a practice fire shelter, clear a spot, and get under the shelter in 20 seconds", "field": "garden, animals, outdoors",
       "given": {"worker": {"gear": "off"}, "fire_shelter": {"state": "folded", "unchecked_points": [1, null]}, "open_field": {}},
       "with": {"gear_kit": {}, "checklist": {}, "digging_tool": {}, "timer": {}},
-      "makes": {"worker": {"gear": "on", "gear_missed": 0, "gear_false": 0, "gear_loose": 0}, "open_field": {"wide_m": [1.2, null], "long_m": [2.4, null], "fuel_left": 0, "trees_near": 0}, "fire_shelter": {"state": "open", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "took_s": [0, 20], "gaps": 0, "wrong_way": 0, "face_up_s": 0}}
+      "makes": {"worker": {"gear": "on", "gear_missed": 0, "gear_false": 0, "gear_loose": 0}, "open_field": {"wide_m": [1.2, null], "long_m": [2.4, null], "fuel_left": 0, "trees_near": 0}, "fire_shelter": {"state": "open", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "took_s": [0, 20], "gaps": 0, "feet_wrong_way": 0, "face_up_s": 0}}
     },
     {
       "id": "clear-a-shelter-spot", "title": "Pick a spot away from trees, brush, and slopes, and scrape it to bare soil, 1.2 metres wide and 2.4 long",
@@ -12945,7 +12945,7 @@
       "id": "open-a-fire-shelter", "title": "Drop your pack, shake a practice shelter open, and lie face down under it within 20 seconds, feet to the fire and each edge held down",
       "given": {"fire_shelter": {"state": "folded", "unchecked_points": 0}},
       "with": {"open_field": {"fuel_left": 0, "trees_near": 0}, "timer": {}, "worker": {"gear": "on"}},
-      "makes": {"fire_shelter": {"state": "open", "took_s": [0, 20], "gaps": 0, "wrong_way": 0, "face_up_s": 0}},
+      "makes": {"fire_shelter": {"state": "open", "took_s": [0, 20], "gaps": 0, "feet_wrong_way": 0, "face_up_s": 0}},
       "keeps": {"fire_shelter": "rest"},
       "costs": {"success": 0.82, "minutes": 1}, "practice_minutes": 120,
       "tips": ["Get flat on the ground first: hot air kills before flame does."]
@@ -13153,7 +13153,7 @@
       "id": "steam-a-load", "title": "Load packs on edge with room between them, and run a vacuum steam cycle of at least four minutes at 132 degrees, with a full dry and a full cool",
       "given": {"instrument_set": {"state": "wrapped", "unlabelled": 0}},
       "with": {"steam_sterilizer": {}, "spore_test": {}},
-      "makes": {"instrument_set": {"state": "steamed"}, "steam_run": {"held_s": [240, null], "temp_c": [132, 137], "packs_touching": 0, "wet_packs": 0}},
+      "makes": {"instrument_set": {"state": "steamed"}, "steam_run": {"held_s": [240, null], "held_c": [132, 137], "packs_touching": 0, "wet_packs": 0}},
       "keeps": {"instrument_set": "rest"},
       "costs": {"success": 0.92, "minutes": 75}, "practice_minutes": 60,
       "tips": ["A pack that is wet when it comes out is not sterile."]
@@ -13161,7 +13161,7 @@
     {
       "id": "release-a-load", "title": "Read the printout, the strip of each of six packs, and the spore test, and hold back each pack that fails one, and no other",
       "given": {"instrument_set": {"state": "steamed"}},
-      "with": {"steam_run": {"held_s": [240, null], "temp_c": [132, 137], "packs_touching": 0, "wet_packs": 0}, "spore_test": {}, "steam_strips": {}},
+      "with": {"steam_run": {"held_s": [240, null], "held_c": [132, 137], "packs_touching": 0, "wet_packs": 0}, "spore_test": {}, "steam_strips": {}},
       "makes": {"instrument_set": {"state": "sterile", "unlogged": [1, null]}, "answers": {"cases": 6, "missed": 0, "false": 0, "about": "sterile packs"}},
       "keeps": {"instrument_set": ["dirt_left", "unchecked_points", "faults_missed", "faults_false", "unlabelled"]},
       "costs": {"success": 0.92, "minutes": 10}, "practice_minutes": 60
@@ -13170,7 +13170,7 @@
       "id": "fit-a-baby-seat", "title": "Pick, check, and fit a car seat that faces back, buckle a doll in it, and teach a parent to do it alone", "field": "vehicles and bikes",
       "given": {"baby_seat": {"place": "box", "unchecked_points": [1, null]}, "parent": {"can": "watch"}},
       "with": {"questions": {}, "rule_book": {}, "checklist": {}, "car": {"power": "off"}, "baby_doll": {}, "tape": {}},
-      "makes": {"baby_seat": {"place": "back seat", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "slip_mm": [0, 25], "lean_wrong": 0, "both_ways_used": 0, "kind_wrong": 0}, "strapped_doll": {"pinch_mm": 0, "off_mm": [0, 30], "slots_wrong": 0, "thick_coat": 0, "twists": 0}, "parent": {"can": "fit it alone", "faults_left": 0, "hands_on_by_you": 0}}
+      "makes": {"baby_seat": {"place": "back seat", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "slip_mm": [0, 25], "lean_wrong": 0, "both_ways_used": 0, "kind_wrong": 0}, "strapped_doll": {"pinch_mm": 0, "clip_off_mm": [0, 30], "slots_wrong": 0, "thick_coat": 0, "twists": 0}, "parent": {"can": "fit it alone", "faults_left": 0, "hands_on_by_you": 0}}
     },
     {
       "id": "match-a-seat-to-a-child", "title": "Say for eight children, from age, weight, and height, which kind of car seat each needs, which way it faces, and where in the car it goes",
@@ -13191,7 +13191,7 @@
     {
       "id": "buckle-a-baby-in", "title": "Buckle a doll with its back flat, straps from slots at or below the shoulders, no slack that you can pinch, and the chest clip level with the armpits",
       "with": {"baby_seat": {"place": "back seat"}, "baby_doll": {}},
-      "makes": {"strapped_doll": {"pinch_mm": 0, "off_mm": [0, 30], "slots_wrong": 0, "thick_coat": 0, "twists": 0}},
+      "makes": {"strapped_doll": {"pinch_mm": 0, "clip_off_mm": [0, 30], "slots_wrong": 0, "thick_coat": 0, "twists": 0}},
       "costs": {"success": 0.92, "minutes": 4}, "practice_minutes": 45
     },
     {
@@ -13418,22 +13418,22 @@
       "id": "put-up-a-scaffold", "title": "Put up a frame scaffold two lifts high on a base at least a quarter as wide, prove it by its checklist, and tag it safe", "field": "building and home",
       "given": {"scaffold": {"stage": "stacked"}, "worker": {"gear": "off"}, "work_site": {"area": "open"}, "scaffold_tag": {"state": "blank"}},
       "with": {"gear_kit": {}, "ladder": {}, "marker_cones": {}, "people": {}, "checklist": {}, "spirit_level": {}, "tape": {}, "hammer": {"face": "steel"}},
-      "makes": {"scaffold": {"stage": "tagged", "off_mm": [0, 5], "parts_missing": 0, "gap_mm": [0, 25], "plank_past_mm": [150, 300], "rail_high_mm": [970, 1140], "unchecked_points": 0, "faults_missed": 0, "faults_false": 0}, "work_site": {"area": "shut"}, "scaffold_tag": {"missed": 0, "wrong": 0}}
+      "makes": {"scaffold": {"stage": "tagged", "off_level_mm": [0, 5], "parts_missing": 0, "gap_mm": [0, 25], "plank_past_mm": [150, 300], "rail_high_mm": [970, 1140], "unchecked_points": 0, "faults_missed": 0, "faults_false": 0}, "work_site": {"area": "shut"}, "scaffold_tag": {"missed": 0, "wrong": 0}}
     },
     {
       "id": "set-a-scaffold-base", "title": "Set base plates on boards on firm ground, join the first frames and braces, and level them with the screws, on a base at least a quarter as wide as the scaffold will be high",
       "given": {"scaffold": {"stage": "stacked"}},
       "with": {"worker": {"gear": "on", "gear_missed": 0, "gear_false": 0, "gear_loose": 0}, "work_site": {"area": "shut"}, "spirit_level": {}, "tape": {}},
-      "makes": {"scaffold": {"stage": "based", "off_mm": [0, 5]}},
+      "makes": {"scaffold": {"stage": "based", "off_level_mm": [0, 5]}},
       "costs": {"success": 0.88, "minutes": 25}, "practice_minutes": 120,
       "tips": ["Never bricks or blocks under a leg."]
     },
     {
       "id": "raise-and-plank-a-scaffold", "title": "Raise the second frames, pin each joint, and lay planks with gaps under 25 millimetres that pass their supports by 150 to 300, with a ladder to climb on",
-      "given": {"scaffold": {"stage": "based", "off_mm": [0, 5]}},
+      "given": {"scaffold": {"stage": "based", "off_level_mm": [0, 5]}},
       "with": {"worker": {"gear": "on"}, "people": {}, "ladder": {}, "tape": {}, "hammer": {"face": "steel"}},
       "makes": {"scaffold": {"stage": "planked", "gap_mm": [0, 25], "plank_past_mm": [150, 300]}},
-      "keeps": {"scaffold": ["off_mm"]},
+      "keeps": {"scaffold": ["off_level_mm"]},
       "costs": {"success": 0.85, "minutes": 30}, "practice_minutes": 180
     },
     {
@@ -13518,7 +13518,7 @@
       "id": "get-a-person-out-of-a-tank", "title": "Guard a hatch, and wind out a person who stops answering, without going in", "field": "building and home",
       "given": {"tank_dummy": {"place": "in tank", "response": "unknown"}},
       "with": {"winch": {}, "people": {}, "questions": {}, "timer": {}},
-      "makes": {"tank_dummy": {"place": "outside", "response": "none", "checked_s": [5, 10], "help": "needed", "out_s": [0, 180], "guard_went_in": 0, "hits": [0, 1]}, "acted_people": {"cases": 8, "missed": 0, "false": 0, "acting": "in trouble in a tank"}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}}
+      "makes": {"tank_dummy": {"place": "outside", "response": "none", "checked_s": [5, 10], "help": "needed", "out_s": [0, 180], "guard_went_in": 0, "head_knocks": [0, 1]}, "acted_people": {"cases": 8, "missed": 0, "false": 0, "acting": "in trouble in a tank"}, "emergency_call": {"made": "yes", "facts_missed": 0, "delay_s": [0, 60]}}
     },
     {
       "id": "spot-trouble-at-a-hatch", "title": "Say for eight acted scenes at a hatch when to order everybody out: odd talk, a late answer, a meter alarm, a new danger outside, or a call that takes you away",
@@ -13530,7 +13530,7 @@
       "id": "wind-a-person-out", "title": "Send somebody to call for rescue, and wind a dummy out of a tank by its line within three minutes, with no part of you inside",
       "given": {"tank_dummy": {"place": "in tank", "response": "unknown"}},
       "with": {"winch": {}, "people": {}, "timer": {}, "acted_people": {"missed": 0, "acting": "in trouble in a tank"}},
-      "makes": {"tank_dummy": {"place": "outside", "response": "unknown", "out_s": [0, 180], "guard_went_in": 0, "hits": [0, 1]}},
+      "makes": {"tank_dummy": {"place": "outside", "response": "unknown", "out_s": [0, 180], "guard_went_in": 0, "head_knocks": [0, 1]}},
       "costs": {"success": 0.88, "minutes": 5}, "practice_minutes": 90,
       "tips": ["Many of those who die in tanks went in to help somebody."]
     },
@@ -13583,13 +13583,13 @@
       "id": "inspect-finished-welds", "title": "Measure ten welds, pass or fail each by the code, and write the report, as a welding inspector does", "field": "machines and electronics",
       "given": {"welds": {}},
       "with": {"questions": {}, "weld_gauge": {}, "caliper": {}, "torch": {}, "magnifier": {}, "rule_book": {}, "pen_and_paper": {}, "people": {}},
-      "makes": {"welds": {"cases": 10, "missed": 0, "false": 0, "reasons_wrong": 0, "wrong": 0, "unagreed_lines": 0, "done": 10, "symbols_wrong": 0}}
+      "makes": {"welds": {"cases": 10, "missed": 0, "false": 0, "reasons_wrong": 0, "wrong": 0, "unagreed_lines": 0, "symbols_read": 10, "symbols_wrong": 0}}
     },
     {
       "id": "read-weld-symbols", "title": "Say from ten welding symbols which weld to make, how big, how long, on which side, and where",
       "given": {"welds": {}},
       "with": {"questions": {}},
-      "makes": {"welds": {"done": 10, "symbols_wrong": 0}},
+      "makes": {"welds": {"symbols_read": 10, "symbols_wrong": 0}},
       "keeps": {"welds": "rest"},
       "costs": {"success": 0.87, "minutes": 15}, "practice_minutes": 240,
       "tips": ["Below the line is the side that the arrow touches."]

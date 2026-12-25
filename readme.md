@@ -671,13 +671,14 @@ skill is a function from things to things:
   `gap_mm` a gap, `took_s` the time that it took, `delay_s` the time until the
   start, `moved_m` how far somebody swam, drove, or walked, `done` how many
   turns, and `long_mm`, `wide_mm`, `high_mm`, `deep_mm`, and `thick_mm` the
-  size. The noun comes first and the verdict last, as in `buoys_missed`. The
-  thing says what it is about, so `milk_c` on milk is `temp_c`.
-- A property keeps its noun where the thing has two of that measure, or where
-  the short name would not tell a learner what can hurt somebody: a tank has
-  `air_bad`, not `bad`. NOTE: Two measures on one thing stay apart, even two
-  that are both 0. Alternative: one count for both. It hides which of them
-  failed.
+  size. In a new name, the noun comes first and the verdict last, as in
+  `hazards_missed`.
+- A property keeps its noun where the short name would say something else, or
+  would not tell a learner what can hurt somebody: a tank has `air_bad`, not
+  `bad`, and a trailer has `lines_crossed` for its brake lines, not
+  `lines_touched`. It also keeps it where the thing has two of that measure.
+  NOTE: Two measures on one thing stay apart, even two that are both 0.
+  Alternative: one count for both. It hides which of them failed.
 - NOTE: At most eight subjects for each `about`. Alternative: no limit on it.
   One `answers` with forty subjects hides forty nouns in a word list. At the
   limit, look for the thing that the result is about.

@@ -327,13 +327,7 @@ export function decode(text: string): Library {
     }
     // What is left of a rod is no longer as long as the rod.
     for (
-      const [amount, whole] of [["mm", "length_mm"], ["mm", "len_mm"], [
-        "mm",
-        "long_mm",
-      ], [
-        "g",
-        "weight_g",
-      ]]
+      const [amount, whole] of [["mm", "long_mm"], ["g", "weight_g"]]
     ) {
       if (props.has(amount) && props.has(whole)) {
         fail(`things.${t}`, `either ${amount} or ${whole}`, [amount, whole]);
