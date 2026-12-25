@@ -704,10 +704,12 @@ skill is a function from things to things:
   `steps_wrong` counts them. NOTE: Alternative: a thing for each, such as
   `diver` and `lifter`. Then one learner has eight names, and the goal of a
   dance is a thing called a waltz. The cost is that a measure, such as the
-  metres swum, is no longer a number of its own. A stretch of time, such as a
-  `drive` or `cpr`, stays a thing, because the search adds up its minutes, and
-  so does a work that you perform, such as a `song` or a `scene`. `hands` stay a
-  thing too: they get wet and dirty while the rest of you does not.
+  metres swum, is no longer a number of its own, that a new activity ends the
+  one before, and that `you` holds eight activities before it is full. A stretch
+  of time, such as a `drive` or `cpr`, stays a thing, because the search adds up
+  its minutes, and so does a work that you perform, such as a `song` or a
+  `scene`. `hands` stay a thing too: they get wet and dirty while the rest of
+  you does not.
 - A trip is a road of states on one thing. A light plane, a drone, and a
   motorcycle are each a `vehicle` that goes from `parked` to `out`, `handled`,
   and back to `parked`; the two that fly also have `emergencies met` before they

@@ -5738,7 +5738,7 @@
     },
     {
       "id": "hinge-hips", "title": "Bend at the hips with a broomstick along the back, ten times, with the back within 10 degrees of flat",
-      "given": {"you": {"lift": "warm", "steps_wrong": 0}},
+      "given": {"you": {"lift": "warm", "lift_age_min": [0, 2], "steps_wrong": 0}},
       "with": {"camera": {}, "broom": {}},
       "makes": {"you": {"lift": "hinged", "steps_wrong": 0}},
       "costs": {"success": 0.92, "minutes": 3}, "practice_minutes": 60,
@@ -7670,7 +7670,7 @@
       "costs": {"success": 0.88, "minutes": 5}, "practice_minutes": 120
     },
     {
-      "id": "turn-round-hall", "title": "Turn each box a quarter, and travel once or more round a hall with the other dancers for two minutes, with no hit, no trodden toe, no word, at most three looks down, and at most four steps wrong or off the beat",
+      "id": "turn-round-hall", "title": "Turn each box a quarter, and travel once or more round a hall with the other dancers for two minutes, with no hit, no trodden toe, no word, at most three looks down, at most four wrong feet, and at most four steps off the beat",
       "given": {"you": {"waltz": "led", "steps_wrong": 0}},
       "with": {"waltz_music": {"bpm": [84, 96]}, "camera": {}, "helper": {"can": "waltz"}, "site": {}},
       "makes": {"you": {"waltz": "danced", "steps_wrong": 0}},
@@ -7690,7 +7690,7 @@
     },
     {
       "id": "match-pitches", "title": "Hum back twenty notes, each within a quarter of a semitone",
-      "given": {"you": {"sing": "warm", "steps_wrong": 0}},
+      "given": {"you": {"sing": "warm", "sing_age_min": [0, 10], "steps_wrong": 0}},
       "with": {"keynote_pipe": {}, "tuner": {}},
       "makes": {"you": {"sing": "on pitch", "steps_wrong": 0}},
       "costs": {"success": 0.86, "minutes": 5}, "practice_minutes": 600,
@@ -7722,7 +7722,7 @@
       "id": "mark-up-scene", "title": "Mark what your character wants in each part of a scene, and where that changes",
       "given": {"scene": {"lines": [15, 25]}},
       "makes": {"scene": {"state": "marked", "steps_wrong": 0}},
-      "keeps": {"scene": ["lines", "known"]},
+      "keeps": {"scene": ["lines", "known", "lines_wrong", "said_s"]},
       "costs": {"success": 0.88, "minutes": 15}, "practice_minutes": 90
     },
     {
@@ -7738,7 +7738,7 @@
       "given": {"scene": {"state": "marked", "lines": [15, 25], "steps_wrong": 0}},
       "with": {"person": {}, "site": {"deep_m": [4, 8]}},
       "makes": {"scene": {"state": "blocked", "steps_wrong": 0}},
-      "keeps": {"scene": ["lines", "known"]},
+      "keeps": {"scene": ["lines", "known", "lines_wrong", "said_s"]},
       "costs": {"success": 0.93, "minutes": 20}, "practice_minutes": 30
     },
     {

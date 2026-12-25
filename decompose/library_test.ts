@@ -288,8 +288,8 @@ const UNTIDY: [string, (l: Json) => void, string][] = [
   ],
   [
     "a step that wipes out an earlier fault",
-    (l) => delete skill(l, "lead-the-box").given.you.steps_wrong,
-    "lead-the-box: wipes out the steps_wrong of the step that set you.waltz",
+    (l) => delete skill(l, "hover-in-water").given.you.steps_wrong,
+    "hover-in-water: wipes out the steps_wrong of the step that set you.dive",
   ],
   [
     "a word that nobody uses",

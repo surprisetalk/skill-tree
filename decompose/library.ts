@@ -2110,7 +2110,8 @@ export function check(lib: Library): { plans: Plan[]; problems: string[] } {
         if (
           !lib.wholes.some((w) =>
             w.given.some((g) =>
-              g.noun === noun && JSON.stringify(g.props.get(p)) === from
+              g.noun === noun && !g.props.has("steps_wrong") &&
+              JSON.stringify(g.props.get(p)) === from
             )
           )
         ) {
