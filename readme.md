@@ -647,9 +647,9 @@ skill is a function from things to things:
   `area` shut. The checklist, the logbook, and the rule book are borrowed, so
   the step stays the same when a rule changes.
 - `put-on-gear` turns `gear` from not `worn` to `worn`, and
-  `take-off-dirty-gear` takes it off with nothing dirty on the skin. One
-  `reference_book` serves each trade, for its rules and its tables, and the
-  title says which ones count.
+  `take-off-dirty-gear` takes it off with nothing dirty on the skin. `gear`
+  comes with sound spares for the damaged pieces. One `reference_book` serves
+  each trade, for its rules and its tables, and the title says which ones count.
 - Whoever helps is a `person`, with a `count` where it takes several, and `can`
   where the helper needs a skill, such as `belay`. A `supervisor` is trained to
   step in when something goes wrong: an instructor or a lifeguard. NOTE: It is a
@@ -790,8 +790,9 @@ skill is a function from things to things:
   unclear remark for a learner to ask about, a false step for `planted_missed`,
   a find that changes the question for `scope_misjudged`.
 - Reading, writing, and talk are a few core things, each named for what it does
-  and not for its form. `for_age` is the level: 8, 11, 14, or 18, the age of the
-  native speakers that a work, or a result about one, is made for.
+  and not for its form. The whole part of `for_age` is the level: 8, 11, 14, or
+  18, the age of the native speakers that a work, or a result about one, is made
+  for.
   - To understand a work is to answer: what does it say, with the lines that
     prove it (`quoted_lines`), what does it come to and what leads to what in it
     (`meaning`), what do its words, build, teller, and pictures do (`craft`),
@@ -842,7 +843,7 @@ skill is a function from things to things:
   Alternative: a `sound_drill` and a `word_drill`. They name the exercise and
   not what it is for.
 - NOTE: A level grows from the one below it: `argue-a-claim` takes an `essay`
-  with `for_age` 11 and makes one with 14. Alternative: a thing for each level
+  with `for_age` 11.1 and makes one with 14. Alternative: a thing for each level
   and form, such as `opinion_piece` and `claim_essay`. It gave one idea four
   names and hid that they are one road.
 - One thing at two stages has one name, and its state says how far it is: milk

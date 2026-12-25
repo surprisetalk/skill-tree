@@ -597,7 +597,7 @@
     "pen_and_paper": {},
     "people_list": {"people": "count"},
     "periodic_table": {},
-    "person": {"saw_part": ["no"], "can": ["waltz", "sign", "belay"], "allergies": "count"},
+    "person": {"saw_part": ["no"], "can": ["waltz", "sign", "belay"], "with_allergies": "count"},
     "pesticide_label": {"missed": "count", "wrong": "count", "false": "count"},
     "petrol": {"g": "number"},
     "photometer": {},
@@ -691,7 +691,7 @@
     "repository": {"branch": ["main", "feature"], "merged": ["yes"], "conflict_marks": "count", "lost": "count", "unclear": "count", "synced": ["yes"], "clashes": "count", "broken_checks": "count", "checks_lost": "count"},
     "rescue_dummy": {"place": ["in tank", "outside", "pool floor", "deck"], "response": ["unknown", "none"], "checked_s": "number", "help": ["needed"], "out_s": "number", "guard_went_in": "count", "head_knocks": "count", "face_under": "count"},
     "rescue_tube": {},
-    "rescuers": {"called": ["yes"], "facts_missed": "count", "delay_s": "number", "wrong": "count", "took_s": "number"},
+    "rescuers": {"called": ["yes"], "facts_missed": "count", "call_delay_s": "number", "call_wrong": "count", "call_took_s": "number"},
     "research": {"for_age": "count", "sources": "count", "wrong": "count", "missed": "count", "pages": "count", "copied_lines": "count", "unanswered": "count", "scope_misjudged": "count", "projects": "count"},
     "resistor": {"part_ohm": "number", "span_mm": "number"},
     "resistor_box": {},
@@ -1001,7 +1001,7 @@
     "wire_ropes": {"cases": "count", "wires_off": "count", "width_off_mm": "number", "missed": "count", "false": "count", "reasons_wrong": "count"},
     "wired_plug": {"wrong_terminals": "count", "loose": "count", "bare_mm": "number", "cut_strands": "count", "slip_mm": "number", "closed": ["yes"], "earth_ohm": "number", "fuse_off_pct": "number", "nicked_cores": "count"},
     "wooden_spoon": {"long_mm": "number", "bowl_wall_mm": "number", "holds_g": "number", "cracks": "count", "rough_spots": "count", "oiled": ["yes"], "unsafe_moves": "count", "off_mm": "number"},
-    "word_cards": {"words": "count", "new_to_learner": ["yes"], "letters": "count"},
+    "word_cards": {"words": "count", "new_to_learner": ["yes"], "letters": "count", "signs": "count"},
     "word_problems": {"for_age": "count", "tasks": "count", "wrong": "count", "working_wrong": "count", "missed": "count", "slowest_s": "number", "off_mm": "number"},
     "work_folder": {"files": "count"},
     "work_site": {"area": ["open", "shut"]},
@@ -2525,7 +2525,7 @@
       "id": "give-hand-only-cpr", "title": "Give hand-only CPR to a training manikin", "field": "health and care",
       "for": {"T": [1, 2]},
       "given": {"manikin": {"response": "unknown", "breath": "stopped"}},
-      "makes": {"cpr": {"min": "T", "presses": ["90*T", null], "off_rate_s": [0, "5*T"], "off_depth_presses": [0, "5*T"]}, "manikin": {"response": "none", "checked_s": [5, 10]}, "rescuers": {"called": "yes", "facts_missed": 0, "delay_s": [0, 60]}}
+      "makes": {"cpr": {"min": "T", "presses": ["90*T", null], "off_rate_s": [0, "5*T"], "off_depth_presses": [0, "5*T"]}, "manikin": {"response": "none", "checked_s": [5, 10]}, "rescuers": {"called": "yes", "facts_missed": 0, "call_delay_s": [0, 60]}}
     },
     {
       "id": "check-response", "title": "Tap, call, and look for normal breathing within 10 seconds",
@@ -2538,7 +2538,7 @@
     {
       "id": "call-ambulance", "title": "Call an ambulance, say where you are and what is wrong, and stay on the line",
       "with": {"X": {"help": "needed", "help_age_min": [0, 1]}},
-      "makes": {"rescuers": {"called": "yes", "facts_missed": 0, "delay_s": [0, 60]}},
+      "makes": {"rescuers": {"called": "yes", "facts_missed": 0, "call_delay_s": [0, 60]}},
       "costs": {"success": 0.97, "minutes": 1}, "practice_minutes": 8,
       "tips": ["Put the phone on speaker, and keep your hands on the person.", "Ask for a defibrillator when they do not breathe. Say \"anaphylaxis\", and when the pen went in, for a severe reaction.", "In practice, act the call out; never ring the real number."]
     },
@@ -3435,7 +3435,7 @@
     {
       "id": "stop-a-bleed", "title": "Stop a heavy bleed on a training arm, and bandage a partner's arm as tight", "field": "health and care",
       "given": {"cut_arm": {"bleeding": "yes", "objects": [0, 1]}, "partner_arm": {}, "dressing": {}, "bandage": {"count": 2}},
-      "makes": {"cut_arm": {"bleeding": "no", "bandaged": "yes", "unpressed_s": [0, 30], "objects_pressed": 0}, "partner_arm": {"refill_s": [0, 2], "slip_mm": [0, 5]}, "rescuers": {"called": "yes", "facts_missed": 0, "delay_s": [0, 120]}}
+      "makes": {"cut_arm": {"bleeding": "no", "bandaged": "yes", "unpressed_s": [0, 30], "objects_pressed": 0}, "partner_arm": {"refill_s": [0, 2], "slip_mm": [0, 5]}, "rescuers": {"called": "yes", "facts_missed": 0, "call_delay_s": [0, 120]}}
     },
     {
       "id": "press-wound", "title": "Look for an object in a wound, then press a dressing on it without a pause",
@@ -4516,7 +4516,7 @@
     {
       "id": "put-a-person-on-their-side", "title": "Check a fainted person who breathes, and turn them on their side", "field": "health and care",
       "given": {"fainted_person": {"lies": "on back", "response": "unknown"}},
-      "makes": {"fainted_person": {"lies": "on side", "airway": "open", "response": "none", "checked_s": [5, 10], "neck_twists": 0}, "breath_watch": {"min": 2, "done": [16, null], "breaths_off": [0, 2]}, "rescuers": {"called": "yes", "facts_missed": 0, "delay_s": [0, 120]}}
+      "makes": {"fainted_person": {"lies": "on side", "airway": "open", "response": "none", "checked_s": [5, 10], "neck_twists": 0}, "breath_watch": {"min": 2, "done": [16, null], "breaths_off": [0, 2]}, "rescuers": {"called": "yes", "facts_missed": 0, "call_delay_s": [0, 120]}}
     },
     {
       "id": "roll-to-side", "title": "Roll a person onto their side in one piece, and tilt the head back",
@@ -5690,7 +5690,7 @@
     },
     {
       "id": "take-minutes", "title": "Take the minutes of a 20 minute meeting, and settle them with those who were there", "field": "work and service",
-      "with": {"meeting_film": {"minutes": 20}, "computer": {}, "person": {"count": 2}},
+      "with": {"meeting_film": {"minutes": 20}, "computer": {}, "person": {"count": 3}},
       "makes": {"minutes": {"decisions_missed": 0, "actions_missed": 0, "unowned": 0, "owners_wrong": 0, "words": [100, 400], "opinions": 0, "age_hs": [0, 24], "lines_false": 0, "unagreed_lines": 0}}
     },
     {
@@ -5703,7 +5703,7 @@
     {
       "id": "ask-owners", "title": "Ask at the end who does what by when, wherever your notes have a gap",
       "given": {"meeting_notes": {"decisions_missed": 0, "actions_missed": 0, "unclear_owners": [0, 2], "lines_false": 0}},
-      "with": {"person": {"count": 2}},
+      "with": {"person": {"count": 3}},
       "makes": {"meeting_notes": {"decisions_missed": 0, "actions_missed": 0, "unclear_owners": 0, "lines_false": 0}},
       "costs": {"success": 0.93, "minutes": 3}, "practice_minutes": 30
     },
@@ -5716,7 +5716,7 @@
     {
       "id": "read-it-back", "title": "Read what you wrote back to the people that it came from, and mend each line until they agree to it",
       "given": {"X": {"unagreed_lines": [1, null]}},
-      "with": {"person": {"count": 2}},
+      "with": {"person": {}},
       "makes": {"X": {"unagreed_lines": 0}},
       "keeps": {"X": "rest"},
       "costs": {"success": 0.94, "minutes": 5}, "practice_minutes": 20
@@ -5832,19 +5832,19 @@
     },
     {
       "id": "settle-a-complaint", "title": "Settle the complaint of an angry customer who is played by a partner", "field": "work and service",
-      "with": {"brief": {}, "computer": {}, "person": {"count": 2}, "reference_book": {}},
+      "with": {"brief": {}, "computer": {}, "person": {}, "reference_book": {}},
       "makes": {"complaint_talk": {"interruptions": 0, "blame_lines": 0, "rules_broken": 0, "offers": [1, 2], "agreed": "yes", "minutes": [3, 15], "apologies": [1, 3], "unagreed_lines": 0}, "complaint_note": {"facts_missed": 0, "promises_missed": 0, "lines_wrong": 0}}
     },
     {
       "id": "hear-complaint", "title": "Hear a complaint to its end, and note each fact",
-      "with": {"brief": {}, "computer": {}, "person": {"count": 2}},
+      "with": {"brief": {}, "computer": {}, "person": {}},
       "makes": {"complaint_talk": {"interruptions": 0, "unagreed_lines": [1, null], "missed": 0}},
       "costs": {"success": 0.92, "minutes": 3}, "practice_minutes": 70
     },
     {
       "id": "offer-remedy", "title": "Say sorry, and offer one or two remedies that the rules allow",
       "given": {"complaint_talk": {"interruptions": 0, "unagreed_lines": 0, "missed": 0}},
-      "with": {"person": {"count": 2}, "reference_book": {}},
+      "with": {"person": {}, "reference_book": {}},
       "makes": {"complaint_talk": {"interruptions": 0, "blame_lines": 0, "rules_broken": 0, "offers": [1, 2], "agreed": "yes", "minutes": [3, 15], "apologies": [1, 3], "unagreed_lines": 0}},
       "keeps": {"complaint_talk": "rest"},
       "costs": {"success": 0.86, "minutes": 4}, "practice_minutes": 120,
@@ -6499,12 +6499,12 @@
     {
       "id": "wait-a-table", "title": "Take an order for four, and serve it with no mistake about an allergy", "field": "work and service",
       "given": {"hands": {}, "paper_towel": {"count": 2}},
-      "with": {"menu": {}, "pen_and_paper": {}, "tray": {}, "soap": {}, "running_water": {}, "person": {"count": 5, "allergies": [1, 2]}},
+      "with": {"menu": {}, "pen_and_paper": {}, "tray": {}, "soap": {}, "running_water": {}, "person": {"count": 5, "with_allergies": [1, 2]}},
       "makes": {"table_order": {"dishes_wrong": 0, "dishes_missed": 0, "allergies_missed": 0, "allergies_false": 0, "unagreed_lines": 0}, "table_service": {"spills": 0, "wrong": 0, "thumbs_in_food": 0, "plates_left": 0, "allergens_served": 0, "gap_between_first_and_last_s": [0, 120], "seats_served": 4, "cleared_early": 0, "allergies_not_said_back": 0}, "hands": {"scrubbed_s": [20, null]}}
     },
     {
       "id": "take-order", "title": "Take an order for four by seat number, and ask about allergies",
-      "with": {"menu": {}, "pen_and_paper": {}, "person": {"count": 4, "allergies": [1, 2]}},
+      "with": {"menu": {}, "pen_and_paper": {}, "person": {"count": 4, "with_allergies": [1, 2]}},
       "makes": {"table_order": {"dishes_wrong": 0, "dishes_missed": 0, "allergies_missed": 0, "allergies_false": 0, "unagreed_lines": [1, null]}},
       "costs": {"success": 0.92, "minutes": 4}, "practice_minutes": 45
     },
@@ -6518,7 +6518,7 @@
     {
       "id": "carry-plates", "title": "Carry four plates to the right seats within two minutes of each other",
       "given": {"plated_order": {"wrong": 0, "allergens_on_plate": 0, "allergens_on_plate_age_min": [0, 3], "allergies_not_said_back": 0}},
-      "with": {"table_order": {"dishes_wrong": 0, "dishes_missed": 0}, "tray": {}, "hands": {"wet": "no", "scrubbed_s": [20, null], "wet_age_min": [0, 15]}, "person": {"count": 2}},
+      "with": {"table_order": {"dishes_wrong": 0, "dishes_missed": 0}, "tray": {}, "hands": {"wet": "no", "scrubbed_s": [20, null], "wet_age_min": [0, 15]}, "person": {"count": 4}},
       "makes": {"table_service": {"spills": 0, "wrong": 0, "thumbs_in_food": 0, "gap_between_first_and_last_s": [0, 120], "allergens_served": 0, "seats_served": 4, "allergies_not_said_back": 0}},
       "costs": {"success": 0.88, "minutes": 3}, "practice_minutes": 60,
       "tips": ["Say each dish as you set it down, with the allergy it was made for."]
@@ -6526,7 +6526,7 @@
     {
       "id": "clear-table", "title": "Clear a table once each diner has finished",
       "given": {"table_service": {"wrong": 0, "spills": 0, "seats_served": 4}},
-      "with": {"tray": {}, "person": {"count": 2}},
+      "with": {"tray": {}, "person": {"count": 4}},
       "makes": {"table_service": {"plates_left": 0, "spills": 0, "cleared_early": 0}},
       "keeps": {"table_service": "rest"},
       "costs": {"success": 0.97, "minutes": 3}, "practice_minutes": 10
@@ -6534,7 +6534,7 @@
     {
       "id": "help-someone-who-chokes", "title": "Clear a blocked airway on a choking trainer", "field": "health and care",
       "given": {"choke_trainer": {"plug": "in"}},
-      "makes": {"choke_trainer": {"plug": "out", "delay_s": [0, 15], "back_blows": 5, "thrusts": [1, 5], "off_spot_hits": 0, "blows_while_coughing": 0, "films": 10, "wrong": 0}, "rescuers": {"called": "yes", "facts_missed": 0, "delay_s": [0, 120]}}
+      "makes": {"choke_trainer": {"plug": "out", "delay_s": [0, 15], "back_blows": 5, "thrusts": [1, 5], "off_spot_hits": 0, "blows_while_coughing": 0, "films": 10, "wrong": 0}, "rescuers": {"called": "yes", "facts_missed": 0, "call_delay_s": [0, 120]}}
     },
     {
       "id": "spot-choking", "title": "Tell a person who can cough from one who cannot, in ten short films",
@@ -6622,7 +6622,7 @@
     {
       "id": "use-an-adrenaline-pen", "title": "Use a trainer pen for a severe allergic reaction", "field": "health and care",
       "given": {"trainer_pen": {"state": "capped"}, "reacting_actor": {"state": "standing"}},
-      "makes": {"trainer_pen": {"state": "fired", "held_s": [3, 10], "site_off_mm": [0, 40], "thumb_on_end": 0, "fired_after_s": [0, 60]}, "reacting_actor": {"state": "down", "signs_missed": 0, "signs_false": 0, "position_wrong": 0, "got_up": 0}, "rescuers": {"called": "yes", "facts_missed": 0, "delay_s": [0, 120]}}
+      "makes": {"trainer_pen": {"state": "fired", "held_s": [3, 10], "site_off_mm": [0, 40], "thumb_on_end": 0, "fired_after_s": [0, 60]}, "reacting_actor": {"state": "down", "signs_missed": 0, "signs_false": 0, "position_wrong": 0, "got_up": 0}, "rescuers": {"called": "yes", "facts_missed": 0, "call_delay_s": [0, 120]}}
     },
     {
       "id": "spot-anaphylaxis", "title": "Name each sign of a severe reaction that an actor shows, and no other",
@@ -7750,7 +7750,7 @@
     {
       "id": "bargain-for-a-price", "title": "Bargain with an actor who has a secret limit, and get it in writing", "field": "work and service",
       "given": {"deal_sheet": {"issues": 3}},
-      "with": {"pen_and_paper": {}, "person": {"count": 2}},
+      "with": {"pen_and_paper": {}, "person": {}},
       "makes": {"deal": {"issues_settled": 3, "gain_pct_of_range": [50, 100], "below_own_limit": 0, "limit_leaked": 0, "lies_told": 0, "insults": 0, "wrong": 0, "missed": 0, "signed": "yes"}}
     },
     {
@@ -7763,7 +7763,7 @@
     },
     {
       "id": "ask-and-trade", "title": "Ask what the other side needs, and give nothing without something back",
-      "with": {"deal_sheet": {"off_pct": [0, 2], "trades_ready": 3, "other_choice_missing": 0, "issues": 3}, "person": {"count": 2}},
+      "with": {"deal_sheet": {"off_pct": [0, 2], "trades_ready": 3, "other_choice_missing": 0, "issues": 3}, "person": {}},
       "makes": {"deal": {"issues_settled": 3, "gain_pct_of_range": [50, 100], "below_own_limit": 0, "limit_leaked": 0, "lies_told": 0, "insults": 0}},
       "costs": {"success": 0.82, "minutes": 15}, "practice_minutes": 300,
       "tips": ["Name a number, and then be quiet."]
@@ -7771,7 +7771,7 @@
     {
       "id": "write-deal-down", "title": "Write down each agreed term, read it aloud, and have both sides sign",
       "given": {"deal": {"issues_settled": 3, "below_own_limit": 0}},
-      "with": {"pen_and_paper": {}, "person": {"count": 2}},
+      "with": {"pen_and_paper": {}, "person": {}},
       "makes": {"deal": {"wrong": 0, "missed": 0, "signed": "yes"}},
       "keeps": {"deal": "rest"},
       "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 10
@@ -10751,7 +10751,7 @@
     },
     {
       "id": "crack-a-new-script", "title": "Learn the signs of a script, and read and write new words with them", "field": "language and writing",
-      "with": {"native_speaker": {}, "pen_and_paper": {}, "word_cards": {"new_to_learner": "yes"}},
+      "with": {"native_speaker": {}, "pen_and_paper": {}, "word_cards": {"signs": [10, 100], "new_to_learner": "yes"}},
       "makes": {"spoken_text": {"for_age": 6.3, "items": 20, "wrong": [0, 1], "slowest_s": [0, 4]}, "spelling": {"for_age": 6.2, "items": 20, "wrong": [0, 2]}}
     },
     {
@@ -10764,7 +10764,7 @@
     {
       "id": "match-signs-to-sounds", "title": "Say the sound, or the word, of each basic sign of a script, or of its 100 commonest signs when it has more, in 2 seconds each",
       "given": {"spoken_text": {"for_age": 6.1}},
-      "with": {"native_speaker": {}, "word_cards": {}},
+      "with": {"native_speaker": {}, "word_cards": {"signs": [10, 100]}},
       "makes": {"spoken_text": {"for_age": 6.2, "items": [10, 100], "wrong": [0, 2], "slowest_s": [0, 2], "missed": 0}},
       "costs": {"success": 0.86, "minutes": 6}, "practice_minutes": 2400,
       "tips": ["Mix a few new signs into many old ones."]
@@ -10889,13 +10889,13 @@
     },
     {
       "id": "join-a-reading-circle", "title": "Read and talk with a group by its rules, and question a speaker", "field": "language and writing",
-      "with": {"texts": {"for_age": 8}, "native_speaker": {}, "recordings": {"for_age": 8}, "person": {"count": 2}},
+      "with": {"texts": {"for_age": 8}, "native_speaker": {}, "recordings": {"for_age": 8}, "person": {"count": 5}},
       "makes": {"discussion": {"for_age": 8, "minutes": 20, "remarks": [8, null], "rules_broken": 0, "unlinked": [0, 1], "missed": 0, "off_topic": [0, 1], "wrong": [0, 1]}, "heard_talks": {"for_age": 8, "works": 3, "asked": [6, null], "missed": 0, "details_missed": [0, 2], "wrong": [0, 1]}}
     },
     {
       "id": "read-and-talk-with-a-group", "title": "Read a storybook and a fact book with a group, say why the group reads each one, join in where asked, and answer three questions on each; then talk about them with children and adults for ten minutes, in a small group and in a large one, by agreed rules: listen, wait for a turn, speak one at a time, stay on the topic, link each remark to what somebody else just said, and ask about each remark that is not clear or that you want explained further",
       "covers": ["RL.K.10", "RI.K.10", "SL.K.1.a", "SL.1.1.a", "SL.2.1.a", "SL.K.1.b", "SL.1.1.b", "SL.2.1.b", "SL.1.1.c", "SL.2.1.c"],
-      "with": {"texts": {"for_age": 8}, "person": {"count": 2}},
+      "with": {"texts": {"for_age": 8}, "person": {"count": 5}},
       "makes": {"discussion": {"for_age": 8, "minutes": 20, "remarks": [8, null], "rules_broken": 0, "unlinked": [0, 1], "missed": 0, "off_topic": [0, 1], "wrong": [0, 1]}},
       "costs": {"success": 0.85, "minutes": 55}, "practice_minutes": 780
     },
@@ -10908,7 +10908,7 @@
     },
     {
       "id": "read-a-book-of-your-own", "title": "Read a book with a group, then stories, poems, and fact books on your own", "field": "language and writing",
-      "with": {"texts": {"for_age": 8}, "person": {"count": 2}, "spoken_text": {"for_age": [8, null]}},
+      "with": {"texts": {"for_age": 8}, "person": {"count": 5}, "spoken_text": {"for_age": [8, null]}},
       "makes": {"discussion": {"for_age": 8, "minutes": 20, "remarks": [8, null], "rules_broken": 0, "unlinked": [0, 1], "missed": 0, "off_topic": [0, 1], "wrong": [0, 1]}, "finished_books": {"for_age": 8, "works": 5, "questions": 20, "wrong": [0, 2], "helped": 0}}
     },
     {
@@ -10920,20 +10920,20 @@
     },
     {
       "id": "tell-and-draw", "title": "Tell others a story, what happened on a day, and about a person, a place, and a thing", "field": "language and writing",
-      "with": {"pen_and_paper": {}, "person": {"count": 2}},
+      "with": {"pen_and_paper": {}, "person": {"count": 3}},
       "makes": {"speech": {"for_age": 8, "talks": 5, "missed": 0, "unlinked": 0, "unbacked": 0, "unclear": [0, 1], "media_off_point": 0}, "speaking_style": {"for_age": 8, "tasks": 10, "misjudged": 0, "slips": [0, 1], "unclear": 0, "details_missed": [0, 1]}}
     },
     {
       "id": "speak-in-whole-sentences", "title": "Answer ten questions and requests aloud, five of them on what you think and feel, clearly, in whole sentences, loud enough for the back of a room, with the detail that each one asks for, and say it more clearly when asked what you meant",
       "covers": ["SL.K.6", "SL.1.6", "SL.2.6"],
-      "with": {"person": {"count": 2}},
+      "with": {"person": {"count": 3}},
       "makes": {"speaking_style": {"for_age": 8, "tasks": 10, "misjudged": 0, "slips": [0, 1], "unclear": 0, "details_missed": [0, 1]}},
       "costs": {"success": 0.92, "minutes": 6}, "practice_minutes": 180
     },
     {
       "id": "tell-what-happened", "title": "Tell others a story and something that a partner lived through with you, in order and with true facts, then describe a person, a place, and a thing, each with at least four details that matter and how you feel about it, in whole sentences that all can hear, and add a drawing that shows more",
       "covers": ["SL.K.4", "SL.1.4", "SL.K.5", "SL.1.5", "SL.2.4"],
-      "with": {"pen_and_paper": {}, "person": {"count": 2}, "speaking_style": {"for_age": [8, null]}},
+      "with": {"pen_and_paper": {}, "person": {"count": 3}, "speaking_style": {"for_age": [8, null]}},
       "makes": {"speech": {"for_age": 8, "talks": 5, "missed": 0, "unlinked": 0, "unbacked": 0, "unclear": [0, 1], "media_off_point": 0}},
       "costs": {"success": 0.86, "minutes": 30}, "practice_minutes": 480
     },
@@ -10952,7 +10952,7 @@
     {
       "id": "write-first-facts", "title": "Write and draw what you know of a topic: name it, make two points and back each with two facts, say what one word means, and close",
       "covers": ["W.K.2", "W.1.2", "W.2.2"],
-      "given": {"essay": {"for_age": 8, "unlinked": 0}},
+      "given": {"essay": {"for_age": 8, "unbacked": 0, "unlinked": 0}},
       "with": {"pen_and_paper": {}, "native_speaker": {}, "speaking_style": {"for_age": [8, null]}, "spelling": {"for_age": [6.2, null]}},
       "makes": {"essay": {"for_age": 8.1, "parts_missing": 0, "unbacked": 0, "unclear": 0}},
       "costs": {"success": 0.87, "minutes": 25}, "practice_minutes": 480
@@ -10966,7 +10966,7 @@
     },
     {
       "id": "write-a-first-story", "title": "Tell others what happened, then write a story with three events in order", "field": "language and writing",
-      "with": {"pen_and_paper": {}, "native_speaker": {}, "person": {"count": 2}, "spelling": {"for_age": [6.2, null]}},
+      "with": {"pen_and_paper": {}, "native_speaker": {}, "person": {"count": 3}, "spelling": {"for_age": [6.2, null]}},
       "makes": {"story": {"for_age": 8, "parts_missing": 0, "unlinked": 0, "unclear": 0}, "speech": {"for_age": 8, "talks": 5, "missed": 0, "unlinked": 0, "unbacked": 0, "unclear": [0, 1], "media_off_point": 0}}
     },
     {
@@ -10978,7 +10978,7 @@
     },
     {
       "id": "find-out-with-a-group", "title": "Find out about a topic with a group, and publish what you learned", "field": "language and writing",
-      "with": {"discussion": {"for_age": [8, null]}, "texts": {"for_age": 8}, "pen_and_paper": {}, "computer": {}, "person": {"count": 2}, "essay": {"for_age": [8.1, null]}, "quoted_lines": {"for_age": [8, null]}, "spoken_text": {"for_age": [8, null]}},
+      "with": {"discussion": {"for_age": [8, null]}, "texts": {"for_age": 8}, "pen_and_paper": {}, "computer": {}, "person": {"count": 3}, "essay": {"for_age": [8.1, null]}, "quoted_lines": {"for_age": [8, null]}, "spoken_text": {"for_age": [8, null]}},
       "makes": {"publication": {"for_age": 8, "pages": [1, null], "missed": 0}, "research": {"for_age": 8, "sources": [4, null], "wrong": 0, "missed": 0}, "evidence": {"for_age": 8.1, "sources": [2, null], "missed": 0, "wrong": 0}}
     },
     {
@@ -10999,14 +10999,14 @@
     {
       "id": "research-with-a-group", "title": "With a group, read four books on one topic or watch one thing for a week, write down what you find, and write one report together, with a part by each of you",
       "covers": ["W.K.7", "W.1.7", "W.2.7"],
-      "with": {"evidence": {"for_age": [8.1, null]}, "discussion": {"for_age": [8, null]}, "texts": {"for_age": 8}, "pen_and_paper": {}, "person": {"count": 2}},
+      "with": {"evidence": {"for_age": [8.1, null]}, "discussion": {"for_age": [8, null]}, "texts": {"for_age": 8}, "pen_and_paper": {}, "person": {"count": 3}},
       "makes": {"research": {"for_age": 8, "sources": [4, null], "wrong": 0, "missed": 0}},
       "costs": {"success": 0.87, "minutes": 150}, "practice_minutes": 300
     },
     {
       "id": "publish-with-a-friend", "title": "Make a piece of writing with a friend in two digital tools, such as a word processor and a drawing tool, and publish it where others read it",
       "covers": ["W.K.6", "W.1.6", "W.2.6"],
-      "with": {"computer": {}, "person": {"count": 2}},
+      "with": {"computer": {}, "person": {}},
       "makes": {"publication": {"for_age": 8, "pages": [1, null], "missed": 0}},
       "costs": {"success": 0.89, "minutes": 40}, "practice_minutes": 150
     },
@@ -11110,21 +11110,21 @@
     {
       "id": "talk-over-what-you-read", "title": "Talk with a group about a text that all have read, and leave with a clearer view", "field": "language and writing",
       "given": {"discussion": {"for_age": 8}},
-      "with": {"texts": {"for_age": 11}, "pen_and_paper": {}, "person": {"count": 2}},
+      "with": {"texts": {"for_age": 11}, "pen_and_paper": {}, "person": {"count": 4}},
       "makes": {"discussion": {"for_age": 11, "minutes": [20, null], "remarks": [10, null], "with_evidence": [2, null], "rules_broken": 0, "unlinked": 0, "missed": 0, "off_topic": 0}, "settled_points": {"for_age": 11, "missed": 0, "details_missed": [0, 1], "wrong": 0, "own_view_unexplained": 0}}
     },
     {
       "id": "come-prepared", "title": "Read and mark a text before a talk on it, then keep to the agreed rules and your given role for twenty minutes, use what you read and what you know to explore the ideas, ask three questions that check or follow up what somebody said, answer three with detail, and link each remark of yours to theirs and add to it",
       "covers": ["SL.3.1.a", "SL.4.1.a", "SL.5.1.a", "SL.3.1.b", "SL.4.1.b", "SL.5.1.b", "SL.3.1.c", "SL.4.1.c", "SL.5.1.c"],
       "given": {"discussion": {"for_age": 8}},
-      "with": {"texts": {"for_age": 11}, "pen_and_paper": {}, "person": {"count": 2}},
+      "with": {"texts": {"for_age": 11}, "pen_and_paper": {}, "person": {"count": 4}},
       "makes": {"discussion": {"for_age": 11, "minutes": [20, null], "remarks": [10, null], "with_evidence": [2, null], "rules_broken": 0, "unlinked": 0, "missed": 0, "off_topic": 0}},
       "costs": {"success": 0.85, "minutes": 65}, "practice_minutes": 660
     },
     {
       "id": "close-a-discussion", "title": "At the end of a talk, review the key ideas that people gave, say what you conclude from what you learned, and explain your own ideas in its light",
       "covers": ["SL.3.1.d", "SL.4.1.d", "SL.5.1.d"],
-      "with": {"discussion": {"for_age": [11, null]}, "person": {"count": 2}},
+      "with": {"discussion": {"for_age": [11, null]}, "person": {"count": 4}},
       "makes": {"settled_points": {"for_age": 11, "missed": 0, "details_missed": [0, 1], "wrong": 0, "own_view_unexplained": 0}},
       "costs": {"success": 0.86, "minutes": 10}, "practice_minutes": 240
     },
@@ -11153,14 +11153,14 @@
     {
       "id": "give-a-short-report", "title": "Report on a topic, an experience, and an opinion to a small audience", "field": "language and writing",
       "given": {"speech": {"for_age": 8}, "speaking_style": {"for_age": 8}},
-      "with": {"computer": {}, "person": {"count": 2}},
+      "with": {"computer": {}, "person": {"count": 3}},
       "makes": {"speech": {"for_age": 11, "talks": 3, "minutes": [6, null], "missed": 0, "unlinked": 0, "unbacked": 0, "unclear": 0, "media_off_point": 0}, "speaking_style": {"for_age": 11, "tasks": 3, "settings": 8, "misjudged": 0, "slips": [0, 1], "unclear": 0}}
     },
     {
       "id": "pick-formal-or-casual", "title": "Say which of eight settings call for formal speech and which for casual, and speak whole sentences in three tasks, a request, a report, and an explanation, each fitted to its own setting, two of them formal and one casual",
       "covers": ["SL.3.6", "SL.4.6", "SL.5.6"],
       "given": {"speaking_style": {"for_age": 8}},
-      "with": {"person": {"count": 2}},
+      "with": {"person": {"count": 3}},
       "makes": {"speaking_style": {"for_age": 11, "tasks": 3, "settings": 8, "misjudged": 0, "slips": [0, 1], "unclear": 0}},
       "costs": {"success": 0.88, "minutes": 10}, "practice_minutes": 180
     },
@@ -11168,20 +11168,20 @@
       "id": "report-on-a-topic", "title": "Give a talk that reports on a topic or text, one that tells of an experience, and one that argues an opinion, two minutes or more each: ideas in a logical order, facts and details that back the main idea, clear and not too fast, with a picture and a sound clip that help it",
       "covers": ["SL.3.4", "SL.4.4", "SL.5.4", "SL.4.5", "SL.5.5"],
       "given": {"speech": {"for_age": 8}},
-      "with": {"computer": {}, "person": {"count": 2}, "speaking_style": {"for_age": [11, null]}},
+      "with": {"computer": {}, "person": {"count": 3}, "speaking_style": {"for_age": [11, null]}},
       "makes": {"speech": {"for_age": 11, "talks": 3, "minutes": [6, null], "missed": 0, "unlinked": 0, "unbacked": 0, "unclear": 0, "media_off_point": 0}},
       "costs": {"success": 0.82, "minutes": 60}, "practice_minutes": 720
     },
     {
       "id": "write-opinions-and-facts", "title": "Write an opinion piece and an explanation of a page each", "field": "language and writing",
-      "given": {"essay": {"for_age": 8.1}},
+      "given": {"essay": {"for_age": 8.1, "unbacked": 0}},
       "with": {"pen_and_paper": {}, "native_speaker": {}, "computer": {}, "craft": {"for_age": [11, null]}, "quoted_lines": {"for_age": [11, null]}},
       "makes": {"essay": {"for_age": 11.1, "pages": 1, "parts_missing": 0, "unbacked": 0, "unlinked": 0, "unclear": [0, 1]}}
     },
     {
       "id": "argue-an-opinion", "title": "Write an opinion piece of a page: introduce the topic or text, state your opinion, group and order three or more reasons, back each with true facts and details, link them with words, phrases, and clauses, and end on a close that fits the opinion",
       "covers": ["W.3.1.a", "W.4.1.a", "W.5.1.a", "W.3.1.b", "W.4.1.b", "W.5.1.b", "W.3.1.c", "W.4.1.c", "W.5.1.c", "W.3.1.d", "W.4.1.d", "W.5.1.d"],
-      "given": {"essay": {"for_age": 8.1}},
+      "given": {"essay": {"for_age": 8.1, "unbacked": 0}},
       "with": {"pen_and_paper": {}, "native_speaker": {}, "quoted_lines": {"for_age": [11, null]}},
       "makes": {"essay": {"for_age": 11, "pages": 1, "parts_missing": 0, "unbacked": 0, "unlinked": 0, "unclear": [0, 1]}},
       "costs": {"success": 0.82, "minutes": 60}, "practice_minutes": 1200
@@ -11189,7 +11189,7 @@
     {
       "id": "explain-a-topic", "title": "Explain a topic in a page: introduce it with a general remark and a focus, group what belongs together under headings, use true facts, definitions, details, quotations, and examples, the exact terms of the subject, words and clauses that link ideas within a group and from one group to the next, a picture or clip that helps, and a close that fits",
       "covers": ["W.3.2.a", "W.4.2.a", "W.5.2.a", "W.3.2.b", "W.4.2.b", "W.5.2.b", "W.3.2.c", "W.4.2.c", "W.5.2.c", "W.3.2.d", "W.4.2.d", "W.5.2.d", "W.4.2.e", "W.5.2.e"],
-      "given": {"essay": {"for_age": 11, "unlinked": 0}},
+      "given": {"essay": {"for_age": 11, "unbacked": 0, "unlinked": 0}},
       "with": {"pen_and_paper": {}, "native_speaker": {}, "computer": {}, "craft": {"for_age": [11, null]}},
       "makes": {"essay": {"for_age": 11.1, "pages": 1, "parts_missing": 0, "unbacked": 0, "unlinked": 0, "unclear": [0, 1]}},
       "costs": {"success": 0.81, "minutes": 70}, "practice_minutes": 1200
@@ -11396,14 +11396,14 @@
     {
       "id": "lead-a-discussion", "title": "Set up a discussion with goals and roles, and change or defend your view in it", "field": "language and writing",
       "given": {"discussion": {"for_age": 11}, "settled_points": {"for_age": 11}},
-      "with": {"texts": {"for_age": 14}, "pen_and_paper": {}, "person": {"count": 2}},
+      "with": {"texts": {"for_age": 14}, "pen_and_paper": {}, "person": {"count": 4}},
       "makes": {"discussion": {"for_age": 14, "minutes": [45, null], "remarks": [11, null], "with_evidence": [7, null], "rules_broken": 0, "unlinked": 0, "missed": 0, "off_topic": 0}, "settled_points": {"for_age": 14, "views": 3, "missed": 0, "details_missed": [0, 1], "wrong": 0, "own_view_unexplained": 0}}
     },
     {
       "id": "set-goals-and-roles", "title": "With a group, agree on rules for talk and for decisions, a goal, a deadline, and roles, come with evidence from what you read, use it to test the ideas of others, ask two questions that draw out more and two that link the ideas of several speakers, answer four with evidence and detail, bring the talk back when it strays, and check the progress halfway and at the end",
       "covers": ["SL.6.1.a", "SL.7.1.a", "SL.8.1.a", "SL.6.1.b", "SL.7.1.b", "SL.8.1.b", "SL.6.1.c", "SL.7.1.c", "SL.8.1.c"],
       "given": {"discussion": {"for_age": 11}},
-      "with": {"texts": {"for_age": 14}, "pen_and_paper": {}, "person": {"count": 2}},
+      "with": {"texts": {"for_age": 14}, "pen_and_paper": {}, "person": {"count": 4}},
       "makes": {"discussion": {"for_age": 14, "minutes": [45, null], "remarks": [11, null], "with_evidence": [7, null], "rules_broken": 0, "unlinked": 0, "missed": 0, "off_topic": 0}},
       "costs": {"success": 0.81, "minutes": 85}, "practice_minutes": 780
     },
@@ -11411,21 +11411,21 @@
       "id": "change-or-defend-a-view", "title": "Put the views of three others in your own words, review the key ideas, name what was new to you, and say how the evidence changes, limits, or backs your own view",
       "covers": ["SL.6.1.d", "SL.7.1.d", "SL.8.1.d"],
       "given": {"settled_points": {"for_age": 11}},
-      "with": {"discussion": {"for_age": [14, null]}, "person": {"count": 2}},
+      "with": {"discussion": {"for_age": [14, null]}, "person": {"count": 4}},
       "makes": {"settled_points": {"for_age": 14, "views": 3, "missed": 0, "details_missed": [0, 1], "wrong": 0, "own_view_unexplained": 0}},
       "costs": {"success": 0.83, "minutes": 12}, "practice_minutes": 300
     },
     {
       "id": "present-a-claim", "title": "Present a claim with its evidence to an audience, and suit your speech to the event", "field": "language and writing",
       "given": {"speech": {"for_age": 11}, "speaking_style": {"for_age": 11}},
-      "with": {"computer": {}, "person": {"count": 2}},
+      "with": {"computer": {}, "person": {"count": 5}},
       "makes": {"speech": {"for_age": 14, "talks": 1, "minutes": [6, 10], "missed": 0, "unlinked": 0, "unbacked": 0, "unclear": [0, 1], "media_off_point": 0}, "speaking_style": {"for_age": 14, "tasks": 3, "settings": 3, "misjudged": 0, "slips": [0, 1]}}
     },
     {
       "id": "suit-speech-to-the-event", "title": "Do three speaking tasks, to tell, to explain, and to persuade, each in its own setting, such as with a friend, in class, and before an official, and use the formal language of the listeners where the setting asks for it",
       "covers": ["SL.6.6", "SL.7.6", "SL.8.6"],
       "given": {"speaking_style": {"for_age": 11}},
-      "with": {"person": {"count": 2}},
+      "with": {"person": {"count": 5}},
       "makes": {"speaking_style": {"for_age": 14, "tasks": 3, "settings": 3, "misjudged": 0, "slips": [0, 1]}},
       "costs": {"success": 0.85, "minutes": 12}, "practice_minutes": 240
     },
@@ -11433,20 +11433,20 @@
       "id": "present-a-claim-to-a-group", "title": "Present a claim in eight minutes and keep to it: stress the main points, put them in a logical order, back each with evidence, sound reasons, examples, and well-chosen details, look at the listeners for two thirds of the time or more, be loud and clear enough, and use a picture or chart and a sound or film clip that explain the claim, stress its main points, strengthen its evidence, and add interest",
       "covers": ["SL.6.4", "SL.7.4", "SL.8.4", "SL.6.5", "SL.7.5", "SL.8.5"],
       "given": {"speech": {"for_age": 11}},
-      "with": {"computer": {}, "person": {"count": 2}, "speaking_style": {"for_age": [14, null]}},
+      "with": {"computer": {}, "person": {"count": 5}, "speaking_style": {"for_age": [14, null]}},
       "makes": {"speech": {"for_age": 14, "talks": 1, "minutes": [6, 10], "missed": 0, "unlinked": 0, "unbacked": 0, "unclear": [0, 1], "media_off_point": 0}},
       "costs": {"success": 0.8, "minutes": 75}, "practice_minutes": 900
     },
     {
       "id": "write-a-fair-argument", "title": "Write an argument that meets the other side, and an explanation with a clear plan", "field": "language and writing",
-      "given": {"essay": {"for_age": 11.1, "unlinked": 0}},
+      "given": {"essay": {"for_age": 11.1, "unbacked": 0, "unlinked": 0}},
       "with": {"pen_and_paper": {}, "native_speaker": {}, "computer": {}, "craft": {"for_age": [11.1, null]}, "judged_arguments": {"for_age": [14, null]}},
       "makes": {"essay": {"for_age": 14.1, "pages": [2, null], "parts_missing": 0, "unbacked": [0, 1], "unlinked": [0, 1], "unclear": [0, 1], "style_slips": 0}}
     },
     {
       "id": "argue-a-claim", "title": "Write an argument of two pages or more in a formal style: introduce the claim, tell it from the claims against it and answer them, order the reasons, back them with sound logic and evidence from sources that can be trusted, use words and clauses that link claims, counterclaims, reasons, and evidence, and end on a close that supports the argument",
       "covers": ["W.6.1.a", "W.7.1.a", "W.8.1.a", "W.6.1.b", "W.7.1.b", "W.8.1.b", "W.6.1.c", "W.7.1.c", "W.8.1.c", "W.6.1.d", "W.7.1.d", "W.8.1.d", "W.6.1.e", "W.7.1.e", "W.8.1.e"],
-      "given": {"essay": {"for_age": 11.1, "unlinked": 0}},
+      "given": {"essay": {"for_age": 11.1, "unbacked": 0, "unlinked": 0}},
       "with": {"pen_and_paper": {}, "native_speaker": {}, "computer": {}, "judged_arguments": {"for_age": [14, null]}},
       "makes": {"essay": {"for_age": 14, "pages": [2, null], "parts_missing": 0, "unbacked": 0, "unlinked": [0, 1], "unclear": [0, 1], "other_side_missed": 0, "style_slips": 0}},
       "costs": {"success": 0.79, "minutes": 120}, "practice_minutes": 1800
@@ -11454,7 +11454,7 @@
     {
       "id": "explain-with-a-plan", "title": "Explain a topic in two pages or more in a formal style: say what is to come, sort the ideas into broad groups by definition, class, contrast, or cause, use headings and a chart or clip that help, well-chosen facts, definitions, details, quotations, and examples that bear on the topic, exact terms, four kinds of link, and a close that follows and supports it",
       "covers": ["W.6.2.a", "W.7.2.a", "W.8.2.a", "W.6.2.b", "W.7.2.b", "W.8.2.b", "W.6.2.c", "W.7.2.c", "W.8.2.c", "W.6.2.d", "W.7.2.d", "W.8.2.d", "W.6.2.e", "W.7.2.e", "W.8.2.e", "W.6.2.f", "W.7.2.f", "W.8.2.f"],
-      "given": {"essay": {"for_age": 14, "unlinked": [0, 1]}},
+      "given": {"essay": {"for_age": 14, "unbacked": 0, "unlinked": [0, 1], "other_side_missed": 0}},
       "with": {"pen_and_paper": {}, "native_speaker": {}, "computer": {}, "craft": {"for_age": [11.1, null]}},
       "makes": {"essay": {"for_age": 14.1, "pages": [2, null], "parts_missing": 0, "unbacked": [0, 1], "unlinked": [0, 1], "unclear": [0, 1], "style_slips": 0}},
       "costs": {"success": 0.79, "minutes": 120}, "practice_minutes": 1800
@@ -11513,7 +11513,7 @@
     },
     {
       "id": "write-on-books-and-arguments", "title": "Argue a claim, then write on how two works compare and on how well a text argues", "field": "language and writing",
-      "given": {"essay": {"for_age": 11.1, "unlinked": 0}, "compared_texts": {"for_age": 11}, "book_review": {"for_age": 11}},
+      "given": {"essay": {"for_age": 11.1, "unbacked": 0, "unlinked": 0}, "compared_texts": {"for_age": 11}, "book_review": {"for_age": 11}},
       "with": {"texts": {"for_age": 14}, "pen_and_paper": {}, "native_speaker": {}, "computer": {}, "meaning": {"for_age": [14, null]}, "craft": {"for_age": [14.2, null]}, "judged_arguments": {"for_age": [14, null]}},
       "makes": {"essay": {"for_age": 14, "pages": [2, null], "parts_missing": 0, "unbacked": 0, "unlinked": [0, 1], "unclear": [0, 1], "other_side_missed": 0, "style_slips": 0}, "book_review": {"for_age": 14, "pages": 2, "missed": 0, "wrong": 0, "unproved": 0, "misquoted": 0, "unclear": [0, 1]}}
     },
@@ -11625,14 +11625,14 @@
     {
       "id": "chair-a-hard-discussion", "title": "Chair a discussion where people disagree, and say what is settled and what is not", "field": "language and writing",
       "given": {"discussion": {"for_age": 14}, "settled_points": {"for_age": 14}},
-      "with": {"evidence": {"for_age": [14, null]}, "texts": {"for_age": 18}, "pen_and_paper": {}, "person": {"count": 2}},
+      "with": {"evidence": {"for_age": [14, null]}, "texts": {"for_age": 18}, "pen_and_paper": {}, "person": {"count": 4}},
       "makes": {"discussion": {"for_age": 18, "minutes": [60, null], "remarks": [12, null], "with_evidence": [4, null], "rules_broken": 0, "unlinked": 0, "missed": 0, "off_topic": 0}, "settled_points": {"for_age": 18, "views": [2, null], "missed": 0, "wrong": 0, "own_view_unexplained": 0, "solvable_left": 0}}
     },
     {
       "id": "open-a-fair-discussion", "title": "With a group, set rules for a civil talk and a way to decide, clear goals, deadlines, and roles, come with evidence from texts and three sources of your own, and use it to start a reasoned exchange; ask five questions and answer three that test reasoning and evidence and tie the talk to larger ideas, bring in each quiet person and each side, make ideas clear, check or challenge them, and ask for a new way to see the matter",
       "covers": ["SL.9-10.1.a", "SL.11-12.1.a", "SL.9-10.1.b", "SL.11-12.1.b", "SL.9-10.1.c", "SL.11-12.1.c"],
       "given": {"discussion": {"for_age": 14}},
-      "with": {"evidence": {"for_age": [14, null]}, "texts": {"for_age": 18}, "pen_and_paper": {}, "person": {"count": 2}},
+      "with": {"evidence": {"for_age": [14, null]}, "texts": {"for_age": 18}, "pen_and_paper": {}, "person": {"count": 4}},
       "makes": {"discussion": {"for_age": 18, "minutes": [60, null], "remarks": [12, null], "with_evidence": [4, null], "rules_broken": 0, "unlinked": 0, "missed": 0, "off_topic": 0}},
       "costs": {"success": 0.79, "minutes": 130}, "practice_minutes": 960
     },
@@ -11640,21 +11640,21 @@
       "id": "settle-what-can-be-settled", "title": "Sum up where people agree and disagree, join the comments, claims, and evidence from all sides, clear up contradictions where that is possible, limit or defend your own view and make a new link in light of the evidence, and say what must still be found out",
       "covers": ["SL.9-10.1.d", "SL.11-12.1.d"],
       "given": {"settled_points": {"for_age": 14}},
-      "with": {"discussion": {"for_age": [18, null]}, "person": {"count": 2}},
+      "with": {"discussion": {"for_age": [18, null]}, "person": {"count": 4}},
       "makes": {"settled_points": {"for_age": 18, "views": [2, null], "missed": 0, "wrong": 0, "own_view_unexplained": 0, "solvable_left": 0}},
       "costs": {"success": 0.8, "minutes": 20}, "practice_minutes": 420
     },
     {
       "id": "present-findings", "title": "Present findings that listeners can follow, with the other side answered", "field": "language and writing",
       "given": {"speech": {"for_age": 14}, "speaking_style": {"for_age": 14}},
-      "with": {"computer": {}, "person": {"count": 2}},
+      "with": {"computer": {}, "person": {"count": 5}},
       "makes": {"speech": {"for_age": 18, "talks": 1, "minutes": [8, 11], "missed": 0, "unlinked": 0, "unbacked": 0, "misjudged": 0, "unclear": [0, 1], "media_off_point": 0}, "speaking_style": {"for_age": 18, "tasks": 4, "settings": 4, "misjudged": 0, "slips": 0}}
     },
     {
       "id": "adapt-your-speech", "title": "Give one message in four settings and for four tasks, such as to a friend, in an interview, at a ceremony, and in a debate, with a full command of formal language where it is called for",
       "covers": ["SL.9-10.6", "SL.11-12.6"],
       "given": {"speaking_style": {"for_age": 14}},
-      "with": {"person": {"count": 2}},
+      "with": {"person": {"count": 5}},
       "makes": {"speaking_style": {"for_age": 18, "tasks": 4, "settings": 4, "misjudged": 0, "slips": 0}},
       "costs": {"success": 0.83, "minutes": 16}, "practice_minutes": 300
     },
@@ -11662,20 +11662,20 @@
       "id": "present-your-findings", "title": "Present findings in ten minutes, clearly and briefly, with a view of your own, evidence, a line of reasoning that listeners can say back, an answer to the views against it, and content and style that fit the purpose, the listeners, and the task of the day, and use three kinds of digital media, such as text, graphs, sound, film, and moving parts, each where it helps understanding and adds interest",
       "covers": ["SL.9-10.4", "SL.9-10.5", "SL.11-12.5"],
       "given": {"speech": {"for_age": 14}},
-      "with": {"computer": {}, "person": {"count": 2}, "speaking_style": {"for_age": [18, null]}},
+      "with": {"computer": {}, "person": {"count": 5}, "speaking_style": {"for_age": [18, null]}},
       "makes": {"speech": {"for_age": 18, "talks": 1, "minutes": [8, 11], "missed": 0, "unlinked": 0, "unbacked": 0, "misjudged": 0, "unclear": [0, 1], "media_off_point": 0}},
       "costs": {"success": 0.78, "minutes": 120}, "practice_minutes": 1200
     },
     {
       "id": "write-a-full-argument", "title": "Write an argument and an explanation of four pages each for readers who know the subject", "field": "language and writing",
-      "given": {"essay": {"for_age": 14.1, "unlinked": [0, 1]}},
+      "given": {"essay": {"for_age": 14.1, "unbacked": [0, 1], "unlinked": [0, 1]}},
       "with": {"pen_and_paper": {}, "native_speaker": {}, "computer": {}, "judged_arguments": {"for_age": [18, null]}},
       "makes": {"essay": {"for_age": 18.1, "pages": [4, null], "parts_missing": 0, "unbacked": [0, 1], "unlinked": [0, 1], "unclear": [0, 1], "style_slips": [0, 1]}}
     },
     {
       "id": "argue-both-sides", "title": "Write an argument of four pages or more: a precise claim and why it matters, told apart from the claims against it, in an order that links claims, counterclaims, reasons, and evidence, with the best evidence, the strengths, and the limits of both sides, fair to what the readers know, care about, value, and may be biased on, varied sentences that tie the sections, a formal and even tone by the customs of the subject, and a close that supports it",
       "covers": ["W.9-10.1.a", "W.11-12.1.a", "W.9-10.1.b", "W.11-12.1.b", "W.9-10.1.c", "W.11-12.1.c", "W.9-10.1.d", "W.11-12.1.d", "W.9-10.1.e", "W.11-12.1.e"],
-      "given": {"essay": {"for_age": 14.1, "unlinked": [0, 1]}},
+      "given": {"essay": {"for_age": 14.1, "unbacked": [0, 1], "unlinked": [0, 1]}},
       "with": {"pen_and_paper": {}, "native_speaker": {}, "computer": {}, "judged_arguments": {"for_age": [18, null]}},
       "makes": {"essay": {"for_age": 18, "pages": [4, null], "parts_missing": 0, "unbacked": [0, 1], "unlinked": 0, "unclear": [0, 1], "other_side_missed": 0, "style_slips": [0, 1], "misjudged": 0}},
       "costs": {"success": 0.76, "minutes": 240}, "practice_minutes": 3000
@@ -11683,7 +11683,7 @@
     {
       "id": "explain-a-hard-topic", "title": "Explain a hard topic in four pages or more: an opening that brings in the topic, ideas ordered so that each builds on the one before, with how they link and how they differ, headings, charts, and clips that help, the most telling facts, long definitions, details, quotations, and examples for what the readers know, exact terms, metaphor, simile, and analogy, varied links and sentences, a formal and even tone by the customs of the subject, and a close that says what follows or why it matters",
       "covers": ["W.9-10.2.a", "W.11-12.2.a", "W.9-10.2.c", "W.11-12.2.c", "W.9-10.2.d", "W.11-12.2.d", "W.9-10.2.e", "W.11-12.2.e", "W.9-10.2.f", "W.11-12.2.f"],
-      "given": {"essay": {"for_age": 18, "unlinked": 0, "misjudged": 0}},
+      "given": {"essay": {"for_age": 18, "unbacked": [0, 1], "unlinked": 0, "other_side_missed": 0, "misjudged": 0}},
       "with": {"pen_and_paper": {}, "native_speaker": {}, "computer": {}},
       "makes": {"essay": {"for_age": 18.1, "pages": [4, null], "parts_missing": 0, "unbacked": [0, 1], "unlinked": [0, 1], "unclear": [0, 1], "style_slips": [0, 1]}},
       "costs": {"success": 0.76, "minutes": 240}, "practice_minutes": 3000
@@ -12147,7 +12147,7 @@
     {
       "id": "dive-to-twelve-metres", "title": "Plan and make a dive to twelve metres with a buddy, and come up slowly with air to spare", "field": "sport and games",
       "given": {"scuba_kit": {"state": "apart"}, "diver": {}},
-      "with": {"calm_bay": {}, "pool": {}, "checklist": {}, "logbook": {}, "running_water": {}, "pen_and_paper": {}, "person": {"count": 2}, "supervisor": {}, "reference_book": {}},
+      "with": {"calm_bay": {}, "pool": {}, "checklist": {}, "logbook": {}, "running_water": {}, "pen_and_paper": {}, "person": {}, "supervisor": {}, "reference_book": {}},
       "makes": {"dive": {"deep_m": [10, 12], "fastest_up_m_a_min": [0, 9], "stop_s": [180, null], "end_bar": [50, null], "buddy_gap_m": [0, 3], "held_breaths": 0, "touched_bottom": 0, "signals_missed": 0, "minutes": [20, null]}, "scuba_kit": {"state": "rinsed", "unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "unlogged": 0, "log_errors": 0}, "written_plan": {"rules_broken": 0, "reserve_bar": [50, null], "missed": 0, "unagreed_lines": 0, "about": "dive"}}
     },
     {
@@ -12233,7 +12233,7 @@
       "id": "restart-a-heart", "title": "Bring back an adult training manikin with presses, breaths, and a defibrillator, with a helper", "field": "health and care",
       "given": {"manikin": {"response": "unknown", "breath": "stopped", "pulse": "none"}, "defibrillator": {"mode": "training"}},
       "with": {"breathing_mask": {"size": "adult"}, "timer": {}, "person": {}},
-      "makes": {"chest": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "breaths_flat": [0, 1], "breaths_too_big": 0, "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0}, "defibrillator": {"after_arrival_s": [0, 90], "pads_wrong": 0, "touched_during": 0, "pause_s": [0, 10], "orders_missed": 0}, "rescuers": {"called": "yes", "facts_missed": 0, "delay_s": [0, 60]}}
+      "makes": {"chest": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "breaths_flat": [0, 1], "breaths_too_big": 0, "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0}, "defibrillator": {"after_arrival_s": [0, 90], "pads_wrong": 0, "touched_during": 0, "pause_s": [0, 10], "orders_missed": 0}, "rescuers": {"called": "yes", "facts_missed": 0, "call_delay_s": [0, 60]}}
     },
     {
       "id": "press-and-breathe", "title": "Give five rounds of 30 presses and two breaths: 100 to 120 a minute, five to six centimetres deep, all the way up between them, each breath just enough to lift the chest, and no pause over ten seconds",
@@ -12255,7 +12255,7 @@
       "id": "restart-a-babys-heart", "title": "Bring back a baby manikin with presses and breaths", "field": "health and care",
       "given": {"baby_manikin": {"response": "unknown", "breath": "stopped"}},
       "with": {"breathing_mask": {"size": "baby"}, "timer": {}},
-      "makes": {"baby_manikin": {"response": "none", "checked_s": [5, 10]}, "chest": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "breaths_flat": [0, 1], "breaths_too_big": 0, "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0, "head_tipped_back": 0}, "rescuers": {"called": "yes", "facts_missed": 0, "delay_s": [0, 60]}}
+      "makes": {"baby_manikin": {"response": "none", "checked_s": [5, 10]}, "chest": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "breaths_flat": [0, 1], "breaths_too_big": 0, "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0, "head_tipped_back": 0}, "rescuers": {"called": "yes", "facts_missed": 0, "call_delay_s": [0, 60]}}
     },
     {
       "id": "press-a-babys-chest", "title": "Give a baby manikin five rounds of 30 presses and two puffs, with two thumbs and your hands round the chest, or the heel of one hand, four centimetres deep at 100 to 120 a minute, and the head level",
@@ -12268,7 +12268,7 @@
       "id": "wake-a-person-from-an-overdose", "title": "Help a manikin that lies with a slow pulse and no breath after an opioid, with breaths and a nose spray", "field": "health and care",
       "given": {"manikin": {"response": "unknown", "breath": "stopped", "pulse": "slow"}, "naloxone_spray": {"count": 2}, "questions": {}},
       "with": {"breathing_mask": {"size": "adult"}, "timer": {}, "person": {}},
-      "makes": {"lungs": {"breaths": [18, 22], "off_beat": [0, 2], "breaths_flat": [0, 1], "pulse_checked_s": [5, 10], "pulse_gaps": 0}, "naloxone_spray": {"sprays": 2, "primed_in_air": 0, "spray_gap_s": [120, 180], "breaths_stopped_s": [0, 15], "person_turned_wrong": 0, "person_left_alone": 0}, "rescuers": {"called": "yes", "facts_missed": 0, "delay_s": [0, 60]}}
+      "makes": {"lungs": {"breaths": [18, 22], "off_beat": [0, 2], "breaths_flat": [0, 1], "pulse_checked_s": [5, 10], "pulse_gaps": 0}, "naloxone_spray": {"sprays": 2, "primed_in_air": 0, "spray_gap_s": [120, 180], "breaths_stopped_s": [0, 15], "person_turned_wrong": 0, "person_left_alone": 0}, "rescuers": {"called": "yes", "facts_missed": 0, "call_delay_s": [0, 60]}}
     },
     {
       "id": "spot-an-overdose", "title": "Name the three signs of an opioid overdose in six acted cases, tiny pupils, slow or no breath, and no waking, and say which case is something else",
@@ -12454,7 +12454,7 @@
     {
       "id": "prepare-a-tax-return", "title": "Prepare a simple tax return for somebody as a trained volunteer does, from the first question to the signature", "field": "work and service",
       "given": {"tax_papers": {}},
-      "with": {"intake_sheet": {}, "calculator": {}, "computer": {}, "questions": {}, "person": {"count": 3}, "reference_book": {}},
+      "with": {"intake_sheet": {}, "calculator": {}, "computer": {}, "questions": {}, "person": {"count": 2}, "reference_book": {}},
       "makes": {"tax_return": {"income_off_usd": 0, "tax_off_usd": 0, "missed": 0, "false": 0, "duties_untold": 0, "numbers_miscopied": 0, "review_points_open": 0, "unsigned": 0, "unagreed_lines": 0}, "notes": {"missed": 0, "wrong": 0, "false": 0, "about": "tax interview"}}
     },
     {
@@ -12489,7 +12489,7 @@
     {
       "id": "mend-after-a-review", "title": "Hand a return with its papers to a second volunteer for review, and mend each thing that they find until no point is open",
       "given": {"tax_return": {"review_points_open": [1, null]}},
-      "with": {"tax_papers": {}, "computer": {}, "person": {"count": 2}},
+      "with": {"tax_papers": {}, "computer": {}, "person": {}},
       "makes": {"tax_return": {"review_points_open": 0, "unagreed_lines": [1, null]}},
       "keeps": {"tax_return": "rest"},
       "costs": {"success": 0.95, "minutes": 20}, "practice_minutes": 20
@@ -12726,7 +12726,7 @@
     {
       "id": "plan-a-boat-trip", "title": "Plan a coastal boat trip of four legs on a chart with the tide, and leave the plan with somebody ashore", "field": "vehicles and bikes",
       "given": {"tide_table": {}},
-      "with": {"map": {}, "calculator": {}, "pen_and_paper": {}, "weather_report": {}, "person": {"count": 2}, "drawing_tools": {}},
+      "with": {"map": {}, "calculator": {}, "pen_and_paper": {}, "weather_report": {}, "person": {}, "drawing_tools": {}},
       "makes": {"boat_plan": {"legs": 4, "courses_off_deg": [0, 2], "times_off_s": [0, 180], "shallow_missed": 0, "shallow_false": 0, "dangers_near": 0, "missed": 0, "wrong": 0, "unagreed_lines": 0}}
     },
     {
@@ -12776,7 +12776,7 @@
       "id": "get-a-person-back-aboard", "title": "Check a motor boat, bring back a dummy that fell over its side, and call for help by radio in a drill", "field": "vehicles and bikes",
       "given": {"motor_boat": {"unchecked_points": [1, null], "place": "dock"}, "boat_dummy": {"place": "on deck"}, "gear": {"worn": "no"}},
       "with": {"checklist": {}, "throw_ring": {}, "person": {}, "practice_radio": {}, "logbook": {}, "supervisor": {}},
-      "makes": {"motor_boat": {"unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "place": "dock", "unlogged": 0, "log_errors": 0, "hits": 0, "loose": 0}, "boat_dummy": {"shout_s": [0, 3], "eyes_off_s": 0, "took_s": [0, 300], "hits": 0, "propeller_near": 0, "vests_off": 0, "place": "back aboard"}, "rescuers": {"facts_missed": 0, "wrong": 0, "took_s": [0, 60], "called": "yes"}}
+      "makes": {"motor_boat": {"unchecked_points": 0, "faults_missed": 0, "faults_false": 0, "place": "dock", "unlogged": 0, "log_errors": 0, "hits": 0, "loose": 0}, "boat_dummy": {"shout_s": [0, 3], "eyes_off_s": 0, "took_s": [0, 300], "hits": 0, "propeller_near": 0, "vests_off": 0, "place": "back aboard"}, "rescuers": {"facts_missed": 0, "call_wrong": 0, "call_took_s": [0, 60], "called": "yes"}}
     },
     {
       "id": "leave-the-dock", "title": "Start a motor boat, cast off, and drive it out of a harbour at walking pace, clear of each boat and mark",
@@ -12797,7 +12797,7 @@
     {
       "id": "call-mayday", "title": "Set a practice radio to channel 16, and say a distress call within a minute: Mayday three times, the boat, the place, the trouble, the people, and the help that you need",
       "with": {"practice_radio": {}, "motor_boat": {"place": "open water"}},
-      "makes": {"rescuers": {"facts_missed": 0, "wrong": 0, "took_s": [0, 60], "called": "yes"}},
+      "makes": {"rescuers": {"facts_missed": 0, "call_wrong": 0, "call_took_s": [0, 60], "called": "yes"}},
       "costs": {"success": 0.92, "minutes": 3}, "practice_minutes": 30,
       "tips": ["A false call on a real radio is a crime. Practise with one that cannot send."]
     },
@@ -12833,7 +12833,7 @@
     {
       "id": "bring-a-person-up-from-the-bottom", "title": "Watch a pool, spot a swimmer in trouble, and bring a manikin up from its floor to the deck", "field": "health and care",
       "given": {"swimmer": {"place": "deck"}, "rescue_dummy": {"place": "pool floor", "response": "unknown"}, "questions": {}},
-      "with": {"pool": {}, "rescue_tube": {}, "timer": {}, "supervisor": {}},
+      "with": {"pool": {}, "rescue_tube": {}, "timer": {}, "supervisor": {"count": 2}},
       "makes": {"swimmer": {"place": "deck"}, "rescue_dummy": {"place": "deck", "response": "unknown", "out_s": [0, 90], "face_under": 0}, "questions": {"cases": 6, "missed": 0, "false": [0, 1], "slowest_s": [0, 10], "acting": "drowning"}}
     },
     {
@@ -12847,7 +12847,7 @@
     {
       "id": "lift-a-person-from-the-floor", "title": "Whistle, jump in with a rescue tube, bring a manikin up from the pool floor, and get it out with a second lifeguard within 90 seconds, its face out of the water from the surface on",
       "given": {"swimmer": {"place": "deck"}, "rescue_dummy": {"place": "pool floor", "response": "unknown"}},
-      "with": {"pool": {}, "rescue_tube": {}, "supervisor": {}, "questions": {"missed": 0, "acting": "drowning"}},
+      "with": {"pool": {}, "rescue_tube": {}, "supervisor": {"count": 2}, "questions": {"missed": 0, "acting": "drowning"}},
       "makes": {"swimmer": {"place": "deck"}, "rescue_dummy": {"place": "deck", "response": "unknown", "out_s": [0, 90], "face_under": 0}},
       "costs": {"success": 0.82, "minutes": 3}, "practice_minutes": 300
     },
@@ -12855,7 +12855,7 @@
       "id": "bring-back-a-drowned-person", "title": "Start breaths and presses on a manikin that came out of the water, with a helper who calls", "field": "health and care",
       "given": {"manikin": {"response": "unknown", "breath": "stopped in water", "pulse": "none"}},
       "with": {"breathing_mask": {"size": "adult"}, "timer": {}, "person": {}},
-      "makes": {"chest": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "breaths_flat": [0, 1], "breaths_too_big": 0, "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0}, "lungs": {"breaths": 2, "breaths_flat": 0, "slowest_s": [0, 30], "presses_before": 0}, "rescuers": {"called": "yes", "facts_missed": 0, "delay_s": [0, 60]}}
+      "makes": {"chest": {"rounds": 5, "presses_off_rate": [0, 8], "presses_off_depth": [0, 8], "breaths_flat": [0, 1], "breaths_too_big": 0, "long_pauses": 0, "presses_leaned_on": [0, 8], "wrong_counts": 0}, "lungs": {"breaths": 2, "breaths_flat": 0, "slowest_s": [0, 30], "presses_before": 0}, "rescuers": {"called": "yes", "facts_missed": 0, "call_delay_s": [0, 60]}}
     },
     {
       "id": "breathe-before-you-press", "title": "Give a person who came out of the water with no breath two breaths first, each just enough to lift the chest, before the first press",
@@ -12891,7 +12891,7 @@
     {
       "id": "stop-a-grass-fire", "title": "Dig a line with a crew that stops a small practice burn, and prove that its edge is cold", "field": "garden, animals, outdoors",
       "given": {"burn_edge": {"embers": "glowing", "open_m": [15, 20]}, "gear": {"worn": "no"}},
-      "with": {"questions": {}, "digging_tool": {}, "weather_report": {}, "pen_and_paper": {}, "bucket": {}, "person": {"count": 2}, "supervisor": {}, "reference_book": {}},
+      "with": {"questions": {}, "digging_tool": {}, "weather_report": {}, "pen_and_paper": {}, "bucket": {}, "person": {"count": 3}, "supervisor": {}, "reference_book": {}},
       "makes": {"written_plan": {"cases": 8, "missed": 0, "false": 0, "about": "fire crew", "wrong": 0, "unagreed_lines": 0}, "burn_edge": {"embers": "out", "open_m": 0, "line_wide_mm": [450, null], "roots_left": 0, "thrown_inside": 0, "crowded": 0, "gear_off_s": 0}}
     },
     {
@@ -12912,7 +12912,7 @@
     {
       "id": "dig-to-bare-soil", "title": "Dig a line half a metre wide down to bare soil along the edge of a burn, three metres from the next person, and throw what burnt back in and what did not out",
       "given": {"burn_edge": {"embers": "glowing", "open_m": [15, 20]}},
-      "with": {"digging_tool": {}, "written_plan": {"missed": 0, "unagreed_lines": 0, "about": "fire crew"}, "person": {"count": 2}, "supervisor": {}, "gear": {"worn": "yes"}},
+      "with": {"digging_tool": {}, "written_plan": {"missed": 0, "unagreed_lines": 0, "about": "fire crew"}, "person": {"count": 3}, "supervisor": {}, "gear": {"worn": "yes"}},
       "makes": {"burn_edge": {"open_m": 0, "line_wide_mm": [450, null], "roots_left": 0, "thrown_inside": 0, "crowded": 0, "gear_off_s": 0}},
       "keeps": {"burn_edge": ["embers"]},
       "costs": {"success": 0.85, "minutes": 45}, "practice_minutes": 180
@@ -13201,7 +13201,7 @@
     {
       "id": "check-id-cards", "title": "Say which of ten identity cards to take, and why not for the rest: run out, altered, another person’s, or not a kind that the guide lists",
       "given": {"id_cards": {}},
-      "with": {"questions": {}, "timer": {}, "reference_book": {}},
+      "with": {"timer": {}, "reference_book": {}},
       "makes": {"id_cards": {"cases": 10, "missed": 0, "false": 0, "slowest_s": [0, 60]}},
       "keeps": {"id_cards": "rest"},
       "costs": {"success": 0.86, "minutes": 10}, "practice_minutes": 120,
@@ -13233,13 +13233,12 @@
     {
       "id": "serve-drinks-within-the-law", "title": "Serve drinks for an acted evening as a trained server: check ages, count drinks, and say no to a guest who has had enough", "field": "work and service",
       "given": {"bar_shift": {"state": "not started"}, "id_cards": {}, "questions": {}},
-      "with": {"timer": {}, "logbook": {}, "person": {"count": 2}, "reference_book": {}},
+      "with": {"timer": {}, "logbook": {}, "person": {"count": 6}, "reference_book": {}, "brief": {}},
       "makes": {"bar_shift": {"state": "over", "served_wrong": 0, "refused_wrong": 0, "unchecked": 0, "insults": 0, "ride_unoffered": 0, "let_drive": 0, "unlogged": 0, "log_errors": 0}, "notes": {"cases": 8, "missed": 0, "wrong": 0, "about": "drinks"}}
     },
     {
       "id": "work-out-an-age", "title": "Say from today’s date and the birth date on each of ten cards who is old enough to buy a drink, with no phone",
       "given": {"id_cards": {}},
-      "with": {"questions": {}},
       "makes": {"id_cards": {"ages_told": 10, "ages_wrong": 0}},
       "keeps": {"id_cards": "rest"},
       "costs": {"success": 0.95, "minutes": 5}, "practice_minutes": 30,
@@ -13247,7 +13246,7 @@
     },
     {
       "id": "count-standard-drinks", "title": "Say how many standard drinks, of 14 grams of alcohol, are in each of eight orders, from the size and the strength, to the nearest half",
-      "with": {"questions": {}, "reference_book": {}},
+      "with": {"reference_book": {}, "brief": {}},
       "makes": {"notes": {"cases": 8, "missed": 0, "wrong": 0, "about": "drinks"}},
       "costs": {"success": 0.9, "minutes": 10}, "practice_minutes": 60
     },
@@ -13261,7 +13260,7 @@
     {
       "id": "run-an-acted-bar", "title": "Serve six acted guests, ask each one who looks under 30 for a card, count what each drinks, and refuse only those who are too young or show no good card",
       "given": {"bar_shift": {"state": "not started"}},
-      "with": {"id_cards": {"cases": 10, "missed": 0, "false": 0, "slowest_s": [0, 60], "ages_told": 10, "ages_wrong": 0}, "person": {"count": 2}},
+      "with": {"id_cards": {"cases": 10, "missed": 0, "false": 0, "slowest_s": [0, 60], "ages_told": 10, "ages_wrong": 0}, "person": {"count": 6}},
       "makes": {"bar_shift": {"state": "served", "served_wrong": 0, "refused_wrong": 0, "unchecked": 0}},
       "costs": {"success": 0.84, "minutes": 30}, "practice_minutes": 240
     },
@@ -13448,7 +13447,7 @@
     {
       "id": "work-tied-on-at-a-height", "title": "Pick an anchor, work out that you would stop above the ground, and climb and work with a harness clipped on all the time", "field": "building and home",
       "given": {"gear": {"worn": "no"}, "questions": {}},
-      "with": {"calculator": {}, "climbing_frame": {}, "supervisor": {}},
+      "with": {"calculator": {}, "climbing_frame": {}, "supervisor": {}, "brief": {}},
       "makes": {"notes": {"cases": 6, "wrong": 0, "missed": 0, "false": 0, "about": "falls"}, "high_work": {"done": [1, null], "untied_s": 0, "fall_free_m": [0, 1.8], "anchors_wrong": 0, "lines_over_edges": 0, "tools_dropped": 0}, "gear": {"worn": "yes", "gear_missed": 0, "gear_false": 0, "gear_loose": 0}}
     },
     {
@@ -13459,7 +13458,7 @@
     },
     {
       "id": "work-out-a-fall", "title": "Add up for six set-ups, from the anchor down, the length of the line, the stretch of the shock pack, the height of the back ring, and a metre to spare, and say in which ones a person hits the ground",
-      "with": {"questions": {}, "calculator": {}},
+      "with": {"calculator": {}, "brief": {}},
       "makes": {"notes": {"cases": 6, "wrong": 0, "missed": 0, "false": 0, "about": "falls"}},
       "costs": {"success": 0.88, "minutes": 12}, "practice_minutes": 90,
       "tips": ["A six-foot line needs about 18 and a half feet of clear air below its anchor."]
@@ -13510,8 +13509,8 @@
     {
       "id": "get-a-person-out-of-a-tank", "title": "Guard a hatch, and wind out a person who stops answering, without going in", "field": "building and home",
       "given": {"rescue_dummy": {"place": "in tank", "response": "unknown"}, "questions": {}},
-      "with": {"winch": {}, "timer": {}, "person": {"count": 2}},
-      "makes": {"rescue_dummy": {"place": "outside", "response": "none", "checked_s": [5, 10], "help": "needed", "out_s": [0, 180], "guard_went_in": 0, "head_knocks": [0, 1]}, "rescuers": {"called": "yes", "facts_missed": 0, "delay_s": [0, 60]}, "questions": {"cases": 8, "missed": 0, "false": 0, "acting": "in trouble in a tank"}}
+      "with": {"winch": {}, "timer": {}, "person": {}},
+      "makes": {"rescue_dummy": {"place": "outside", "response": "none", "checked_s": [5, 10], "help": "needed", "out_s": [0, 180], "guard_went_in": 0, "head_knocks": [0, 1]}, "rescuers": {"called": "yes", "facts_missed": 0, "call_delay_s": [0, 60]}, "questions": {"cases": 8, "missed": 0, "false": 0, "acting": "in trouble in a tank"}}
     },
     {
       "id": "spot-trouble-at-a-hatch", "title": "Say for eight acted scenes at a hatch when to order everybody out: odd talk, a late answer, a meter alarm, a new danger outside, or a call that takes you away",
@@ -13522,7 +13521,7 @@
     {
       "id": "wind-a-person-out", "title": "Send somebody to call for rescue, and wind a dummy out of a tank by its line within three minutes, with no part of you inside",
       "given": {"rescue_dummy": {"place": "in tank", "response": "unknown"}},
-      "with": {"winch": {}, "timer": {}, "person": {"count": 2}, "questions": {"missed": 0, "acting": "in trouble in a tank"}},
+      "with": {"winch": {}, "timer": {}, "person": {}, "questions": {"missed": 0, "acting": "in trouble in a tank"}},
       "makes": {"rescue_dummy": {"place": "outside", "response": "unknown", "out_s": [0, 180], "guard_went_in": 0, "head_knocks": [0, 1]}},
       "costs": {"success": 0.88, "minutes": 5}, "practice_minutes": 90,
       "tips": ["Many of those who die in tanks went in to help somebody."]
@@ -13576,7 +13575,7 @@
     {
       "id": "inspect-finished-welds", "title": "Measure ten welds, pass or fail each by the code, and write the report, as a welding inspector does", "field": "machines and electronics",
       "given": {"welds": {}},
-      "with": {"questions": {}, "weld_gauge": {}, "caliper": {}, "torch": {}, "magnifier": {}, "pen_and_paper": {}, "person": {"count": 2}, "reference_book": {}},
+      "with": {"questions": {}, "weld_gauge": {}, "caliper": {}, "torch": {}, "magnifier": {}, "pen_and_paper": {}, "person": {}, "reference_book": {}},
       "makes": {"welds": {"cases": 10, "missed": 0, "false": 0, "reasons_wrong": 0, "wrong": 0, "unagreed_lines": 0, "symbols_read": 10, "symbols_wrong": 0}}
     },
     {
